@@ -1,0 +1,12 @@
+{
+  "parameters": {"n":[-1,0,1]},
+  "sets": {"universes":{"P":[0,1,2],"V":[0,1,2,3]},"variables":[["route","P","V"]]},
+  "where": ["and",
+    ["path",["var","route"],["relation","V","V",["pair",0,1],["pair",0,2],["pair",1,3],["pair",2,3],["pair",1,0]]],
+    ["atmost",["row",["inverse",["var","route"]],2],"$n"]],
+  "questions": [
+    {"ask":"all"},
+    {"ask":"count"},
+    {"ask":"prove","claim":["member",["var","route"],1,1]}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "parameters": {"n":[0,1,2]},
+  "sets": {"universes":{"V":[0,1]},"variables":[["g","V","V"]]},
+  "where": ["and",
+    ["member",["paths",["var","g"]],0,1],
+    ["atmost",["var","g"],"$n"]],
+  "questions": [
+    {"ask":"count"},
+    {"ask":"prove","claim":["acyclic",["var","g"]]}
+  ],
+  "steps": [["define","closure",["paths",["var","g"]]],["define","fromZero",["row",["var","closure"],0]]]
+}

@@ -188,9 +188,9 @@ older annotated certificates whose provenance omits a required theorem.
 
 The [typed Lean API](Problema/Standard.lean) covers integer bands, square
 equations, finite products, affine integer systems with at most one free
-coordinate, Boolean predicates, finite sets and relations, graph colorings
-and arrangements. Each exposes a reference statement and a solver for all eight
-questions. A [design](Problema/Composition.lean) changes coordinates or adds
+coordinate, Boolean predicates, finite sets and relations, graph colorings,
+arrangements and graph paths. Each exposes a reference statement and a
+solver for all eight questions. A [design](Problema/Composition.lean) changes coordinates or adds
 derived values. Applying it to both sides gives the new problem and its
 certified answers.
 
@@ -213,7 +213,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all eight families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all nine families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -410,6 +410,65 @@ allows any finite dimensions. The CLI uses one membership bit per
 position–symbol pair and the existing [diagram limits](#propositional-logic).
 Seven distinct symbols pass the count benchmark. The eight-symbol probe
 exceeds the diagram application budget.
+
+## Graph paths, connectivity and trees
+
+How many labeled trees are there on four vertices?
+
+```json
+{
+  "sets": {
+    "universes": {"V":[0,1,2,3]},
+    "variables": [["g","V","V"]]
+  },
+  "where": ["tree",["var","g"]],
+  "ask": "count"
+}
+```
+
+The answer is **16**. Each edge occurs in both directions. Each tree
+contributes one assignment, regardless of how its pairs are listed.
+
+A graph `G` is any relation expression with the same vertex universe on
+both axes. It may be a fixed graph, a variable or a derived relation.
+
+| Expression | Meaning |
+|---|---|
+| `["paths",G]` | Relation of pairs joined by a **nonempty** directed walk. A diagonal pair means a cycle through that vertex. |
+| `["member",["paths",G],x,y]` | There is a directed route from `x` to `y` using at least one edge. |
+| `["connected",G]` | Every distinct ordered pair is reachable (strong connectivity). This holds for zero or one vertex. |
+| `["acyclic",G]` | No directed cycle, including loops. |
+| `["tree",G]` | Nonempty, symmetric, loop-free, connected, with exactly one fewer undirected edge than vertices. |
+| `["path",R,G]` | `R` assigns a different vertex to each position, following edges of `G` in the declared position order. One position gives a path of length zero. With zero positions there are no paths. |
+
+Use `["connected",["union",G,["inverse",G]]]` for weak connectivity.
+For spanning paths, combine `["path",R,G]` with `["permutation",R]`.
+A reachability pair occurs once even if many routes connect its endpoints.
+Declare a position-to-vertex variable to count the distinct simple paths.
+
+```sh
+problema family examples/reachability.json --symbolic
+problema family examples/simple-paths.json
+problema family examples/graph-design.json
+problema family examples/ordered-network.json
+```
+
+The [budget example](examples/reachability.json) allows three forward
+edges on vertices 0, 1 and 2. With budgets of 0, 1 and 2 edges there are
+0, 1 and 4 graphs connecting 0 to 2. At budget 2 the route through 1
+refutes the claim that the direct edge is necessary.
+
+The [ordered network](examples/ordered-network.json) has 28 possible
+forward edges on eight vertices. Exactly **256,913,063** subgraphs
+connect 0 to 7. The example takes the intersection with the allowed
+edges before computing reachability, keeping backward edges out of
+the closure calculation.
+
+The [proof](SPECIFICATION.md#graph-paths-connectivity-and-trees) covers
+arbitrary finite dimensions. Closure costs $n^3$ work units in the CLI
+in addition to [relation and diagram budgets](#finite-sets-and-relations).
+The solver certifies the count of **543** acyclic directed graphs on four
+labeled vertices. The five-vertex count exceeds the diagram budget.
 
 ## Graph coloring
 
@@ -720,7 +779,8 @@ The suite independently rechecks the library, exercises 192 integer cases,
 checks every binary Boolean relation and every three-bit truth table with a
 free coordinate, compares seven set predicates on 2,048 assignments, checks
 three-color counts against direct function enumeration on all 512 directed
-graphs on three vertices (loops included), counts all words of length zero
+graphs on three vertices (loops included), checks reachability, connectivity,
+cycles, trees and simple path counts on the same graphs, counts words of length zero
 through five over three symbols, compares two interpretations at 131,000
 points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
@@ -729,14 +789,16 @@ assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establis
 why a general engine must be allowed to leave a question unresolved.
 
 CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [seven Rust rules](src/limits.rs). It checks the product and batch limits
+on [eight Rust rules](src/limits.rs). It checks the product and batch limits
 over machine-sized integers and objective direction over signed 8-bit
 coefficients and endpoints. It also checks branch selection over optional
 signed 16-bit costs and distinct, in-bounds indices for relation cells on
 axes of up to 128 elements. The coloring harness checks the update for
 zero or one selected color against each possible 8-bit suffix count.
 The diagram harness checks the ordering of both branches before a
-direct split. These checks cover those functions only.
+direct split. The graph harness checks the full closure routine against
+walks of lengths one through three on every three-vertex directed graph.
+These checks cover those functions only.
 Kani is optional for local use of the engine.
 
 ```sh

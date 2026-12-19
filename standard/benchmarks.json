@@ -960,5 +960,211 @@
       "steps": [["define","positions",["inverse",["var","word"]]],["define","first",["row",["var","positions"],"A"]]]
     },
     "expect": [{"count":0,"refute":[]},{"count":3,"refute":["prove"]},{"count":0,"refute":[]}]
+  },
+  {
+    "id": "route-budget",
+    "family": "graph-paths",
+    "tier": "core",
+    "scope": "Choose forward edges from 0 to 2 with budget n, signed costs and a claim that the direct edge is necessary",
+    "template": {
+      "parameters": {"n":[0,1,2]},
+      "sets": {"universes":{"V":[0,1,2]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["subset",["var","g"],["relation","V","V",["pair",0,1],["pair",0,2],["pair",1,2]]],
+        ["member",["paths",["intersection",["relation","V","V",["pair",0,1],["pair",0,2],["pair",1,2]],["var","g"]]],0,2],
+        ["atmost",["var","g"],"$n"]],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"unique"},
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"min","cost":["weights",["cells",0,-2,"$n",0,0,3,0,0,0]]},
+        {"ask":"max","cost":["weights",["cells",0,-2,"$n",0,0,3,0,0,0]]},
+        {"ask":"classify"},
+        {"ask":"prove","claim":["member",["var","g"],0,2]}
+      ]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":4,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-graph",
+    "family": "graph-paths",
+    "tier": "boundary",
+    "scope": "Vacuous connectivity, no cycle and no tree on zero vertices",
+    "template": {
+      "parameters": {"n":[0]},
+      "sets": {"universes":{"V":[]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["connected",["var","g"]],
+        ["acyclic",["var","g"]],
+        ["exactly",["var","g"],"$n"]],
+      "questions": [
+        {"ask":"unique"},
+        {"ask":"count"},
+        {"ask":"prove","claim":["not",["tree",["var","g"]]]}
+      ]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "one-vertex",
+    "family": "graph-paths",
+    "tier": "boundary",
+    "scope": "Allow a loop on a singleton and test whether the graph is a tree",
+    "template": {
+      "parameters": {"n":[0,1]},
+      "sets": {"universes":{"V":[0]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["connected",["var","g"]],
+        ["exactly",["var","g"],"$n"]],
+      "questions": [
+        {"ask":"count"},
+        {"ask":"prove","claim":["tree",["var","g"]]}
+      ]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "strong",
+    "family": "graph-paths",
+    "tier": "boundary",
+    "scope": "Strongly connected directed graphs on three vertices with exactly n loops",
+    "template": {
+      "parameters": {"n":[0,1]},
+      "sets": {"universes":{"V":[0,1,2]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["connected",["var","g"]],
+        ["exactly",["intersection",["var","g"],["relation","V","V",["pair",0,0],["pair",1,1],["pair",2,2]]],"$n"]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":18,"refute":[]},{"count":54,"refute":[]}]
+  },
+  {
+    "id": "simple-routes",
+    "family": "graph-paths",
+    "tier": "boundary",
+    "scope": "List three-vertex simple paths in a directed graph with a two-cycle, allowing vertex 2 at most n times",
+    "template": {
+      "parameters": {"n":[-1,0,1]},
+      "sets": {"universes":{"P":[0,1,2],"V":[0,1,2,3]},"variables":[["route","P","V"]]},
+      "where": ["and",
+        ["path",["var","route"],["relation","V","V",["pair",0,1],["pair",0,2],["pair",1,3],["pair",2,3],["pair",1,0]]],
+        ["atmost",["row",["inverse",["var","route"]],2],"$n"]],
+      "questions": [
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"prove","claim":["member",["var","route"],1,1]}
+      ]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "trees-by-degree",
+    "family": "graph-paths",
+    "tier": "scale",
+    "scope": "Labeled undirected trees on four vertices by degree of vertex zero",
+    "template": {
+      "parameters": {"n":[1,2,3]},
+      "sets": {"universes":{"V":[0,1,2,3]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["tree",["var","g"]],
+        ["exactly",["row",["var","g"],0],"$n"]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":9,"refute":[]},{"count":6,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "directed-acyclic",
+    "family": "graph-paths",
+    "tier": "scale",
+    "scope": "Acyclic directed graphs on four vertices with outdegree of vertex zero at most three",
+    "template": {
+      "parameters": {"n":[3]},
+      "sets": {"universes":{"V":[0,1,2,3]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["acyclic",["var","g"]],
+        ["atmost",["row",["var","g"],0],"$n"]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":543,"refute":[]}]
+  },
+  {
+    "id": "ordered-network",
+    "family": "graph-paths",
+    "tier": "scale",
+    "scope": "Subgraphs of the 28 forward edges on eight vertices that connect vertex 0 to vertex 7",
+    "template": {
+      "parameters": {"n":[7]},
+      "sets": {"universes":{"V":[0,1,2,3,4,5,6,7]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["subset",["var","g"],["relation","V","V",["pair",0,1],["pair",0,2],["pair",0,3],["pair",0,4],["pair",0,5],["pair",0,6],["pair",0,7],["pair",1,2],["pair",1,3],["pair",1,4],["pair",1,5],["pair",1,6],["pair",1,7],["pair",2,3],["pair",2,4],["pair",2,5],["pair",2,6],["pair",2,7],["pair",3,4],["pair",3,5],["pair",3,6],["pair",3,7],["pair",4,5],["pair",4,6],["pair",4,7],["pair",5,6],["pair",5,7],["pair",6,7]]],
+        ["member",["paths",["intersection",["relation","V","V",["pair",0,1],["pair",0,2],["pair",0,3],["pair",0,4],["pair",0,5],["pair",0,6],["pair",0,7],["pair",1,2],["pair",1,3],["pair",1,4],["pair",1,5],["pair",1,6],["pair",1,7],["pair",2,3],["pair",2,4],["pair",2,5],["pair",2,6],["pair",2,7],["pair",3,4],["pair",3,5],["pair",3,6],["pair",3,7],["pair",4,5],["pair",4,6],["pair",4,7],["pair",5,6],["pair",5,7],["pair",6,7]],["var","g"]]],0,"$n"]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":256913063,"refute":[]}]
+  },
+  {
+    "id": "larger-acyclic",
+    "family": "graph-paths",
+    "tier": "probe",
+    "scope": "Acyclic directed graphs on five vertices with outdegree of vertex zero at most four",
+    "template": {
+      "parameters": {"n":[4]},
+      "sets": {"universes":{"V":[0,1,2,3,4]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["acyclic",["var","g"]],
+        ["atmost",["row",["var","g"],0],"$n"]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":29281,"refute":[]}]
+  },
+  {
+    "id": "spanning-routes",
+    "family": "graph-paths",
+    "tier": "composition",
+    "scope": "Combine simple paths and permutations with a prescribed starting vertex",
+    "template": {
+      "parameters": {"n":[0,1]},
+      "sets": {"universes":{"P":[0,1,2],"V":[0,1,2]},"variables":[["route","P","V"]]},
+      "where": ["and",
+        ["permutation",["var","route"]],
+        ["path",["var","route"],["relation","V","V",["pair",0,1],["pair",0,2],["pair",1,2],["pair",2,1]]],
+        ["member",["var","route"],0,"$n"]],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "derived-closure",
+    "family": "graph-paths",
+    "tier": "composition",
+    "scope": "Derive the reachability relation and the destinations of vertex zero while preserving counts and the acyclicity claim",
+    "target": {"sets":{"universes":{"V":[0,1]},"variables":[["fromZero","V"],["closure","V","V"],["g","V","V"]]},"where":["and",["and",["and",["member",["paths",["var","g"]],0,1],["atmost",["var","g"],"$n"]],["eq",["var","closure"],["paths",["var","g"]]]],["eq",["var","fromZero"],["row",["var","closure"],0]]]},
+    "template": {
+      "parameters": {"n":[0,1,2]},
+      "sets": {"universes":{"V":[0,1]},"variables":[["g","V","V"]]},
+      "where": ["and",
+        ["member",["paths",["var","g"]],0,1],
+        ["atmost",["var","g"],"$n"]],
+      "questions": [
+        {"ask":"count"},
+        {"ask":"prove","claim":["acyclic",["var","g"]]}
+      ],
+      "steps": [["define","closure",["paths",["var","g"]]],["define","fromZero",["row",["var","closure"],0]]]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]},{"count":4,"refute":["prove"]}]
   }
 ]

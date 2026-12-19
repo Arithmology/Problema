@@ -1,4 +1,5 @@
 import Problema.Arrangement
+import Problema.Graph
 import Problema.Composition
 import Problema.Systems
 
@@ -287,4 +288,29 @@ theorem complete (n k : Nat) : Complete (reference (n := n) (k := k)) run :=
   (composable n k).1
 
 end Arrangements
+namespace Graphs
+open Problema.Sets
+
+structure Input (s : Schema) where
+  rule : Graph.Test (Values s)
+  cost : Values s → Int
+  claim : Graph.Test (Values s)
+
+variable {s : Schema}
+
+def reference (i : Input s) : Spec (Values s) :=
+  ⟨none, i.rule.holds, i.cost, i.claim.holds, .size⟩
+
+def run (i : Input s) : Engine (Values s) :=
+  Sets.run ⟨i.rule.eval, i.cost, i.claim.eval⟩
+
+theorem composable (s : Schema) : Composable (reference (s := s)) run := by
+  apply certify
+  intro i
+  simp only [reference, run, Sets.run, Domain.restrict, Codec.domain, true_and,
+    Graph.Test.correct]
+
+theorem complete (s : Schema) : Complete (reference (s := s)) run := (composable s).1
+
+end Graphs
 end Problema.Standard

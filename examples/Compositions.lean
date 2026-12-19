@@ -129,3 +129,21 @@ example : Verified (withPositions.design (Arrangements.reference letters)) arran
 #guard arranged.answers.min.value.map (fun x => x.1 0) == some 1
 #guard arranged.answers.max.value.map (fun x => x.2 0 0) == some true
 #guard arranged.answers.prove.value.isNone
+
+-- With two vertices, precisely eight directed graphs connect 0 to 1.
+-- Recording all reachable pairs must not introduce new path witnesses.
+def networks : Graphs.Input [(2,2)] :=
+  ⟨.reaches (fun x => x.1) 0 1, fun x => Problema.Sets.size x.1,
+    .acyclic (fun x => x.1)⟩
+def withClosure : Steps (Problema.Sets.Values [(2,2)])
+    (Problema.Sets.Values [(2,2)] × Problema.Sets.Grid 2 2) :=
+  .thenDo .start (.define fun x => Graph.paths x.1)
+def reachable := withClosure.solve (Graphs.run networks)
+
+example : Verified (withClosure.design (Graphs.reference networks)) reachable :=
+  ((Graphs.composable [(2,2)]).2 networks _ withClosure).1
+
+#guard reachable.answers.count.value == some (some 8)
+#guard reachable.answers.min.value.map (fun x => Problema.Sets.size x.2) == some 1
+#guard reachable.answers.max.value.map (fun x => Problema.Sets.size x.2) == some 4
+#guard reachable.answers.prove.value.isNone

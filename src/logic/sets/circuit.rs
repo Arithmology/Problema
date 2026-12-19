@@ -1,4 +1,5 @@
 use super::*;
+mod graph;
 
 struct Table {
     shape: Shape,
@@ -153,20 +154,11 @@ impl Compiler<'_> {
             }
             ("inverse", [a]) => {
                 let a = self.table(a, d)?;
-                let (m, n) = l.dims(&a.shape);
-                let mut cells = vec![];
-                for j in 0..n {
-                    for i in 0..m {
-                        cells.push(a.cells[limits::cell(i, j, n)]);
-                    }
-                }
-                Table {
-                    shape: Shape(
-                        a.shape.1.context("inverse expects a relation")?,
-                        Some(a.shape.0),
-                    ),
-                    cells,
-                }
+                self.inverse(&a)?
+            }
+            ("paths", [g]) => {
+                let g = self.graph(g, d)?;
+                self.paths(g, depth)?
             }
             ("row", [a, x]) => {
                 let a = self.table(a, d)?;
@@ -218,6 +210,56 @@ impl Compiler<'_> {
         };
         self.spend(depth, table.cells.len())?;
         Ok(table)
+    }
+
+    fn inverse(&self, a: &Table) -> Result<Table> {
+        let (m, n) = self.layout.dims(&a.shape);
+        let mut cells = vec![];
+        for j in 0..n {
+            for i in 0..m {
+                cells.push(a.cells[limits::cell(i, j, n)]);
+            }
+        }
+        Ok(Table {
+            shape: Shape(
+                a.shape.1.clone().context("inverse expects a relation")?,
+                Some(a.shape.0.clone()),
+            ),
+            cells,
+        })
+    }
+
+    fn compare_tables(&mut self, name: &str, a: &Table, b: &Table) -> Result<Id> {
+        ensure!(a.shape == b.shape, "different universes");
+        let (m, n) = self.layout.dims(&a.shape);
+        let mut out = 1;
+        for i in (0..m).rev() {
+            let mut line = 1;
+            for j in (0..n).rev() {
+                let (x, y) = (
+                    a.cells[limits::cell(i, j, n)],
+                    b.cells[limits::cell(i, j, n)],
+                );
+                let test = match name {
+                    "subset" => self.mux(x, y, 1)?,
+                    "disjoint" => {
+                        let no = self.mux(y, 0, 1)?;
+                        self.mux(x, no, 1)?
+                    }
+                    _ => {
+                        let no = self.mux(y, 0, 1)?;
+                        self.mux(x, y, no)?
+                    }
+                };
+                line = self.mux(test, line, 0)?;
+            }
+            out = self.mux(line, out, 0)?;
+        }
+        if name == "ne" {
+            self.mux(out, 0, 1)
+        } else {
+            Ok(out)
+        }
     }
 
     fn cardinality(&mut self, xs: &[Id], name: &str, k: &V) -> Result<Id> {
@@ -341,6 +383,15 @@ impl Compiler<'_> {
                 let graph = args.get(1).map(|g| self.table(g, d)).transpose()?;
                 self.function(&a, graph, depth)
             }
+            ("tree" | "connected" | "acyclic", [g]) => {
+                let g = self.graph(g, d)?;
+                self.graph_rule(name, g, depth)
+            }
+            ("path", [a, g]) => {
+                let a = self.table(a, d)?;
+                let g = self.graph(g, d)?;
+                self.path(&a, &g, depth)
+            }
             ("permutation", [a]) => {
                 let a = self.table(a, d)?;
                 self.arrange(&a, &vec![j!(1); l.dims(&a.shape).1], depth)
@@ -360,36 +411,7 @@ impl Compiler<'_> {
             }
             ("eq" | "ne" | "subset" | "disjoint", [a, b]) => {
                 let (a, b) = (self.table(a, d)?, self.table(b, d)?);
-                ensure!(a.shape == b.shape, "different universes");
-                let (m, n) = l.dims(&a.shape);
-                let mut out = 1;
-                for i in (0..m).rev() {
-                    let mut line = 1;
-                    for j in (0..n).rev() {
-                        let (x, y) = (
-                            a.cells[limits::cell(i, j, n)],
-                            b.cells[limits::cell(i, j, n)],
-                        );
-                        let test = match name {
-                            "subset" => self.mux(x, y, 1)?,
-                            "disjoint" => {
-                                let no = self.mux(y, 0, 1)?;
-                                self.mux(x, no, 1)?
-                            }
-                            _ => {
-                                let no = self.mux(y, 0, 1)?;
-                                self.mux(x, y, no)?
-                            }
-                        };
-                        line = self.mux(test, line, 0)?;
-                    }
-                    out = self.mux(line, out, 0)?;
-                }
-                if name == "ne" {
-                    self.mux(out, 0, 1)
-                } else {
-                    Ok(out)
-                }
+                self.compare_tables(name, &a, &b)
             }
             ("le" | "ge" | "lt" | "gt", [a, b]) => self.program.guard(e, name, a, b),
             ("not" | "and" | "or" | "implies" | "if" | "iff" | "xor", _) => {
