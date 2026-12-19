@@ -212,7 +212,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all four families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all five families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -284,6 +284,63 @@ No rows are written on a failed check. The first example produces 32 instances.
 
 This smaller grid produces 12 instances. A concrete problem has one `where` and
 one `ask`, as in `{"where":["square",9],"ask":"all"}`.
+
+## Propositional logic
+
+For example, does a rule requiring $p \Rightarrow q$ imply $q$?
+
+```json
+{"booleans":["p","q"], "where":["implies",["var","p"],["var","q"]],
+ "ask":"prove", "claim":["var","q"]}
+```
+
+The result is a checked counterexample with both bits false. Change the
+question to `"ask":"count"` and remove `claim` to count the three models.
+Use `iff` in a claim to prove equivalence.
+
+```sh
+problema generate examples/no-adjacent.json > count.json
+problema verify examples/no-adjacent.json count.json
+problema family examples/logic.json --symbolic
+problema family examples/logic-design.json
+problema family examples/encoded.json --symbolic
+```
+
+The [100-bit example](examples/no-adjacent.json) has **927,372,692,193,078,999,176**
+assignments with no adjacent true bits. Its reduced ordered decision diagram
+has 198 reachable decision nodes. Keep the count as an exact integer.
+
+- `booleans` lists the variables in decision order. Use `true`, `false`,
+  `["var","p"]`, `not`, `and`, `or`, `implies`, `if`, `iff` and `xor`.
+  `eq` and `ne` are Boolean synonyms for `iff` and `xor`. Integer guards
+  `lt`, `le`, `gt` and `ge` compare literals or family parameters.
+- The [eight roles](examples/logic.json) include `min` and `max` with
+  `"cost":["weights",2,-4]`, the sum of the weights of true variables
+  in declaration order. Negative weights and ties are allowed.
+- `all` returns a `nodes` array and a `root` ID in diagram form.
+  IDs 0 and 1 reject and accept. Entry $i$ (zero-based) defines ID $i+2$
+  and lists a variable followed by the false and true child IDs. Children
+  precede parents. Any skipped variable is free. For example, the diagram
+  `{"nodes":[["q",0,1],["p",1,2]],"root":3}` represents $p \Rightarrow q$.
+
+[Design steps](examples/logic-design.json) can prepend a fresh variable
+with `["define","t",["xor",["var","p"],["var","q"]]]`. Its value is
+determined and its cost is zero. Each old solution extends exactly once.
+A [finite seed](examples/encoded.json) can start with `["encode"]` when
+every axis is a list of two distinct values. Sorted names become bits,
+false for the first choice and true for the second. Use Boolean connectives,
+integer guards and `eq` or `ne` between a variable and one of its values.
+For weighted costs add one conditional per sorted axis charging only the
+second choice. The grid reports **generated Boolean assignments**.
+Decode by discarding helper bits and selecting the corresponding values.
+The symbolic report includes both statements and the proof of the mapping.
+
+The JSON interface accepts 0–128 bits, expression depth up to 20, at most
+2,048 gates and up to 12 design steps. Finite seeds retain their 12-axis
+limit. Diagram construction allows 8,192 nodes, 8,192 conditional applications
+and 8,192 counting states, including intermediates. Size can depend sharply
+on variable order. A resource limit leaves a question unresolved.
+See the [proof and performance boundary](SPECIFICATION.md#propositional-logic).
 
 ## Solve integer systems without enumerating assignments
 
@@ -484,7 +541,7 @@ cargo run --locked -- measure --check
 ```
 
 The suite independently rechecks the library, exercises 192 integer cases,
-checks every binary Boolean relation, compares two interpretations at 131,000
+checks every binary Boolean relation and every three-bit truth table with a free coordinate, compares two interpretations at 131,000
 points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
@@ -492,9 +549,10 @@ assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establis
 why a general engine must be allowed to leave a question unresolved.
 
 CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [three Rust rules](src/limits.rs). It checks the product and batch limits
+on [four Rust rules](src/limits.rs). It checks the product and batch limits
 over machine-sized integers and objective direction over signed 8-bit
-coefficients and endpoints. These checks cover those functions only.
+coefficients and endpoints. It also checks branch selection over optional
+signed 16-bit costs. These checks cover those functions only.
 Kani is optional for local use of the engine.
 
 ```sh

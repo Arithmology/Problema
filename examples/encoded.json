@@ -1,0 +1,11 @@
+{
+  "parameters": {"n": [-1, 1]},
+  "domains": {"mode": ["bus","car"], "seat": [0,1]},
+  "where": ["and",["le",0,"$n"],["implies",["eq",["var","mode"],"car"],["eq",["var","seat"],1]]],
+  "steps": [["encode"]],
+  "questions": [
+    {"ask":"count"},
+    {"ask":"prove","claim":["ne",["var","mode"],"bus"]},
+    {"ask":"min","cost":["add",["if",["eq",["var","mode"],"car"],"$n",0],["if",["eq",["var","seat"],1],-2,0]]}
+  ]
+}

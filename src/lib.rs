@@ -7,6 +7,7 @@ mod generate;
 pub mod language;
 mod limits;
 mod linear;
+mod logic;
 mod model;
 mod reference;
 mod replay;

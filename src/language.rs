@@ -71,7 +71,13 @@ fn endpoint(v: &V) -> String {
 }
 pub(crate) fn wording(p: &V) -> Result<String> {
     let mut lines = vec![];
-    let rule = if has(p, "integers") {
+    let rule = if has(p, "booleans") {
+        lines.push("Choose a Boolean assignment.".into());
+        for v in array(&p["booleans"])? {
+            lines.push(format!("Let ${} be a bit.", string(v)?));
+        }
+        p["where"].clone()
+    } else if has(p, "integers") {
         lines.push("Choose an integer assignment.".into());
         for v in array(&p["integers"])? {
             lines.push(format!("Let {}{} be any integer.", "$", string(v)?));
@@ -198,6 +204,9 @@ fn parse_expr(text: &str) -> Result<V> {
                 matches!(
                     first,
                     "allowed"
+                        | "iff"
+                        | "xor"
+                        | "weights"
                         | "distinct"
                         | "not"
                         | "if"
@@ -265,6 +274,13 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
     };
     let mut p = j!({});
     match *start {
+        "Choose a Boolean assignment." => {
+            p["booleans"] = V::Array(collect(
+                domains
+                    .iter()
+                    .map(|l| Ok(j!(between(l, "Let $", " be a bit.")?))),
+            )?);
+        }
         "Choose an integer assignment." => {
             p["integers"] = V::Array(collect(
                 domains
@@ -297,7 +313,7 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
         "Let $x be any integer." if domains.is_empty() => (),
         _ => bail!("unknown problem language"),
     }
-    let named = has(&p, "domains") || has(&p, "integers");
+    let named = has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
     let e = parse_expr(between(rule, "Require ", ".")?)?;
     p["where"] = if named { e } else { integer(&e)? };
     if question.starts_with("Minimize ") || question.starts_with("Maximize ") {

@@ -1,3 +1,4 @@
+import Problema.Logic
 import Problema.Composition
 import Problema.Systems
 
@@ -142,4 +143,45 @@ theorem complete (n m : Nat) : Complete (reference (n := n) (m := m)) run :=
   (composable n m).1
 
 end Lines
+
+namespace Booleans
+open Logic
+
+/-- All Boolean predicates on n declared bits, including arbitrary
+    compositions. The environment outside the declaration is false. -/
+structure Input (n : Nat) where
+  rule : Test
+  weights : List Int
+  claim : Test
+
+variable {n : Nat}
+
+def spec (i : Input n) (p : Bits n → Prop) : Spec (Bits n) :=
+  ⟨none, p, score n i.weights, holds n i.claim, .size⟩
+
+def reference (i : Input n) := spec i (holds n i.rule)
+
+def run (i : Input n) : Engine (Bits n) :=
+  let t := compile n i.rule blank
+  let d : Domain (Bits n) := ⟨fun x => t.eval x = true, t.rows, t.member, t.distinct⟩
+  let count : Decision (Ask.count d.holds) :=
+    ⟨some (some t.size), show Certified _ _ from ⟨trivial, d.count _ t.length⟩⟩
+  let cost := score n i.weights
+  ⟨spec i d.holds, d.choose, d.single,
+    ⟨some d.holds, show Certified (Ask.all d.holds) _ from ⟨trivial, fun _ => Iff.rfl⟩⟩,
+    count, d.optimum cost, d.optimum (fun x => -cost x),
+    d.checkAll (fun x => i.claim (fill n x blank)), count.shape⟩
+
+theorem composable (n : Nat) : Composable (reference (n := n)) run := by
+  apply certify
+  intro i
+  apply congrArg (spec i)
+  funext x
+  change holds n i.rule x = ((compile n i.rule blank).eval x = true)
+  rw [compiled]
+  rfl
+
+theorem complete (n : Nat) : Complete (reference (n := n)) run := (composable n).1
+
+end Booleans
 end Problema.Standard

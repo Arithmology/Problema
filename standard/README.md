@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 1
+# Mathematical coverage standard · Edition 2
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -11,6 +11,11 @@ classes and the eighteen proposed extensions and divides them into 66 families.
 Each family has one permanent identifier and one primary area. The partition
 is a project decision. It makes no claim to count all of mathematics or to
 weight families by difficulty or use.
+
+Edition 2 preserves the catalog and all 156 original checks. It adds 36
+checks for propositional logic covering the eight roles, skipped variables,
+a 100-bit count, chained definitions and a two-choice finite encoding.
+The [edition tests](../src/standard/tests.rs) pin both workloads.
 
 ## Units and denominators
 
@@ -74,6 +79,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
+| `logic-entailment` | Every finite number of bits and Boolean predicate on them | Additive integer weights and any Boolean claim |
 
 [Level 5](../Problema/Composition.lean) covers each input followed by any finite
 sequence of changes admitting a left inverse. Examples include reflection,
@@ -89,7 +95,7 @@ The proof boundary is the typed mathematical input. The Rust JSON parser,
 text interpretation, search heuristics, available memory and runtime remain
 separate concerns. The finite theorem allows any finite size, though the
 JSON tools still decline the 257-row listing and 4,097-state probes.
-The unchanged workload measures these limits. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
+The original probes still measure these limits. The [Boolean interface](../README.md#propositional-logic) has separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
 and [runnable examples](../examples/Compositions.lean).
 
 ### Adding a family
@@ -113,7 +119,7 @@ expectations are specified separately from the solver. A design recipe also
 has an independently written target. The runner compares expanded questions
 against direct substitution into that target or the plain template.
 
-Edition 1 uses one integer parameter per template. Core templates exercise
+Each edition uses one integer parameter per template. Core templates exercise
 `one`, `unique`, `all`, `count`, `min`, `max`, `classify` and `prove`.
 For single integers the last role is restricted to upper bounds. New kinds
 of mathematics can introduce their own question profiles in a new edition.

@@ -96,6 +96,7 @@ fn candidates(a: &V, b: &V, left: &Model, right: &Model) -> Result<Vec<V>> {
     );
     let mut rows = vec![];
     match left.kind {
+        Kind::Logic => return logic::distinguish(a, b),
         Kind::Finite => {
             rows = cartesian(&left.axes);
             rows.extend(cartesian(&right.axes));
@@ -161,14 +162,24 @@ fn observe(p: &V, m: &Model, row: &V) -> Result<V> {
         }
         return Ok(result);
     }
-    if m.axes.iter().any(|(x, vs)| !vs.contains(&row[x])) {
+    if m.kind != Kind::Logic && m.axes.iter().any(|(x, vs)| !vs.contains(&row[x])) {
         return Ok(j!({"scope":false}));
     }
     let mut result = j!({"scope":true,"rule":evaluate(e,row)?});
     if result["rule"] == true {
         for k in ["cost", "claim"] {
             if has(p, k) {
-                result[k] = evaluate(&p[k], row)?;
+                result[k] = if m.kind == Kind::Logic && k == "cost" {
+                    let mut sum = Z::zero();
+                    for (w, (name, _)) in logic::weights(p)?.iter().zip(&m.axes) {
+                        if row[name] == true {
+                            sum += int(w)?;
+                        }
+                    }
+                    value(sum)
+                } else {
+                    evaluate(&p[k], row)?
+                };
             }
         }
     }
@@ -194,9 +205,13 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 }
                 let a = &x[key];
                 let b = &y[key];
-                let point = reference::tuple(&collect(
-                    sorted(&row)?.into_iter().map(|k| reference::atom(&row[k])),
-                )?);
+                let point = if l.kind == Kind::Logic {
+                    l.witness(&row)?
+                } else {
+                    reference::tuple(&collect(
+                        sorted(&row)?.into_iter().map(|k| reference::atom(&row[k])),
+                    )?)
+                };
                 let mut goals = vec![];
                 let mut unfold = vec!["Case0.reference", "Case1.reference"];
                 if key == "cost" {

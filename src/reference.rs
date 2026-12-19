@@ -103,6 +103,9 @@ fn rule(e: &V, x: &str) -> Result<String> {
     })
 }
 pub(crate) fn meaning(p: &V) -> Result<String> {
+    if has(p, "booleans") {
+        return propositional(p);
+    }
     let q = string(&p["ask"])?;
     if !has(p, "domains") && !has(p, "integers") {
         let ask = match q {
@@ -184,5 +187,82 @@ pub(crate) fn meaning(p: &V) -> Result<String> {
     };
     Ok(format!(
         "def reference := Meaning.mk (X := {row}) {scope} ({bind}{rule} = true) {ask}\n"
+    ))
+}
+
+// Read the parsed formula directly as Boolean conditions, without the
+// primary compiler's gates, reduction rules or node identifiers.
+pub(crate) fn proposition(expr: &V, names: &[V]) -> Result<String> {
+    if expr.is_boolean() {
+        return Ok(expr.to_string());
+    }
+    let (name, args) = op(expr)?;
+    if let ("var", [v]) = (name, args) {
+        let pos = names.iter().position(|k| k == v).context("unknown bit")?;
+        return Ok(format!("(_env {})", names.len() - 1 - pos));
+    }
+    if let ("le" | "lt" | "ge" | "gt", [a, b]) = (name, args) {
+        let relation = match name {
+            "le" => "≤",
+            "lt" => "<",
+            "ge" => "≥",
+            _ => ">",
+        };
+        return Ok(format!("(decide ({} {relation} {}))", atom(a)?, atom(b)?));
+    }
+    let parts = collect(args.iter().map(|x| proposition(x, names)))?;
+    Ok(match (name, parts.as_slice()) {
+        ("and" | "or", [_, _, ..]) => parts
+            .into_iter()
+            .rev()
+            .reduce(|right, left| {
+                if name == "and" {
+                    format!("(bif {left} then {right} else false)")
+                } else {
+                    format!("(bif {left} then true else {right})")
+                }
+            })
+            .unwrap(),
+        ("not", [x]) => format!("(bif {x} then false else true)"),
+        ("implies", [a, b]) => format!("(bif {a} then {b} else true)"),
+        ("if", [a, b, c]) => format!("(bif {a} then {b} else {c})"),
+        ("eq" | "iff", [a, b]) => {
+            format!("(let t := {b}; bif {a} then t else (bif t then false else true))")
+        }
+        ("ne" | "xor", [a, b]) => {
+            format!("(let t := {b}; bif {a} then (bif t then false else true) else t)")
+        }
+        _ => bail!("unknown Boolean connective"),
+    })
+}
+fn propositional(p: &V) -> Result<String> {
+    let names = array(&p["booleans"])?;
+    let n = names.len();
+    let predicate = |key: &str| -> Result<String> {
+        Ok(format!(
+            "(fun _row => let _env := Logic.fill {n} _row Logic.blank; {} = true)",
+            proposition(&p[key], names)?
+        ))
+    };
+    let q = string(&p["ask"])?;
+    let role = match q {
+        "min" | "max" => {
+            let mut cost = "(0 : Int)".to_owned();
+            for (i, w) in array(&p["cost"])?[1..].iter().enumerate().rev() {
+                cost = format!(
+                    "((bif _row{}.1 then {} else (0 : Int)) + {cost})",
+                    ".2".repeat(i),
+                    atom(w)?
+                );
+            }
+            format!("(.{q} (fun _row => {cost}))")
+        }
+        "prove" => format!("(.prove {})", predicate("claim")?),
+        "classify" => ".classifySize".into(),
+        _ => format!(".{q}"),
+    };
+    Ok(format!(
+        "def reference := Meaning.mk (X := Logic.Bits {n}) none {} {role}\n",
+        predicate("where")?
     ))
 }
