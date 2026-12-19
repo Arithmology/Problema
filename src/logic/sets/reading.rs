@@ -126,6 +126,14 @@ impl Layout {
         }
         let (op, args) = op(e)?;
         Ok(match (op, args) {
+            ("permutation", [x]) => format!("(Arrangement.check {} (fun _ => 1))", self.term(x)?.0),
+            ("arrange", [x, counts @ ..]) => {
+                let q = collect(counts.iter().map(reference::atom))?.join(",");
+                format!(
+                    "(Arrangement.check {} ([{q}] : List Int).get)",
+                    self.term(x)?.0
+                )
+            }
             ("function", [x]) => format!("(Coloring.total {})", self.term(x)?.0),
             ("coloring", [x, g]) => {
                 format!("(Coloring.check {} {})", self.term(x)?.0, self.term(g)?.0)

@@ -113,3 +113,19 @@ example : Verified (withClasses.design (Colorings.reference triangle)) colored :
 #guard colored.answers.min.value.map (fun x => x.1 1) == some 1
 #guard colored.answers.max.value.map (fun x => x.1 1) == some 2
 #guard colored.answers.prove.value.isNone
+
+-- Arrange AAB. Adding the set of A positions must still give three answers.
+def letters : Arrangements.Input 3 2 :=
+  ⟨fun c => if c = 0 then 2 else 1, fun _ => true,
+   fun f => if f 0 = 1 then -1 else 0, fun f => decide (f 2 = 1)⟩
+def withPositions : Steps (Fin 3 → Fin 2) ((Fin 3 → Fin 2) × Problema.Sets.Grid 3 1) :=
+  .thenDo .start (.define fun f => Problema.Sets.row (Problema.Sets.inverse (Coloring.paint f)) 0)
+def arranged := withPositions.solve (Arrangements.run letters)
+
+example : Verified (withPositions.design (Arrangements.reference letters)) arranged :=
+  ((Arrangements.composable 3 2).2 letters _ withPositions).1
+
+#guard arranged.answers.count.value == some (some 3)
+#guard arranged.answers.min.value.map (fun x => x.1 0) == some 1
+#guard arranged.answers.max.value.map (fun x => x.2 0 0) == some true
+#guard arranged.answers.prove.value.isNone

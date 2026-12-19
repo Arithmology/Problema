@@ -35,6 +35,12 @@ pub fn prepend_choice<T: Copy, E>(
     Ok((mux(bit, zero, empty)?, mux(bit, empty, one)?))
 }
 
+/// A direct split is ordered if both children are terminals or test
+/// strictly smaller bits. None is a terminal and sorts before every bit.
+pub fn ordered_split(bit: usize, low: Option<usize>, high: Option<usize>) -> bool {
+    low.max(high) < Some(bit)
+}
+
 /// Pick the cheaper reachable branch. Ties go to the false branch.
 pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
     high.is_some_and(|h| low.is_none_or(|l| h < l))
@@ -43,6 +49,14 @@ pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+    #[kani::proof]
+    fn direct_split() {
+        let (bit, low, high): (usize, Option<usize>, Option<usize>) = kani::any();
+        let ordered = ordered_split(bit, low, high);
+        let invalid = low.is_some_and(|x| x >= bit) || high.is_some_and(|x| x >= bit);
+        assert_eq!(ordered, !invalid);
+    }
+
     #[kani::proof]
     fn choice_suffix() {
         let (bit, count): (bool, u8) = kani::any();

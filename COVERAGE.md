@@ -1,10 +1,10 @@
-# Mathematical coverage · Edition 4
+# Mathematical coverage · Edition 5
 
-**7 of 66 target families meet the measured standard.** 10 have been assessed across the roadmap of 22 areas. 56 remain unassessed.
+**8 of 66 target families meet the measured standard.** 11 have been assessed across the roadmap of 22 areas. 55 remain unassessed.
 
-**7 complete · 7 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**8 complete · 8 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 279/284 checks matched expectations, including 62 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 339/345 checks matched expectations, including 73 certified refutations. Each check is one question at one parameter value.
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -20,6 +20,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | integer-quadratics | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | finite-products | 5 · Composable | 4/4 | 29/30 | 28/30 | 28/30 | 28/30 | 1/1 | 2/2 |
 | finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
+| finite-permutations | 5 · Composable | 10/10 | 61/61 | 60/61 | 60/61 | 60/61 | 2/2 | 9/9 |
 | integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
 | integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
@@ -41,6 +42,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | integer-quadratics | — | — | — | 0/1 | — | — | — | — |
 | finite-products | 3/3 | 3/3 | 4/5 | 6/7 | 3/3 | 3/3 | 3/3 | 3/3 |
 | finite-sets | 3/3 | 3/3 | 5/5 | 13/13 | 3/3 | 3/3 | 3/3 | 8/8 |
+| finite-permutations | 5/5 | 8/8 | 9/9 | 18/19 | 3/3 | 3/3 | 3/3 | 11/11 |
 | integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
 | integer-regions | — | — | — | 0/1 | — | — | — | — |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
@@ -54,7 +56,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 |---|---:|---|
 | Linear integer arithmetic | 1/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**0** Finite unions and exclusions of integer intervals (`integer-unions`) |
 | Nonlinear integer arithmetic | 1/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**0** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
-| Finite discrete mathematics | 2/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**—** Permutations and arrangements with repeated elements (`finite-permutations`) |
+| Finite discrete mathematics | 3/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**5** Permutations and arrangements with repeated elements (`finite-permutations`) |
 | Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**0** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
 | General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
 | Rational arithmetic | 0/3 | **—** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**—** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
@@ -122,5 +124,15 @@ Probes count toward operational results. Declined probes expose limits outside t
 | graph-colorings | scale | Proper colorings of the 30-cycle using all three labeled colors | 1/1 | — |
 | graph-colorings | composition | Choose n directed edges on two vertices and color the symmetric closure | 8/8 | — |
 | graph-colorings | composition | Recover color classes and the used palette without changing counts or claims | 6/6 | — |
+| finite-permutations | core | Arrange AAB with at most n copies of B in the first two positions, signed costs and a claim about the last position | 24/24 | — |
+| finite-permutations | boundary | Permutations of three symbols with exactly n fixed points and an inverse claim | 16/16 | — |
+| finite-permutations | boundary | The empty permutation on an empty alphabet | 3/3 | — |
+| finite-permutations | boundary | No positions and one symbol requested n times | 4/4 | — |
+| finite-permutations | boundary | Request n copies of A and four of B in three positions, including a balanced negative count | 2/2 | — |
+| finite-permutations | scale | Arrange 32 indistinguishable copies of each of two symbols in 64 positions | 1/1 | — |
+| finite-permutations | scale | Arrange 7 distinct symbols once each | 1/1 | — |
+| finite-permutations | probe | Arrange 8 distinct symbols once each | 0/1 | 1 × Search declined |
+| finite-permutations | composition | Balanced arrangements constrained by proper coloring of a path | 3/3 | — |
+| finite-permutations | composition | Derive inverse positions and the set of A positions while preserving counts and claims | 6/6 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

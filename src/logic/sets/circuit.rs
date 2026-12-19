@@ -254,7 +254,7 @@ impl Compiler<'_> {
 
     // A total function is a coloring without edge constraints. Process one
     // vertex and its outgoing edges at a time, keeping both suffix states.
-    fn coloring(&mut self, a: Table, graph: Option<Table>, depth: usize) -> Result<Id> {
+    fn function(&mut self, a: &Table, graph: Option<Table>, depth: usize) -> Result<Id> {
         ensure!(a.shape.1.is_some(), "expected a vertex-to-color relation");
         let (v, k) = self.layout.dims(&a.shape);
         if let Some(g) = &graph {
@@ -295,6 +295,38 @@ impl Compiler<'_> {
         Ok(result)
     }
 
+    // Each position chooses one symbol. Constrain one column at a time
+    // against that domain so the diagram never counts labeled copies.
+    fn arrange(&mut self, a: &Table, counts: &[V], depth: usize) -> Result<Id> {
+        ensure!(
+            a.shape.1.is_some(),
+            "expected a position-to-symbol relation"
+        );
+        let (n, k) = self.layout.dims(&a.shape);
+        ensure!(counts.len() == k, "expected one count per symbol");
+        for quota in counts {
+            integer(quota)?;
+        }
+        // Every position contributes once, so the sum and the other
+        // columns determine column zero. Keep the sum symbolic in families.
+        let balance = if counts.iter().any(|q| index(q).is_some()) {
+            let terms = collect(counts.iter().map(number))?.join(",");
+            let test = format!("decide (([{terms}] : List Int).sum = ({n} : Int))");
+            self.program.push(Gate::Guard(test, None))
+        } else if collect(counts.iter().map(int))?.into_iter().sum::<Z>() == Z::from(n) {
+            1
+        } else {
+            return Ok(0);
+        };
+        let mut result = self.function(a, None, depth)?;
+        for (c, quota) in counts.iter().enumerate().skip(1).rev() {
+            let column: Vec<_> = (0..n).map(|i| a.cells[limits::cell(i, c, k)]).collect();
+            let test = self.cardinality(&column, "exactly", quota)?;
+            result = self.mux(test, result, 0)?;
+        }
+        self.mux(balance, result, 0)
+    }
+
     fn rule(&mut self, e: &V, depth: usize) -> Result<Id> {
         self.spend(depth, 1)?;
         if let Some(b) = e.as_bool() {
@@ -307,7 +339,15 @@ impl Compiler<'_> {
             ("function", [a]) | ("coloring", [a, _]) => {
                 let a = self.table(a, d)?;
                 let graph = args.get(1).map(|g| self.table(g, d)).transpose()?;
-                self.coloring(a, graph, depth)
+                self.function(&a, graph, depth)
+            }
+            ("permutation", [a]) => {
+                let a = self.table(a, d)?;
+                self.arrange(&a, &vec![j!(1); l.dims(&a.shape).1], depth)
+            }
+            ("arrange", [a, counts @ ..]) => {
+                let a = self.table(a, d)?;
+                self.arrange(&a, counts, depth)
             }
             ("member", [a, rest @ ..]) => {
                 let a = self.table(a, d)?;

@@ -1,0 +1,10 @@
+{
+  "parameters": {"n":[-1,1,2]},
+  "sets": {"universes":{"P":[0,1,2],"S":["A","B"]},"variables":[["word","P","S"]]},
+  "where": ["arrange",["var","word"],2,"$n"],
+  "questions": [
+    {"ask":"count"},
+    {"ask":"prove","claim":["member",["var","word"],2,"B"]}
+  ],
+  "steps": [["define","positions",["inverse",["var","word"]]],["define","first",["row",["var","positions"],"A"]]]
+}

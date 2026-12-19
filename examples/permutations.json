@@ -1,0 +1,13 @@
+{
+  "parameters": {"n":[0,1,2,3]},
+  "sets": {"universes":{"P":[0,1,2],"S":[0,1,2]},"variables":[["word","P","S"]]},
+  "where": ["and",
+    ["permutation",["var","word"]],
+    ["exactly",["intersection",["var","word"],["relation","P","S",["pair",0,0],["pair",1,1],["pair",2,2]]],"$n"]],
+  "questions": [
+    {"ask":"unique"},
+    {"ask":"all"},
+    {"ask":"count"},
+    {"ask":"prove","claim":["permutation",["inverse",["var","word"]]]}
+  ]
+}

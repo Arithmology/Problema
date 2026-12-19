@@ -1,5 +1,5 @@
 {
-  "edition": 4,
+  "edition": 5,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 0,
@@ -8,7 +8,7 @@
     "integer-powers": null,
     "finite-products": 5,
     "finite-sets": 5,
-    "finite-permutations": null,
+    "finite-permutations": 5,
     "integer-lines": 5,
     "integer-regions": 0,
     "integer-quantifiers": null,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 284,
-    "generated": 283,
-    "proposed": 279,
-    "certified": 279,
-    "matched": 279,
-    "refutations": 62
+    "attempts": 345,
+    "generated": 344,
+    "proposed": 339,
+    "certified": 339,
+    "matched": 339,
+    "refutations": 73
   },
   "proofs": {
     "targets": {
@@ -94,6 +94,10 @@
         "Register.Colorings.complete",
         "Register.Colorings.composable"
       ],
+      "finite-permutations": [
+        "Register.Arrangements.complete",
+        "Register.Arrangements.composable"
+      ],
       "integer-squares": [
         "Register.Squares.complete",
         "Register.Squares.composable"
@@ -108,6 +112,16 @@
       ]
     },
     "axioms": {
+      "Register.Arrangements.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Arrangements.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "Register.Bands.complete": [
         "Classical.choice",
         "Quot.sound",
@@ -225,6 +239,16 @@
     "isolated": {"form": "isolated", "family": "graph-colorings", "tier": "boundary", "roles": ["count"], "n": [1, 2, 3], "expect": [{"count": 0, "refute": []}, {"count": 12, "refute": []}, {"count": 6, "refute": []}], "proof": null, "rows": [["answer"], ["answer"], ["answer"]]},
     "cycle": {"form": "cycle", "family": "graph-colorings", "tier": "scale", "roles": ["count"], "n": [3], "expect": [{"count": 1073741820, "refute": []}], "proof": null, "rows": [["answer"]]},
     "chosen-edges": {"form": "chosen-edges", "family": "graph-colorings", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2, 3], "expect": [{"count": 9, "refute": []}, {"count": 12, "refute": []}, {"count": 6, "refute": []}, {"count": 0, "refute": []}], "proof": null, "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "answer"], ["answer", "answer"]]},
-    "derived-classes": {"form": "derived-classes", "family": "graph-colorings", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 2, "refute": ["prove"]}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "refuted"]]}
+    "derived-classes": {"form": "derived-classes", "family": "graph-colorings", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 2, "refute": ["prove"]}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "refuted"]]},
+    "repeated-word": {"form": "repeated-word", "family": "finite-permutations", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 0, 1], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "fixed-points": {"form": "fixed-points", "family": "finite-permutations", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [0, 1, 2, 3], "expect": [{"count": 2, "refute": ["unique"]}, {"count": 3, "refute": ["unique"]}, {"count": 0, "refute": ["unique"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "empty-permutation": {"form": "empty-permutation", "family": "finite-permutations", "tier": "boundary", "roles": ["unique", "all", "count"], "n": [0], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"]]},
+    "empty-word": {"form": "empty-word", "family": "finite-permutations", "tier": "boundary", "roles": ["one", "count"], "n": [0, 1], "expect": [{"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer"], ["refuted", "answer"]]},
+    "signed-counts": {"form": "signed-counts", "family": "finite-permutations", "tier": "boundary", "roles": ["count"], "n": [-1, 0], "expect": [{"count": 0, "refute": []}, {"count": 0, "refute": []}], "proof": null, "rows": [["answer"], ["answer"]]},
+    "balanced-word": {"form": "balanced-word", "family": "finite-permutations", "tier": "scale", "roles": ["count"], "n": [32], "expect": [{"count": 1832624140942590534, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "seven-symbols": {"form": "seven-symbols", "family": "finite-permutations", "tier": "scale", "roles": ["count"], "n": [1], "expect": [{"count": 5040, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "eight-symbols": {"form": "eight-symbols", "family": "finite-permutations", "tier": "probe", "roles": ["count"], "n": [1], "expect": [{"count": 40320, "refute": []}], "proof": null, "rows": [["search"]]},
+    "alternating": {"form": "alternating", "family": "finite-permutations", "tier": "composition", "roles": ["all", "count", "prove"], "n": [2], "expect": [{"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"]]},
+    "symbol-positions": {"form": "symbol-positions", "family": "finite-permutations", "tier": "composition", "roles": ["count", "prove"], "n": [-1, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 3, "refute": ["prove"]}, {"count": 0, "refute": []}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "refuted"], ["answer", "answer"]]}
   }
 }
