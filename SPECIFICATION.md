@@ -1,10 +1,9 @@
 # Problema · Mathematical specification
 
-**Abstract.** A parameterized problem denotes two propositions once an answer is supplied.
-One concerns the question's promises. The other concerns the candidate's mathematical
-content. Separating them prevents vacuous truths and correct witnesses to false promises
-from becoming published solutions. We give a representation theorem, a lower bound on
-the information a checker must expose, three executable fragments and a limit to certification.
+**Abstract.** A mathematical contract describes the question's promises and the
+candidate's response condition. Publishing a generated solution introduces a third
+obligation, fidelity of the translation into that contract. A solver can prove the
+correct answer to a different question. We require evidence for all three judgments.
 
 ## 1. Semantics
 
@@ -34,7 +33,7 @@ it a function type and apply it to those observations in $T$. A hidden construct
 seed contributes no extra premise. An empty set of solutions can be a valid answer.
 An empty space of admissible worlds makes $C$ false. These are different quantifiers.
 
-**Release theorem.** A certified answer has at least one admissible world. In every
+**Contract theorem.** A certified answer has at least one admissible world. In every
 admissible world the promises and the response condition both hold.
 
 *Proof.* Project the existential from the first proof. Apply its universal half and
@@ -47,9 +46,54 @@ type, $G$ identically true, $H$ constantly $C$, and $T(w,a)=R(a)$. Substitution 
 an equivalent contract. See `represent`. This is relative to what the foundation can
 state. It gives no automatic interpretation of informal text.
 
+### Fidelity of a translation
+
+For the executable fragments, [`Meaning X A`](Problema/Fidelity.lean) records a
+domain restriction on assignments of type $X$, a rule on $X$ and a typed question
+with answers in $A$. Missing domain restrictions mean all of $X$. The question
+stores its role, including the direction and original objective for optimization
+or the pointwise claim for a universal proof. Its application to the feasible
+predicate produces a mathematical contract.
+
+Let $S$ be the reference meaning, $T$ the compiled meaning and $P$ the actual
+contract checked by the solution verifier. The judgment `Faithful S T P` requires
+equality of the domain restrictions, rules and questions, and equality of
+`T.problem` with $P$. The equalities concern whole functions, before taking a
+count, selecting an optimum or quantifying over feasible assignments. Equal
+counts can conceal different sets. Identical optimizers can conceal different
+cost functions. Even a constant objective retains its direction.
+
+**Release theorem.** From `Released S T P a` one obtains `Certified S.problem a`.
+The first three equalities give $S=T$ by record equality (`Faithful.agree`).
+Applying `Meaning.problem` and composing with the fourth equality gives
+`S.problem = P` (`Faithful.transfer`). Transporting the coherence and validity
+proofs along this equality proves the result (`release_faithful`). The same
+equality transports proofs of negation.
+
+The verifier enforces this contract per instance.
+
+1. [Controlled wording](language.py) must parse to the original typed data and
+   print back identically. An optional separately supplied statement fixes the
+   exact wording expected by the reader.
+2. The [reference translation](fidelity.py) uses the parsed wording, directly
+   interprets integer constraints and binds finite coordinates by pattern.
+   The primary translation uses `Expr.holds` or tuple projections. Both use the
+   public data grammar. The reference receives no answer or search result.
+3. Lean checks the four equalities by definitional equality with the assignment
+   still arbitrary. Nanoda rechecks the exported terms. A mathematically
+   equivalent rewrite can fail this conservative check.
+4. [Comparison](compare.py) searches the union of finite products or integer
+   boundary points and their neighbors. It proves the exact observed difference.
+   Rule differences require a point in both domains. Claims and costs require
+   feasibility under both readings. Failure to find a point is inconclusive.
+5. [Mutation tests](tests/test_fidelity.py) replace the primary translation with
+   plausible incorrect ones, including a different rule with the same count.
+   These regression tests supply evidence about the checker, independent of the
+   proof obligations on each release.
+
 ## 2. What is minimal?
 
-At fixed response sort and candidate, the pair of judgments can realize any two
+For a fixed translation, at fixed response sort and candidate, the two mathematical judgments can realize any two
 propositions. Take $A$ to be the one-point type and make $R$ constant. Even reporting
 only coherence and *joint acceptance* requires distinguishing three outcomes.
 
@@ -231,15 +275,16 @@ They give no lower bound for other proofs of the same claim.
 The verifier groups theorems with identical lists for export. Each group must
 contain every requested theorem, use the same Lean build and export exactly
 that set of axioms. Nanoda rechecks each group and rejects any unapproved
-axiom. Proofs of coherence, answer validity, joint release and either kind of
+axiom. Proofs of fidelity, coherence, answer validity, joint release and either kind of
 refutation each get their own entry. A submission may omit provenance, in which
 case the verifier derives it from scratch. Supplied provenance must match the
 recomputed report. In single-judgment mode only the selected entry and Lean
 build are checked. That mode never certifies a joint release.
 
-The shared assumptions include the formal definitions, the JSON-to-goal translation,
-the installed toolchain, the export path and the local execution environment. The
-two checkers share the statement. Neither proves it matches a reader's intended prose.
+The shared assumptions include the formal definitions, public grammar, binding of
+the source to the reference, installed toolchain, export path and local execution
+environment. Both readers could share a mistake. Fidelity proves agreement of
+the formal meanings. It cannot establish the author's unstated intention.
 See [Lean's proof validation guidance](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
-The Python search, completeness of the executable grammar and source-to-goal translator
-have no formal correctness proof. Each successful submission has its own checked proof.
+The parser, printer and Python translations have no general correctness theorem.
+Each successful submission carries a checked proof for its own formal translation.
