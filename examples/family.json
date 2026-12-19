@@ -1,0 +1,8 @@
+{
+  "parameters": {"n": [-1, 0, 2, 9]},
+  "where": ["square", "$n"],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"}, {"ask":"prove-le","bound":2}
+  ]
+}

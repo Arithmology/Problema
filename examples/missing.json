@@ -1,0 +1,7 @@
+{
+  "problem": {"where": ["square", 9], "ask": "all"},
+  "normal": 3,
+  "coherence": ["total"],
+  "answer": ["set", 3],
+  "counterexample": -3
+}

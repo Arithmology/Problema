@@ -1,0 +1,8 @@
+{
+  "parameters": {"a": [-2, 0, 2], "b": [-5, 5], "k": [1, 3]},
+  "where": ["move", "$k", ["and", ["le", "$a", "$b"], ["reflect", ["le", 3, 5]]]],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"}, {"ask":"prove-le","bound":"$k"}
+  ]
+}

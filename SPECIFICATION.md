@@ -1,0 +1,167 @@
+# Problema · Mathematical specification
+
+**Abstract.** A parameterized problem denotes two propositions once an answer is supplied.
+One concerns the question's promises. The other concerns the candidate's mathematical
+content. Separating them prevents vacuous truths and correct witnesses to false promises
+from becoming published solutions. We give a representation theorem, a lower bound on
+the information a checker must expose, two exact compilers and a limit to certification.
+
+## 1. Semantics
+
+Fix a foundation and its interpretation. In the reference system the foundation is Lean's
+dependent type theory. A problem over an answer sort $A$ consists of
+
+$$P = (C : \mathrm{Prop},\ R : A \to \mathrm{Prop}).$$
+
+Parameters are ordinary function arguments. They may determine the answer sort itself.
+The public problem fixes both obligations. A submission provides an answer $a:A$
+and proofs of $C$ and $R(a)$. An accepted pair has type `Certified P a`.
+A predicate describes even a solution space too large to list. A proof problem can take
+a proposition as the answer sort, so that supplying the answer entails proving it.
+
+### Visible information
+
+Let $W$ be a space of possible interpretations, $G(w)$ the visible givens,
+$H(w)$ the promises, and $T(w,a)$ the response condition. The elaboration in
+[`Model.spec`](Problema/Core.lean) is
+
+$$C = (\exists w, G(w)) \land (\forall w, G(w) \to H(w)),$$
+$$R(a) = \forall w, G(w) \to T(w,a).$$
+
+Here consistency means an inhabitant of the stated model, relative to the foundation.
+A response is uniform across admissible worlds. If it may depend on observations, give
+it a function type and apply it to those observations in $T$. A hidden construction
+seed contributes no extra premise. An empty set of solutions can be a valid answer.
+An empty space of admissible worlds makes $C$ false. These are different quantifiers.
+
+**Release theorem.** A certified answer has at least one admissible world. In every
+admissible world the promises and the response condition both hold.
+
+*Proof.* Project the existential from the first proof. Apply its universal half and
+the second proof to the same arbitrary world and witness of $G$. Pair the results.
+The kernel checks this argument as `release_sound`, without additional axioms.
+Conversely these conclusions separate into the two required proofs by projection.
+
+**Representation theorem.** For any definable $A,C,R$, take $W$ to be the one-point
+type, $G$ identically true, $H$ constantly $C$, and $T(w,a)=R(a)$. Substitution gives
+an equivalent contract. See `represent`. This is relative to what the foundation can
+state. It gives no automatic interpretation of informal text.
+
+## 2. What is minimal?
+
+At fixed response sort and candidate, the pair of judgments can realize any two
+propositions. Take $A$ to be the one-point type and make $R$ constant. Even reporting
+only coherence and *joint acceptance* requires distinguishing three outcomes.
+
+| Coherent | Accepted | Example for the candidate 3 |
+|---|---|---|
+| No | No | Find the unique integer root of $x^2=9$ |
+| Yes | No | Find an integer root of $x^2=4$ |
+| Yes | Yes | Find an integer root of $x^2=9$ |
+
+Any Boolean encoding identifies two rows. A decoder for at least one column must
+then be wrong. Two bits suffice when the truths are known. See `independent` and
+`one_bit_impossible`. This is a lower bound on semantic information. One tagged
+predicate could encode both obligations. No absolute count of syntax tokens follows.
+
+For a separate vocabulary result, fix first-order logic with equality and count only
+nonlogical symbols. [ZFC uses membership alone](https://plato.stanford.edu/entries/set-theory/).
+With zero such symbols, [pure equality is decidable](https://mathweb.ucsd.edu/~sbuss/CourseWeb/Math260_2012WS/Apr27_Aisenberg.pdf).
+An effective reduction of arithmetic truth to validity in that empty signature would
+decide halting. Thus one symbol is minimal for this particular comparison. This
+metatheoretic observation is separate from the Lean development.
+
+## 3. Question operators
+
+Write $F$ for a public predicate. These operators in [`Ask`](Problema/Core.lean)
+construct the obligations. A submission cannot set its own acceptance criterion.
+
+| Question | Coherence obligation | Validity obligation |
+|---|---|---|
+| One | $\exists x, F(x)$ | $F(a)$ |
+| Unique | Exactly one satisfying value exists | $F(a)$ |
+| All | True | $\forall x, S(x) \leftrightarrow F(x)$ |
+| Optimize | An optimum is attained | Feasibility and global optimality |
+| Count | True | A bijection from a finite index type or an injection from the naturals into the set |
+| Classify | True | The stated predicate for the selected class |
+| Prove | The asserted claim holds | A proof of that claim |
+
+For total questions, coherence follows from the well-formed fixed-domain question.
+There is no promise that an answer has been found. For a finite count, the indexing
+function is injective and its range is exactly $F$. For infinity, the image of the
+injection is only required to lie inside $F$. For an upper bound on an empty set
+the universal statement is vacuously true, as the question makes no existence promise.
+The proof question assumes the claim is true. A decision question would instead
+admit either a proof or a refutation as its answer.
+
+**Composition.** Reindex a problem by a decoding map, or pair two problems and conjoin
+their obligations. Certification commutes with both operations by projection and
+pairing (`via_iff`, `both_iff`). In particular, a different representation is admissible
+when it decodes to a correct answer. Reindexing alone makes no surjectivity guarantee.
+
+## 4. Two executable fragments
+
+**Affine constraints.** The domain is all integers. An atom $a x \le b$ with $a>0$
+has upper endpoint $\lfloor b/a\rfloor$. For $a<0$, apply the positive case to $-x$
+with coefficient $-a$ and negate the endpoint. For $a=0$ the constraint selects the
+whole line or the empty set. Intersection takes the larger lower and smaller upper
+endpoint. Translation moves finite endpoints, and reflection negates and exchanges them.
+Missing endpoints express unboundedness. Inverted endpoints express emptiness.
+
+**Exactness theorem.** For every expression and integer $x$, the normalized interval
+contains $x$ if and only if the original expression holds at $x$. Structural induction
+reduces the atom to Euclidean division and the constructors to the corresponding
+endpoint operations. [`Expr.exact`](Problema/Linear.lean) proves both directions.
+The verifier recomputes normalization in Lean before replacing the predicate.
+
+**Square equations.** For $x^2=n$ over the integers, a certificate presents zero
+for negative $n$, or a nonnegative $k$ with $k^2\le n<(k+1)^2$. If a root exists,
+strict increase of squaring on nonnegative integers forces $|x|=k$. Conversely either
+sign works exactly when $k^2=n$. For negative $n$, nonnegativity excludes every
+candidate. [`square_replay`](Problema/Square.lean) proves the resulting predicate
+equality without trusting the integer square root algorithm.
+
+**Counting.** For $[l,l+n)$ index by $i\mapsto l+i$ for $i$ in the finite type of
+size $n$. The inverse is $x\mapsto x-l$. Two isolated roots use indices 0 and 1.
+For a ray use $i\mapsto l+i$ or $i\mapsto h-i$. [Evidence](Problema/Evidence.lean)
+checks injectivity, and where appropriate exact coverage, for arbitrary parameters.
+
+## 5. Why the verifier may return unknown
+
+Fix any indexed step relation $D(e,x,t)$ and write $K(e,x)=\exists t,D(e,x,t)$.
+Construct
+
+$$S_e=\{0\}\cup\{t+1\mid D(e,e,t)\}.$$
+
+The unique-element promise for $S_e$ holds exactly when $K(e,e)$ is false.
+For the always coherent all-elements question, the answer $\{0\}$ is valid
+under exactly the same condition. Both equivalences follow by testing the positive
+index of any hypothetical halting time.
+
+If program $d$ recognized either property then $K(d,e)\leftrightarrow\neg K(e,e)$
+for every $e$. Substituting $d$ gives a contradiction. An effective sound and complete
+finite certificate scheme would also recognize the property by enumerating all
+certificates until a check succeeded.
+
+[Limits](Problema/Limits.lean) proves the reductions and diagonal step. It states the
+indexing assumption explicitly. Applying it to ordinary computation uses an enumeration
+of programs containing the proposed recognizer, as in the
+[diagonal halting argument](https://plato.stanford.edu/entries/computability/).
+The library does not implement a universal machine. No claim follows that any particular
+unsolved instance is undecidable.
+
+## 6. Trust and failure
+
+The generator proposes data. The verifier derives the precise target from an
+independently supplied problem. It elaborates fixed proof rules to Lean, exports the
+resulting declarations and checks them again with Nanoda. Only `propext`,
+`Classical.choice` and `Quot.sound` are permitted as axioms. The export must include
+every requested theorem. A negative judgment requires a proof of negation. A bad
+certificate, timeout or missing checker leaves the requested judgment unverified.
+
+The shared assumptions include the formal definitions, the JSON-to-goal translation,
+the installed toolchain, the export path and the local execution environment. The
+two checkers share the statement. Neither proves it matches a reader's intended prose.
+See [Lean's proof validation guidance](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
+The Python search, completeness of the executable grammar and source-to-goal translator
+have no formal correctness proof. Each successful submission has its own checked proof.
