@@ -1,871 +1,132 @@
 # Problema
 
-Generate a mathematical question and its solutions from one specification.
-Every published solution carries three judgments and a coverage report, all
-checked by Lean and Nanoda.
+Problema helps mathematicians and developers turn one specification into a family of mathematical questions with answers or refutations checked by Lean and Nanoda.
 
-| Obligation | What it establishes |
-|---|---|
-| Fidelity | The solver's formal question agrees with a separate reading of the controlled statement. |
-| Coherence | The question keeps its promises, such as existence or uniqueness. |
-| Validity | The submitted answer meets the question's response condition. |
-| Coverage | A particular assignment satisfies the givens, or no assignment can. |
+## Why Problema?
 
-[**Mathematical coverage**](COVERAGE.md) tracks which problem families the
-engine can generate, solve and certify against a fixed [standard](standard/README.md).
-The coverage judgment above concerns feasibility of one problem.
+A solver can find a root of $x^2 = 9$. If you ask for **every** root, you also
+need evidence that the list is complete. If you ask for **the unique** root,
+the question itself makes a false promise.
 
-For the same public predicate $x^2=9$ over the integers, changing one field changes
-what a correct result means.
+Problema checks the wording against the formal question, tests whether the
+givens can hold, and proves the question's promises and the answer's correctness
+separately. You can repeat those checks for a grid of inputs or prove a result
+for every integer value of a parameter.
 
-| Ask | Question | Checked result |
-|---|---|---|
-| `one` | Give one root | Either −3 or 3 works |
-| `all` | Give every root | {−3, 3} |
-| `unique` | Give the unique root | The promise is false. Two roots witness the failure. |
-| `max` | Give the largest root | 3, with proof that no larger root exists |
+Use [structured specifications](GUIDE.md) for the [supported families](COVERAGE.md).
+Problema doesn't interpret free-form prose or solve arbitrary Lean goals.
+A failed search leaves the question open.
 
-[Mathematical specification and proofs](SPECIFICATION.md) · [Lean core](Problema/Core.lean) · [Examples beyond the CLI](Problema/Examples.lean)
+## Demonstration
 
-## Run
+[This problem](examples/roots.json) asks for all integer roots of $x^2 = 9$.
 
-Use rustup and the full [Lean 4.37.1 distribution](https://github.com/leanprover/lean4/releases/tag/v4.37.1)
-on Linux or macOS. With elan installed, `lake build` selects the pinned version.
-Cargo selects Rust 1.100.0 from [rust-toolchain.toml](rust-toolchain.toml).
-Build and run from a clean, trusted checkout. The binary and library use the
-built Lean modules and Nanoda policy in that checkout. Rebuild after moving it.
+```json
+{"where":["square",9],"ask":"all"}
+```
+
+[This submission](examples/missing.json) lists only 3 and supplies −3 as a
+counterexample. The verifier checks the omission.
+
+```console
+$ problema verify examples/roots.json examples/missing.json
+VERIFIED fidelity / VERIFIED coverage inhabited / VERIFIED coherence / REFUTED validity
+```
+
+The question is sound. The answer is incomplete. Exit code `2` means the
+refutation was proved.
+
+## Status
+
+**0.1.0 · Pre-release** · Maintained by [Mikko Kotila](https://github.com/mikkokotila)
+· [Changelog](CHANGELOG.md) · [Verification runs](https://github.com/Arithmology/Problema/actions/workflows/check.yml)
+
+Linux and macOS are supported with Rust 1.100.0 and Lean 4.37.1.
+CI runs on Ubuntu 24.04. The [coverage register](COVERAGE.md) reports which
+families have proofs for every typed input and where the CLI reaches its limits.
+
+## Install
+
+You need Git, a C linker, [rustup](https://rustup.rs/) and
+[elan](https://github.com/leanprover/elan#installation) on your path.
+The checkout pins both toolchains. Use the full [Lean distribution](https://github.com/leanprover/lean4/releases/tag/v4.37.1)
+for `leanexport` and `nanoda_bin`.
 
 ```sh
+git clone https://github.com/Arithmology/Problema.git
+cd Problema
 lake build
 cargo build --locked
 export PATH="$PWD/target/debug:$PATH"
-problema generate examples/roots.json > roots-proof.json
-problema verify examples/roots.json roots-proof.json --emit Roots.lean
-lake env lean Roots.lean
 ```
 
-The roots certificate records the controlled wording, a normal form, proof rules and witnesses.
-The verifier compiles them to theorems about the **original** problem. It checks
-the terms with Lean, exports the theorems and their dependencies, then invokes
-the independent [Nanoda](https://github.com/ammkrn/nanoda_lib) type checker.
-The optional Lean file is written only on success and must be a new path.
+Run the examples from this trusted checkout. The binary uses its compiled Lean
+modules and [Nanoda policy](nanoda.json). Rebuild if you move it.
 
-The [Rust API](src/lib.rs) uses the same JSON objects as the CLI. Use
-`read` or `parse_json` at the input boundary to reject duplicate keys and
-oversized data. `generate` and `verify` return checked results. Inspect
-`refuted()` before using a result as an answer. For families, `expand`
-returns only questions, `certify` checks a grid and `prove` checks the
-universal statement.
+## Quickstart
 
-```rust
-use problema::{Check, generate, read, verify};
-
-fn main() -> anyhow::Result<()> {
-    let problem = read("examples/roots.json")?;
-    let result = generate(&problem, true)?;
-    let checked = verify(&problem, &result.certificate, Check::default())?;
-    if !checked.refuted() {
-        println!("{}", checked.certificate["answer"]);
-    }
-    Ok(())
-}
-```
-
-### Check the meaning before solving
-
-These commands print the question, recover its public JSON and check fidelity
-without an answer. For an independent check, supply wording written or reviewed
-separately with `--intent`. The same option works with a full submission.
+Generate a certificate for both roots, then check it against the original problem.
 
 ```sh
-problema language examples/sum.json > sum.txt
-problema language --parse sum.txt
-problema verify examples/sum.json --only fidelity --intent sum.txt
+problema generate examples/roots.json > roots-proof.json
+problema verify examples/roots.json roots-proof.json
 ```
+
+Both commands report the same result.
 
 ```text
-Choose a named assignment.
-Let $x range over 0..10.
-Let $y range over 0..10.
-Require (($x + $y) = 10).
-Count the solutions.
+VERIFIED fidelity / VERIFIED coverage inhabited / VERIFIED coherence + validity
 ```
 
-Wording is canonical. Variables use `$`, ranges include both endpoints,
-and parentheses fix the grouping. `allowed` denotes a table. For integer
-constraints, `shift(k, p)` tests `p` at $x-k$ and `reflect(p)` tests it at $-x$.
-The verifier parses the text back and requires the same typed public data.
-It then checks a separate translation of that reading against the actual Lean
-goal, including the rule **before** counting or optimization. Without an
-external statement, this checks agreement internal to the specification.
-Only a reader can confirm that the wording captures the intended task.
+The `answer` field in `roots-proof.json` is `["set", -3, 3]`.
+Exit code `0` confirms the requested checks. Exit code `1` means verification
+didn't complete successfully.
 
-For example, $x+y=10$ and $x=y$ each give **11** pairs in this square.
-The following command proves that $(0,0)$ satisfies only the second rule.
+## Usage
 
-```sh
-problema compare examples/sum.json examples/diagonal.json --emit Difference.lean
-```
+Change `ask` to request `one`, `unique`, `all`, `count`, `min`, `max`, `classify`
+or `prove`. For a single integer, use `prove-le` with a `bound` for the proof question.
 
-Compare questions with the same request and variable names and types. The
-tool searches for a difference in the domain, rule, objective or claim.
-Both translations and the distinguishing assignment must pass both kernels.
-An inconclusive search gives no evidence of equivalence.
+| Task | Command |
+| --- | --- |
+| Read the question before solving | `problema language examples/roots.json` |
+| Check whether the givens have a solution | `problema cover examples/roots.json` |
+| Export a proof to a new file | `problema verify examples/roots.json roots-proof.json --emit Roots.lean` |
+| Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |
+| Check every sample in a grid | `problema family examples/split.json` |
+| Prove the same family for every integer parameter | `problema family examples/split.json --symbolic` |
+| Replay the coverage register | `problema measure --check` |
 
-### Can the assumptions hold?
+[Full user guide](GUIDE.md) · [Rust API](src/lib.rs) · [Mathematical specification](SPECIFICATION.md) · [Examples](examples/)
 
-Every full check includes a `coverage` field, even for a refutation. An
-`inhabited` result includes a checked witness. An `empty` result requires
-a proof of impossibility. For example, “every integer with $x^2=2$ satisfies
-$x\le 2$” is true because no such integer exists. The verifier flags this as
-vacuous. The answer to a counting question on the same set is simply zero.
+## Help
 
-```sh
-problema verify examples/roots.json --only coverage
-problema generate examples/roots.json --require-coverage
-problema cover examples/dispatch.json --probes examples/probes.json --emit Reach.lean
-```
+- **Questions** — Ask in [GitHub Issues](https://github.com/Arithmology/Problema/issues).
+- **Bugs** — [Open an issue](https://github.com/Arithmology/Problema/issues/new) with a minimal input, the command and its output.
+- **Security** — [Email the maintainer privately](https://mikkokotila.com/contact/). Keep sensitive details out of issues.
 
-`--only coverage` needs no answer and checks fidelity too. Use
-`--require-coverage` on generation, full verification or grid expansion to
-require an actual witness. If any row fails, the grid publishes no rows.
+## Contributing
 
-`problema cover` returns the full coverage evidence. For finite problems it also
-checks both sides of each `if` and both truth values of each `implies`
-antecedent, including outer branch conditions. Paths use zero-based JSON
-array indices, including the operator at index zero. These are logical
-conditions over feasible assignments, independent of evaluation order.
-Additional named probes accept any well-typed finite Boolean expression.
-The [dispatch probes](examples/probes.json) show that a large van is possible
-and a large van with rush service is impossible. Use `--require-all` to
-require a witness for every condition. At most 64 extra checks are supported.
-Each combined constraint must fit the normal expression limits.
+Contributions are welcome. See the [contribution guide](GUIDE.md#contributing)
+for examples, regression tests and the checks to run before opening a pull request.
 
-### Which axioms does a solution use?
+## License
 
-Every generated certificate includes `provenance.lean` (version and Git commit)
-and `provenance.axioms` (the transitive dependencies of each checked theorem).
-For the question asking for **all** integer roots of $x^2=9$, the latter is
+[MIT License](LICENSE) © 2026 Mikko Kotila.
 
-```json
-{
-  "faithful": [],
-  "coverage": [],
-  "coherent": [],
-  "correct": ["Classical.choice", "Quot.sound", "propext"],
-  "released": ["Classical.choice", "Quot.sound", "propext"]
+## Citation
+
+If you use Problema in your research, please cite the software as specified in
+[CITATION.cff](CITATION.cff).
+
+Kotila, M. Problema (Version 0.1.0) [Computer software]. https://github.com/Arithmology/Problema
+
+```bibtex
+@software{Kotila_Problema,
+  author = {Kotila, Mikko},
+  license = {MIT},
+  title = {{Problema}},
+  url = {https://github.com/Arithmology/Problema},
+  version = {0.1.0}
 }
 ```
-
-Asking for all roots makes sense even when there are none. The fidelity,
-coverage and coherence proofs here need no axioms. The other two entries describe this proof of the answer and
-the joint certificate. Another proof could use fewer axioms. A disproved
-promise has a `refuted` entry. A disproved answer has an `incorrect` entry.
-
-The verifier recomputes these lists and rejects any mismatch. The emitted Lean
-file includes `#print axioms` for direct inspection. The [foundation proofs](Problema/Foundation.lean)
-translate each of [Lean’s three standard mathematical axioms](https://lean-lang.org/doc/reference/latest/Axioms/)
-to a Problema contract and back. The translations themselves use zero axioms.
-
-### Check another answer
-
-To try a different correct answer, swap the order of the two roots in the bundle.
-To check a proof that the answer {3} omits a root, run
-
-```sh
-problema verify examples/roots.json examples/missing.json
-```
-
-This reports inhabited coverage and `REFUTED validity` and exits with code 2.
-For a single problem, exit 0 confirms the requested positive judgments, 2 reports
-a proved refutation and 1 means unverified. A rejected proof does not establish
-a false statement. Use `--only fidelity`, `--only coherence` or `--only validity`
-to check one judgment. Only a joint positive check certifies a release.
-The verifier reconstructs missing wording, coverage and provenance. Regenerate
-older annotated certificates whose provenance omits a required theorem.
-
-## Compose certified families
-
-The [typed Lean API](Problema/Standard.lean) covers integer bands, square
-equations, finite products, affine integer systems with at most one free
-coordinate, Boolean predicates, finite sets and relations, graph colorings,
-arrangements, graph paths and networks. Each exposes a reference statement and a
-solver for all eight questions. A [design](Problema/Composition.lean) changes coordinates or adds
-derived values. Applying it to both sides gives the new problem and its
-certified answers.
-
-```lean
-import Problema.Standard
-open Problema.Standard
-
-def mirror : Steps Int Int := .thenDo .start (.reflect 10)
-def exampleRoots := mirror.solve (Squares.run (9, 2))
-
-#eval exampleRoots.answers.min.value  -- some 13
-#eval exampleRoots.answers.max.value  -- some 7
-
-example : Verified (mirror.design (Squares.reference (9, 2))) exampleRoots :=
-  (Squares.composable.2 (9, 2) _ mirror).1
-```
-
-Here the original objective is to minimize or maximize $x$ subject to
-$x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
-$x=-3$, so the correct displayed answer is $13$. The second input, $2$,
-is the bound for the separate universal question.
-
-Run `lake env lean examples/Compositions.lean` for [all ten families](examples/Compositions.lean).
-The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
-these inputs from the operational limits of the JSON tools below.
-
-## Prove an entire family
-
-```sh
-problema family examples/split.json --symbolic --emit Splits.lean > report.json
-problema family examples/split.json --symbolic --check report.json
-problema family examples/split.json --check report.json > splits.jsonl
-```
-
-The first command proves the eight split questions for **every integer**
-$n$, including negative values and values outside the sample grid. For each
-question, the generated Lean function returns a witness or evidence of
-emptiness, and a certified answer or a refuted promise. Each outcome is
-proved correct against the reference statement. A successful family proof
-can include both empty and inhabited instances.
-
-The second command reconstructs the theorems and compares the report.
-The third verifies the family first, then generates and independently checks
-the requested concrete rows. The sample values affect only the grid. In
-template wording, a string beginning with `$` denotes an integer parameter.
-The printed parameter list gives the Lean argument order.
-
-To try an unseen value, append the following to `Splits.lean` and run
-`lake env lean Splits.lean`. Question indices start at zero.
-
-```lean
-#eval (Family3.evaluate 17).answer.value  -- some (some 18)
-#eval (Family5.evaluate 17).answer.value  -- some (8, 9)
-```
-
-The outer `none` means a refuted promise. For counts, `some none` means
-infinite. An `all` response is a predicate. The theorem `Family3.covered`
-identifies exactly when a witness and a successful answer exist together.
-
-For `prove-le` the extra theorem `criterion` states the exact parameter
-condition. For $x^2=n$ with upper bound 2, the proof has a witness exactly
-when $n$ is 0, 1 or 4. Larger perfect squares refute the bound.
-Nonsquares have no witnesses, even though their universal claims hold.
-
-Symbolic mode accepts up to 64 questions and eight integer parameters.
-Integer ranges, terms, table entries, costs and claims can depend on them.
-Explicit domain lists and positive moduli must be fixed in symbolic mode.
-The proof never enumerates the parameter grid. Evaluating a particular
-finite product can still require enumerating that product. Concrete generation
-keeps its existing work limits. Both symbolic and individual evidence must fit
-the 64 KiB certificate limit.
-
-## Generate a family
-
-```sh
-problema family examples/family.json > roots.jsonl
-problema family examples/intervals.json > intervals.jsonl
-```
-
-A grid expands the Cartesian product of named integer parameters and questions.
-Each line contains either a certified problem and solution, or a separately tagged
-refutation of the requested promise. Exit 0 means every row has been checked.
-No rows are written on a failed check. The first example produces 32 instances.
-
-```json
-{
-  "parameters": {"n": [-1, 0, 2, 9]},
-  "where": ["square", "$n"],
-  "questions": [{"ask":"one"}, {"ask":"all"}, {"ask":"unique"}]
-}
-```
-
-This smaller grid produces 12 instances. A concrete problem has one `where` and
-one `ask`, as in `{"where":["square",9],"ask":"all"}`.
-
-## Finite sets and relations
-
-Which subsets of three labels have at most two members?
-
-```json
-{
-  "sets": {
-    "universes": {"V":["red","green","blue"]},
-    "variables": [["A","V"]]
-  },
-  "where": ["atmost",["var","A"],2],
-  "ask": "count"
-}
-```
-
-The seven solutions include the empty set. Declare `["R","V","W"]` to
-choose a binary relation from `V` to `W`. A witness lists the members of
-each set and the ordered pairs of each relation. The order of members in
-a witness is immaterial. Duplicate members are rejected.
-
-```sh
-problema family examples/sets.json --symbolic
-problema family examples/set-design.json
-problema family examples/relations.json
-problema generate examples/path-colors.json > colors-proof.json
-problema verify examples/path-colors.json colors-proof.json
-```
-
-[The path example](examples/path-colors.json) assigns one color per vertex
-by choosing a relation from 40 vertices to three colors. Consecutive rows
-must be disjoint. The exact count is $3 \cdot 2^{39}=1,649,267,441,664$.
-
-| Operation | Prefix expression |
-|---|---|
-| Variable or literal | `["var","A"]`, `["set","V","red","blue"]`, `["relation","V","W",["pair","red",1]]` |
-| Empty or full table | `["empty","V"]`, `["full","V","W"]` |
-| Pointwise operations | `union`, `intersection`, `difference` on two like shapes, `complement` on one |
-| Membership | `["member",A,x]` or `["member",R,x,y]` |
-| Comparisons | `eq`, `ne`, `subset`, `disjoint` on two like shapes |
-| Cardinality | `["exactly",A,k]`, `["atleast",A,k]`, `["atmost",A,k]` on a set or relation |
-| Cartesian product | `["product",A,B]` gives the pairs from two sets |
-| Inverse and composition | `["inverse",R]` swaps axes. `["compose",R,S]` follows `R` then `S` |
-| Projection and rows | `["project",R]` gives the first coordinates. Apply it to the inverse for second coordinates. `["row",R,x]` gives the neighbors of `x` |
-
-In the table, `A`, `B`, `R` and `S` stand for nested expressions. Operations
-match universes **by name**, even when two universes have the same size.
-Combine tests with `and`, `or`, `not`, `implies`, `if`, `iff` or `xor`.
-Integer guards and cardinality bounds can use family parameters.
-Projection and composition are existential. Multiple witnesses for the
-same pair contribute one member. Counting solutions counts assignments
-to all declared variables, including any relation being projected.
-
-All [eight questions](examples/sets.json) are supported. Optimize with
-`"cost":["size",["var","A"]]` or `"cost":["weights",2,["cells",1,-3]]`
-for two declared variables. Here each member of the first costs two and
-the two possible members of the second have individual weights. Weights can
-be parameters. For `all`, the [decision diagram](#propositional-logic) uses
-`[name,x]` or `[name,x,y]` as the variable. Decisions follow declaration
-order, then universe order, with the right axis changing fastest.
-
-A [design](examples/set-design.json) can prepend a fresh set or relation
-using `["define","B",["complement",["var","A"]]]`. Later definitions may
-use earlier ones. Each original assignment extends uniquely. Drop the
-new fields to recover it. The symbolic proof checks the inverse maps,
-the question and any cost or claim.
-
-The interface allows 32 fixed universes of up to 128 distinct integers,
-Booleans or labels each, 32 variables and 128 membership bits in total.
-Each universe has a single type and may be empty. Limits include depth 20,
-4,096 cells per explicit table literal, 65,536 units of expression work,
-8,192 circuit gates and the existing diagram and proof budgets. A design
-may use up to 12 steps. The [mathematical proof](SPECIFICATION.md#finite-sets-and-relations)
-allows arbitrary finite dimensions.
-
-## Permutations and arrangements
-
-How many ways can we arrange the letters of AAB?
-
-```json
-{
-  "sets": {
-    "universes": {"P":[0,1,2],"S":["A","B"]},
-    "variables": [["word","P","S"]]
-  },
-  "where": ["arrange",["var","word"],2,1],
-  "ask": "count"
-}
-```
-
-The answer is **three**. AAB, ABA and BAA each count once. A witness for
-ABA is `{"word":[[0,"A"],[1,"B"],[2,"A"]]}`.
-
-- `["arrange",R,2,1]` assigns one symbol to each position. Supply one
-  integer count per symbol in the declared order of the second universe.
-  Counts may be family parameters. Zero permits an unused symbol.
-  Negative counts and totals that differ from the number of positions
-  give no solutions. A missing or extra count is an input error.
-- `["permutation",R]` requires one of each symbol. This gives a bijection
-  between the two axes. Unequal sizes give no solutions. The empty
-  permutation is unique.
-- Both operators accept relation expressions. Combine them with
-  `member` for fixed positions, `disjoint` for forbidden pairs or
-  `coloring` to separate adjacent symbols. Weights charge position–symbol
-  pairs in row-major order. All eight question types are available.
-
-```sh
-problema family examples/arrangements.json --symbolic
-problema family examples/permutations.json
-problema family examples/arrangement-design.json
-problema generate examples/balanced.json
-```
-
-The [permutation family](examples/permutations.json) counts permutations
-of three symbols with 0, 1, 2 and 3 fixed points. The respective counts
-are 2, 3, 0 and 1. The [design](examples/arrangement-design.json) adds
-the inverse relation and the positions of A without changing multiplicity.
-
-The [balanced example](examples/balanced.json) has **1,832,624,140,942,590,534**
-solutions, the number of ways to choose 32 positions out of 64. Use an
-exact integer reader. The [proof](SPECIFICATION.md#permutations-and-arrangements)
-allows any finite dimensions. The CLI uses one membership bit per
-position–symbol pair and the existing [diagram limits](#propositional-logic).
-Seven distinct symbols pass the count benchmark. The eight-symbol probe
-exceeds the diagram application budget.
-
-## Flows, cuts and matchings
-
-A warehouse can send four loads per hour. The destination can receive
-four. Can the routes between them carry all four?
-
-```sh
-problema generate examples/max-flow.json
-problema generate examples/min-cut.json
-problema family examples/flows.json --symbolic
-problema family examples/cut-design.json
-```
-
-The [maximum flow](examples/max-flow.json) delivers **three**. Send
-two loads to A and one to B. A sends one to B and one to T. B sends both
-loads to T. The [minimum cut](examples/min-cut.json) puts S and A
-on one side. Only SB, AB and AT lead out, each with capacity one.
-Increasing capacity elsewhere cannot raise that ceiling. The
-[cut bound](SPECIFICATION.md#flows-cuts-and-matchings) proves both
-plans optimal when the flow and cut values agree.
-
-| Arc | SA | SB | AB | AT | BT |
-|---|---:|---:|---:|---:|---:|
-| Capacity | 3 | 1 | 1 | 1 | 3 |
-| Load | 2 | 1 | 1 | 1 | 2 |
-
-Declare `A` as an expression such as
-`["arcs","Link","V",["pair","S","H"],["pair","H","T"]]`.
-Supply one directed pair per link in declaration order. Endpoints
-belong to `V`. Parallel links keep separate names.
-
-| Expression | Meaning |
-|---|---|
-| `["flow",F,A,s,t,q]` | Send exactly `q` units from `s` to `t`. Omit `q` to allow any nonnegative value. Terminals must differ. |
-| `["cut",S,s,t]` | The vertex set `S` contains `s` and excludes `t`. |
-| `["crossing",S,A]` | The set of links leaving `S`, excluding links entering it. |
-| `["matching",R]` | A partial bipartite matching. Each row and column has at most one selected pair. Intersect the constraints with `["subset",R,eligible]` to limit assignments. |
-
-For unit capacity use a set of links. For larger capacities use a
-link-to-unit relation. Holding the first two units means a flow of
-two. Selecting only the second is invalid. Restrict the allowed units
-with `subset` to set each link's capacity. Conservation holds at
-intermediate vertices. Circulations are permitted and distinct flows
-count separately. To maximize throughput, charge +1 per unit leaving
-the source, −1 per unit entering it and zero elsewhere.
-
-The [typed solver](Problema/Standard.lean) covers arbitrary finite
-dimensions. The CLI uses the [set limits](#finite-sets-and-relations).
-It counts all 13,327 partial matchings on six by six vertices. The
-seven-by-seven benchmark exceeds the diagram budget.
-
-## Graph paths, connectivity and trees
-
-How many labeled trees are there on four vertices?
-
-```json
-{
-  "sets": {
-    "universes": {"V":[0,1,2,3]},
-    "variables": [["g","V","V"]]
-  },
-  "where": ["tree",["var","g"]],
-  "ask": "count"
-}
-```
-
-The answer is **16**. Each edge occurs in both directions. Each tree
-contributes one assignment, regardless of how its pairs are listed.
-
-A graph `G` is any relation expression with the same vertex universe on
-both axes. It may be a fixed graph, a variable or a derived relation.
-
-| Expression | Meaning |
-|---|---|
-| `["paths",G]` | Relation of pairs joined by a **nonempty** directed walk. A diagonal pair means a cycle through that vertex. |
-| `["member",["paths",G],x,y]` | There is a directed route from `x` to `y` using at least one edge. |
-| `["connected",G]` | Every distinct ordered pair is reachable (strong connectivity). This holds for zero or one vertex. |
-| `["acyclic",G]` | No directed cycle, including loops. |
-| `["tree",G]` | Nonempty, symmetric, loop-free, connected, with exactly one fewer undirected edge than vertices. |
-| `["path",R,G]` | `R` assigns a different vertex to each position, following edges of `G` in the declared position order. One position gives a path of length zero. With zero positions there are no paths. |
-
-Use `["connected",["union",G,["inverse",G]]]` for weak connectivity.
-For spanning paths, combine `["path",R,G]` with `["permutation",R]`.
-A reachability pair occurs once even if many routes connect its endpoints.
-Declare a position-to-vertex variable to count the distinct simple paths.
-
-```sh
-problema family examples/reachability.json --symbolic
-problema family examples/simple-paths.json
-problema family examples/graph-design.json
-problema family examples/ordered-network.json
-```
-
-The [budget example](examples/reachability.json) allows three forward
-edges on vertices 0, 1 and 2. With budgets of 0, 1 and 2 edges there are
-0, 1 and 4 graphs connecting 0 to 2. At budget 2 the route through 1
-refutes the claim that the direct edge is necessary.
-
-The [ordered network](examples/ordered-network.json) has 28 possible
-forward edges on eight vertices. Exactly **256,913,063** subgraphs
-connect 0 to 7. The example takes the intersection with the allowed
-edges before computing reachability, keeping backward edges out of
-the closure calculation.
-
-The [proof](SPECIFICATION.md#graph-paths-connectivity-and-trees) covers
-arbitrary finite dimensions. Closure costs $n^3$ work units in the CLI
-in addition to [relation and diagram budgets](#finite-sets-and-relations).
-The solver certifies the count of **543** acyclic directed graphs on four
-labeled vertices. The five-vertex count exceeds the diagram budget.
-
-## Graph coloring
-
-How many ways can we color a triangle with three labeled colors?
-
-```json
-{
-  "sets": {
-    "universes": {"V":[0,1,2],"C":["red","green","blue"]},
-    "variables": [["color","V","C"]]
-  },
-  "where": ["coloring",["var","color"],
-    ["relation","V","V",["pair",0,1],["pair",1,2],["pair",2,0]]],
-  "ask": "count"
-}
-```
-
-There are **six** colorings. A witness lists one vertex–color pair per
-vertex. The [encoding proof](SPECIFICATION.md#graph-coloring) shows that
-each coloring has exactly one such table. Permuting color names can give
-a different coloring. Unused colors are allowed.
-
-- `["function",R]` requires exactly one output per input of a binary relation.
-  Applying the same test to its inverse as well requires a bijection.
-- `["coloring",R,E]` additionally requires different outputs at the endpoints
-  of every edge in `E`. Both axes of `E` must be the input universe of `R`.
-  Either orientation suffices. A loop makes a proper coloring impossible.
-- Both arguments can be relation expressions. Use `subset` with a table
-  of allowed pairs for list coloring or `member` for precolored vertices.
-  When the graph is a variable, counts include the chosen graph too.
-
-```sh
-problema family examples/coloring.json --symbolic
-problema family examples/coloring.json
-problema generate examples/chromatic.json
-problema generate examples/cycle.json
-```
-
-The [family](examples/coloring.json) limits how many vertices may be red
-and asks all eight questions. The [five-cycle](examples/chromatic.json)
-minimizes the size of the image of the coloring. The optimum is three
-colors out of four available. If the palette is too small to color the
-graph, the minimum request is refuted.
-
-The [30-cycle](examples/cycle.json) has **1,073,741,820** proper colorings
-using all three colors. Of the $2^{30}+2$ proper colorings, six alternate
-between two colors. The [set limits](#finite-sets-and-relations) apply.
-A coloring of $v$ vertices with $k$ colors uses $vk$ membership bits.
-A fixed edge relation uses no decision bits and its literal table takes
-$v^2$ cells.
-
-## Propositional logic
-
-For example, does a rule requiring $p \Rightarrow q$ imply $q$?
-
-```json
-{"booleans":["p","q"], "where":["implies",["var","p"],["var","q"]],
- "ask":"prove", "claim":["var","q"]}
-```
-
-The result is a checked counterexample with both bits false. Change the
-question to `"ask":"count"` and remove `claim` to count the three models.
-Use `iff` in a claim to prove equivalence.
-
-```sh
-problema generate examples/no-adjacent.json > count.json
-problema verify examples/no-adjacent.json count.json
-problema family examples/logic.json --symbolic
-problema family examples/logic-design.json
-problema family examples/encoded.json --symbolic
-```
-
-The [100-bit example](examples/no-adjacent.json) has **927,372,692,193,078,999,176**
-assignments with no adjacent true bits. Its reduced ordered decision diagram
-has 198 reachable decision nodes. Keep the count as an exact integer.
-
-- `booleans` lists the variables in decision order. Use `true`, `false`,
-  `["var","p"]`, `not`, `and`, `or`, `implies`, `if`, `iff` and `xor`.
-  `eq` and `ne` are Boolean synonyms for `iff` and `xor`. Integer guards
-  `lt`, `le`, `gt` and `ge` compare literals or family parameters.
-- The [eight roles](examples/logic.json) include `min` and `max` with
-  `"cost":["weights",2,-4]`, the sum of the weights of true variables
-  in declaration order. Negative weights and ties are allowed.
-- `all` returns a `nodes` array and a `root` ID in diagram form.
-  IDs 0 and 1 reject and accept. Entry $i$ (zero-based) defines ID $i+2$
-  and lists a variable followed by the false and true child IDs. Children
-  precede parents. Any skipped variable is free. For example, the diagram
-  `{"nodes":[["q",0,1],["p",1,2]],"root":3}` represents $p \Rightarrow q$.
-
-[Design steps](examples/logic-design.json) can prepend a fresh variable
-with `["define","t",["xor",["var","p"],["var","q"]]]`. Its value is
-determined and its cost is zero. Each old solution extends exactly once.
-A [finite seed](examples/encoded.json) can start with `["encode"]` when
-every axis is a list of two distinct values. Sorted names become bits,
-false for the first choice and true for the second. Use Boolean connectives,
-integer guards and `eq` or `ne` between a variable and one of its values.
-For weighted costs add one conditional per sorted axis charging only the
-second choice. The grid reports **generated Boolean assignments**.
-Decode by discarding helper bits and selecting the corresponding values.
-The symbolic report includes both statements and the proof of the mapping.
-
-The JSON interface accepts 0–128 bits, expression depth up to 20, at most
-2,048 gates and up to 12 design steps. Finite seeds retain their 12-axis
-limit. Diagram construction allows 8,192 nodes, 8,192 conditional applications
-and 8,192 counting states, including intermediates. Size can depend sharply
-on variable order. A resource limit leaves a question unresolved.
-See the [proof and performance boundary](SPECIFICATION.md#propositional-logic).
-
-## Solve integer systems without enumerating assignments
-
-How many ways can two-item and three-item packs supply exactly $n$ items?
-Which way uses the fewest packs? [The pack family](examples/packs.json)
-asks both questions and requests the complete solution set.
-
-```sh
-problema family examples/packs.json --symbolic --emit Packs.lean > packs-proof.json
-problema family examples/packs.json --check packs-proof.json > packs.jsonl
-```
-
-For $n=1,000,000$ there are **166,667** solutions. Two two-item packs and
-333,332 three-item packs attain the minimum of 333,334 packs. For $n=1$
-the count is zero and minimization has no solution. One proof covers every
-integer $n$, including negative values.
-
-Use `integers` for named coordinates over all integers. Here is a single
-problem for `problema generate` and `problema verify`.
-
-```json
-{
-  "integers": ["x", "y"],
-  "where": ["and",
-    ["ge", ["var","x"], 0],
-    ["ge", ["var","y"], 0],
-    ["eq", ["add", ["mul",2,["var","x"]], ["mul",3,["var","y"]]], 1000000]
-  ],
-  "ask": "min",
-  "cost": ["add", ["var","x"], ["var","y"]]
-}
-```
-
-The solver supports systems with **at most one free integer after eliminating
-equalities**. Bounds can be absent, one-sided or enormous. A plain
-inequality such as $x+y≤10$ leaves two free integers. Use the finite
-language below for small bounded problems outside this fragment.
-
-- Declare 1–12 distinct names. Write affine terms with `var`, `add`,
-  `sub` and fixed integer multipliers. Parameters can supply offsets and bounds.
-- Combine `eq`, `le`, `lt`, `ge`, `gt` with `and`. In an equality a
-  remainder such as `["eq",["mod",["var","x"],5],2]` uses a fixed
-  positive modulus. A remainder outside the canonical range is impossible.
-- Ask for `one`, `unique`, `all`, `count`, `classify`, `min`, `max` or
-  `prove`. Use an affine `cost` for optimization or a conjunction of affine
-  comparisons in `claim`. An infinite set has count `"infinite"` and
-  shape `"unbounded"`. A constant cost can have infinitely many optimizers.
-- The concrete `all` answer represents every row exactly once as
-  `origin + k * step`, coordinate by coordinate. The integer index runs
-  from `lower` through `upper`. A null endpoint is open to infinity and
-  reversed bounds give the empty set. Verification checks the generated
-  coordinates and interval against the original problem.
-
-The expression limits below apply. Internal elimination allows 24 coordinates
-including remainder quotients and limits intermediate products to 512 bits.
-Unsupported forms, exhausted proof budgets and failed replay give `unverified`.
-This covers a fragment of Presburger arithmetic.
-
-### Generate by reversing a reduction
-
-[The design example](examples/design.json) starts with $0≤x≤n$ and transforms
-it into a system in three variables. The count stays $n+1$ for $n≥0$.
-The original optimization objective changes coordinates with the constraints.
-
-```sh
-problema family examples/design.json --symbolic --emit Design.lean > design-proof.json
-problema family examples/design.json --check design-proof.json > design.jsonl
-```
-
-Use up to 12 ordered `steps` in an integer template. Each term uses the other
-current coordinates, constants and parameters.
-
-| Step | Forward change |
-|---|---|
-| `["define","y",term]` | Introduce a new coordinate $y$ equal to the term. |
-| `["shift","x",term]` | Add the term to $x$. |
-| `["reflect","x",term]` | Replace $x$ by the term minus $x$. |
-
-Before releasing any grid rows the CLI proves a bijection between the seed
-and generated feasible sets, with matching question roles and pointwise
-objective or claim. The symbolic report records both statements and the
-`designed` theorem. Each generated problem can then be checked separately
-without its seed or recipe.
-
-## Finite domains
-
-Give each variable a set of possible values. Combine constraints on those
-variables and choose a question. For example, how many ways can we color a
-triangle using three colors if adjacent vertices must differ?
-
-```json
-{
-  "domains": {
-    "a": ["red", "green", "blue"],
-    "b": ["red", "green", "blue"],
-    "c": ["red", "green", "blue"]
-  },
-  "where": ["distinct", ["var","a"], ["var","b"], ["var","c"]],
-  "ask": "count"
-}
-```
-
-The answer is **6**. Change `count` to `all` to enumerate the six assignments,
-or to `unique` to get two distinct colorings that disprove uniqueness.
-
-```sh
-problema generate examples/colors.json > colors-proof.json
-problema verify examples/colors.json colors-proof.json --emit Colors.lean
-problema generate examples/dispatch.json
-problema family examples/split.json > splits.jsonl
-```
-
-[Dispatch](examples/dispatch.json) minimizes cost over a vehicle label, a rush
-flag and an integer trip count. [Splits](examples/split.json) uses the same
-parameter in two domain bounds and a constraint. For $x+y=10$ it yields 11
-ordered pairs of nonnegative integers. Minimizing the larger part gives $(5,5)$.
-
-### Compose a constraint
-
-Each named domain is an inclusive integer range such as `{"range":[-3,5]}`
-or a list of distinct values of one type (integers, Booleans or labels).
-An empty list denotes an empty integer domain. An inverted range is empty.
-With zero variables there is exactly one possible assignment, `{}`.
-
-Use JSON literals for constants and `["var","x"]` for a variable. Nest
-expressions freely where types agree. The outer `where` expression must be
-Boolean. Use `true` for an unconstrained product.
-
-| Operator | Arguments and result |
-|---|---|
-| `eq`, `ne` | Compare two same-type values |
-| `distinct` | Require two or more same-type values to differ pairwise |
-| `lt`, `le`, `gt`, `ge` | Compare two integers |
-| `and`, `or` | Combine two or more Booleans |
-| `not`, `implies` | Negate one Boolean or express implication between two |
-| `if` | Choose between two same-type values using a Boolean |
-| `add`, `mul` | Sum or multiply two or more integers |
-| `abs`, `sub`, `min`, `max` | Absolute value of one integer, or a binary integer operation |
-| `mod` | Remainder of an integer modulo a positive integer literal |
-| `table` | Require the values of a list of expressions to match an allowed row |
-
-For example, `["table",[["var","day"],["var","shift"]],[[1,"am"],[2,"pm"]]]`
-allows precisely the two listed combinations. Any finite relation can be
-specified by its allowed rows, subject to the interface limits.
-
-### Choose the question
-
-`one` and `unique` return an assignment. A false promise yields a checked
-refutation. `all` returns a list of assignments with set semantics. `count`
-returns the exact cardinality. `classify` distinguishes `empty`, `singleton`
-and `boundedMany`. For `min` or `max`, add an integer `cost` expression.
-Any tied optimum is valid. For `prove`, add a Boolean `claim` to prove on
-every feasible assignment. One failing assignment refutes it. A universal
-claim over no feasible assignments is true.
-
-The CLI searches exhaustively. It accepts up to 12 variables and 4,096
-candidate assignments, counting empty axes as size one for the work limit.
-Each explicit domain and each table has at most 64 entries. Tables have 1–12
-columns. Each expression has at most 127 nodes and depth 12. Labels contain
-1–32 printable ASCII characters. Variable names are identifiers up to 32
-characters. In templates `$name` denotes an integer parameter. Use `count`
-when a full listing would exceed 256 answers or the 64 KiB certificate limit.
-Resource limits and checker timeouts leave a case unverified.
-
-## Single-variable integer constraints
-
-| Form | Meaning at integer x |
-|---|---|
-| `["free"]` | Every x |
-| `["le",a,b]` | a times x is at most b |
-| `["and",p,q]` | Both constraints hold |
-| `["move",k,p]` | p holds at x − k |
-| `["reflect",p]` | p holds at −x |
-| `["square",n]` | x² equals n. This form stands alone. |
-
-Use `one`, `unique`, `all`, `min`, `max`, `count`, `classify`, or
-`{"ask":"prove-le","bound":b}`. The last asks for proof that every solution is
-at most b. The four classes are empty, singleton, bounded with several elements,
-and unbounded. For `all`, use a finite `["set", ...]` or an inclusive
-`["span",lo,hi]` with `null` for a missing endpoint. Duplicates have set semantics.
-
-JSON input is bounded to 64 KiB per file, source integers of magnitude at most
-10³⁰, 63 expression nodes, depth 12, 32 explicit set entries and 512 rows per grid
-with at most eight parameters. These are interface limits. Lean definitions allow
-other response types, domains and propositions. Add a new question by specifying
-its promises and response condition before writing a generator. Never allow a
-submitted JSON string to supply a Lean command.
-
-## Reproduce the checks
-
-```sh
-lake build
-lake env leanchecker -v Problema
-lake env lean -DwarningAsError=true examples/Compositions.lean
-lake env lean -DwarningAsError=true tests/Composition.lean
-cargo test --locked -- --test-threads=2
-cargo run --locked -- measure --check
-```
-
-The suite independently rechecks the library, exercises 192 integer cases,
-checks every binary Boolean relation and every three-bit truth table with a
-free coordinate, compares seven set predicates on 2,048 assignments, checks
-three-color counts against direct function enumeration on all 512 directed
-graphs on three vertices (loops included), checks reachability, connectivity,
-cycles, trees and simple path counts on the same graphs, counts words of length zero
-through five over three symbols, compares two interpretations at 131,000
-points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
-deliberately change bounds, operators, coordinates, question roles, objectives,
-claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
-assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish
-why a general engine must be allowed to leave a question unresolved.
-
-CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [nine Rust rules](src/limits.rs). It checks the product and batch limits
-over machine-sized integers and objective direction over signed 8-bit
-coefficients and endpoints. It also checks branch selection over optional
-signed 16-bit costs and distinct, in-bounds indices for relation cells on
-axes of up to 128 elements. The coloring harness checks the update for
-zero or one selected color against each possible 8-bit suffix count.
-The diagram harness checks the ordering of both branches before a
-direct split. The graph harness checks the full closure routine against
-walks of lengths one through three on every three-vertex directed graph.
-The capacity harness verifies that each of the 256 possible eight-unit
-rows is accepted exactly when the selected positions form an initial segment.
-These checks cover those functions only.
-Kani is optional for local use of the engine.
-
-```sh
-cargo install --locked --version 0.68.0 kani-verifier
-cargo kani setup
-kani src/limits.rs --output-format terse
-```
-
-### Migration baseline
-
-The [frozen implementation](https://github.com/mikkokotila/problema/tree/a702ead8d6a2ab3d0606d9b39564316bfc34b402)
-supplied 2,119 calls from its tests and examples. Replaying the inputs without
-test doubles gave matching JSON values, judgments and rejection decisions.
-The comparison included 1,317 proposals, 643 input and wording checks, 96
-verification batches, 47 family operations, 12 comparisons and 4 audits.
-This is regression evidence. Mathematical acceptance still requires both
-proof checkers. The suite retains [all 92 rejected inputs](tests/rejections.jsonl)
-and a [prior certificate](tests/roots-proof.json) for replay.

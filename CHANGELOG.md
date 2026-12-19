@@ -1,0 +1,22 @@
+# Problema changelog
+
+## Unreleased
+
+### 2026-12-19
+
+- Added integer flows, cuts and bipartite matchings. [#16](https://github.com/Arithmology/Problema/pull/16)
+- Added reachability, connectivity, acyclicity, trees and simple paths to the
+  graph language. [#14](https://github.com/Arithmology/Problema/pull/14)
+- Added permutations, repeated symbols, graph colorings and total functions.
+  [#13](https://github.com/Arithmology/Problema/pull/13) · [#12](https://github.com/Arithmology/Problema/pull/12)
+- Added finite sets, relations and propositional logic with decision diagrams.
+  [#11](https://github.com/Arithmology/Problema/pull/11) · [#10](https://github.com/Arithmology/Problema/pull/10)
+- Moved the engine and command line to Rust. [#9](https://github.com/Arithmology/Problema/pull/9)
+- Introduced the [coverage register](COVERAGE.md) and proofs of completeness
+  and composition. [#8](https://github.com/Arithmology/Problema/pull/8) · [#7](https://github.com/Arithmology/Problema/pull/7)
+- Added reversible integer reductions and proofs over parameterized families.
+  [#6](https://github.com/Arithmology/Problema/pull/6) · [#5](https://github.com/Arithmology/Problema/pull/5)
+- Added statement fidelity, finite domains and theorem-level axiom reports.
+  [#4](https://github.com/Arithmology/Problema/pull/4) · [#3](https://github.com/Arithmology/Problema/pull/3) · [#2](https://github.com/Arithmology/Problema/pull/2)
+- Introduced mathematical problem generation and independent certificate checking.
+  [#1](https://github.com/Arithmology/Problema/pull/1)
