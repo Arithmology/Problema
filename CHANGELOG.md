@@ -4,6 +4,7 @@
 
 ### 2026-12-19
 
+- Added integer flows, cuts and bipartite matchings. [#16](https://github.com/Arithmology/Problema/pull/16)
 - Added reachability, connectivity, acyclicity, trees and simple paths to the
   graph language. [#14](https://github.com/Arithmology/Problema/pull/14)
 - Added permutations, repeated symbols, graph colorings and total functions.

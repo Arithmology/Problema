@@ -147,3 +147,21 @@ example : Verified (withClosure.design (Graphs.reference networks)) reachable :=
 #guard reachable.answers.min.value.map (fun x => Problema.Sets.size x.2) == some 1
 #guard reachable.answers.max.value.map (fun x => Problema.Sets.size x.2) == some 4
 #guard reachable.answers.prove.value.isNone
+
+-- Two labeled channels can each deliver one unit. Record the net shipment.
+def channels : Network.Arcs 2 2 := fun _ => (0,1)
+def shipment : Networks.Input [(2,1)] :=
+  ⟨.flow (fun x => x.1) channels 0 1 (some 1),
+    fun x => if x.1 0 0 then 3 else 5, .atom (fun x => x.1 0 0)⟩
+def withSource : Steps (Problema.Sets.Values [(2,1)])
+    (Problema.Sets.Values [(2,1)] × Int) :=
+  .thenDo .start (.define fun x => Network.net x.1 channels 0)
+def shipped := withSource.solve (Networks.run shipment)
+
+example : Verified (withSource.design (Networks.reference shipment)) shipped :=
+  ((Networks.composable [(2,1)]).2 shipment _ withSource).1
+
+#guard shipped.answers.count.value == some (some 2)
+#guard shipped.answers.min.value.map (fun x => x.1.1 0 0) == some true
+#guard shipped.answers.max.value.map Prod.snd == some 1
+#guard shipped.answers.prove.value.isNone

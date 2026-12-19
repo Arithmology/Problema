@@ -1,10 +1,10 @@
-# Mathematical coverage · Edition 6
+# Mathematical coverage · Edition 7
 
-**9 of 66 target families meet the measured standard.** 12 have been assessed across the roadmap of 22 areas. 54 remain unassessed.
+**10 of 66 target families meet the measured standard.** 13 have been assessed across the roadmap of 22 areas. 53 remain unassessed.
 
-**9 complete · 9 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**10 complete · 10 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 396/403 checks matched expectations, including 83 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 449/457 checks matched expectations, including 94 certified refutations. Each check is one question at one parameter value.
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -25,6 +25,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 57/58 | 57/58 | 57/58 | 2/2 | 10/10 |
+| graph-flows | 5 · Composable | 10/10 | 54/54 | 53/54 | 53/54 | 53/54 | 2/2 | 10/10 |
 | logic-entailment | 5 · Composable | 5/5 | 36/36 | 36/36 | 36/36 | 36/36 | 3/3 | 5/5 |
 
 ¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
@@ -48,6 +49,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | integer-regions | — | — | — | 0/1 | — | — | — | — |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 21/22 | 3/3 | 3/3 | 3/3 | 12/12 |
+| graph-flows | 3/3 | 9/9 | 3/3 | 21/22 | 4/4 | 4/4 | 3/3 | 6/6 |
 | logic-entailment | 3/3 | 3/3 | 5/5 | 11/11 | 3/3 | 3/3 | 3/3 | 5/5 |
 
 ## Canonical targets
@@ -72,7 +74,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Probability | 0/3 | **—** Event spaces, conditioning and independence (`probability-events`)<br>**—** Discrete and continuous distributions (`probability-distributions`)<br>**—** Expectation, variance and covariance (`probability-moments`) |
 | Statistics | 0/3 | **—** Estimators and sampling distributions (`statistics-estimation`)<br>**—** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**—** Regression and residuals (`statistics-regression`) |
 | Advanced combinatorics | 0/3 | **—** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**—** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**—** Counting up to symmetry (`combinatorics-symmetry`) |
-| Graph theory | 2/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**—** Flows, cuts and matchings (`graph-flows`) |
+| Graph theory | 3/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**5** Flows, cuts and matchings (`graph-flows`) |
 | Differential equations | 0/2 | **—** Ordinary differential equations with initial or boundary data (`ode`)<br>**—** Partial differential equations with domains and boundary data (`pde`) |
 | Abstract algebra | 0/3 | **—** Group operations, subgroups and homomorphisms (`groups`)<br>**—** Rings, ideals and quotient structures (`rings`)<br>**—** Field operations and extensions (`fields`) |
 | Mathematical analysis | 0/3 | **—** Continuity and uniform convergence (`analysis-continuity`)<br>**—** Compactness in metric spaces (`analysis-compactness`)<br>**—** Measurability and integration (`analysis-measure`) |
@@ -147,5 +149,15 @@ Probes count toward operational results. Declined probes expose limits outside t
 | graph-paths | probe | Acyclic directed graphs on five vertices with outdegree of vertex zero at most four | 0/1 | 1 × Search declined |
 | graph-paths | composition | Combine simple paths and permutations with a prescribed starting vertex | 4/4 | — |
 | graph-paths | composition | Derive the reachability relation and the destinations of vertex zero while preserving counts and the acyclicity claim | 6/6 | — |
+| graph-flows | core | Send n units over a direct link and a two-hop alternative with signed costs and a bypass claim | 24/24 | — |
+| graph-flows | boundary | Two units per arc, with one encoding per quantity | 12/12 | — |
+| graph-flows | boundary | No arcs between two terminals | 2/2 | — |
+| graph-flows | boundary | An opposing arc and a self-loop preserve zero-net circulations | 3/3 | — |
+| graph-flows | scale | Choose 32 of 64 individually labeled parallel links | 1/1 | — |
+| graph-flows | scale | Partial bipartite matchings on 6 by 6 vertices with at most one assignment for the first worker | 1/1 | — |
+| graph-flows | probe | Partial bipartite matchings on 7 by 7 vertices with at most one assignment for the first worker | 0/1 | 1 × Search declined |
+| graph-flows | composition | Maximize source throughput on a capacitated network with a bottleneck | 2/2 | — |
+| graph-flows | composition | Minimize capacity across a directed cut in the same network | 2/2 | — |
+| graph-flows | composition | Add the outgoing arcs of a cut without duplicating assignments | 6/6 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

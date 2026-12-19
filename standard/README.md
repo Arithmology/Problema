@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 6
+# Mathematical coverage standard · Edition 7
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -40,6 +40,12 @@ connectivity and trees. Cases include indirect reachability, loops, an
 empty graph, simple paths, labeled trees by degree, acyclic graphs,
 an ordered network with 28 possible edges and two derived relations.
 The five-vertex acyclicity probe measures a diagram limit.
+
+Edition 7 preserves all 403 earlier checks and adds 54 for flows,
+cuts and matchings. The workload covers integer capacities, reverse
+arcs, loops, parallel links, a bottleneck with matching primal and dual
+values, partial assignments and derived cut boundaries. The seven-by-seven
+matching probe records the search limit.
 
 ## Units and denominators
 
@@ -107,6 +113,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `finite-permutations` | Any finite position and symbol universes, integer multiplicities and a Boolean condition on the arrangement | Any integer cost and Boolean claim on the position-to-symbol function |
 | `graph-colorings` | Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function | Any integer cost and Boolean claim on that function |
 | `graph-paths` | Any finite grid schema with graph tests on fixed or variable relations, Boolean combinations and side conditions | Any integer cost on assignments and any graph test as a claim |
+| `graph-flows` | Finite grid schemas with directed integer flows, cuts, bipartite matchings, Boolean combinations and side conditions | Any integer objective and any network test on the assignment |
 | `logic-entailment` | Every finite number of bits and Boolean predicate on them | Additive integer weights and any Boolean claim |
 
 [Level 5](../Problema/Composition.lean) covers each input followed by any finite

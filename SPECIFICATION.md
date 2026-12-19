@@ -280,6 +280,36 @@ matching words. Applying the graph coloring count theorem to a graph
 without edges proves `Arrangement.count_iff` under arbitrary extra
 table constraints. Equal copies have no additional coordinates to permute.
 
+### Flows, cuts and matchings
+
+[Network](Problema/Network.lean) uses labeled directed arcs and an
+ordered set of unit positions on each arc. `initial_iff` characterizes
+a row as a run of selected units followed by a run of unused units.
+`unique` shows that equal quantities determine equal canonical tables.
+A unary set has one unit per arc. Capacities can restrict the allowed
+prefix on each row. This is a finite unary representation.
+
+For each vertex the Rust circuit counts outgoing bits and complemented
+incoming bits, subtracting the number of incoming positions.
+`balance_iff` equates this to outflow minus inflow. A self-loop occurs
+on both sides. `total_zero` proves that net flows sum to zero, so
+`flow_iff` checks the value at the source and conservation away from
+both terminals and derives the sink equation. A negative requested
+value or coincident terminals yield no assignments.
+
+`across_eq` sums net flows over a vertex set. Internal arcs cancel,
+outgoing arcs contribute positively and incoming arcs negatively.
+`cut_bound` bounds every feasible shipment by every directed separating
+cut under the same pointwise capacities. `optimal` establishes both
+optima given equal feasible values. It does not assert existence of a
+tight pair under arbitrary additional constraints.
+
+The matching test checks row and column cardinalities independently.
+`Network.Test.correct` relates the executable checks, compositions and
+claims to their mathematical statements. Every question then uses the
+finite grid solver. The independent reading binds each endpoint to its
+declared universe separately from the circuit compiler.
+
 ### Graph paths, connectivity and trees
 
 [Graph.Walk](Problema/Graph.lean) starts with an edge and permits
@@ -483,7 +513,7 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [nine typed procedures](Problema/Standard.lean) separate the direct
+The [ten typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
 squares to at most two candidates, finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
@@ -492,7 +522,7 @@ a complete duplicate-free Boolean domain into a product of grids and
 filters it by the input predicate. Coloring and arrangement solvers share a
 duplicate-free domain of functions. Their tests check the table encoding
 against the adjacency relation or the requested symbol counts.
-Graph tests compile to predicates on the same finite grids as the set solver.
+Graph and network tests compile to predicates on the same finite grids as the set solver.
 Each solver returns a decision for each question. Its type requires a
 certificate on success and a refutation of coherence on failure. The
 support decision independently settles existence. Equality of the reference

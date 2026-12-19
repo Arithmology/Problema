@@ -191,7 +191,7 @@ older annotated certificates whose provenance omits a required theorem.
 The [typed Lean API](Problema/Standard.lean) covers integer bands, square
 equations, finite products, affine integer systems with at most one free
 coordinate, Boolean predicates, finite sets and relations, graph colorings,
-arrangements and graph paths. Each exposes a reference statement and a
+arrangements, graph paths and networks. Each exposes a reference statement and a
 solver for all eight questions. A [design](Problema/Composition.lean) changes coordinates or adds
 derived values. Applying it to both sides gives the new problem and its
 certified answers.
@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all nine families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all ten families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -412,6 +412,56 @@ allows any finite dimensions. The CLI uses one membership bit per
 position–symbol pair and the existing [diagram limits](#propositional-logic).
 Seven distinct symbols pass the count benchmark. The eight-symbol probe
 exceeds the diagram application budget.
+
+## Flows, cuts and matchings
+
+A warehouse can send four loads per hour. The destination can receive
+four. Can the routes between them carry all four?
+
+```sh
+problema generate examples/max-flow.json
+problema generate examples/min-cut.json
+problema family examples/flows.json --symbolic
+problema family examples/cut-design.json
+```
+
+The [maximum flow](examples/max-flow.json) delivers **three**. Send
+two loads to A and one to B. A sends one to B and one to T. B sends both
+loads to T. The [minimum cut](examples/min-cut.json) puts S and A
+on one side. Only SB, AB and AT lead out, each with capacity one.
+Increasing capacity elsewhere cannot raise that ceiling. The
+[cut bound](SPECIFICATION.md#flows-cuts-and-matchings) proves both
+plans optimal when the flow and cut values agree.
+
+| Arc | SA | SB | AB | AT | BT |
+|---|---:|---:|---:|---:|---:|
+| Capacity | 3 | 1 | 1 | 1 | 3 |
+| Load | 2 | 1 | 1 | 1 | 2 |
+
+Declare `A` as an expression such as
+`["arcs","Link","V",["pair","S","H"],["pair","H","T"]]`.
+Supply one directed pair per link in declaration order. Endpoints
+belong to `V`. Parallel links keep separate names.
+
+| Expression | Meaning |
+|---|---|
+| `["flow",F,A,s,t,q]` | Send exactly `q` units from `s` to `t`. Omit `q` to allow any nonnegative value. Terminals must differ. |
+| `["cut",S,s,t]` | The vertex set `S` contains `s` and excludes `t`. |
+| `["crossing",S,A]` | The set of links leaving `S`, excluding links entering it. |
+| `["matching",R]` | A partial bipartite matching. Each row and column has at most one selected pair. Intersect the constraints with `["subset",R,eligible]` to limit assignments. |
+
+For unit capacity use a set of links. For larger capacities use a
+link-to-unit relation. Holding the first two units means a flow of
+two. Selecting only the second is invalid. Restrict the allowed units
+with `subset` to set each link's capacity. Conservation holds at
+intermediate vertices. Circulations are permitted and distinct flows
+count separately. To maximize throughput, charge +1 per unit leaving
+the source, −1 per unit entering it and zero elsewhere.
+
+The [typed solver](Problema/Standard.lean) covers arbitrary finite
+dimensions. The CLI uses the [set limits](#finite-sets-and-relations).
+It counts all 13,327 partial matchings on six by six vertices. The
+seven-by-seven benchmark exceeds the diagram budget.
 
 ## Graph paths, connectivity and trees
 
@@ -801,7 +851,7 @@ assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establis
 why a general engine must be allowed to leave a question unresolved.
 
 CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [eight Rust rules](src/limits.rs). It checks the product and batch limits
+on [nine Rust rules](src/limits.rs). It checks the product and batch limits
 over machine-sized integers and objective direction over signed 8-bit
 coefficients and endpoints. It also checks branch selection over optional
 signed 16-bit costs and distinct, in-bounds indices for relation cells on
@@ -810,6 +860,8 @@ zero or one selected color against each possible 8-bit suffix count.
 The diagram harness checks the ordering of both branches before a
 direct split. The graph harness checks the full closure routine against
 walks of lengths one through three on every three-vertex directed graph.
+The capacity harness verifies that each of the 256 possible eight-unit
+rows is accepted exactly when the selected positions form an initial segment.
 These checks cover those functions only.
 Kani is optional for local use of the engine.
 

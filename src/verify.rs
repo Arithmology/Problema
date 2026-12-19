@@ -96,7 +96,7 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
             Ok((
                 "Coverage reference.feasible none".into(),
                 match m.kind {
-                    Kind::Logic => "Logic.empty tally".into(),
+                    Kind::Logic => "by rw [faithful.agree]; exact Logic.empty tally".into(),
                     Kind::System => "(changeOfVars.one region.choose).no rfl".into(),
                     Kind::Finite => "solutions.empty rfl".into(),
                     Kind::Scalar => scalar::empty(&p["where"])?,
