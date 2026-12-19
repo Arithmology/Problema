@@ -62,3 +62,19 @@ def plan (n : Int) :=
 #guard plan 1000000 == some (some (some 166667), some (2,333332,333334))
 #guard plan 1 == some (some (some 0), none)
 #guard plan 0 == some (some (some 1), some (0,0,0))
+
+-- The first coordinate implies the second. Recording their parity
+-- adds a bit but each old assignment still has exactly one image.
+def implication : Booleans.Input 2 :=
+  ⟨fun e => !(e 1) || e 0, [2,-3], fun e => e 0⟩
+def parity : Steps (Logic.Bits 2) (Logic.Bits 2 × Bool) :=
+  .thenDo .start (.define fun x => x.1 != x.2.1)
+def annotated := parity.solve (Booleans.run implication)
+
+example : Verified (parity.design (Booleans.reference implication)) annotated :=
+  ((Booleans.composable 2).2 implication _ parity).1
+
+#guard annotated.answers.count.value == some (some 3)
+#guard annotated.answers.unique.value.isNone
+#guard annotated.answers.prove.value.isNone
+#guard annotated.answers.min.value.map Prod.snd == some true

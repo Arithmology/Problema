@@ -28,8 +28,8 @@ pub(crate) fn evaluate(e: &V, row: &V) -> Result<V> {
         "add" => value(collect(xs.iter().map(int))?.into_iter().sum::<Z>()),
         "mul" => value(collect(xs.iter().map(int))?.into_iter().product::<Z>()),
         "abs" => value(int(first)?.abs()),
-        "eq" => j!(*first == xs[1]),
-        "ne" => j!(*first != xs[1]),
+        "eq" | "iff" => j!(*first == xs[1]),
+        "ne" | "xor" => j!(*first != xs[1]),
         _ => {
             let (a, b) = (int(first)?, int(&xs[1])?);
             match name {
@@ -91,6 +91,7 @@ fn observe(x: Option<V>) -> V {
 pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
     let e = &p["where"];
     Ok(observe(match m.kind {
+        Kind::Logic => logic::support(p)?,
         Kind::System => Line::eliminate(p)?.support()?,
         Kind::Finite => {
             let mut witness = None;
@@ -182,6 +183,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
     let m = Model::new(p, false)?;
     let q = string(&p["ask"])?;
     match m.kind {
+        Kind::Logic => return logic::propose(p),
         Kind::System => {
             let line = Line::eliminate(p)?;
             let out = Proposal::new(p, line.support()?);

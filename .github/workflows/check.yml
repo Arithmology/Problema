@@ -45,5 +45,5 @@ jobs:
         run: |
           cargo install --locked --version 0.68.0 kani-verifier
           cargo kani setup
-      - name: Check product limits, batch limits and objective direction
+      - name: Check limits, objective direction and optimal branch selection
         run: kani src/limits.rs --output-format terse

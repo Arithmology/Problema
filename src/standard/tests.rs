@@ -17,15 +17,17 @@ fn digest(v: &V) -> String {
 }
 
 #[test]
-fn edition_one_and_fixed_denominator() -> Result<()> {
+fn frozen_edition_one_and_current_denominator() -> Result<()> {
     let catalog = read("standard/catalog.json")?;
     let data = read("standard/benchmarks.json")?;
+    let mut original = catalog.clone();
+    original["edition"] = j!(1);
     assert_eq!(
-        digest(&catalog),
+        digest(&original),
         "211b7e47f519d7c7d8bf13a97b91dae7e219dcd93c0c76c5c1c67e9bd352dc2a"
     );
     assert_eq!(
-        digest(&data),
+        digest(&j!(&array(&data)?[..22])),
         "429559b7a0c8b4c9bd1aa9e012dfb5a2523c06ab13cdd1e11e1dd46c84fba058"
     );
     let suites = array(&data)?;
@@ -34,7 +36,14 @@ fn edition_one_and_fixed_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 156);
+    assert_eq!(count, 192);
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "7f5db644dc6f8ddca61d723312297e55d48f805d8f9ffbf4e290109528949300".into(),
+            "e1bf668d174564b84a88cca59c2e786112dcc01c8bf9244a0d0f7fa01ec24f39".into()
+        )
+    );
     let s = &suites[0];
     let mut renamed = s.clone();
     renamed["id"] = j!("renamed");
@@ -122,9 +131,10 @@ fn require_exact_evidence_and_expected_count() {
 
 #[test]
 fn only_measured_families_advance() -> Result<()> {
-    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"finite-sets":null});
+    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 8);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 10);
+    assert_eq!(levels["logic-entailment"], 5);
     assert_eq!(levels["integer-bands"], 5);
     assert_eq!(levels["integer-lines"], 2);
     assert_eq!(levels["graph-colorings"], 3);

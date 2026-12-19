@@ -1,0 +1,19 @@
+{
+  "parameters": {"n": [-1, 0, 1]},
+  "booleans": ["p", "q", "r"],
+  "where": ["and",
+    ["le",0,"$n"],
+    ["implies",["var","p"],["var","q"]],
+    ["iff",["var","q"],["var","r"]],
+    ["or",["lt",0,"$n"],["not",["var","q"]]]],
+  "questions": [
+    {"ask":"one"},
+    {"ask":"unique"},
+    {"ask":"all"},
+    {"ask":"count"},
+    {"ask":"min","cost":["weights",2,-4,"$n"]},
+    {"ask":"max","cost":["weights",2,-4,"$n"]},
+    {"ask":"classify"},
+    {"ask":"prove","claim":["not",["var","p"]]}
+  ]
+}

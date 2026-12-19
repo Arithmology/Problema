@@ -336,7 +336,7 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
         let mut p = public_questions(s, &indices(s)?[0])?.remove(0);
         p.as_object_mut()
             .unwrap()
-            .retain(|k, _| matches!(k.as_str(), "where" | "domains" | "integers"));
+            .retain(|k, _| matches!(k.as_str(), "where" | "domains" | "integers" | "booleans"));
         replace(&mut p, &V::is_number, &j!("#"));
         let form = forms
             .entry((string(&s["family"])?, canonical(p)))

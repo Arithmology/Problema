@@ -50,12 +50,12 @@ impl Outcome {
 }
 
 #[derive(Default)]
-struct Proofs {
-    coherence: String,
-    answer: String,
-    validity: String,
+pub(crate) struct Proofs {
+    pub(crate) coherence: String,
+    pub(crate) answer: String,
+    pub(crate) validity: String,
 }
-fn common_answer(q: &str, a: &V) -> Result<String> {
+pub(crate) fn common_answer(q: &str, a: &V) -> Result<String> {
     Ok(match q {
         "classify"
             if matches!(
@@ -80,6 +80,12 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
         "inhabited" => {
             fields(obs, &["status", "witness"])?;
             let w = m.witness(&obs["witness"])?;
+            if m.kind == Kind::Logic {
+                return Ok((
+                    format!("Coverage reference.feasible (some {w})"),
+                    "rfl".into(),
+                ));
+            }
             Ok((
                 format!("Coverage reference.feasible (some {w})"),
                 "by dsimp only [Coverage, Meaning.feasible, reference] <;> decide".into(),
@@ -90,6 +96,7 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
             Ok((
                 "Coverage reference.feasible none".into(),
                 match m.kind {
+                    Kind::Logic => "Logic.empty tally".into(),
                     Kind::System => "(changeOfVars.one region.choose).no rfl".into(),
                     Kind::Finite => "solutions.empty rfl".into(),
                     Kind::Scalar => scalar::empty(&p["where"])?,
@@ -155,17 +162,18 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
     if matches!(only, All | Coverage) && !has(&b, "coverage") {
         b["coverage"] = generate::support(p, &m)?;
     }
-    let proofs = if matches!(only, Fidelity | Coverage) {
-        if only == Coverage && m.kind == Kind::System && b["coverage"]["status"] == "empty" {
-            systems::reduce(p, &mut m)?;
+    let proofs = match (only, m.kind) {
+        (Fidelity, _) => Proofs::default(),
+        (_, Kind::Logic) => logic::proofs(p, &b, &mut m, only)?,
+        (Coverage, kind) => {
+            if kind == Kind::System && b["coverage"]["status"] == "empty" {
+                systems::reduce(p, &mut m)?;
+            }
+            Proofs::default()
         }
-        Proofs::default()
-    } else {
-        match m.kind {
-            Kind::Scalar => scalar::proofs(p, &b, only)?,
-            Kind::Finite => named::finite(p, &b, &m, only)?,
-            Kind::System => named::system(p, &b, &mut m, only)?,
-        }
+        (_, Kind::Scalar) => scalar::proofs(p, &b, only)?,
+        (_, Kind::Finite) => named::finite(p, &b, &m, only)?,
+        (_, Kind::System) => named::system(p, &b, &mut m, only)?,
     };
     let stmt = &m.stmt;
     let prefix = format!("Case{i}");

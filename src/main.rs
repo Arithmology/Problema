@@ -96,7 +96,10 @@ fn run(cmd: Action) -> Result<bool> {
         } => {
             let p = read(problem)?;
             let result = problema::generate(&p, require_coverage)?;
-            if p.get("domains").is_some() || p.get("integers").is_some() {
+            if p.get("domains").is_some()
+                || p.get("integers").is_some()
+                || p.get("booleans").is_some()
+            {
                 println!("{}", result.certificate);
             } else {
                 let pretty = serde_json::to_string_pretty(&result.certificate)?;

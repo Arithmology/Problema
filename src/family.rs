@@ -2,6 +2,7 @@
 //! the grammar. An all-integer proof never enumerates the requested grid.
 use super::*;
 use model::{Kind, Model, Ty, expression};
+mod boolean;
 mod design;
 
 struct Template {
@@ -12,7 +13,7 @@ struct Template {
 fn templates(f: &V, symbolic: bool) -> Result<Template> {
     external(f)?;
     let mut keys = vec!["parameters", "questions", "where"];
-    for k in ["domains", "integers"] {
+    for k in ["domains", "integers", "booleans"] {
         if has(f, k) {
             keys.push(k);
         }
@@ -20,7 +21,7 @@ fn templates(f: &V, symbolic: bool) -> Result<Template> {
     ensure!(keys.len() <= 4, "mixed domain languages");
     if has(f, "steps") {
         ensure!(
-            has(f, "integers") && !array(&f["steps"])?.is_empty(),
+            keys.len() == 4 && !array(&f["steps"])?.is_empty(),
             "invalid steps"
         );
         keys.push("steps");
@@ -56,7 +57,7 @@ fn templates(f: &V, symbolic: bool) -> Result<Template> {
     let mut questions = vec![];
     for q in qs {
         let mut p = j!({});
-        for key in ["where", "domains", "integers"] {
+        for key in ["where", "domains", "integers", "booleans"] {
             ensure!(!has(q, key), "duplicate template field");
             if let Some(v) = f.get(key) {
                 p[key] = v.clone();
@@ -107,7 +108,11 @@ pub fn expand(f: &V) -> Result<Vec<V>> {
     } = templates(f, false)?;
     if let Some(steps) = f.get("steps") {
         for q in &mut questions {
-            *q = design::derive(q, steps, &binding)?.problem;
+            *q = if !has(q, "integers") {
+                boolean::derive(q, steps, &binding)?.problem
+            } else {
+                design::derive(q, steps, &binding)?.problem
+            };
         }
     }
     let mut used = Set::new();
@@ -139,6 +144,18 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
         _ => "",
     };
     let (hit, answer) = match m.kind {
+        Kind::Logic => {
+            let answer = match q {
+                "min" | "max" => "solutions.optimum cost".into(),
+                "prove" => format!(
+                    "solutions.checkAll (fun x => assertion (Logic.fill {} x Logic.blank))",
+                    m.axes.len()
+                ),
+                "classify" => "solutions.cardinality.shape".into(),
+                _ => format!("solutions.{method}"),
+            };
+            ("solutions.choose".into(), format!("({answer})"))
+        }
         Kind::System => (
             "(changeOfVars.one region.choose)".into(),
             systems::decision(p, &mut m)?,
@@ -217,10 +234,16 @@ fn declarations(
     used: &mut Set<String>,
     i: usize,
 ) -> Result<(String, V, Vec<String>)> {
-    let recipe = steps
-        .map(|s| design::derive(seed, s, binding))
-        .transpose()?;
-    let raw = recipe.as_ref().map_or(seed, |r| &r.problem);
+    let (bits, recipe) = match steps {
+        Some(s) if has(seed, "integers") => (None, Some(design::derive(seed, s, binding)?)),
+        Some(s) => (Some(boolean::derive(seed, s, binding)?), None),
+        None => (None, None),
+    };
+    let raw = bits
+        .as_ref()
+        .map(|b| &b.problem)
+        .or_else(|| recipe.as_ref().map(|r| &r.problem))
+        .unwrap_or(seed);
     let p = instantiate(raw, binding, used)?;
     let m = Model::new(&p, true)?;
     let text = language::wording(raw)?;
@@ -243,6 +266,9 @@ fn declarations(
     let (eval, reading) = (call("evaluate"), call("reference"));
     let ns = format!("Family{i}");
     let mut code = format!("namespace {ns}\n");
+    if m.kind == Kind::Logic {
+        code += logic::OPTIONS;
+    }
     if m.kind == Kind::System {
         code += systems::OPTIONS;
     }
@@ -276,8 +302,12 @@ theorem covered{bind} :
 "
     );
     let mut targets = vec!["faithful", "coverage", "resolved", "verified", "covered"];
-    let statement = if let Some(recipe) = recipe {
-        let (extra, original) = recipe.proof(seed, &p, binding, &binders)?;
+    let design = match (bits, recipe) {
+        (Some(r), _) => Some(r.proof(seed, &p, binding, &binders)?),
+        (_, Some(r)) => Some(r.proof(seed, &p, binding, &binders)?),
+        _ => None,
+    };
+    let statement = if let Some((extra, original)) = design {
         code += &extra;
         targets.push("designed");
         j!({"seed":original,"generated":text})
@@ -396,6 +426,24 @@ mod tests {
         crate::tests::reject_lean(&code, &names);
         Ok(())
     }
+    #[test]
+    fn encoding_must_preserve_source_cost() -> Result<()> {
+        let f = read("examples/encoded.json")?;
+        let t = templates(&f, true)?;
+        let (source, _, names) = declarations(
+            &t.questions[2],
+            Some(&f["steps"]),
+            &t.binding,
+            &mut Set::new(),
+            0,
+        )?;
+        let (before, seed) = source.split_once("def seed").unwrap();
+        let wrong = seed.replacen("Int.negSucc 1", "Int.negSucc 2", 1);
+        assert_ne!(wrong, seed);
+        crate::tests::reject_lean(&format!("{before}def seed{wrong}"), &names);
+        Ok(())
+    }
+
     #[test]
     fn altered_design_objective() -> Result<()> {
         let f = read("examples/design.json")?;

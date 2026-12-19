@@ -220,6 +220,43 @@ when it decodes to a correct answer. Reindexing alone makes no surjectivity guar
 
 ## 4. Executable fragments
 
+### Propositional logic
+
+For $n$ ordered bits, [the typed procedure](Problema/Logic.lean) reads a
+predicate in an environment populated by the assignment and false elsewhere.
+Its reference solver splits on each bit. Induction proves agreement with the
+predicate, exact membership of the accepted rows, absence of duplicates and
+equality of their length to the sum of the accepting leaves. This is a total
+procedure for all finite arities. Evaluating it can cost exponential time.
+
+The [Rust solver](src/logic/diagram.rs) shares identical subproblems and
+collapses nodes with identical children. Each gate supplies a proof that
+its reduced function agrees with the original on **every** environment.
+The count at a node with $k$ remaining bits is the sum of the counts at
+its two children with $k-1$ bits. A skipped bit uses the same child twice.
+Consequently the cache key includes both the node and $k$. A terminal
+accepting $k$ free bits contributes $2^k$. For optimization, each child
+supplies a lower bound, adding the weight on the true branch. Negating
+the objective handles maxima. A feasible row attaining the bound certifies
+optimality. Entailment checks for zero models of the assumptions conjoined
+with the negated claim, or supplies an actual counterexample.
+
+For `all`, the verifier reconstructs the submitted graph separately and
+checks equality with the proved function. The `diagram` rule reconstructs
+proofs from the public input. The mathematical completeness theorem covers
+the typed procedure. Each successful optimized run has its own replayed
+proof. The theorem gives no guarantee that a diagram fits the operational
+budgets or that a Rust search will finish.
+
+A [two-choice encoding](Problema/Encoding.lean) proves that decoding any
+bit vector lands in scope, encoding after decoding is the identity and
+decoding after encoding is the identity on the source scope. Each template
+must also prove agreement of the source predicate and the generated rule
+on decoded rows. A helper variable adds a defining equation with a unique
+extension. Composition preserves the full solution bijection. The design
+theorem checks the question role and transports objectives and claims
+through the inverse map.
+
 ### Finite domains
 
 A [`Domain A`](Problema/Finite.lean) pairs a predicate $P$ on any Lean type
@@ -327,10 +364,11 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [four typed procedures](Problema/Standard.lean) separate the direct
+The [five typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
 squares to at most two candidates, finite syntax to a duplicate-free
-enumeration and integer systems to the image of an integer interval.
+enumeration, integer systems to the image of an integer interval and
+Boolean predicates to a tree of binary decisions.
 Each solver returns a decision for each question. Its type requires a
 certificate on success and a refutation of coherence on failure. The
 support decision independently settles existence. Equality of the reference

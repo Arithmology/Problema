@@ -19,9 +19,33 @@ pub fn endpoint(min: bool, negative: bool) -> bool {
     min != negative
 }
 
+/// Pick the cheaper reachable branch. Ties go to the false branch.
+pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
+    high.is_some_and(|h| low.is_none_or(|l| h < l))
+}
+
 #[cfg(kani)]
 mod proofs {
     use super::*;
+    #[kani::proof]
+    fn optimal_branch() {
+        let (low, high): (Option<i16>, Option<i16>) = kani::any();
+        let take = choose_high(low.as_ref(), high.as_ref());
+        let chosen = if take { high } else { low };
+        assert_eq!(chosen.is_none(), low.is_none() && high.is_none());
+        if let Some(x) = chosen {
+            if let Some(l) = low {
+                assert!(x <= l);
+            }
+            if let Some(h) = high {
+                assert!(x <= h);
+            }
+        }
+        if low == high {
+            assert!(!take);
+        }
+    }
+
     #[kani::proof]
     fn product_limit() {
         let a: usize = kani::any();
