@@ -55,19 +55,22 @@ def direction(d):
     return d > 0
 
 
-def coherence(q, code):
+def coherence(q, code, replay):
     match code:
         case ["total"] if q in ("classify", "count", "all"):
-            return "exact True.intro"
+            # A total question is coherent before solving it. Avoid importing solver axioms.
+            return "by\n  exact True.intro"
         case ["exists", x] if q == "one":
-            return f"refine ⟨{number(x)}, ?_⟩"
+            steps = f"refine ⟨{number(x)}, ?_⟩"
         case ["unique", x] if q == "unique":
-            return f"refine ⟨{number(x)}, ?_, fun y hy => ?_⟩"
+            steps = f"refine ⟨{number(x)}, ?_, fun y hy => ?_⟩"
         case ["optimum", x] if q in ("min", "max"):
-            return f"refine ⟨{number(x)}, ?_, fun y hy => ?_⟩"
+            steps = f"refine ⟨{number(x)}, ?_, fun y hy => ?_⟩"
         case ["upper"] if q == "prove-le":
-            return "intro x hx"
-    raise ValueError("invalid coherence rule")
+            steps = "intro x hx"
+        case _:
+            raise ValueError("invalid coherence rule")
+    return derivation(replay, steps)
 
 
 def refutation(q, code):
@@ -114,13 +117,11 @@ def validity(q, a, code):
     raise ValueError("invalid validity rule")
 
 
-def theorem(name, goal, replay, proof):
+def derivation(replay, proof):
     steps = [f"rw [{replay}]", *proof.splitlines()]
-    if proof != "exact True.intro":
-        simp = "Band.has" if replay.startswith("Expr") else "roots"
-        steps += [f"all_goals (try simp [{simp}] at *)", "all_goals omega"]
-    body = "\n  ".join(steps)
-    return f"theorem {name} : {goal} := by\n  {body}\n"
+    simp = "Band.has" if replay.startswith("Expr") else "roots"
+    steps += [f"all_goals (try simp [{simp}] at *)", "all_goals omega"]
+    return "by\n  " + "\n  ".join(steps)
 
 
 def declarations(p, bundle, only="both", index=0):
@@ -136,44 +137,42 @@ def declarations(p, bundle, only="both", index=0):
         fields = ("coherence", "answer", "counterexample")
     else:
         fields = ("coherence", "answer", "validity")
+    if "provenance" in bundle:
+        fields = (*fields, "provenance")
     keys(bundle, "problem", "normal", *fields)
     require(problem(bundle["problem"]) == p, "certificate bound to a different problem")
     pred, replay = predicate(p["where"], bundle["normal"])
     stmt = contract(p, pred)
     q = p["ask"]
-    lines = [f"namespace Case{index}"]
+    proofs = {}
+
+    def add(name, goal, proof):
+        proofs[name] = f"theorem {name} : {goal} := {proof}\n"
+
     if negative:
         require(only != "validity", "no solution in a refutation")
-        lines.append(
-            theorem("refuted", f"¬ {stmt}.coherent", replay, refutation(q, bundle["refutation"]))
+        add(
+            "refuted", f"¬ {stmt}.coherent", derivation(replay, refutation(q, bundle["refutation"]))
         )
         status = "REFUTED coherence"
     else:
         if only != "validity":
-            lines.append(
-                theorem("coherent", f"{stmt}.coherent", replay, coherence(q, bundle["coherence"]))
-            )
+            add("coherent", f"{stmt}.coherent", coherence(q, bundle["coherence"], replay))
         if only != "coherence":
             a = answer(q, bundle["answer"])
             if counter:
                 require(q == "all", "only set comparisons take a counterexample")
                 x = number(bundle["counterexample"])
-                lines.append(
-                    theorem(
-                        "incorrect", f"¬ {stmt}.valid {a}", replay, f"intro h\nhave bad := h {x}"
-                    )
+                add(
+                    "incorrect",
+                    f"¬ {stmt}.valid {a}",
+                    derivation(replay, f"intro h\nhave bad := h {x}"),
                 )
             else:
-                lines.append(
-                    theorem(
-                        "correct",
-                        f"{stmt}.valid {a}",
-                        replay,
-                        validity(q, bundle["answer"], bundle["validity"]),
-                    )
-                )
+                steps = validity(q, bundle["answer"], bundle["validity"])
+                add("correct", f"{stmt}.valid {a}", derivation(replay, steps))
         if only == "both" and not counter:
-            lines.append(f"theorem released : Certified {stmt} {a} := ⟨coherent, correct⟩")
+            add("released", f"Certified {stmt} {a}", "⟨coherent, correct⟩")
         status = "VERIFIED " + ("coherence + validity" if only == "both" else only)
         if counter and only != "coherence":
             status = (
@@ -181,18 +180,51 @@ def declarations(p, bundle, only="both", index=0):
                 if only == "validity"
                 else "VERIFIED coherence / REFUTED validity"
             )
-    lines.append(f"end Case{index}\n")
-    return "\n".join(lines), status
+    prefix = f"Case{index}"
+    body = "\n".join([f"namespace {prefix}", *proofs.values(), f"end {prefix}\n"])
+    return body, status, [f"{prefix}.{name}" for name in proofs]
 
 
-def verify(p, bundle, only="both", emit=None):
-    body, status = declarations(p, bundle, only)
-    source = HEADER + body
-    check(source)
+def provenance(report, targets):
+    axioms = {name.split(".")[-1]: report["axioms"][name] for name in targets}
+    return {"lean": report["lean"], "axioms": axioms}
+
+
+def check_cases(pairs, only="both", emit=None):
+    """Verify first, then attach dependencies. No proposal supplies its own premise."""
+    source = HEADER
+    cases = []
+    for i, (p, bundle) in enumerate(pairs):
+        body, status, targets = declarations(p, bundle, only, i)
+        source += body
+        cases.append((bundle, status, targets))
+    names = [name for _, _, targets in cases for name in targets]
+    report = check(source, names)
+    checked = []
+    for bundle, status, targets in cases:
+        actual = provenance(report, targets)
+        if "provenance" in bundle:
+            claimed = bundle["provenance"]
+            keys(claimed, "lean", "axioms")
+            if only != "both":
+                # Single-judgment checks make no claim about the other proof.
+                require(type(claimed["axioms"]) is dict)
+                claimed = {
+                    "lean": claimed["lean"],
+                    "axioms": {k: v for k, v in claimed["axioms"].items() if k in actual["axioms"]},
+                }
+            require(claimed == actual, "provenance does not match the checked proof")
+        checked.append(({**bundle, "provenance": actual}, status))
     if emit:
         with Path(emit).open("x", encoding="utf8") as file:
             file.write(source)
-    return status
+            for name in names:
+                file.write(f"#print axioms {name}\n")
+    return checked
+
+
+def verify(p, bundle, only="both", emit=None):
+    return check_cases([(p, bundle)], only, emit)[0][1]
 
 
 def main():

@@ -14,7 +14,9 @@ from family import certify, expand
 from generate import norm, propose
 from replay import check, independent
 from syntax import problem, read, QUERIES
-from verify import declarations, verify
+from verify import check_cases, declarations, verify
+
+AXIOMS = ["Classical.choice", "Quot.sound", "propext"]
 
 
 def task(e, q, **kwargs):
@@ -50,8 +52,28 @@ class Contract(unittest.TestCase):
                 elif line.startswith("theorem "):
                     names.append(".".join([*stack, line.split()[1]]))
             self.assertFalse(stack)
-        self.assertEqual(len(names), 37)
-        print(f"\n{len(names)} library theorems. {independent('Problema', names)}")
+        self.assertEqual(len(names), 44)
+        report = independent("Problema", names)
+        self.assertEqual(set(report["axioms"]), set(names))
+        prefix = "Problema.Foundation."
+        self.assertEqual(
+            {
+                n.removeprefix(prefix): a
+                for n, a in report["axioms"].items()
+                if n.startswith(prefix)
+            },
+            {
+                "propext_iff": [],
+                "quotient_iff": [],
+                "encode_decode": [],
+                "decode_encode": [],
+                "lean_propext": ["propext"],
+                "lean_quotient": ["Quot.sound"],
+                "lean_choice": ["Classical.choice"],
+            },
+        )
+        self.assertEqual(sorted(read("nanoda.json")["permitted_axioms"]), AXIOMS)
+        self.assertEqual(sorted(set().union(*report["axioms"].values())), AXIOMS)
 
     def test_external_rejects_extra_axiom(self):
         # This fixed negative fixture has a valid Lean derivation from an illicit premise.
@@ -59,13 +81,78 @@ class Contract(unittest.TestCase):
             "axiom extra : False\nnamespace Case0\ntheorem forged : False := extra\nend Case0\n"
         )
         with self.assertRaisesRegex(RuntimeError, r"(?i)axiom"):
-            check(source)
+            check(source, ["Case0.forged"])
+
+    def test_external_requires_matching_dependencies(self):
+        # Even a permitted axiom must be accounted for by the specific proof.
+        name = "Problema.Foundation.propext_iff"
+        altered = {"thm": {name}, "axiom": {"propext"}}
+        with patch("replay.export_index", return_value=altered):
+            with self.assertRaisesRegex(RuntimeError, "disagree on axioms"):
+                independent("Problema", [name])
+
+    def assert_provenance(self, rows):
+        version = Path("lean-toolchain").read_text().strip().split(":v")[-1]
+        commit = subprocess.check_output(["lean", "--githash"], text=True).strip()
+        for row in rows:
+            data = row["provenance"]
+            self.assertEqual(data["lean"], {"version": version, "githash": commit})
+            deps = data["axioms"]
+            for used in deps.values():
+                self.assertEqual(used, sorted(set(used)))
+                self.assertLessEqual(set(used), set(AXIOMS))
+            if "refutation" in row:
+                self.assertEqual(set(deps), {"refuted"})
+            else:
+                self.assertEqual(set(deps), {"coherent", "correct", "released"})
+                self.assertEqual(deps["released"], sorted(set(deps["coherent"] + deps["correct"])))
+                if row["problem"]["ask"] in ("all", "classify", "count"):
+                    self.assertEqual(deps["coherent"], [])
+
+    def test_provenance_per_judgment(self):
+        p = task(["square", 9], "all")
+        unique = task(["square", 9], "unique")
+        rows = check_cases(
+            [(unique, propose(unique)), (p, propose(p)), (p, read("examples/missing.json"))]
+        )
+        self.assertEqual(rows[0][0]["provenance"]["axioms"], {"refuted": AXIOMS})
+        b = rows[1][0]
+        self.assertEqual(
+            b["provenance"]["axioms"], {"coherent": [], "correct": AXIOMS, "released": AXIOMS}
+        )
+        self.assertEqual(rows[2][0]["provenance"]["axioms"], {"coherent": [], "incorrect": AXIOMS})
+        self.assertEqual(check_cases([(p, b)])[0], rows[1])
+        for only, name in (("coherence", "coherent"), ("validity", "correct")):
+            [(partial, _)] = check_cases([(p, b)], only)
+            self.assertEqual(
+                partial["provenance"]["axioms"], {name: b["provenance"]["axioms"][name]}
+            )
+
+    def test_provenance_is_recomputed(self):
+        p = task(["square", 9], "all")
+        [b] = certify([p])
+        data = b["provenance"]
+        deps = data["axioms"]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "Forged.lean"
+            for claim in (
+                dict(data, lean=dict(data["lean"], githash="0" * 40)),
+                dict(data, axioms=dict(deps, coherent=["propext"])),
+                dict(data, axioms=dict(deps, correct=[])),
+                dict(data, axioms=dict(deps, released=["Quot.sound"])),
+                dict(data, axioms=dict(deps, coherent=AXIOMS, correct=[])),
+                dict(data, axioms={"coherent": [], "correct": AXIOMS}),
+            ):
+                with self.subTest(claim=claim), self.assertRaisesRegex(ValueError, "provenance"):
+                    verify(p, dict(b, provenance=claim), emit=out)
+                self.assertFalse(out.exists())
 
     def test_grids(self):
         roots = expand(read("examples/family.json"))
         bands = expand(read("examples/intervals.json"))
         self.assertEqual((len(roots), len(bands)), (32, 96))
         rows = certify(roots + bands)
+        self.assert_provenance(rows)
         self.assertEqual(
             Counter(r["problem"]["ask"] for r in rows), Counter({k: 16 for k in QUERIES})
         )
@@ -95,6 +182,7 @@ class Contract(unittest.TestCase):
             ]
         )
         self.assertEqual(len(rows), 64)
+        self.assert_provenance(rows)
         self.assertEqual(rows[5 * 8 + 6]["answer"], 2 * m + 1)
 
     def test_direct_oracle(self):
@@ -193,6 +281,7 @@ class Contract(unittest.TestCase):
             cmd = [sys.executable, "generate.py", "examples/roots.json"]
             output = subprocess.check_output(cmd, text=True, stderr=subprocess.PIPE)
             b = json.loads(output)
+            self.assert_provenance([b])
             f = Path(d) / "bundle.json"
             f.write_text(output)
             replay = Path(d) / "Derivation.lean"
@@ -206,6 +295,8 @@ class Contract(unittest.TestCase):
             ]
             self.assertIn("VERIFIED", subprocess.check_output(cmd, text=True))
             self.assertIn("theorem released", replay.read_text())
+            for name in b["provenance"]["axioms"]:
+                self.assertIn(f"#print axioms Case0.{name}", replay.read_text())
             refuted = subprocess.run(
                 cmd[:3] + ["examples/missing.json"], text=True, capture_output=True
             )
