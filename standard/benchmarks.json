@@ -631,5 +631,158 @@
       "steps": [["define","B",["complement",["var","A"]]],["define","R",["product",["var","A"],["var","B"]]]]
     },
     "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]},{"count":7,"refute":[]}]
+  },
+  {
+    "id": "bounded-colors",
+    "family": "graph-colorings",
+    "tier": "core",
+    "scope": "Two-color a path with at most n red vertices, signed costs and a claim about the middle vertex",
+    "template": {
+      "parameters": {"n":[0,1,2]},
+      "sets": {"universes":{"V":["a","b","c"],"C":["red","blue"]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["coloring",["var","color"],["relation","V","V",["pair","a","b"],["pair","b","c"]]],
+        ["atmost",["row",["inverse",["var","color"]],"red"],"$n"]],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"unique"},
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"min","cost":["weights",["cells",-3,1,"$n",0,-1,2]]},
+        {"ask":"max","cost":["weights",["cells",-3,1,"$n",0,-1,2]]},
+        {"ask":"classify"},
+        {"ask":"prove","claim":["member",["var","color"],"b","red"]}
+      ]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "no-vertices",
+    "family": "graph-colorings",
+    "tier": "boundary",
+    "scope": "The empty coloring with no vertices and no colors",
+    "template": {
+      "parameters": {"n":[0]},
+      "sets": {"universes":{"V":[],"C":[]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["coloring",["var","color"],["empty","V","V"]],
+        ["exactly",["var","color"],"$n"]],
+      "questions": [
+        {"ask":"unique"},
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"prove","claim":["function",["var","color"]]}
+      ]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "no-colors",
+    "family": "graph-colorings",
+    "tier": "boundary",
+    "scope": "One isolated vertex without any colors",
+    "template": {
+      "parameters": {"n":[0]},
+      "sets": {"universes":{"V":["a"],"C":[]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["coloring",["var","color"],["empty","V","V"]],
+        ["exactly",["var","color"],"$n"]],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"count"},
+        {"ask":"all"}
+      ]
+    },
+    "expect": [{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "loop",
+    "family": "graph-colorings",
+    "tier": "boundary",
+    "scope": "A loop rules out every coloring even with a nonempty palette",
+    "template": {
+      "parameters": {"n":[1]},
+      "sets": {"universes":{"V":[0],"C":["r","g"]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["coloring",["var","color"],["relation","V","V",["pair",0,0]]],
+        ["atmost",["var","color"],"$n"]],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "isolated",
+    "family": "graph-colorings",
+    "tier": "boundary",
+    "scope": "An isolated vertex and both orientations of one edge with exactly n colors in use",
+    "template": {
+      "parameters": {"n":[1,2,3]},
+      "sets": {"universes":{"V":[0,1,2],"C":["r","g","b"]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["coloring",["var","color"],["relation","V","V",["pair",1,0],["pair",0,1]]],
+        ["exactly",["project",["inverse",["var","color"]]],"$n"]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":12,"refute":[]},{"count":6,"refute":[]}]
+  },
+  {
+    "id": "cycle",
+    "family": "graph-colorings",
+    "tier": "scale",
+    "scope": "Proper colorings of the 30-cycle using all three labeled colors",
+    "template": {
+      "parameters": {"n":[3]},
+      "sets": {"universes":{"V":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],"C":["red","green","blue"]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["coloring",["var","color"],["relation","V","V",["pair",0,1],["pair",1,2],["pair",2,3],["pair",3,4],["pair",4,5],["pair",5,6],["pair",6,7],["pair",7,8],["pair",8,9],["pair",9,10],["pair",10,11],["pair",11,12],["pair",12,13],["pair",13,14],["pair",14,15],["pair",15,16],["pair",16,17],["pair",17,18],["pair",18,19],["pair",19,20],["pair",20,21],["pair",21,22],["pair",22,23],["pair",23,24],["pair",24,25],["pair",25,26],["pair",26,27],["pair",27,28],["pair",28,29],["pair",0,29]]],
+        ["exactly",["project",["inverse",["var","color"]]],"$n"]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":1073741820,"refute":[]}]
+  },
+  {
+    "id": "chosen-edges",
+    "family": "graph-colorings",
+    "tier": "composition",
+    "scope": "Choose n directed edges on two vertices and color the symmetric closure",
+    "template": {
+      "parameters": {"n":[0,1,2,3]},
+      "sets": {"universes":{"V":[0,1],"C":["r","g","b"]},"variables":[["E","V","V"],["color","V","C"]]},
+      "where": ["and",
+        ["exactly",["var","E"],"$n"],
+        ["coloring",["var","color"],["union",["var","E"],["inverse",["var","E"]]]]],
+      "questions": [
+        {"ask":"count"},
+        {"ask":"prove","claim":["function",["var","color"]]}
+      ]
+    },
+    "expect": [{"count":9,"refute":[]},{"count":12,"refute":[]},{"count":6,"refute":[]},{"count":0,"refute":[]}]
+  },
+  {
+    "id": "derived-classes",
+    "family": "graph-colorings",
+    "tier": "composition",
+    "scope": "Recover color classes and the used palette without changing counts or claims",
+    "target": {"sets":{"universes":{"V":["a","b","c"],"C":["red","blue"]},"variables":[["used","C"],["classes","C","V"],["color","V","C"]]},"where":["and",["and",["and",["coloring",["var","color"],["relation","V","V",["pair","a","b"],["pair","b","c"]]],["atmost",["row",["inverse",["var","color"]],"red"],"$n"]],["eq",["var","classes"],["inverse",["var","color"]]]],["eq",["var","used"],["project",["var","classes"]]]]},
+    "template": {
+      "parameters": {"n":[0,1,2]},
+      "sets": {"universes":{"V":["a","b","c"],"C":["red","blue"]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["coloring",["var","color"],["relation","V","V",["pair","a","b"],["pair","b","c"]]],
+        ["atmost",["row",["inverse",["var","color"]],"red"],"$n"]],
+      "questions": [
+        {"ask":"count"},
+        {"ask":"prove","claim":["member",["var","color"],"b","red"]}
+      ],
+      "steps": [["define","classes",["inverse",["var","color"]]],["define","used",["project",["var","classes"]]]]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]},{"count":2,"refute":["prove"]}]
   }
 ]

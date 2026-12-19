@@ -126,6 +126,10 @@ impl Layout {
         }
         let (op, args) = op(e)?;
         Ok(match (op, args) {
+            ("function", [x]) => format!("(Coloring.total {})", self.term(x)?.0),
+            ("coloring", [x, g]) => {
+                format!("(Coloring.check {} {})", self.term(x)?.0, self.term(g)?.0)
+            }
             ("member", [x, entry @ ..]) => {
                 let (term, t) = self.term(x)?;
                 let (i, j) = self.indices(&t, entry)?;

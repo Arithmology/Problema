@@ -65,9 +65,9 @@ impl Diagram {
         }
         let [p, a, b] = args;
         let (r, proof) = if p == 0 {
-            (b, "rfl".into())
+            (b, format!("Logic.selectFalse d{a} d{b}"))
         } else if p == 1 {
-            (a, "rfl".into())
+            (a, format!("Logic.selectTrue d{a} d{b}"))
         } else if a == b {
             (a, format!("Logic.same d{p} d{a}"))
         } else if a == 1 && b == 0 {

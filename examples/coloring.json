@@ -1,0 +1,17 @@
+{
+  "parameters": {"n":[0,1,2]},
+  "sets": {"universes":{"V":["a","b","c"],"C":["red","blue"]},"variables":[["color","V","C"]]},
+  "where": ["and",
+    ["coloring",["var","color"],["relation","V","V",["pair","a","b"],["pair","b","c"]]],
+    ["atmost",["row",["inverse",["var","color"]],"red"],"$n"]],
+  "questions": [
+    {"ask":"one"},
+    {"ask":"unique"},
+    {"ask":"all"},
+    {"ask":"count"},
+    {"ask":"min","cost":["weights",["cells",-3,1,"$n",0,-1,2]]},
+    {"ask":"max","cost":["weights",["cells",-3,1,"$n",0,-1,2]]},
+    {"ask":"classify"},
+    {"ask":"prove","claim":["member",["var","color"],"b","red"]}
+  ]
+}

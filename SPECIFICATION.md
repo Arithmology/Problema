@@ -256,6 +256,32 @@ when $f$ itself is a many-to-one projection. The original variables remain
 in the assignment. The question-specific proof checks the objective or
 claim after decoding and removing the defined fields.
 
+### Graph coloring
+
+A graph has $v$ vertices and an adjacency relation $G$. A proper coloring
+with $k$ labeled colors is a function $f : \mathrm{Fin}(v) \to \mathrm{Fin}(k)$
+satisfying $G(i,j) \Rightarrow f(i) \ne f(j)$. The
+[typed solver](Problema/Standard.lean) enumerates functions by extending a
+smaller assignment with one color. This gives one empty function for $v=0$
+and no function when $v>0$ and $k=0$. Side conditions, costs and claims can
+inspect the whole function.
+
+The [encoding](Problema/Coloring.lean) sets $A(i,c)$ exactly when $f(i)=c$.
+`single_iff` characterizes a row by a unique selected color. Finite
+choice by induction assembles the rows into a function. Two such rows
+are disjoint exactly when their colors differ. Therefore `check_iff`
+identifies the accepted tables with the images of proper colorings.
+`paint_injective` prevents collisions. `count_iff` transports finite counts
+in both directions with arbitrary additional table constraints, including
+when there is no function into the palette.
+
+The Rust compiler tracks zero and one selected bits per row suffix and
+checks the outgoing edges of each vertex. The independent reading
+applies `Coloring.total` or `Coloring.check` to decoded tables. Fidelity
+checks the entire predicate and question. For a fixed graph each bit
+assignment represents one table. Extra declared variables contribute to
+multiplicity unless determined by the coloring.
+
 ### Propositional logic
 
 For $n$ ordered bits, [the typed procedure](Problema/Logic.lean) reads a
@@ -400,13 +426,14 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [six typed procedures](Problema/Standard.lean) separate the direct
+The [seven typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
 squares to at most two candidates, finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
 Boolean predicates to a tree of binary decisions. The set solver decodes
 a complete duplicate-free Boolean domain into a product of grids and
-filters it by the input predicate.
+filters it by the input predicate. The coloring solver checks the
+table encoding of each function against the adjacency relation.
 Each solver returns a decision for each question. Its type requires a
 certificate on success and a refutation of coherence on failure. The
 support decision independently settles existence. Equality of the reference

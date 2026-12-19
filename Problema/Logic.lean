@@ -45,6 +45,11 @@ theorem distribute {p₀ p₁ a₀ a₁ b₀ b₁ : Test}
   simp only [fork, mux]
   cases e i <;> rfl
 
+-- Use these rules at shared nodes so elaboration never needs to reduce
+-- an entire branch merely to select it.
+theorem selectFalse (a b : Test) : mux (const false) a b = b := rfl
+theorem selectTrue (a b : Test) : mux (const true) a b = a := rfl
+
 theorem same (p a : Test) : mux p a a = a := by
   funext e
   unfold mux
