@@ -1,0 +1,5 @@
+{
+  "domains": {"x": {"range": [0, 10]}, "y": {"range": [0, 10]}},
+  "where": ["eq", ["add", ["var","x"], ["var","y"]], 10],
+  "ask": "count"
+}

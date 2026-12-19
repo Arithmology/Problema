@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 import sys
 
+import fidelity
 import finite
+import language
 from replay import check
 from syntax import MAX_BYTES, answer, keys, number, problem, read, require
 
@@ -27,11 +29,25 @@ def expression(e):
     raise ValueError("invalid expression")
 
 
-def predicate(e, normal):
+def integer_model(p):
+    e, q = p["where"], p["ask"]
+    pred = f"(square {number(e[1])})" if e[0] == "square" else f"{expression(e)}.holds"
+    if q == "prove-le":
+        query = f"(.prove (fun x => x ≤ {number(p['bound'])}))"
+    elif q in ("min", "max"):
+        query = f"(.{q} id)"
+    elif q == "classify":
+        query = ".classifyInt"
+    else:
+        query = "." + q
+    return f"def compiled := Meaning.mk (X := Int) none {pred} {query}\n", contract(p, pred)
+
+
+def reduction(e, normal):
     """The goal uses e. The supplied normal form occurs only inside the proof."""
     if e[0] == "square":
         n = number(e[1])
-        return f"(square {n})", f"square_replay {n} {number(normal)} (by decide)"
+        return f"square_replay {n} {number(normal)} (by decide)"
 
     def option(val):
         return "none" if val is None else f"some {number(val)}"
@@ -39,7 +55,7 @@ def predicate(e, normal):
     require(type(normal) is list and len(normal) == 2)
     band = f"⟨{option(normal[0])}, {option(normal[1])}⟩"
     src = expression(e)
-    return f"{src}.holds", f"Expr.replay {src} {band} (by decide)"
+    return f"Expr.replay {src} {band} (by decide)"
 
 
 def contract(p, pred):
@@ -127,15 +143,15 @@ def derivation(replay, proof):
 
 
 def integer_proofs(p, bundle, only):
-    pred, replay = predicate(p["where"], bundle["normal"])
-    stmt = contract(p, pred)
+    definitions, stmt = integer_model(p)
+    replay = reduction(p["where"], bundle["normal"])
     q = p["ask"]
     if "refutation" in bundle:
         proof = derivation(replay, refutation(q, bundle["refutation"]))
-        return "", stmt, None, proof, None
+        return definitions, stmt, None, proof, None
     coh = None if only == "validity" else coherence(q, bundle["coherence"], replay)
     if only == "coherence":
-        return "", stmt, None, coh, None
+        return definitions, stmt, None, coh, None
     a = answer(q, bundle["answer"])
     if "counterexample" in bundle:
         require(q == "all", "only set comparisons take a counterexample")
@@ -143,17 +159,21 @@ def integer_proofs(p, bundle, only):
         steps = f"intro h\nhave bad := h {x}"
     else:
         steps = validity(q, bundle["answer"], bundle["validity"])
-    return "", stmt, a, coh, derivation(replay, steps)
+    return definitions, stmt, a, coh, derivation(replay, steps)
 
 
-def declarations(p, bundle, only="both", index=0):
+def declarations(p, bundle, only="all", index=0):
     """No string from a submitted proof is evaluated or copied as source code."""
     problem(p)
-    require(only in ("both", "coherence", "validity"))
+    only = "all" if only == "both" else only  # Legacy spelling of a full check.
+    require(only in ("all", "coherence", "validity", "fidelity"))
     require(type(bundle) is dict)
     negative = "refutation" in bundle
     counter = "counterexample" in bundle
-    if negative:
+    standalone = only == "fidelity" and bundle.keys() <= {"problem", "fidelity", "provenance"}
+    if standalone:
+        fields = ()
+    elif negative:
         require(only != "validity", "no solution in a refutation")
         fields = ("refutation",)
     elif counter:
@@ -162,7 +182,10 @@ def declarations(p, bundle, only="both", index=0):
         fields = ("coherence", "answer", "validity")
     if "provenance" in bundle:
         fields = (*fields, "provenance")
-    if "domains" not in p:
+    if "fidelity" in bundle:
+        require(type(bundle["fidelity"]) is str, "invalid fidelity wording")
+        fields = (*fields, "fidelity")
+    if "domains" not in p and not standalone:
         fields = (*fields, "normal")
     keys(bundle, "problem", *fields)
     # Python equality identifies True with 1. The public grammar distinguishes them.
@@ -170,14 +193,27 @@ def declarations(p, bundle, only="both", index=0):
         json.dumps(bundle["problem"], sort_keys=True) == json.dumps(p, sort_keys=True),
         "certificate bound to a different problem",
     )
-    translate = finite.proofs if "domains" in p else integer_proofs
-    definitions, stmt, a, coh, valid = translate(p, bundle, only)
+    if only == "fidelity":
+        if "domains" in p:
+            _, definitions, stmt = finite.model(p)
+        else:
+            definitions, stmt = integer_model(p)
+    else:
+        translate = finite.proofs if "domains" in p else integer_proofs
+        definitions, stmt, a, coh, valid = translate(p, bundle, only)
     proofs = {}
 
     def add(name, goal, proof):
         proofs[name] = f"theorem {name} : {goal} := {proof}\n"
 
-    if negative:
+    if only in ("fidelity", "all"):
+        _, ref = fidelity.readback(p, bundle.get("fidelity"))
+        definitions += fidelity.reference(ref)
+        add("faithful", f"Faithful reference compiled {stmt}", "⟨rfl, rfl, rfl, rfl⟩")
+
+    if only == "fidelity":
+        status = "VERIFIED fidelity"
+    elif negative:
         add("refuted", f"¬ {stmt}.coherent", coh)
         status = "REFUTED coherence"
     else:
@@ -188,15 +224,21 @@ def declarations(p, bundle, only="both", index=0):
                 add("incorrect", f"¬ {stmt}.valid {a}", valid)
             else:
                 add("correct", f"{stmt}.valid {a}", valid)
-        if only == "both" and not counter:
-            add("released", f"Certified {stmt} {a}", "⟨coherent, correct⟩")
-        status = "VERIFIED " + ("coherence + validity" if only == "both" else only)
+        if only == "all" and not counter:
+            add(
+                "released",
+                f"Released reference compiled {stmt} {a}",
+                "⟨faithful, coherent, correct⟩",
+            )
+        status = "VERIFIED " + ("coherence + validity" if only == "all" else only)
         if counter and only != "coherence":
             status = (
                 "REFUTED validity"
                 if only == "validity"
                 else "VERIFIED coherence / REFUTED validity"
             )
+    if only == "all":
+        status = "VERIFIED fidelity / " + status
     prefix = f"Case{index}"
     body = f"namespace {prefix}\n" + definitions + "\n".join([*proofs.values(), f"end {prefix}\n"])
     return body, status, [f"{prefix}.{name}" for name in proofs]
@@ -207,11 +249,14 @@ def provenance(report, targets):
     return {"lean": report["lean"], "axioms": axioms}
 
 
-def check_cases(pairs, only="both", emit=None):
+def check_cases(pairs, only="all", emit=None):
     """Verify first, then attach dependencies. No proposal supplies its own premise."""
+    only = "all" if only == "both" else only
     source = HEADER
     cases = []
     for i, (p, bundle) in enumerate(pairs):
+        if only in ("all", "fidelity") and type(bundle) is dict and "fidelity" not in bundle:
+            bundle = {**bundle, "fidelity": language.render(problem(p))}
         body, status, targets = declarations(p, bundle, only, i)
         source += body
         cases.append((bundle, status, targets))
@@ -223,8 +268,8 @@ def check_cases(pairs, only="both", emit=None):
         if "provenance" in bundle:
             claimed = bundle["provenance"]
             keys(claimed, "lean", "axioms")
-            if only != "both":
-                # Single-judgment checks make no claim about the other proof.
+            if only != "all":
+                # Single-judgment checks make no claim about the other proofs.
                 require(type(claimed["axioms"]) is dict)
                 claimed = {
                     "lean": claimed["lean"],
@@ -244,18 +289,32 @@ def check_cases(pairs, only="both", emit=None):
     return checked
 
 
-def verify(p, bundle, only="both", emit=None):
+def verify(p, bundle, only="all", emit=None):
     return check_cases([(p, bundle)], only, emit)[0][1]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("problem", help="expected public problem")
-    parser.add_argument("bundle", help="untrusted JSON submission")
-    parser.add_argument("--only", choices=("coherence", "validity", "both"), default="both")
+    parser.add_argument("bundle", nargs="?", help="untrusted JSON submission")
+    parser.add_argument(
+        "--only", choices=("fidelity", "coherence", "validity", "all", "both"), default="all"
+    )
+    parser.add_argument("--intent", help="require an independently supplied controlled statement")
     parser.add_argument("--emit", help="write the checked Lean derivation to a new file")
     args = parser.parse_args()
-    status = verify(read(args.problem), read(args.bundle), args.only, args.emit)
+    require(args.bundle or args.only == "fidelity", "missing submission")
+    p = read(args.problem)
+    bundle = read(args.bundle) if args.bundle else {"problem": p}
+    if args.intent:
+        require(args.only not in ("coherence", "validity"), "--intent requires a fidelity check")
+        wording = language.read_wording(args.intent)
+        require(
+            type(bundle) is dict and bundle.get("fidelity", wording) == wording,
+            "submission disagrees with supplied intent",
+        )
+        bundle["fidelity"] = wording
+    status = verify(p, bundle, args.only, args.emit)
     print(status)
     if "REFUTED" in status:
         sys.exit(2)

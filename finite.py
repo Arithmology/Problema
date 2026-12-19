@@ -173,23 +173,29 @@ def model(p):
     definitions = (
         "set_option maxRecDepth 32768\nset_option maxHeartbeats 1500000\n"
         f"def test (_row : {row_type}) : Bool := {test}\n"
-        f"def feasible (_row : {row_type}) : Prop := ({membership}) ∧ test _row = true\n"
+        f"def inDomain (_row : {row_type}) : Prop := {membership}\n"
+        f"def feasible (_row : {row_type}) : Prop := inDomain _row ∧ test _row = true\n"
         f"def solutions := {space}.restrict test\n"
     )
     if q in ("min", "max"):
         cost = expression(p["cost"], variables, int)
-        if q == "max":
-            cost = f"(-{cost})"
-        definitions += f"def cost (_row : {row_type}) : Int := {cost}\n"
+        definitions += f"def objective (_row : {row_type}) : Int := {cost}\n"
+        signed = "-(objective _row)" if q == "max" else "objective _row"
+        definitions += f"def cost (_row : {row_type}) : Int := {signed}\n"
+        query = f"(.{q} objective)"
         stmt = "(Ask.optimize feasible cost)"
     elif q == "prove":
         claim = expression(p["claim"], variables, bool)
         definitions += f"def claim (_row : {row_type}) : Bool := {claim}\n"
+        query = "(.prove (fun r => claim r = true))"
         stmt = "(Ask.prove (∀ x, feasible x → claim x = true))"
     elif q == "classify":
+        query = ".classify"
         stmt = "(Domain.classify feasible)"
     else:
+        query = "." + q
         stmt = f"(Ask.{q} feasible)"
+    definitions += f"def compiled := Meaning.mk (some inDomain) (fun r => test r = true) {query}\n"
     return axes, definitions, stmt
 
 

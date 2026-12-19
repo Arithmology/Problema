@@ -1,7 +1,13 @@
 # Problema
 
-Generate a mathematical question and its solutions from one specification. Check
-the question's promises and each answer independently in Lean and Nanoda.
+Generate a mathematical question and its solutions from one specification.
+Every published solution requires three proofs, checked by Lean and Nanoda.
+
+| Obligation | What it establishes |
+|---|---|
+| Fidelity | The solver's formal question agrees with a separate reading of the controlled statement. |
+| Coherence | The question keeps its promises, such as existence or uniqueness. |
+| Validity | The submitted answer meets the question's response condition. |
 
 For the same public predicate $x^2=9$ over the integers, changing one field changes
 what a correct result means.
@@ -28,11 +34,52 @@ python3 verify.py examples/roots.json roots-proof.json --emit Roots.lean
 lake env lean Roots.lean
 ```
 
-The roots certificate records a normal form, two proof rules and their witnesses.
+The roots certificate records the controlled wording, a normal form, proof rules and witnesses.
 The verifier compiles them to theorems about the **original** problem. It checks
 the terms with Lean, exports the theorems and their dependencies, then invokes
 the independent [Nanoda](https://github.com/ammkrn/nanoda_lib) type checker.
 The optional Lean file is written only on success and must be a new path.
+
+### Check the meaning before solving
+
+These commands print the question, recover its public JSON and check fidelity
+without an answer. For an independent check, supply wording written or reviewed
+separately with `--intent`. The same option works with a full submission.
+
+```sh
+python3 language.py examples/sum.json > sum.txt
+python3 language.py --parse sum.txt
+python3 verify.py examples/sum.json --only fidelity --intent sum.txt
+```
+
+```text
+Choose a named assignment.
+Let $x range over 0..10.
+Let $y range over 0..10.
+Require (($x + $y) = 10).
+Count the solutions.
+```
+
+Wording is canonical. Variables use `$`, ranges include both endpoints,
+and parentheses fix the grouping. `allowed` denotes a table. For integer
+constraints, `shift(k, p)` tests `p` at $x-k$ and `reflect(p)` tests it at $-x$.
+The verifier parses the text back and requires the same typed public data.
+It then checks a separate translation of that reading against the actual Lean
+goal, including the rule **before** counting or optimization. Without an
+external statement, this checks agreement internal to the specification.
+Only a reader can confirm that the wording captures the intended task.
+
+For example, $x+y=10$ and $x=y$ each give **11** pairs in this square.
+The following command proves that $(0,0)$ satisfies only the second rule.
+
+```sh
+python3 compare.py examples/sum.json examples/diagonal.json --emit Difference.lean
+```
+
+Compare questions with the same request and variable names and types. The
+tool searches for a difference in the domain, rule, objective or claim.
+Both translations and the distinguishing assignment must pass both kernels.
+An inconclusive search gives no evidence of equivalence.
 
 ### Which axioms does a solution use?
 
@@ -42,14 +89,15 @@ For the question asking for **all** integer roots of $x^2=9$, the latter is
 
 ```json
 {
+  "faithful": [],
   "coherent": [],
   "correct": ["Classical.choice", "Quot.sound", "propext"],
   "released": ["Classical.choice", "Quot.sound", "propext"]
 }
 ```
 
-Asking for all roots makes sense even when there are none. Its coherence proof
-needs no axioms. The other two entries describe this proof of the answer and
+Asking for all roots makes sense even when there are none. The fidelity and
+coherence proofs here need no axioms. The other two entries describe this proof of the answer and
 the joint certificate. Another proof could use fewer axioms. A disproved
 promise has a `refuted` entry. A disproved answer has an `incorrect` entry.
 
@@ -67,11 +115,13 @@ To check a proof that the answer {3} omits a root, run
 python3 verify.py examples/roots.json examples/missing.json
 ```
 
-This prints `VERIFIED coherence / REFUTED validity` and exits with code 2.
+This prints `VERIFIED fidelity / VERIFIED coherence / REFUTED validity` and exits with code 2.
 For a single problem, exit 0 confirms the requested positive judgments, 2 reports
 a proved refutation and 1 means unverified. A rejected proof does not establish
-a false statement. Use `--only coherence` or `--only validity` to check a single
-judgment independently. Only the default joint positive check certifies a release.
+a false statement. Use `--only fidelity`, `--only coherence` or `--only validity`
+to check one judgment. Only a joint positive check certifies a release.
+The verifier reconstructs missing wording and provenance. Regenerate older
+certificates that include a provenance report without `faithful`.
 
 ## Generate a family
 
@@ -210,6 +260,8 @@ python3 -m unittest discover -s tests -v
 
 The suite independently rechecks the library, exercises 192 integer cases,
 checks every binary Boolean relation, compares two interpretations at 131,000
-points and attempts to pass invalid certificates. It includes a fixture that Lean accepts from an undeclared trust
+points and attempts to pass invalid certificates. [Fidelity tests](tests/test_fidelity.py)
+deliberately change bounds, operators, coordinates, question roles, objectives,
+claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
 assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish
 why a general engine must be allowed to leave a question unresolved.
