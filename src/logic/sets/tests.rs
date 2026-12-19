@@ -120,6 +120,15 @@ fn reject_ill_typed_universes_and_designs() -> Result<()> {
     }
     let mut p = j!({"sets":{"universes":{"U":[1,2],"V":[1,2]},"variables":[["A","U"],["B","V"],["R","U","V"]]},"ask":"count"});
     for rule in [
+        j!(["function", ["var", "A"]]),
+        j!(["coloring", ["var", "A"], ["empty", "U", "U"]]),
+        j!(["coloring", ["var", "R"], ["empty", "V", "V"]]),
+        j!(["coloring", ["var", "R"], ["var", "R"]]),
+        j!([
+            "coloring",
+            ["var", "R"],
+            ["relation", "U", "U", ["pair", 1, 3]]
+        ]),
         j!(["subset", ["var", "A"], ["var", "B"]]),
         j!(["member", ["var", "A"], 3]),
         j!(["member", ["var", "R"], 1]),
@@ -179,5 +188,120 @@ fn set_diagnostics_match_the_public_reading() -> Result<()> {
     assert_eq!(compare(&p, &q, None)?["field"], "cost");
     p["where"] = j!(true);
     assert_eq!(compare(&p, &q, None)?["assignment"], j!({"A":[1]}));
+    Ok(())
+}
+
+#[test]
+fn total_functions_and_their_inverses() -> Result<()> {
+    let f = j!(["var", "f"]);
+    let mut cases = vec![];
+    for (rule, expected) in [
+        (j!(["function", f]), 27),
+        (
+            j!(["and", ["function", f], ["function", ["inverse", f]]]),
+            6,
+        ),
+        (j!(["function", ["empty", "V", "C"]]), 0),
+    ] {
+        let p = j!({"sets":{"universes":{"V":[0,1,2],"C":["red","green","blue"]},
+            "variables":[["f","V","C"]]},"ask":"count","where":rule});
+        let b = propose(&p)?;
+        assert_eq!(b["answer"], expected);
+        cases.push((p, b));
+    }
+    verify::batch(cases, Check::default())?;
+    Ok(())
+}
+
+#[test]
+fn every_three_vertex_graph_against_functions() -> Result<()> {
+    // All directed edge sets, including loops and opposite edges. Count
+    // functions straight from base-three digits without a table encoding.
+    let mut p = j!({"sets":{"universes":{"V":[0,1,2],"C":["red","green","blue"]},
+        "variables":[["color","V","C"]]},"ask":"count"});
+    for mask in 0..512 {
+        let edges: Vec<_> = (0..9)
+            .filter(|i| mask & (1 << i) != 0)
+            .map(|i| (i / 3, i % 3))
+            .collect();
+        let count = (0..27)
+            .filter(|&n| {
+                let at = |i| (n / 3_i32.pow(i)) % 3;
+                edges.iter().all(|&(i, j)| at(i) != at(j))
+            })
+            .count();
+        let mut graph = vec![j!("relation"), j!("V"), j!("V")];
+        graph.extend(edges.iter().map(|(i, j)| j!(["pair", i, j])));
+        p["where"] = j!(["coloring", ["var", "color"], graph]);
+        assert_eq!(propose(&p)?["answer"], count, "edge mask {mask}");
+    }
+    Ok(())
+}
+
+#[test]
+fn reject_false_coloring_and_equal_count_edge_change() -> Result<()> {
+    let mut p = j!({"sets":{"universes":{"V":[0,1,2],"C":[false,true]},
+        "variables":[["f","V","C"]]},"ask":"one",
+        "where":["coloring",["var","f"],["relation","V","V",["pair",0,1]]]});
+    let good = propose(&p)?;
+    for assignment in [
+        j!([[0, true], [1, true], [2, false]]),
+        j!([[0, true], [1, false]]),
+        j!([[0, true], [1, false], [2, true], [2, false]]),
+    ] {
+        let mut bad = good.clone();
+        bad["answer"]["f"] = assignment;
+        let case = verify::prepare(&p, bad, Judgment::Validity, 0)?;
+        reject_lean(&case.code, &case.targets);
+    }
+    p["ask"] = j!("count");
+    let mut other = p.clone();
+    other["where"][2][3][2] = j!(2);
+    assert_eq!(propose(&p)?["answer"], propose(&other)?["answer"]);
+    assert_eq!(compare(&p, &other, None)?["field"], "rule");
+    // Accidentally compiling the other edge must fail fidelity on its own.
+    let case = verify::prepare(&p, j!({"problem":p}), Judgment::Fidelity, 0)?;
+    let changed = case.code.replace(&meaning(&p)?, &meaning(&other)?);
+    assert_ne!(case.code, changed);
+    reject_lean(&changed, &case.targets);
+    Ok(())
+}
+
+#[test]
+fn coloring_design_transports_objectives_and_claims() -> Result<()> {
+    let mut f = read("examples/coloring.json")?;
+    f["steps"] = j!([
+        ["define", "classes", ["inverse", ["var", "color"]]],
+        ["define", "used", ["project", ["var", "classes"]]]
+    ]);
+    let report = family::prove(&f, None, None)?;
+    for i in 0..8 {
+        assert!(has(
+            &report["provenance"]["axioms"],
+            &format!("Family{i}.designed")
+        ));
+    }
+    f["parameters"]["n"] = j!([2]);
+    let grid = family::expand(&f)?;
+    let pairs = collect(grid.iter().map(|p| Ok((p.clone(), propose(p)?))))?;
+    let answers = verify::batch(pairs, Check::default())?;
+    assert_eq!(answers[3].certificate["answer"], 2);
+    assert_eq!(
+        answers[4].certificate["answer"]["classes"],
+        j!([["red", "a"], ["red", "c"], ["blue", "b"]])
+    );
+    assert_eq!(
+        answers[5].certificate["answer"]["classes"],
+        j!([["red", "b"], ["blue", "a"], ["blue", "c"]])
+    );
+    assert!(answers[7].refuted());
+    Ok(())
+}
+
+#[test]
+fn chromatic_number_of_an_odd_cycle() -> Result<()> {
+    let p = read("examples/chromatic.json")?;
+    let b = generate(&p, true)?.certificate;
+    assert_eq!(array(&b["answer"]["used"])?.len(), 3);
     Ok(())
 }

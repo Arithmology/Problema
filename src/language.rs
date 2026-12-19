@@ -238,6 +238,8 @@ fn parse_expr(text: &str) -> Result<V> {
                         | "project"
                         | "row"
                         | "disjoint"
+                        | "function"
+                        | "coloring"
                         | "subset"
                         | "atleast"
                         | "atmost"

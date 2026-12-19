@@ -1,10 +1,10 @@
-# Mathematical coverage · Edition 3
+# Mathematical coverage · Edition 4
 
-**6 of 66 target families meet the measured standard.** 10 have been assessed across the roadmap of 22 areas. 56 remain unassessed.
+**7 of 66 target families meet the measured standard.** 10 have been assessed across the roadmap of 22 areas. 56 remain unassessed.
 
-**6 complete · 6 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**7 complete · 7 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 228/233 checks matched expectations, including 53 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 279/284 checks matched expectations, including 62 certified refutations. Each check is one question at one parameter value.
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -22,7 +22,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
 | integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
 | integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
-| graph-colorings | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
+| graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | logic-entailment | 5 · Composable | 5/5 | 36/36 | 36/36 | 36/36 | 36/36 | 3/3 | 5/5 |
 
 ¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
@@ -43,7 +43,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | finite-sets | 3/3 | 3/3 | 5/5 | 13/13 | 3/3 | 3/3 | 3/3 | 8/8 |
 | integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
 | integer-regions | — | — | — | 0/1 | — | — | — | — |
-| graph-colorings | — | — | — | 1/1 | — | — | — | — |
+| graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | logic-entailment | 3/3 | 3/3 | 5/5 | 11/11 | 3/3 | 3/3 | 3/3 | 5/5 |
 
 ## Canonical targets
@@ -68,7 +68,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Probability | 0/3 | **—** Event spaces, conditioning and independence (`probability-events`)<br>**—** Discrete and continuous distributions (`probability-distributions`)<br>**—** Expectation, variance and covariance (`probability-moments`) |
 | Statistics | 0/3 | **—** Estimators and sampling distributions (`statistics-estimation`)<br>**—** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**—** Regression and residuals (`statistics-regression`) |
 | Advanced combinatorics | 0/3 | **—** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**—** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**—** Counting up to symmetry (`combinatorics-symmetry`) |
-| Graph theory | 0/3 | **1** Coloring arbitrary finite graphs (`graph-colorings`)<br>**—** Paths, connectivity and trees (`graph-paths`)<br>**—** Flows, cuts and matchings (`graph-flows`) |
+| Graph theory | 1/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**—** Paths, connectivity and trees (`graph-paths`)<br>**—** Flows, cuts and matchings (`graph-flows`) |
 | Differential equations | 0/2 | **—** Ordinary differential equations with initial or boundary data (`ode`)<br>**—** Partial differential equations with domains and boundary data (`pde`) |
 | Abstract algebra | 0/3 | **—** Group operations, subgroups and homomorphisms (`groups`)<br>**—** Rings, ideals and quotient structures (`rings`)<br>**—** Field operations and extensions (`fields`) |
 | Mathematical analysis | 0/3 | **—** Continuity and uniform convergence (`analysis-continuity`)<br>**—** Compactness in metric spaces (`analysis-compactness`)<br>**—** Measurability and integration (`analysis-measure`) |
@@ -114,5 +114,13 @@ Probes count toward operational results. Declined probes expose limits outside t
 | finite-sets | scale | Choose exactly eight members of a sixteen-element set | 1/1 | — |
 | finite-sets | composition | Count relations by domain size after inverse, composition and projection | 6/6 | — |
 | finite-sets | composition | Extend each set with its complement and their Cartesian product | 3/3 | — |
+| graph-colorings | core | Two-color a path with at most n red vertices, signed costs and a claim about the middle vertex | 24/24 | — |
+| graph-colorings | boundary | The empty coloring with no vertices and no colors | 4/4 | — |
+| graph-colorings | boundary | One isolated vertex without any colors | 3/3 | — |
+| graph-colorings | boundary | A loop rules out every coloring even with a nonempty palette | 2/2 | — |
+| graph-colorings | boundary | An isolated vertex and both orientations of one edge with exactly n colors in use | 3/3 | — |
+| graph-colorings | scale | Proper colorings of the 30-cycle using all three labeled colors | 1/1 | — |
+| graph-colorings | composition | Choose n directed edges on two vertices and color the symmetric closure | 8/8 | — |
+| graph-colorings | composition | Recover color classes and the used palette without changing counts or claims | 6/6 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

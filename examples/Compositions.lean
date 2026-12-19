@@ -95,3 +95,21 @@ example : Verified (withComplement.design (Standard.Sets.reference pairs)) annot
 #guard annotatedPairs.answers.count.value == some (some 3)
 #guard annotatedPairs.answers.prove.value.isNone
 #guard annotatedPairs.answers.min.value.map (fun x => x.2 0 0) == some false
+
+-- Precolor vertex zero of a triangle. Record the color classes as a
+-- derived relation, keeping the cost and claim on the original function.
+def triangle : Colorings.Input 3 3 :=
+  ⟨fun i j => decide (i < j), fun f => decide (f 0 = 0),
+    fun f => (f 1).val, fun f => decide (f 1 = 1)⟩
+def withClasses : Steps (Fin 3 → Fin 3)
+    ((Fin 3 → Fin 3) × Problema.Sets.Grid 3 3) :=
+  .thenDo .start (.define fun f => Problema.Sets.inverse (Coloring.paint f))
+def colored := withClasses.solve (Colorings.run triangle)
+
+example : Verified (withClasses.design (Colorings.reference triangle)) colored :=
+  ((Colorings.composable 3 3).2 triangle _ withClasses).1
+
+#guard colored.answers.count.value == some (some 2)
+#guard colored.answers.min.value.map (fun x => x.1 1) == some 1
+#guard colored.answers.max.value.map (fun x => x.1 1) == some 2
+#guard colored.answers.prove.value.isNone

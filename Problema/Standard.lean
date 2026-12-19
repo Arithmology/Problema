@@ -1,4 +1,4 @@
-import Problema.Sets
+import Problema.Coloring
 import Problema.Composition
 import Problema.Systems
 
@@ -219,4 +219,36 @@ theorem composable (s : Schema) : Composable (reference (s := s)) run := by
 theorem complete (s : Schema) : Complete (reference (s := s)) run := (composable s).1
 
 end Sets
+
+namespace Colorings
+open Coloring
+
+structure Input (v k : Nat) where
+  edges : Problema.Sets.Grid v v
+  rule : (Fin v → Fin k) → Bool
+  cost : (Fin v → Fin k) → Int
+  claim : (Fin v → Fin k) → Bool
+
+variable {v k : Nat}
+
+def reference (i : Input v k) : Spec (Fin v → Fin k) :=
+  ⟨none, fun f => Proper i.edges f ∧ i.rule f = true,
+    i.cost, fun f => i.claim f = true, .size⟩
+
+def run (i : Input v k) : Engine (Fin v → Fin k) :=
+  let d := ((functions k v).val.restrict (fun f => check (paint f) i.edges)).restrict i.rule
+  let count := d.cardinality
+  ⟨⟨none, d.holds, i.cost, fun f => i.claim f = true, .size⟩,
+    d.choose, d.single, d.enumerate, count, d.optimum i.cost,
+    d.optimum (fun x => -i.cost x), d.checkAll i.claim, count.shape⟩
+
+theorem composable (v k : Nat) : Composable (reference (v := v) (k := k)) run := by
+  apply certify
+  intro i
+  simp only [reference, run, Domain.restrict, check_paint, (functions k v).property, true_and]
+
+theorem complete (v k : Nat) : Complete (reference (v := v) (k := k)) run :=
+  (composable v k).1
+
+end Colorings
 end Problema.Standard

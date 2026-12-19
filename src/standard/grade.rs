@@ -124,6 +124,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "∀ s : Problema.Sets.Schema, ",
             "(Sets.reference (s := s))",
         ),
+        (
+            "graph-colorings",
+            "Colorings",
+            "∀ v k : Nat, ",
+            "(Colorings.reference (v := v) (k := k))",
+        ),
         ("integer-squares", "Squares", "", "Squares.reference"),
         (
             "finite-products",

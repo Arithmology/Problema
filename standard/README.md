@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 3
+# Mathematical coverage standard · Edition 4
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -22,6 +22,12 @@ relations. They cover all eight roles, empty axes, cardinality, an
 assignment of 40 vertices to three colors, shared witnesses in relational
 composition and two chained definitions. Graph coloring keeps its own
 qualification requirements.
+
+Edition 4 preserves all 233 earlier checks, including the original
+triangle probe. It adds 51 checks for proper graph coloring. The core
+varies a color quota across empty, unique and multiple solutions.
+Other cases cover empty axes, loops, an isolated vertex, a 30-cycle
+using every color, variable edges and two derived tables.
 
 ## Units and denominators
 
@@ -86,6 +92,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
+| `graph-colorings` | Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function | Any integer cost and Boolean claim on that function |
 | `logic-entailment` | Every finite number of bits and Boolean predicate on them | Additive integer weights and any Boolean claim |
 
 [Level 5](../Problema/Composition.lean) covers each input followed by any finite

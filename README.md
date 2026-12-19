@@ -187,8 +187,9 @@ older annotated certificates whose provenance omits a required theorem.
 ## Compose certified families
 
 The [typed Lean API](Problema/Standard.lean) covers integer bands, square
-equations, finite products and affine integer systems with at most one free
-coordinate. Each exposes a reference statement and a solver for all eight
+equations, finite products, affine integer systems with at most one free
+coordinate, Boolean predicates, finite sets and relations, and graph
+colorings. Each exposes a reference statement and a solver for all eight
 questions. A [design](Problema/Composition.lean) changes coordinates or adds
 derived values. Applying it to both sides gives the new problem and its
 certified answers.
@@ -212,7 +213,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all six families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all seven families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -358,6 +359,56 @@ Each universe has a single type and may be empty. Limits include depth 20,
 8,192 circuit gates and the existing diagram and proof budgets. A design
 may use up to 12 steps. The [mathematical proof](SPECIFICATION.md#finite-sets-and-relations)
 allows arbitrary finite dimensions.
+
+## Graph coloring
+
+How many ways can we color a triangle with three labeled colors?
+
+```json
+{
+  "sets": {
+    "universes": {"V":[0,1,2],"C":["red","green","blue"]},
+    "variables": [["color","V","C"]]
+  },
+  "where": ["coloring",["var","color"],
+    ["relation","V","V",["pair",0,1],["pair",1,2],["pair",2,0]]],
+  "ask": "count"
+}
+```
+
+There are **six** colorings. A witness lists one vertex–color pair per
+vertex. The [encoding proof](SPECIFICATION.md#graph-coloring) shows that
+each coloring has exactly one such table. Permuting color names can give
+a different coloring. Unused colors are allowed.
+
+- `["function",R]` requires exactly one output per input of a binary relation.
+  Applying the same test to its inverse as well requires a bijection.
+- `["coloring",R,E]` additionally requires different outputs at the endpoints
+  of every edge in `E`. Both axes of `E` must be the input universe of `R`.
+  Either orientation suffices. A loop makes a proper coloring impossible.
+- Both arguments can be relation expressions. Use `subset` with a table
+  of allowed pairs for list coloring or `member` for precolored vertices.
+  When the graph is a variable, counts include the chosen graph too.
+
+```sh
+problema family examples/coloring.json --symbolic
+problema family examples/coloring.json
+problema generate examples/chromatic.json
+problema generate examples/cycle.json
+```
+
+The [family](examples/coloring.json) limits how many vertices may be red
+and asks all eight questions. The [five-cycle](examples/chromatic.json)
+minimizes the size of the image of the coloring. The optimum is three
+colors out of four available. If the palette is too small to color the
+graph, the minimum request is refuted.
+
+The [30-cycle](examples/cycle.json) has **1,073,741,820** proper colorings
+using all three colors. Of the $2^{30}+2$ proper colorings, six alternate
+between two colors. The [set limits](#finite-sets-and-relations) apply.
+A coloring of $v$ vertices with $k$ colors uses $vk$ membership bits.
+A fixed edge relation uses no decision bits and its literal table takes
+$v^2$ cells.
 
 ## Propositional logic
 
@@ -616,8 +667,9 @@ cargo run --locked -- measure --check
 
 The suite independently rechecks the library, exercises 192 integer cases,
 checks every binary Boolean relation and every three-bit truth table with a
-free coordinate, compares seven set predicates on 2,048 assignments,
-compares two interpretations at 131,000
+free coordinate, compares seven set predicates on 2,048 assignments, checks
+three-color counts against direct function enumeration on all 512 directed
+graphs on three vertices (loops included), compares two interpretations at 131,000
 points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
@@ -625,11 +677,13 @@ assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establis
 why a general engine must be allowed to leave a question unresolved.
 
 CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [five Rust rules](src/limits.rs). It checks the product and batch limits
+on [six Rust rules](src/limits.rs). It checks the product and batch limits
 over machine-sized integers and objective direction over signed 8-bit
 coefficients and endpoints. It also checks branch selection over optional
 signed 16-bit costs and distinct, in-bounds indices for relation cells on
-axes of up to 128 elements. These checks cover those functions only.
+axes of up to 128 elements. The coloring harness checks the update for
+zero or one selected color against each possible 8-bit suffix count.
+These checks cover those functions only.
 Kani is optional for local use of the engine.
 
 ```sh

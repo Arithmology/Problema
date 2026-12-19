@@ -36,7 +36,7 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 233);
+    assert_eq!(count, 284);
     original["edition"] = j!(2);
     assert_eq!(
         (digest(&original), digest(&j!(&suites[..27]))),
@@ -45,11 +45,19 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
             "e1bf668d174564b84a88cca59c2e786112dcc01c8bf9244a0d0f7fa01ec24f39".into()
         )
     );
+    original["edition"] = j!(3);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..33]))),
         (
             "f8af67b0c68ad541959b08169ff44d10971322c94b607d674c02b6a70d2b3a88".into(),
             "f3e03f3f19eb4d4eee307416654362c52dd12bee08c88c21384fd3cc6ccdc93c".into()
+        )
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "0938e9004f09a81164ecd1f237ca400b8ae910de86748b64c2f78cabbf6d4748".into(),
+            "1a9c17ebeeebda5d90bcf69e1a6f8b3d2447f2e8317df5885dcf4f2c691b7da3".into()
         )
     );
     let s = &suites[0];
@@ -141,12 +149,12 @@ fn require_exact_evidence_and_expected_count() {
 fn only_measured_families_advance() -> Result<()> {
     let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 12);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 14);
     assert_eq!(levels["finite-sets"], 5);
     assert_eq!(levels["logic-entailment"], 5);
     assert_eq!(levels["integer-bands"], 5);
     assert_eq!(levels["integer-lines"], 2);
-    assert_eq!(levels["graph-colorings"], 3);
+    assert_eq!(levels["graph-colorings"], 5);
     assert!(levels["finite-permutations"].is_null());
     Ok(())
 }

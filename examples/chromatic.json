@@ -1,0 +1,8 @@
+{
+  "sets": {"universes":{"V":[0,1,2,3,4],"C":["red","green","blue","gold"]},"variables":[["used","C"],["color","V","C"]]},
+  "where": ["and",
+    ["coloring",["var","color"],["relation","V","V",["pair",0,1],["pair",1,2],["pair",2,3],["pair",3,4],["pair",4,0]]],
+    ["eq",["var","used"],["project",["inverse",["var","color"]]]]],
+  "ask": "min",
+  "cost": ["size",["var","used"]]
+}

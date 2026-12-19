@@ -1,5 +1,5 @@
 {
-  "edition": 3,
+  "edition": 4,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 0,
@@ -49,7 +49,7 @@
     "combinatorics-counting": null,
     "combinatorics-generating": null,
     "combinatorics-symmetry": null,
-    "graph-colorings": 1,
+    "graph-colorings": 5,
     "graph-paths": null,
     "graph-flows": null,
     "ode": null,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 233,
-    "generated": 232,
-    "proposed": 228,
-    "certified": 228,
-    "matched": 228,
-    "refutations": 53
+    "attempts": 284,
+    "generated": 283,
+    "proposed": 279,
+    "certified": 279,
+    "matched": 279,
+    "refutations": 62
   },
   "proofs": {
     "targets": {
@@ -89,6 +89,10 @@
       "finite-sets": [
         "Register.Sets.complete",
         "Register.Sets.composable"
+      ],
+      "graph-colorings": [
+        "Register.Colorings.complete",
+        "Register.Colorings.composable"
       ],
       "integer-squares": [
         "Register.Squares.complete",
@@ -120,6 +124,16 @@
         "propext"
       ],
       "Register.Booleans.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Colorings.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Colorings.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -203,6 +217,14 @@
     "color-classes": {"form": "color-classes", "family": "finite-sets", "tier": "scale", "roles": ["count"], "n": [1], "expect": [{"count": 1649267441664, "refute": []}], "proof": null, "rows": [["answer"]]},
     "choose-members": {"form": "choose-members", "family": "finite-sets", "tier": "scale", "roles": ["count"], "n": [8], "expect": [{"count": 12870, "refute": []}], "proof": null, "rows": [["answer"]]},
     "shared-witnesses": {"form": "shared-witnesses", "family": "finite-sets", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 6, "refute": []}, {"count": 9, "refute": []}], "proof": null, "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "answer"]]},
-    "derived-tables": {"form": "derived-tables", "family": "finite-sets", "tier": "composition", "roles": ["count"], "n": [-1, 0, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 7, "refute": []}], "proof": "verified", "rows": [["answer"], ["answer"], ["answer"]]}
+    "derived-tables": {"form": "derived-tables", "family": "finite-sets", "tier": "composition", "roles": ["count"], "n": [-1, 0, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 7, "refute": []}], "proof": "verified", "rows": [["answer"], ["answer"], ["answer"]]},
+    "bounded-colors": {"form": "bounded-colors", "family": "graph-colorings", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "no-vertices": {"form": "no-vertices", "family": "graph-colorings", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [0], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"]]},
+    "no-colors": {"form": "no-colors", "family": "graph-colorings", "tier": "boundary", "roles": ["one", "count", "all"], "n": [0], "expect": [{"count": 0, "refute": ["one"]}], "proof": null, "rows": [["refuted", "answer", "answer"]]},
+    "loop": {"form": "loop", "family": "graph-colorings", "tier": "boundary", "roles": ["one", "count"], "n": [1], "expect": [{"count": 0, "refute": ["one"]}], "proof": null, "rows": [["refuted", "answer"]]},
+    "isolated": {"form": "isolated", "family": "graph-colorings", "tier": "boundary", "roles": ["count"], "n": [1, 2, 3], "expect": [{"count": 0, "refute": []}, {"count": 12, "refute": []}, {"count": 6, "refute": []}], "proof": null, "rows": [["answer"], ["answer"], ["answer"]]},
+    "cycle": {"form": "cycle", "family": "graph-colorings", "tier": "scale", "roles": ["count"], "n": [3], "expect": [{"count": 1073741820, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "chosen-edges": {"form": "chosen-edges", "family": "graph-colorings", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2, 3], "expect": [{"count": 9, "refute": []}, {"count": 12, "refute": []}, {"count": 6, "refute": []}, {"count": 0, "refute": []}], "proof": null, "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "answer"], ["answer", "answer"]]},
+    "derived-classes": {"form": "derived-classes", "family": "graph-colorings", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 2, "refute": ["prove"]}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "refuted"]]}
   }
 }

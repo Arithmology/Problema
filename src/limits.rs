@@ -24,6 +24,17 @@ pub fn cell(row: usize, column: usize, width: usize) -> usize {
     row * width + column
 }
 
+/// Update the predicates for zero and exactly one selected cell.
+/// The compiler supplies a gate builder. The harness supplies Boolean choice.
+pub fn prepend_choice<T: Copy, E>(
+    bit: T,
+    (empty, one): (T, T),
+    zero: T,
+    mut mux: impl FnMut(T, T, T) -> Result<T, E>,
+) -> Result<(T, T), E> {
+    Ok((mux(bit, zero, empty)?, mux(bit, empty, one)?))
+}
+
 /// Pick the cheaper reachable branch. Ties go to the false branch.
 pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
     high.is_some_and(|h| low.is_none_or(|l| h < l))
@@ -32,6 +43,17 @@ pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+    #[kani::proof]
+    fn choice_suffix() {
+        let (bit, count): (bool, u8) = kani::any();
+        let state = prepend_choice(bit, (count == 0, count == 1), false, |x, y, z| {
+            Ok::<_, ()>(if x { y } else { z })
+        })
+        .unwrap();
+        let total = u16::from(count) + u16::from(bit);
+        assert_eq!(state, (total == 0, total == 1));
+    }
+
     #[kani::proof]
     fn membership_slots() {
         let (height, width, i, j, x, y): (u8, u8, u8, u8, u8, u8) = kani::any();

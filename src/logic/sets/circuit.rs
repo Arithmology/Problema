@@ -252,6 +252,49 @@ impl Compiler<'_> {
         Ok(next[0])
     }
 
+    // A total function is a coloring without edge constraints. Process one
+    // vertex and its outgoing edges at a time, keeping both suffix states.
+    fn coloring(&mut self, a: Table, graph: Option<Table>, depth: usize) -> Result<Id> {
+        ensure!(a.shape.1.is_some(), "expected a vertex-to-color relation");
+        let (v, k) = self.layout.dims(&a.shape);
+        if let Some(g) = &graph {
+            ensure!(
+                g.shape.0 == a.shape.0 && g.shape.1.as_ref() == Some(&a.shape.0),
+                "edge axes must match the vertex universe"
+            );
+            self.spend(depth, v * v * k)?;
+        }
+        let row = |i: usize| &a.cells[i * k..(i + 1) * k];
+        let mut result = 1;
+        for i in (0..v).rev() {
+            let mut suffix = (1, 0);
+            for &bit in row(i).iter().rev() {
+                suffix = limits::prepend_choice(bit, suffix, 0, |x, y, z| self.mux(x, y, z))?;
+            }
+            let mut valid = suffix.1;
+            if let Some(g) = &graph {
+                let mut adjacent = 1;
+                for j in (0..v).rev() {
+                    let edge = g.cells[limits::cell(i, j, v)];
+                    if edge == 0 {
+                        continue;
+                    }
+                    let mut apart = 1;
+                    for (&x, &y) in row(i).iter().zip(row(j)).rev() {
+                        let no = self.mux(y, 0, 1)?;
+                        let ok = self.mux(x, no, 1)?;
+                        apart = self.mux(ok, apart, 0)?;
+                    }
+                    let ok = self.mux(edge, apart, 1)?;
+                    adjacent = self.mux(ok, adjacent, 0)?;
+                }
+                valid = self.mux(valid, adjacent, 0)?;
+            }
+            result = self.mux(valid, result, 0)?;
+        }
+        Ok(result)
+    }
+
     fn rule(&mut self, e: &V, depth: usize) -> Result<Id> {
         self.spend(depth, 1)?;
         if let Some(b) = e.as_bool() {
@@ -261,6 +304,11 @@ impl Compiler<'_> {
         let d = depth + 1;
         let l = self.layout;
         match (name, args) {
+            ("function", [a]) | ("coloring", [a, _]) => {
+                let a = self.table(a, d)?;
+                let graph = args.get(1).map(|g| self.table(g, d)).transpose()?;
+                self.coloring(a, graph, depth)
+            }
             ("member", [a, rest @ ..]) => {
                 let a = self.table(a, d)?;
                 let (i, j) = l.position(&a.shape, rest)?;
