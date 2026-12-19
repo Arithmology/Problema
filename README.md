@@ -224,6 +224,89 @@ No rows are written on a failed check. The first example produces 32 instances.
 This smaller grid produces 12 instances. A concrete problem has one `where` and
 one `ask`, as in `{"where":["square",9],"ask":"all"}`.
 
+## Solve integer systems without enumerating assignments
+
+How many ways can two-item and three-item packs supply exactly $n$ items?
+Which way uses the fewest packs? [The pack family](examples/packs.json)
+asks both questions and requests the complete solution set.
+
+```sh
+python3 family.py examples/packs.json --symbolic --emit Packs.lean > packs-proof.json
+python3 family.py examples/packs.json --check packs-proof.json > packs.jsonl
+```
+
+For $n=1,000,000$ there are **166,667** solutions. Two two-item packs and
+333,332 three-item packs attain the minimum of 333,334 packs. For $n=1$
+the count is zero and minimization has no solution. One proof covers every
+integer $n$, including negative values.
+
+Use `integers` for named coordinates over all integers. Here is a single
+problem for `generate.py` and `verify.py`.
+
+```json
+{
+  "integers": ["x", "y"],
+  "where": ["and",
+    ["ge", ["var","x"], 0],
+    ["ge", ["var","y"], 0],
+    ["eq", ["add", ["mul",2,["var","x"]], ["mul",3,["var","y"]]], 1000000]
+  ],
+  "ask": "min",
+  "cost": ["add", ["var","x"], ["var","y"]]
+}
+```
+
+The solver supports systems with **at most one free integer after eliminating
+equalities**. Bounds can be absent, one-sided or enormous. A plain
+inequality such as $x+y≤10$ leaves two free integers. Use the finite
+language below for small bounded problems outside this fragment.
+
+- Declare 1–12 distinct names. Write affine terms with `var`, `add`,
+  `sub` and fixed integer multipliers. Parameters can supply offsets and bounds.
+- Combine `eq`, `le`, `lt`, `ge`, `gt` with `and`. In an equality a
+  remainder such as `["eq",["mod",["var","x"],5],2]` uses a fixed
+  positive modulus. A remainder outside the canonical range is impossible.
+- Ask for `one`, `unique`, `all`, `count`, `classify`, `min`, `max` or
+  `prove`. Use an affine `cost` for optimization or a conjunction of affine
+  comparisons in `claim`. An infinite set has count `"infinite"` and
+  shape `"unbounded"`. A constant cost can have infinitely many optimizers.
+- The concrete `all` answer represents every row exactly once as
+  `origin + k * step`, coordinate by coordinate. The integer index runs
+  from `lower` through `upper`. A null endpoint is open to infinity and
+  reversed bounds give the empty set. Verification checks the generated
+  coordinates and interval against the original problem.
+
+The expression limits below apply. Internal elimination allows 24 coordinates
+including remainder quotients and limits intermediate products to 512 bits.
+Unsupported forms, exhausted proof budgets and failed replay give `unverified`.
+This covers a fragment of Presburger arithmetic.
+
+### Generate by reversing a reduction
+
+[The design example](examples/design.json) starts with $0≤x≤n$ and transforms
+it into a system in three variables. The count stays $n+1$ for $n≥0$.
+The original optimization objective changes coordinates with the constraints.
+
+```sh
+python3 family.py examples/design.json --symbolic --emit Design.lean > design-proof.json
+python3 family.py examples/design.json --check design-proof.json > design.jsonl
+```
+
+Use up to 12 ordered `steps` in an integer template. Each term uses the other
+current coordinates, constants and parameters.
+
+| Step | Forward change |
+|---|---|
+| `["define","y",term]` | Introduce a new coordinate $y$ equal to the term. |
+| `["shift","x",term]` | Add the term to $x$. |
+| `["reflect","x",term]` | Replace $x$ by the term minus $x$. |
+
+Before releasing any grid rows the CLI proves a bijection between the seed
+and generated feasible sets, with matching question roles and pointwise
+objective or claim. The symbolic report records both statements and the
+`designed` theorem. Each generated problem can then be checked separately
+without its seed or recipe.
+
 ## Finite domains
 
 Give each variable a set of possible values. Combine constraints on those

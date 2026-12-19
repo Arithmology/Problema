@@ -65,7 +65,11 @@ def show(e):
 
 def render(p):
     q = p["ask"]
-    if "domains" in p:
+    if "integers" in p:
+        lines = ["Choose an integer assignment."]
+        lines.extend(f"Let ${name} be any integer." for name in p["integers"])
+        rule = p["where"]
+    elif "domains" in p:
         lines = ["Choose a named assignment."]
         for name, d in sorted(p["domains"].items()):
             values = json.dumps(d) if type(d) is list else f"{d['range'][0]}..{d['range'][1]}"
@@ -185,7 +189,13 @@ def parse(text, *, template=False):
     require(len(lines) >= 3, "missing question")
     start, *domains, rule, question = lines
     p = {}
-    if start == "Choose a named assignment.":
+    if start == "Choose an integer assignment.":
+        p["integers"] = []
+        for line in domains:
+            m = re.fullmatch(r"Let \$(\S+) be any integer\.", line)
+            require(m, "invalid integer variable")
+            p["integers"].append(m[1])
+    elif start == "Choose a named assignment.":
         p["domains"] = {}
         for line in domains:
             m = re.fullmatch(r"Let \$(\S+) range over (.+)\.", line)
@@ -202,19 +212,20 @@ def parse(text, *, template=False):
         require(start == "Let $x be any integer." and not domains)
     require(rule.startswith("Require ") and rule.endswith("."))
     e = parse_expr(rule[8:-1])
-    p["where"] = e if "domains" in p else decode_integer(e)
+    named = "domains" in p or "integers" in p
+    p["where"] = e if named else decode_integer(e)
     opt = re.fullmatch(r"(Minimize|Maximize) (.+) over the solutions\.", question)
     proof = re.fullmatch(r"Prove (.+) for every solution\.", question)
     if opt:
         p["ask"] = "min" if opt[1] == "Minimize" else "max"
         cost = parse_expr(opt[2])
-        if "domains" in p:
+        if named:
             p["cost"] = cost
         else:
             require(cost == X)
     elif proof:
         claim = parse_expr(proof[1])
-        if "domains" in p:
+        if named:
             p.update(ask="prove", claim=claim)
         else:
             require(type(claim) is list and len(claim) == 3 and claim[:2] == ["le", X])

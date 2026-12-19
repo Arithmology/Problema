@@ -278,6 +278,53 @@ size $n$. The inverse is $x\mapsto x-l$. Two isolated roots use indices 0 and 1.
 For a ray use $i\mapsto l+i$ or $i\mapsto h-i$. [Evidence](Problema/Evidence.lean)
 checks injectivity, and where appropriate exact coverage, for arbitrary parameters.
 
+### Certified changes of coordinates
+
+A [reduction](Problema/Reduction.lean) between predicates $P$ on $X$ and
+$Q$ on $Y$ supplies maps $f:X→Y$ and $g:Y→X$ with proofs
+
+$$P(x) ⇔ Q(f(x)) ∧ g(f(x))=x,\qquad Q(y) ⇒ f(g(y))=y.$$
+
+**Bijection theorem.** For any feasible $y$, substitute $x=g(y)$ into the
+first law and rewrite by the second to get $P(g(y))$. For any feasible $x$,
+the first law gives both membership and recovery. Thus the restrictions are
+mutual inverses. The recovery condition matters when a fully determined row
+uses a single index. An unrestricted constant map would count it repeatedly.
+The laws are closed under inversion and composition by substitution.
+
+Composing a finite enumeration with $f$ preserves injectivity by recovery and
+exhaustiveness by reconstruction. The same argument transports an infinite
+injection. Applying the inverse proves the converse for each count
+(`Reduction.count_iff`). Existence, uniqueness and the exact image follow
+from the same laws. Optimization requires a separate equivalence of the two
+cost comparisons for every pair of indices. This preserves ties and the
+absence of an optimum. Universal claims check for violations across the
+entire reduced interval.
+
+**Automatic elimination.** For coefficients $a,b$ let $g=au+bv>0$ be their
+greatest common divisor. Replace the pair of unknowns by
+$(us-(b/g)t,vs+(a/g)t)$. The transformation has determinant one and
+$a x+b y$ becomes $g s$. Repeating the operation isolates one variable per
+independent equation. Integer division proposes its value. Substitution back
+into the equations retains all divisibility and consistency conditions.
+An equality $w\bmod m=r$ introduces a unique hidden quotient with
+$w=m t+r$ and $0≤r<m$.
+
+With at most one remaining free coordinate, all rows are affine in an index
+$k$. The remaining inequalities give an integer interval. A fully determined
+row requires $k=0$. The proposed maps and interval predicate must satisfy both
+laws above against the public tuple predicate. The proof uses the existing
+integer normalizer for the interval. No correctness assumption about the
+Python elimination code enters the theorem.
+
+**Generation.** A design starts with a seed and composes affine definitions,
+translations and reflections. Translation of a coordinate also substitutes
+the inverse translation in every affected constraint, objective and claim.
+The generated family theorem checks the combined maps against both readings
+for all parameter values. It checks the question role and, where applicable,
+equality of costs or equivalence of claims on mapped rows. This obligation is
+separate from solving the generated family.
+
 ## 5. Why the verifier may return unknown
 
 Fix any indexed step relation $D(e,x,t)$ and write $K(e,x)=\exists t,D(e,x,t)$.

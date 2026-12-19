@@ -1,0 +1,14 @@
+{
+  "parameters": {"n": [1, 7, 1000000]},
+  "integers": ["x", "y"],
+  "where": ["and",
+    ["ge", ["var","x"], 0],
+    ["ge", ["var","y"], 0],
+    ["eq", ["add", ["mul", 2, ["var","x"]], ["mul", 3, ["var","y"]]], "$n"]
+  ],
+  "questions": [
+    {"ask":"count"},
+    {"ask":"min", "cost":["add", ["var","x"], ["var","y"]]},
+    {"ask":"all"}
+  ]
+}

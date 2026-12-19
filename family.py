@@ -5,9 +5,10 @@ import argparse
 import json
 import sys
 
+from design import derive
 from finite import MAX_STATES, dimensions, volume
 from generate import propose
-from syntax import problem, read, require
+from syntax import Parameter, problem, read, require
 from templates import instantiate, templates
 from symbolic import prove
 from verify import check_cases
@@ -15,6 +16,9 @@ from verify import check_cases
 
 def expand(f):
     params, questions = templates(f)
+    if "steps" in f:
+        symbolic = {name: Parameter(i) for i, name in enumerate(sorted(params))}
+        questions = [derive(q, f["steps"], symbolic)[0] for q in questions]
     used, rows = set(), []
     for values in product(*params.values()):
         binding = dict(zip(params, values))
@@ -60,7 +64,7 @@ def main():
         not args.symbolic or not args.require_coverage, "strict coverage applies to concrete rows"
     )
     template = read(args.template)
-    if args.symbolic or args.check:
+    if args.symbolic or args.check or (type(template) is dict and "steps" in template):
         expected = read(args.check) if args.check else None
         require(not args.check or type(expected) is dict, "invalid family certificate")
         report = prove(template, emit=args.emit, expected=expected)

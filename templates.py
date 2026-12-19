@@ -5,8 +5,11 @@ from syntax import integer, keys, require
 
 def templates(f, *, symbolic=False):
     require(type(f) is dict)
-    shared = ("where", "domains") if "domains" in f else ("where",)
-    keys(f, "parameters", "questions", *shared)
+    shared = ("where",) + tuple(k for k in ("domains", "integers") if k in f)
+    require(len(shared) <= 2, "mixed domain languages")
+    keys(f, "parameters", "questions", *shared, *(["steps"] if "steps" in f else []))
+    if "steps" in f:
+        require("integers" in f and type(f["steps"]) is list and f["steps"], "invalid steps")
     params, questions = f["parameters"], f["questions"]
     require(type(params) is dict and len(params) <= 8)
     require(type(questions) is list and questions)
@@ -19,7 +22,7 @@ def templates(f, *, symbolic=False):
     require(symbolic or size <= 512, "at most 512 instantiations per grid")
     rows = []
     for query in questions:
-        require(type(query) is dict and "where" not in query and "domains" not in query)
+        require(type(query) is dict and not {"where", "domains", "integers"}.intersection(query))
         rows.append({**{k: f[k] for k in shared}, **query})
     return params, rows
 

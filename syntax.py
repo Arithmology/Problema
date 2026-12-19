@@ -49,6 +49,11 @@ def read(path):
 
 def problem(p, *, symbolic=False):
     require(type(p) is dict and "ask" in p, "expected a question")
+    if "integers" in p:
+        from systems import model
+
+        model(p)
+        return p
     if "domains" in p:
         from finite import model
 
