@@ -8,7 +8,7 @@ import json
 from functools import reduce
 
 import language
-from syntax import require
+from syntax import Parameter, require
 
 
 def readback(p, supplied=None):
@@ -22,6 +22,8 @@ def readback(p, supplied=None):
 
 
 def literal(x):
+    if type(x) is Parameter:
+        return x.term()
     if type(x) is bool:
         return "Bool.true" if x else "Bool.false"
     if type(x) is int:

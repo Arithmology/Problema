@@ -1,5 +1,6 @@
 """Public data grammar. Only validated integers and fixed tokens can reach Lean."""
 
+from dataclasses import dataclass
 import json
 from pathlib import Path
 
@@ -17,7 +18,20 @@ def keys(obj, *names):
     require(type(obj) is dict and obj.keys() == set(names), f"expected fields {names}")
 
 
+@dataclass(frozen=True)
+class Parameter:
+    """An internal bound integer. JSON cannot construct a parameter object."""
+
+    index: int
+
+    def term(self):
+        require(type(self.index) is int and 0 <= self.index < 8)
+        return f"_p{self.index}"
+
+
 def integer(x):
+    if type(x) is Parameter:
+        return x
     require(type(x) is int and abs(x) <= MAX_INTEGER, "expected integer within ±10^30")
     return x
 
@@ -33,12 +47,12 @@ def read(path):
     return json.loads(data.decode("utf8"), object_pairs_hook=unique)
 
 
-def problem(p):
+def problem(p, *, symbolic=False):
     require(type(p) is dict and "ask" in p, "expected a question")
     if "domains" in p:
         from finite import model
 
-        model(p)
+        model(p, symbolic=symbolic)
         return p
     require(p["ask"] in QUERIES, "unknown question")
     if p["ask"] == "prove-le":
@@ -79,6 +93,8 @@ def problem(p):
 
 def number(x):
     """Internal bounds can sum up to 63 source constants, plus one witness."""
+    if type(x) is Parameter:
+        return x.term()
     require(type(x) is int and abs(x) <= 64 * MAX_INTEGER, "invalid proof integer")
     return f"({x} : Int)"
 

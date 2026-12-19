@@ -1,0 +1,4 @@
+{
+  "largeVan": ["eq", ["var","van"], "large"],
+  "largeRush": ["and", ["eq", ["var","van"], "large"], ["var","rush"]]
+}

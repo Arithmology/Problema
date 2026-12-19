@@ -1,13 +1,15 @@
 # Problema
 
 Generate a mathematical question and its solutions from one specification.
-Every published solution requires three proofs, checked by Lean and Nanoda.
+Every published solution carries three judgments and a coverage report, all
+checked by Lean and Nanoda.
 
 | Obligation | What it establishes |
 |---|---|
 | Fidelity | The solver's formal question agrees with a separate reading of the controlled statement. |
 | Coherence | The question keeps its promises, such as existence or uniqueness. |
 | Validity | The submitted answer meets the question's response condition. |
+| Coverage | A particular assignment satisfies the givens, or no assignment can. |
 
 For the same public predicate $x^2=9$ over the integers, changing one field changes
 what a correct result means.
@@ -81,6 +83,35 @@ tool searches for a difference in the domain, rule, objective or claim.
 Both translations and the distinguishing assignment must pass both kernels.
 An inconclusive search gives no evidence of equivalence.
 
+### Can the assumptions hold?
+
+Every full check includes a `coverage` field, even for a refutation. An
+`inhabited` result includes a checked witness. An `empty` result requires
+a proof of impossibility. For example, “every integer with $x^2=2$ satisfies
+$x\le 2$” is true because no such integer exists. The verifier flags this as
+vacuous. The answer to a counting question on the same set is simply zero.
+
+```sh
+python3 verify.py examples/roots.json --only coverage
+python3 generate.py examples/roots.json --require-coverage
+python3 cover.py examples/dispatch.json --probes examples/probes.json --emit Reach.lean
+```
+
+`--only coverage` needs no answer and checks fidelity too. Use
+`--require-coverage` on generation, full verification or grid expansion to
+require an actual witness. If any row fails, the grid publishes no rows.
+
+`cover.py` returns the full coverage evidence. For finite problems it also
+checks both sides of each `if` and both truth values of each `implies`
+antecedent, including outer branch conditions. Paths use zero-based JSON
+array indices, including the operator at index zero. These are logical
+conditions over feasible assignments, independent of evaluation order.
+Additional named probes accept any well-typed finite Boolean expression.
+The [dispatch probes](examples/probes.json) show that a large van is possible
+and a large van with rush service is impossible. Use `--require-all` to
+require a witness for every condition. At most 64 extra checks are supported.
+Each combined constraint must fit the normal expression limits.
+
 ### Which axioms does a solution use?
 
 Every generated certificate includes `provenance.lean` (version and Git commit)
@@ -90,14 +121,15 @@ For the question asking for **all** integer roots of $x^2=9$, the latter is
 ```json
 {
   "faithful": [],
+  "coverage": [],
   "coherent": [],
   "correct": ["Classical.choice", "Quot.sound", "propext"],
   "released": ["Classical.choice", "Quot.sound", "propext"]
 }
 ```
 
-Asking for all roots makes sense even when there are none. The fidelity and
-coherence proofs here need no axioms. The other two entries describe this proof of the answer and
+Asking for all roots makes sense even when there are none. The fidelity,
+coverage and coherence proofs here need no axioms. The other two entries describe this proof of the answer and
 the joint certificate. Another proof could use fewer axioms. A disproved
 promise has a `refuted` entry. A disproved answer has an `incorrect` entry.
 
@@ -115,13 +147,59 @@ To check a proof that the answer {3} omits a root, run
 python3 verify.py examples/roots.json examples/missing.json
 ```
 
-This prints `VERIFIED fidelity / VERIFIED coherence / REFUTED validity` and exits with code 2.
+This reports inhabited coverage and `REFUTED validity` and exits with code 2.
 For a single problem, exit 0 confirms the requested positive judgments, 2 reports
 a proved refutation and 1 means unverified. A rejected proof does not establish
 a false statement. Use `--only fidelity`, `--only coherence` or `--only validity`
 to check one judgment. Only a joint positive check certifies a release.
-The verifier reconstructs missing wording and provenance. Regenerate older
-certificates that include a provenance report without `faithful`.
+The verifier reconstructs missing wording, coverage and provenance. Regenerate
+older annotated certificates whose provenance omits a required theorem.
+
+## Prove an entire family
+
+```sh
+python3 family.py examples/split.json --symbolic --emit Splits.lean > report.json
+python3 family.py examples/split.json --symbolic --check report.json
+python3 family.py examples/split.json --check report.json > splits.jsonl
+```
+
+The first command proves the eight split questions for **every integer**
+$n$, including negative values and values outside the sample grid. For each
+question, the generated Lean function returns a witness or evidence of
+emptiness, and a certified answer or a refuted promise. Each outcome is
+proved correct against the reference statement. A successful family proof
+can include both empty and inhabited instances.
+
+The second command reconstructs the theorems and compares the report.
+The third verifies the family first, then generates and independently checks
+the requested concrete rows. The sample values affect only the grid. In
+template wording, a string beginning with `$` denotes an integer parameter.
+The printed parameter list gives the Lean argument order.
+
+To try an unseen value, append the following to `Splits.lean` and run
+`lake env lean Splits.lean`. Question indices start at zero.
+
+```lean
+#eval (Family3.evaluate 17).answer.value  -- some (some 18)
+#eval (Family5.evaluate 17).answer.value  -- some (8, 9)
+```
+
+The outer `none` means a refuted promise. For counts, `some none` means
+infinite. An `all` response is a predicate. The theorem `Family3.covered`
+identifies exactly when a witness and a successful answer exist together.
+
+For `prove-le` the extra theorem `criterion` states the exact parameter
+condition. For $x^2=n$ with upper bound 2, the proof has a witness exactly
+when $n$ is 0, 1 or 4. Larger perfect squares refute the bound.
+Nonsquares have no witnesses, even though their universal claims hold.
+
+Symbolic mode accepts up to 64 questions and eight integer parameters.
+Integer ranges, terms, table entries, costs and claims can depend on them.
+Explicit domain lists and positive moduli must be fixed in symbolic mode.
+The proof never enumerates the parameter grid. Evaluating a particular
+finite product can still require enumerating that product. Concrete generation
+keeps its existing work limits. Both symbolic and individual evidence must fit
+the 64 KiB certificate limit.
 
 ## Generate a family
 

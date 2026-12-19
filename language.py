@@ -179,7 +179,7 @@ def decode_integer(e):
     raise ValueError("invalid single-variable constraint")
 
 
-def parse(text):
+def parse(text, *, template=False):
     require(type(text) is str and len(text) <= 4 * MAX_BYTES, "invalid wording")
     lines = text.split("\n")
     require(len(lines) >= 3, "missing question")
@@ -191,7 +191,12 @@ def parse(text):
             m = re.fullmatch(r"Let \$(\S+) range over (.+)\.", line)
             require(m and m[1] not in p["domains"], "invalid or repeated variable")
             bounds = re.fullmatch(r"(-?\d+)\.\.(-?\d+)", m[2])
-            values = {"range": [int(v) for v in bounds.groups()]} if bounds else json.loads(m[2])
+            if template:
+                bounds = re.fullmatch(r"(-?\d+|\$\S+)\.\.(-?\d+|\$\S+)", m[2])
+            if bounds:
+                values = {"range": [v if v.startswith("$") else int(v) for v in bounds.groups()]}
+            else:
+                values = json.loads(m[2])
             p["domains"][m[1]] = values
     else:
         require(start == "Let $x be any integer." and not domains)
@@ -222,7 +227,8 @@ def parse(text):
             "Count the solutions.": "count",
             "Classify the solution set.": "classify",
         }.get(question)
-    problem(p)
+    if not template:
+        problem(p)
     require(render(p) == text, "noncanonical wording")
     return p
 

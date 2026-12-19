@@ -64,9 +64,9 @@ class Finite(unittest.TestCase):
                 self.assertEqual(row["provenance"]["axioms"]["coherent"], [])
         for row in rows:
             expected = (
-                {"faithful", "refuted"}
+                {"coverage", "faithful", "refuted"}
                 if "refutation" in row
-                else {"faithful", "correct", "coherent", "released"}
+                else {"coverage", "faithful", "correct", "coherent", "released"}
             )
             self.assertEqual(set(row["provenance"]["axioms"]), expected)
 
@@ -147,7 +147,8 @@ class Finite(unittest.TestCase):
         self.assertIn("VERIFIED", results[0][1])
         self.assertIn("REFUTED validity", results[1][1])
         self.assertEqual(
-            set(results[1][0]["provenance"]["axioms"]), {"faithful", "coherent", "incorrect"}
+            set(results[1][0]["provenance"]["axioms"]),
+            {"coverage", "faithful", "coherent", "incorrect"},
         )
 
     def test_lean_rejects_false_claims(self):

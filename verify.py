@@ -8,6 +8,7 @@ import sys
 import fidelity
 import finite
 import language
+import search
 from replay import check
 from syntax import MAX_BYTES, answer, keys, number, problem, read, require
 
@@ -29,9 +30,12 @@ def expression(e):
     raise ValueError("invalid expression")
 
 
+def predicate(e):
+    return f"(square {number(e[1])})" if e[0] == "square" else f"{expression(e)}.holds"
+
+
 def integer_model(p):
-    e, q = p["where"], p["ask"]
-    pred = f"(square {number(e[1])})" if e[0] == "square" else f"{expression(e)}.holds"
+    pred, q = predicate(p["where"]), p["ask"]
     if q == "prove-le":
         query = f"(.prove (fun x => x ≤ {number(p['bound'])}))"
     elif q in ("min", "max"):
@@ -135,8 +139,9 @@ def validity(q, a, code):
     raise ValueError("invalid validity rule")
 
 
-def derivation(replay, proof):
-    steps = [f"rw [{replay}]", *proof.splitlines()]
+def derivation(replay, proof, *, target=None):
+    steps = [f"change {target}"] if target else []
+    steps += [f"rw [{replay}]", *proof.splitlines()]
     simp = "Band.has" if replay.startswith("Expr") else "roots"
     steps += [f"all_goals (try simp [{simp}] at *)", "all_goals omega"]
     return "by\n  " + "\n  ".join(steps)
@@ -162,15 +167,48 @@ def integer_proofs(p, bundle, only):
     return definitions, stmt, a, coh, derivation(replay, steps)
 
 
+def coverage_proof(p, report):
+    require(
+        type(report) is dict and report.get("status") in ("inhabited", "empty"), "invalid coverage"
+    )
+    empty = report["status"] == "empty"
+    if empty:
+        keys(report, "status")
+        outcome = "none"
+    else:
+        keys(report, "status", "witness")
+        x = report["witness"]
+        if "domains" in p:
+            row = finite.coordinates(finite.dimensions(p["domains"]), x)
+            witness = finite.point(list(map(finite.literal, row)))
+        else:
+            witness = number(x)
+        outcome = f"(some {witness})"
+    goal = f"Coverage reference.feasible {outcome}"
+    if not empty:
+        return goal, "by dsimp only [Coverage, Meaning.feasible, reference] <;> decide"
+    if "domains" in p:
+        return goal, "solutions.empty rfl"
+    e = p["where"]
+    return goal, derivation(
+        reduction(e, search.norm(e)), "rintro ⟨x, hx⟩", target=f"¬ ∃ x, {predicate(e)} x"
+    )
+
+
 def declarations(p, bundle, only="all", index=0):
     """No string from a submitted proof is evaluated or copied as source code."""
     problem(p)
     only = "all" if only == "both" else only  # Legacy spelling of a full check.
-    require(only in ("all", "coherence", "validity", "fidelity"))
+    require(only in ("all", "coherence", "validity", "fidelity", "coverage"))
     require(type(bundle) is dict)
     negative = "refutation" in bundle
     counter = "counterexample" in bundle
-    standalone = only == "fidelity" and bundle.keys() <= {"problem", "fidelity", "provenance"}
+    standalone = only in ("coverage", "fidelity") and bundle.keys() <= {
+        "problem",
+        "fidelity",
+        "provenance",
+        "coverage",
+    }
     if standalone:
         fields = ()
     elif negative:
@@ -180,6 +218,8 @@ def declarations(p, bundle, only="all", index=0):
         fields = ("coherence", "answer", "counterexample")
     else:
         fields = ("coherence", "answer", "validity")
+    if "coverage" in bundle:
+        fields = (*fields, "coverage")
     if "provenance" in bundle:
         fields = (*fields, "provenance")
     if "fidelity" in bundle:
@@ -193,7 +233,7 @@ def declarations(p, bundle, only="all", index=0):
         json.dumps(bundle["problem"], sort_keys=True) == json.dumps(p, sort_keys=True),
         "certificate bound to a different problem",
     )
-    if only == "fidelity":
+    if only in ("coverage", "fidelity"):
         if "domains" in p:
             _, definitions, stmt = finite.model(p)
         else:
@@ -206,12 +246,21 @@ def declarations(p, bundle, only="all", index=0):
     def add(name, goal, proof):
         proofs[name] = f"theorem {name} : {goal} := {proof}\n"
 
-    if only in ("fidelity", "all"):
+    if only in ("fidelity", "coverage", "all"):
         _, ref = fidelity.readback(p, bundle.get("fidelity"))
         definitions += fidelity.reference(ref)
         add("faithful", f"Faithful reference compiled {stmt}", "⟨rfl, rfl, rfl, rfl⟩")
 
-    if only == "fidelity":
+    if only in ("coverage", "all"):
+        observation = bundle["coverage"] if "coverage" in bundle else search.support(p)
+        coverage_goal, proof = coverage_proof(p, observation)
+        add("coverage", coverage_goal, proof)
+        label = observation["status"]
+        if label == "empty" and p["ask"] in ("prove", "prove-le"):
+            label += " (vacuous)"
+    if only == "coverage":
+        status = f"VERIFIED fidelity / VERIFIED coverage {label}"
+    elif only == "fidelity":
         status = "VERIFIED fidelity"
     elif negative:
         add("refuted", f"¬ {stmt}.coherent", coh)
@@ -227,8 +276,8 @@ def declarations(p, bundle, only="all", index=0):
         if only == "all" and not counter:
             add(
                 "released",
-                f"Released reference compiled {stmt} {a}",
-                "⟨faithful, coherent, correct⟩",
+                f"Released reference compiled {stmt} {a} ∧ {coverage_goal}",
+                "⟨⟨faithful, coherent, correct⟩, coverage⟩",
             )
         status = "VERIFIED " + ("coherence + validity" if only == "all" else only)
         if counter and only != "coherence":
@@ -238,7 +287,7 @@ def declarations(p, bundle, only="all", index=0):
                 else "VERIFIED coherence / REFUTED validity"
             )
     if only == "all":
-        status = "VERIFIED fidelity / " + status
+        status = f"VERIFIED fidelity / VERIFIED coverage {label} / " + status
     prefix = f"Case{index}"
     body = f"namespace {prefix}\n" + definitions + "\n".join([*proofs.values(), f"end {prefix}\n"])
     return body, status, [f"{prefix}.{name}" for name in proofs]
@@ -249,13 +298,20 @@ def provenance(report, targets):
     return {"lean": report["lean"], "axioms": axioms}
 
 
-def check_cases(pairs, only="all", emit=None):
+def check_cases(pairs, only="all", emit=None, *, require_coverage=False):
     """Verify first, then attach dependencies. No proposal supplies its own premise."""
     only = "all" if only == "both" else only
+    require(not require_coverage or only in ("all", "coverage"), "coverage check required")
     source = HEADER
     cases = []
     for i, (p, bundle) in enumerate(pairs):
-        if only in ("all", "fidelity") and type(bundle) is dict and "fidelity" not in bundle:
+        if only in ("coverage", "all") and type(bundle) is dict and "coverage" not in bundle:
+            bundle = {**bundle, "coverage": search.support(problem(p))}
+        if (
+            only in ("all", "fidelity", "coverage")
+            and type(bundle) is dict
+            and "fidelity" not in bundle
+        ):
             bundle = {**bundle, "fidelity": language.render(problem(p))}
         body, status, targets = declarations(p, bundle, only, i)
         source += body
@@ -276,6 +332,10 @@ def check_cases(pairs, only="all", emit=None):
                     "axioms": {k: v for k, v in claimed["axioms"].items() if k in actual["axioms"]},
                 }
             require(claimed == actual, "provenance does not match the checked proof")
+        require(
+            not require_coverage or bundle["coverage"]["status"] == "inhabited",
+            "coverage required but no feasible assignment exists",
+        )
         result = {**bundle, "provenance": actual}
         require(
             len(json.dumps(result, separators=(",", ":"))) <= MAX_BYTES, "certificate too large"
@@ -289,8 +349,8 @@ def check_cases(pairs, only="all", emit=None):
     return checked
 
 
-def verify(p, bundle, only="all", emit=None):
-    return check_cases([(p, bundle)], only, emit)[0][1]
+def verify(p, bundle, only="all", emit=None, *, require_coverage=False):
+    return check_cases([(p, bundle)], only, emit, require_coverage=require_coverage)[0][1]
 
 
 def main():
@@ -298,12 +358,15 @@ def main():
     parser.add_argument("problem", help="expected public problem")
     parser.add_argument("bundle", nargs="?", help="untrusted JSON submission")
     parser.add_argument(
-        "--only", choices=("fidelity", "coherence", "validity", "all", "both"), default="all"
+        "--only",
+        choices=("coverage", "fidelity", "coherence", "validity", "all", "both"),
+        default="all",
     )
+    parser.add_argument("--require-coverage", action="store_true")
     parser.add_argument("--intent", help="require an independently supplied controlled statement")
     parser.add_argument("--emit", help="write the checked Lean derivation to a new file")
     args = parser.parse_args()
-    require(args.bundle or args.only == "fidelity", "missing submission")
+    require(args.bundle or args.only in ("fidelity", "coverage"), "missing submission")
     p = read(args.problem)
     bundle = read(args.bundle) if args.bundle else {"problem": p}
     if args.intent:
@@ -314,7 +377,7 @@ def main():
             "submission disagrees with supplied intent",
         )
         bundle["fidelity"] = wording
-    status = verify(p, bundle, args.only, args.emit)
+    status = verify(p, bundle, args.only, args.emit, require_coverage=args.require_coverage)
     print(status)
     if "REFUTED" in status:
         sys.exit(2)

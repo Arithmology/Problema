@@ -52,7 +52,7 @@ class Contract(unittest.TestCase):
                 elif line.startswith("theorem "):
                     names.append(".".join([*stack, line.split()[1]]))
             self.assertFalse(stack)
-        self.assertEqual(len(names), 60)
+        self.assertEqual(len(names), 70)
         report = independent("Problema", names)
         self.assertEqual(set(report["axioms"]), set(names))
         prefix = "Problema.Foundation."
@@ -102,12 +102,18 @@ class Contract(unittest.TestCase):
                 self.assertEqual(used, sorted(set(used)))
                 self.assertLessEqual(set(used), set(AXIOMS))
             if "refutation" in row:
-                self.assertEqual(set(deps), {"faithful", "refuted"})
+                self.assertEqual(set(deps), {"coverage", "faithful", "refuted"})
             else:
-                self.assertEqual(set(deps), {"faithful", "coherent", "correct", "released"})
+                self.assertEqual(
+                    set(deps), {"coverage", "faithful", "coherent", "correct", "released"}
+                )
                 self.assertEqual(
                     deps["released"],
-                    sorted(set(deps["faithful"] + deps["coherent"] + deps["correct"])),
+                    sorted(
+                        set(
+                            deps["coverage"] + deps["faithful"] + deps["coherent"] + deps["correct"]
+                        )
+                    ),
                 )
                 if row["problem"]["ask"] in ("all", "classify", "count"):
                     self.assertEqual(deps["coherent"], [])
@@ -118,15 +124,17 @@ class Contract(unittest.TestCase):
         rows = check_cases(
             [(unique, propose(unique)), (p, propose(p)), (p, read("examples/missing.json"))]
         )
-        self.assertEqual(rows[0][0]["provenance"]["axioms"], {"faithful": [], "refuted": AXIOMS})
+        self.assertEqual(
+            rows[0][0]["provenance"]["axioms"], {"coverage": [], "faithful": [], "refuted": AXIOMS}
+        )
         b = rows[1][0]
         self.assertEqual(
             b["provenance"]["axioms"],
-            {"faithful": [], "coherent": [], "correct": AXIOMS, "released": AXIOMS},
+            {"coverage": [], "faithful": [], "coherent": [], "correct": AXIOMS, "released": AXIOMS},
         )
         self.assertEqual(
             rows[2][0]["provenance"]["axioms"],
-            {"faithful": [], "coherent": [], "incorrect": AXIOMS},
+            {"coverage": [], "faithful": [], "coherent": [], "incorrect": AXIOMS},
         )
         self.assertEqual(check_cases([(p, b)])[0], rows[1])
         for only, name in (
