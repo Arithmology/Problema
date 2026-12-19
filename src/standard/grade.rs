@@ -142,6 +142,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "∀ s : Problema.Sets.Schema, ",
             "(Graphs.reference (s := s))",
         ),
+        (
+            "graph-flows",
+            "Networks",
+            "∀ s : Problema.Sets.Schema, ",
+            "(Networks.reference (s := s))",
+        ),
         ("integer-squares", "Squares", "", "Squares.reference"),
         (
             "finite-products",

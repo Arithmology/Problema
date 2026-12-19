@@ -1,0 +1,8 @@
+{
+  "sets": {"universes":{"V":["S","A","B","T"],"Link":["SA","SB","AB","AT","BT"]},"variables":[["side","V"],["boundary","Link"]]},
+  "where": ["and",
+    ["cut",["var","side"],"S","T"],
+    ["eq",["var","boundary"],["crossing",["var","side"],["arcs","Link","V",["pair","S","A"],["pair","S","B"],["pair","A","B"],["pair","A","T"],["pair","B","T"]]]]],
+  "ask": "min",
+  "cost": ["weights",0,["cells",3,1,1,1,3]]
+}

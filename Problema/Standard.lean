@@ -1,5 +1,6 @@
 import Problema.Arrangement
 import Problema.Graph
+import Problema.Network
 import Problema.Composition
 import Problema.Systems
 
@@ -313,4 +314,30 @@ theorem composable (s : Schema) : Composable (reference (s := s)) run := by
 theorem complete (s : Schema) : Complete (reference (s := s)) run := (composable s).1
 
 end Graphs
+namespace Networks
+open Problema.Sets
+
+structure Input (s : Schema) where
+  rule : Network.Test (Values s)
+  cost : Values s → Int
+  claim : Network.Test (Values s)
+
+variable {s : Schema}
+
+def reference (i : Input s) : Spec (Values s) :=
+  ⟨none, i.rule.holds, i.cost, i.claim.holds, .size⟩
+
+def run (i : Input s) : Engine (Values s) :=
+  Sets.run ⟨i.rule.eval, i.cost, i.claim.eval⟩
+
+theorem composable (s : Schema) : Composable (reference (s := s)) run := by
+  apply certify
+  intro i
+  simp only [reference, run, Sets.run, Domain.restrict, Codec.domain, true_and,
+    Network.Test.correct]
+
+theorem complete (s : Schema) : Complete (reference (s := s)) run := (composable s).1
+
+end Networks
+
 end Problema.Standard

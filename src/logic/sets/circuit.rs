@@ -1,5 +1,6 @@
 use super::*;
 mod graph;
+mod network;
 
 struct Table {
     shape: Shape,
@@ -156,6 +157,10 @@ impl Compiler<'_> {
                 let a = self.table(a, d)?;
                 self.inverse(&a)?
             }
+            ("crossing", [side, arcs]) => {
+                let side = self.table(side, d)?;
+                self.crossing(&side, arcs)?
+            }
             ("paths", [g]) => {
                 let g = self.graph(g, d)?;
                 self.paths(g, depth)?
@@ -263,6 +268,10 @@ impl Compiler<'_> {
     }
 
     fn cardinality(&mut self, xs: &[Id], name: &str, k: &V) -> Result<Id> {
+        self.counted(xs, name, k, None)
+    }
+
+    fn counted(&mut self, xs: &[Id], name: &str, k: &V, incoming: Option<usize>) -> Result<Id> {
         integer(k)?;
         let n = xs.len();
         self.spend(0, n * n)?;
@@ -273,11 +282,21 @@ impl Compiler<'_> {
                 "atmost" => "≤",
                 _ => "=",
             };
-            let guard = format!("decide (({j} : Int) {sym} {})", number(k)?);
+            let guard = match incoming {
+                Some(offset) => {
+                    let target = if name == "atleast" {
+                        "none".to_owned()
+                    } else {
+                        format!("(some {})", number(k)?)
+                    };
+                    format!("Network.accepts {target} (Int.ofNat {j} - Int.ofNat {offset})")
+                }
+                None => format!("decide (({j} : Int) {sym} {})", number(k)?),
+            };
             let answer = if index(k).is_some() {
                 None
             } else {
-                let b = int(k)?;
+                let b = int(k)? + Z::from(incoming.unwrap_or(0));
                 Some(match name {
                     "atleast" => Z::from(j) >= b,
                     "atmost" => Z::from(j) <= b,
@@ -382,6 +401,18 @@ impl Compiler<'_> {
                 let a = self.table(a, d)?;
                 let graph = args.get(1).map(|g| self.table(g, d)).transpose()?;
                 self.function(&a, graph, depth)
+            }
+            ("flow", [f, a, s, t] | [f, a, s, t, _]) => {
+                let f = self.table(f, d)?;
+                self.flow(&f, a, s, t, args.get(4), depth)
+            }
+            ("cut", [side, s, t]) => {
+                let side = self.table(side, d)?;
+                self.cut(&side, s, t)
+            }
+            ("matching", [r]) => {
+                let r = self.table(r, d)?;
+                self.matching(&r)
             }
             ("tree" | "connected" | "acyclic", [g]) => {
                 let g = self.graph(g, d)?;

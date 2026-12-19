@@ -1,0 +1,12 @@
+{
+  "parameters": {"n":[0,1,2]},
+  "sets": {"universes":{"V":["S","A","B","T"],"Link":["SA","SB","AB","AT","BT"]},"variables":[["side","V"]]},
+  "where": ["and",
+    ["cut",["var","side"],"S","T"],
+    ["atmost",["var","side"],"$n"]],
+  "questions": [
+    {"ask":"count"},
+    {"ask":"prove","claim":["not",["member",["var","side"],"B"]]}
+  ],
+  "steps": [["define","boundary",["crossing",["var","side"],["arcs","Link","V",["pair","S","A"],["pair","S","B"],["pair","A","B"],["pair","A","T"],["pair","B","T"]]]]]
+}
