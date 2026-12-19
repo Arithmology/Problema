@@ -123,7 +123,7 @@ The proof boundary is the typed mathematical input. The Rust JSON parser,
 text interpretation, search heuristics, available memory and runtime remain
 separate concerns. The finite theorem allows any finite size, though the
 JSON tools still decline the 257-row listing and 4,097-state probes.
-The original probes still measure these limits. The [Boolean](../README.md#propositional-logic) and [set](../README.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
+The original probes still measure these limits. The [Boolean](../GUIDE.md#propositional-logic) and [set](../GUIDE.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
 and [runnable examples](../examples/Compositions.lean).
 
 ### Adding a family
@@ -176,7 +176,7 @@ input or proposal. Only the `probe` tier tolerates those two outcomes.
 A stage prefix identifies earlier failures. A failed verification batch
 credits no certificates. Failed runs cannot refresh the register.
 
-The [public resource limits](../README.md#finite-domains) apply, including
+The [public resource limits](../GUIDE.md#finite-domains) apply, including
 4,096 finite assignments per batch and 64 KiB per certificate. Verification
 uses at most 32 concrete rows per batch and the existing 90-second limit per
 replay subprocess. The CI job has a 15-minute budget. Timings depend on the
