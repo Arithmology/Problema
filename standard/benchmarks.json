@@ -1,0 +1,286 @@
+[
+  {
+    "id": "bounds",
+    "family": "integer-bands",
+    "tier": "core",
+    "scope": "0 ≤ x ≤ n, including an empty interval",
+    "template": {
+      "parameters": {"n": [-1, 0, 4]},
+      "where": ["and", ["le", -1, 0], ["le", 1, "$n"]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 2}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 5, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "slopes",
+    "family": "integer-bands",
+    "tier": "boundary",
+    "scope": "nx ≤ −1 with zero and both signs",
+    "template": {
+      "parameters": {"n": [0, -2, 2]},
+      "where": ["le", "$n", -1],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 2}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": "infinite", "refute": ["unique", "max", "prove"]}, {"count": "infinite", "refute": ["unique", "min"]}]
+  },
+  {
+    "id": "wide",
+    "family": "integer-bands",
+    "tier": "scale",
+    "scope": "Interval of width 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["and", ["le", -1, 0], ["le", 1, "$n"]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 1000000000000000000000000000001, "refute": []}]
+  },
+  {
+    "id": "translated",
+    "family": "integer-bands",
+    "tier": "composition",
+    "scope": "Reflected lower bound, intersection and shift",
+    "template": {
+      "parameters": {"n": [7]},
+      "where": ["move", 3, ["and", ["reflect", ["le", 2, 4]], ["le", 3, "$n"]]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 5, "refute": []}]
+  },
+  {
+    "id": "union",
+    "family": "integer-unions",
+    "tier": "probe",
+    "scope": "Two disjoint half-lines",
+    "template": {
+      "parameters": {"n": [2]},
+      "integers": ["x"],
+      "where": ["or", ["le", ["var", "x"], -1], ["ge", ["var", "x"], "$n"]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": "infinite", "refute": []}]
+  },
+  {
+    "id": "roots",
+    "family": "integer-squares",
+    "tier": "core",
+    "scope": "x² = n over all integers",
+    "template": {
+      "parameters": {"n": [-1, 0, 9]},
+      "where": ["square", "$n"],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 2}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "neighbors",
+    "family": "integer-squares",
+    "tier": "boundary",
+    "scope": "Immediately around a perfect square",
+    "template": {
+      "parameters": {"n": [15, 16, 17]},
+      "where": ["square", "$n"],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 0, "refute": []}, {"count": 2, "refute": []}, {"count": 0, "refute": []}]
+  },
+  {
+    "id": "large-square",
+    "family": "integer-squares",
+    "tier": "scale",
+    "scope": "x² = 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["square", "$n"],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 2, "refute": []}]
+  },
+  {
+    "id": "quadratic",
+    "family": "integer-quadratics",
+    "tier": "probe",
+    "scope": "x² + x = 6 over all integers",
+    "template": {
+      "parameters": {"n": [6]},
+      "integers": ["x"],
+      "where": ["eq", ["add", ["mul", ["var", "x"], ["var", "x"]], ["var", "x"]], "$n"],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 2, "refute": []}]
+  },
+  {
+    "id": "splits",
+    "family": "finite-products",
+    "tier": "core",
+    "scope": "Ordered nonnegative splits with both coordinates in 0…n",
+    "template": {
+      "parameters": {"n": [-1, 0, 4]},
+      "domains": {"x": {"range": [0, "$n"]}, "y": {"range": [0, "$n"]}},
+      "where": ["eq", ["add", ["var", "x"], ["var", "y"]], "$n"],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min", "cost": ["max", ["var", "x"], ["var", "y"]]}, {"ask": "max", "cost": ["mul", ["var", "x"], ["var", "y"]]}, {"ask": "classify"}, {"ask": "prove", "claim": ["le", ["var", "x"], ["var", "y"]]}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 5, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "listing",
+    "family": "finite-products",
+    "tier": "boundary",
+    "scope": "Explicitly list 256 rows",
+    "template": {
+      "parameters": {"n": [256]},
+      "domains": {"x": {"range": [1, "$n"]}},
+      "where": true,
+      "questions": [{"ask": "all"}]
+    },
+    "expect": [{"count": 256, "refute": []}]
+  },
+  {
+    "id": "product",
+    "family": "finite-products",
+    "tier": "scale",
+    "scope": "64 × 64 assignments, diagonal solutions",
+    "template": {
+      "parameters": {"n": [64]},
+      "domains": {"x": {"range": [1, "$n"]}, "y": {"range": [1, "$n"]}},
+      "where": ["eq", ["var", "x"], ["var", "y"]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 64, "refute": []}]
+  },
+  {
+    "id": "mixed",
+    "family": "finite-products",
+    "tier": "composition",
+    "scope": "Labels, Booleans, a table and an integer threshold",
+    "template": {
+      "parameters": {"n": [1, 2]},
+      "domains": {"color": ["red", "blue"], "flag": [false, true], "i": {"range": [1, 2]}},
+      "where": ["and", ["table", [["var", "color"], ["var", "flag"]], [["red", true], ["blue", false], ["blue", true]]], ["le", ["var", "i"], "$n"]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 3, "refute": []}, {"count": 6, "refute": []}]
+  },
+  {
+    "id": "listing-plus",
+    "family": "finite-products",
+    "tier": "probe",
+    "scope": "Explicitly list 257 rows",
+    "template": {
+      "parameters": {"n": [257]},
+      "domains": {"x": {"range": [1, "$n"]}},
+      "where": true,
+      "questions": [{"ask": "all"}]
+    },
+    "expect": [{"count": 257, "refute": []}]
+  },
+  {
+    "id": "range-plus",
+    "family": "finite-products",
+    "tier": "probe",
+    "scope": "Count 4,097 candidate assignments",
+    "template": {
+      "parameters": {"n": [4097]},
+      "domains": {"x": {"range": [1, "$n"]}},
+      "where": true,
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 4097, "refute": []}]
+  },
+  {
+    "id": "packs",
+    "family": "integer-lines",
+    "tier": "core",
+    "scope": "2x + 3y = n with nonnegative pack counts",
+    "template": {
+      "parameters": {"n": [1, 7, 12]},
+      "integers": ["x", "y"],
+      "where": ["and", ["ge", ["var", "x"], 0], ["ge", ["var", "y"], 0], ["eq", ["add", ["mul", 2, ["var", "x"]], ["mul", 3, ["var", "y"]]], "$n"]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min", "cost": ["add", ["var", "x"], ["var", "y"]]}, {"ask": "max", "cost": ["add", ["var", "x"], ["var", "y"]]}, {"ask": "classify"}, {"ask": "prove", "claim": ["le", ["var", "x"], 2]}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "divisibility",
+    "family": "integer-lines",
+    "tier": "boundary",
+    "scope": "4x + 6y = n with no sign restrictions",
+    "template": {
+      "parameters": {"n": [7, 8]},
+      "integers": ["x", "y"],
+      "where": ["eq", ["add", ["mul", 4, ["var", "x"]], ["mul", 6, ["var", "y"]]], "$n"],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min", "cost": ["var", "x"]}, {"ask": "max", "cost": ["var", "x"]}, {"ask": "classify"}, {"ask": "prove", "claim": ["le", ["var", "x"], 0]}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": "infinite", "refute": ["unique", "min", "max", "prove"]}]
+  },
+  {
+    "id": "million",
+    "family": "integer-lines",
+    "tier": "scale",
+    "scope": "One million items in packs of two or three",
+    "template": {
+      "parameters": {"n": [1000000]},
+      "integers": ["x", "y"],
+      "where": ["and", ["ge", ["var", "x"], 0], ["ge", ["var", "y"], 0], ["eq", ["add", ["mul", 2, ["var", "x"]], ["mul", 3, ["var", "y"]]], "$n"]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 166667, "refute": []}]
+  },
+  {
+    "id": "remainder",
+    "family": "integer-lines",
+    "tier": "composition",
+    "scope": "Two equations, both lower bounds and a fixed remainder",
+    "template": {
+      "parameters": {"n": [108]},
+      "integers": ["x", "y", "z"],
+      "where": ["and", ["eq", ["add", ["mul", 4, ["var", "x"]], ["mul", 6, ["var", "y"]]], "$n"], ["eq", ["var", "z"], ["sub", ["var", "x"], ["var", "y"]]], ["eq", ["mod", ["var", "z"], 5], 2], ["ge", ["var", "x"], 0], ["ge", ["var", "y"], 0]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 10, "refute": []}]
+  },
+  {
+    "id": "derive",
+    "family": "integer-lines",
+    "tier": "composition",
+    "scope": "Define y = x + 1 and transport a maximum",
+    "template": {
+      "parameters": {"n": [4]},
+      "integers": ["x"],
+      "where": ["and", ["ge", ["var", "x"], 0], ["le", ["var", "x"], "$n"]],
+      "steps": [["define", "y", ["add", ["var", "x"], 1]]],
+      "questions": [{"ask": "count"}, {"ask": "max", "cost": ["var", "x"]}]
+    },
+    "target": {
+      "integers": ["x", "y"],
+      "where": ["and", ["and", ["ge", ["var","x"], 0], ["le", ["var","x"], "$n"]], ["eq", ["var","y"], ["add", ["var","x"], 1]]]
+    },
+    "expect": [{"count": 5, "refute": []}]
+  },
+  {
+    "id": "triangle",
+    "family": "integer-regions",
+    "tier": "probe",
+    "scope": "x + y ≤ 10 with two free nonnegative integers",
+    "template": {
+      "parameters": {"n": [10]},
+      "integers": ["x", "y"],
+      "where": ["and", ["ge", ["var", "x"], 0], ["ge", ["var", "y"], 0], ["le", ["add", ["var", "x"], ["var", "y"]], "$n"]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 66, "refute": []}]
+  },
+  {
+    "id": "coloring",
+    "family": "graph-colorings",
+    "tier": "probe",
+    "scope": "Color a triangle using three integer labels",
+    "template": {
+      "parameters": {"n": [3]},
+      "domains": {"a": {"range": [1, "$n"]}, "b": {"range": [1, "$n"]}, "c": {"range": [1, "$n"]}},
+      "where": ["distinct", ["var", "a"], ["var", "b"], ["var", "c"]],
+      "questions": [{"ask": "count"}]
+    },
+    "expect": [{"count": 6, "refute": []}]
+  }
+]
