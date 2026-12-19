@@ -1,4 +1,4 @@
-import Problema.Logic
+import Problema.Sets
 import Problema.Composition
 import Problema.Systems
 
@@ -184,4 +184,39 @@ theorem composable (n : Nat) : Composable (reference (n := n)) run := by
 theorem complete (n : Nat) : Complete (reference (n := n)) run := (composable n).1
 
 end Booleans
+namespace Sets
+open Problema.Sets
+
+/-- Inputs range over every finite collection of unary sets and binary
+    relations, with any decidable test, integer objective and claim. -/
+structure Input (s : Schema) where
+  rule : Values s → Bool
+  cost : Values s → Int
+  claim : Values s → Bool
+
+variable {s : Schema}
+
+def reference (i : Input s) : Spec (Values s) :=
+  ⟨none, fun x => i.rule x = true, i.cost, fun x => i.claim x = true, .size⟩
+
+def run (i : Input s) : Engine (Values s) :=
+  let d := (layout s).domain.restrict i.rule
+  let count := d.cardinality
+  ⟨⟨none, d.holds, i.cost, fun x => i.claim x = true, .size⟩,
+    d.choose, d.single, d.enumerate, count, d.optimum i.cost,
+    d.optimum (fun x => -i.cost x), d.checkAll i.claim, count.shape⟩
+
+theorem composable (s : Schema) : Composable (reference (s := s)) run := by
+  apply certify
+  intro i
+  have eq : (fun x => i.rule x = true) = ((layout s).domain.restrict i.rule).holds := by
+    funext x
+    exact propext ⟨fun h => ⟨trivial,h⟩, And.right⟩
+  unfold reference
+  rw [eq]
+  rfl
+
+theorem complete (s : Schema) : Complete (reference (s := s)) run := (composable s).1
+
+end Sets
 end Problema.Standard

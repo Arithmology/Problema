@@ -149,6 +149,9 @@ fn candidates(a: &V, b: &V, left: &Model, right: &Model) -> Result<Vec<V>> {
 }
 fn observe(p: &V, m: &Model, row: &V) -> Result<V> {
     let e = &p["where"];
+    if let Some(sets) = &m.sets {
+        return sets.observe(p, row);
+    }
     if m.kind == Kind::Scalar {
         let x = int(&row["x"])?;
         let hit = if e[0] == "square" {

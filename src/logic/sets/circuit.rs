@@ -1,0 +1,314 @@
+use super::*;
+
+struct Table {
+    shape: Shape,
+    cells: Vec<Id>,
+}
+
+struct Compiler<'a> {
+    layout: &'a Layout,
+    program: Program,
+    work: usize,
+}
+
+impl Layout {
+    fn compiler(&self) -> Compiler<'_> {
+        let names = (0..self.labels.len()).map(|i| format!("m{i}")).collect();
+        let mut gates = vec![Gate::Literal(false), Gate::Literal(true)];
+        gates.extend((0..self.labels.len()).rev().map(Gate::Bit));
+        Compiler {
+            layout: self,
+            program: Program {
+                names,
+                gates,
+                root: 0,
+                claim: None,
+                violation: None,
+            },
+            work: 0,
+        }
+    }
+
+    pub fn shape(&self, e: &V) -> Result<Shape> {
+        Ok(self.compiler().table(e, 1)?.shape)
+    }
+
+    pub(in crate::logic) fn program(&self, p: &V) -> Result<Program> {
+        let mut c = self.compiler();
+        c.program.root = c.rule(&p["where"], 1)?;
+        if let Some(claim) = p.get("claim") {
+            let q = c.rule(claim, 1)?;
+            c.program.claim = Some(q);
+            let bad = c.mux(q, 0, 1)?;
+            c.program.violation = Some(c.mux(c.program.root, bad, 0)?);
+        }
+        Ok(c.program)
+    }
+}
+
+impl Compiler<'_> {
+    fn spend(&mut self, depth: usize, cells: usize) -> Result<()> {
+        self.work += cells;
+        ensure!(
+            depth <= 20 && self.work <= 65536,
+            "set expression exceeds work limit"
+        );
+        Ok(())
+    }
+    fn mux(&mut self, x: Id, y: Id, z: Id) -> Result<Id> {
+        ensure!(self.program.gates.len() < 8192, "set circuit too large");
+        Ok(match x {
+            0 => z,
+            1 => y,
+            _ => self.program.push(Gate::If(x, y, z)),
+        })
+    }
+    fn any(&mut self, xs: &[Id]) -> Result<Id> {
+        xs.iter().rev().try_fold(0, |acc, &x| self.mux(x, 1, acc))
+    }
+    fn table(&mut self, e: &V, depth: usize) -> Result<Table> {
+        self.spend(depth, 1)?;
+        let d = depth + 1;
+        let l = self.layout;
+        let (op, args) = op(e)?;
+        let table = match (op, args) {
+            ("var", [name]) => {
+                let v = l.var(name)?;
+                Table {
+                    shape: v.shape.clone(),
+                    cells: (v.offset + 2..v.offset + 2 + v.len).collect(),
+                }
+            }
+            ("full" | "empty" | "set" | "relation", _) => {
+                let arity = match op {
+                    "set" => 1,
+                    "relation" => 2,
+                    _ => args.len(),
+                };
+                ensure!(args.len() >= arity, "missing universe");
+                let shape = l.axes(&args[..arity])?;
+                let (m, n) = l.dims(&shape);
+                ensure!(m * n <= 4096, "literal table too large");
+                let mut cells = vec![Id::from(op == "full"); m * n];
+                for v in &args[arity..] {
+                    let entry = if arity == 1 {
+                        std::slice::from_ref(v)
+                    } else {
+                        let ("pair", xy) = wire::op(v)? else {
+                            bail!("expected an ordered pair")
+                        };
+                        xy
+                    };
+                    let (i, j) = l.position(&shape, entry)?;
+                    ensure!(
+                        cells[limits::cell(i, j, n)] == 0,
+                        "duplicate literal member"
+                    );
+                    cells[limits::cell(i, j, n)] = 1;
+                }
+                Table { shape, cells }
+            }
+            ("union" | "intersection" | "difference", [a, b]) => {
+                let (a, b) = (self.table(a, d)?, self.table(b, d)?);
+                ensure!(a.shape == b.shape, "different universes");
+                let mut cells = vec![];
+                for (x, y) in a.cells.into_iter().zip(b.cells) {
+                    cells.push(match op {
+                        "union" => self.mux(x, 1, y)?,
+                        "intersection" => self.mux(x, y, 0)?,
+                        _ => {
+                            let no = self.mux(y, 0, 1)?;
+                            self.mux(x, no, 0)?
+                        }
+                    });
+                }
+                Table {
+                    shape: a.shape,
+                    cells,
+                }
+            }
+            ("complement", [a]) => {
+                let a = self.table(a, d)?;
+                Table {
+                    shape: a.shape,
+                    cells: collect(a.cells.into_iter().map(|x| self.mux(x, 0, 1)))?,
+                }
+            }
+            ("product", [a, b]) => {
+                let (a, b) = (self.table(a, d)?, self.table(b, d)?);
+                ensure!(
+                    a.shape.1.is_none() && b.shape.1.is_none(),
+                    "product expects unary sets"
+                );
+                let mut cells = vec![];
+                for x in a.cells {
+                    for &y in &b.cells {
+                        cells.push(self.mux(x, y, 0)?);
+                    }
+                }
+                Table {
+                    shape: Shape(a.shape.0, Some(b.shape.0)),
+                    cells,
+                }
+            }
+            ("inverse", [a]) => {
+                let a = self.table(a, d)?;
+                let (m, n) = l.dims(&a.shape);
+                let mut cells = vec![];
+                for j in 0..n {
+                    for i in 0..m {
+                        cells.push(a.cells[limits::cell(i, j, n)]);
+                    }
+                }
+                Table {
+                    shape: Shape(
+                        a.shape.1.context("inverse expects a relation")?,
+                        Some(a.shape.0),
+                    ),
+                    cells,
+                }
+            }
+            ("row", [a, x]) => {
+                let a = self.table(a, d)?;
+                let i = l.at(&a.shape.0, x)?;
+                let n = l.dims(&a.shape).1;
+                Table {
+                    shape: Shape(a.shape.1.context("row expects a relation")?, None),
+                    cells: a.cells[i * n..(i + 1) * n].to_vec(),
+                }
+            }
+            ("project", [a]) => {
+                let a = self.table(a, d)?;
+                ensure!(a.shape.1.is_some(), "projection expects a relation");
+                let (m, n) = l.dims(&a.shape);
+                let cells = collect((0..m).map(|i| self.any(&a.cells[i * n..(i + 1) * n])))?;
+                Table {
+                    shape: Shape(a.shape.0, None),
+                    cells,
+                }
+            }
+            ("compose", [a, b]) => {
+                let (a, b) = (self.table(a, d)?, self.table(b, d)?);
+                ensure!(
+                    a.shape.1.as_ref() == Some(&b.shape.0) && b.shape.1.is_some(),
+                    "composition requires matching middle universes"
+                );
+                let (m, n) = l.dims(&a.shape);
+                let k = l.dims(&b.shape).1;
+                self.spend(depth, m * n * k)?;
+                let mut cells = vec![];
+                for i in 0..m {
+                    for j in 0..k {
+                        let paths = collect((0..n).map(|h| {
+                            self.mux(
+                                a.cells[limits::cell(i, h, n)],
+                                b.cells[limits::cell(h, j, k)],
+                                0,
+                            )
+                        }))?;
+                        cells.push(self.any(&paths)?);
+                    }
+                }
+                Table {
+                    shape: Shape(a.shape.0, b.shape.1),
+                    cells,
+                }
+            }
+            _ => bail!("invalid set or relation"),
+        };
+        self.spend(depth, table.cells.len())?;
+        Ok(table)
+    }
+
+    fn cardinality(&mut self, xs: &[Id], name: &str, k: &V) -> Result<Id> {
+        integer(k)?;
+        let n = xs.len();
+        self.spend(0, n * n)?;
+        let mut next = vec![];
+        for j in 0..=n {
+            let sym = match name {
+                "atleast" => "≥",
+                "atmost" => "≤",
+                _ => "=",
+            };
+            let guard = format!("decide (({j} : Int) {sym} {})", number(k)?);
+            let answer = if index(k).is_some() {
+                None
+            } else {
+                let b = int(k)?;
+                Some(match name {
+                    "atleast" => Z::from(j) >= b,
+                    "atmost" => Z::from(j) <= b,
+                    _ => Z::from(j) == b,
+                })
+            };
+            next.push(self.program.push(Gate::Guard(guard, answer)));
+        }
+        for (i, &x) in xs.iter().enumerate().rev() {
+            for j in 0..=i {
+                next[j] = self.mux(x, next[j + 1], next[j])?;
+            }
+        }
+        Ok(next[0])
+    }
+
+    fn rule(&mut self, e: &V, depth: usize) -> Result<Id> {
+        self.spend(depth, 1)?;
+        if let Some(b) = e.as_bool() {
+            return Ok(Id::from(b));
+        }
+        let (name, args) = op(e)?;
+        let d = depth + 1;
+        let l = self.layout;
+        match (name, args) {
+            ("member", [a, rest @ ..]) => {
+                let a = self.table(a, d)?;
+                let (i, j) = l.position(&a.shape, rest)?;
+                Ok(a.cells[limits::cell(i, j, l.dims(&a.shape).1)])
+            }
+            ("exactly" | "atleast" | "atmost", [a, k]) => {
+                let a = self.table(a, d)?;
+                self.cardinality(&a.cells, name, k)
+            }
+            ("eq" | "ne" | "subset" | "disjoint", [a, b]) => {
+                let (a, b) = (self.table(a, d)?, self.table(b, d)?);
+                ensure!(a.shape == b.shape, "different universes");
+                let (m, n) = l.dims(&a.shape);
+                let mut out = 1;
+                for i in (0..m).rev() {
+                    let mut line = 1;
+                    for j in (0..n).rev() {
+                        let (x, y) = (
+                            a.cells[limits::cell(i, j, n)],
+                            b.cells[limits::cell(i, j, n)],
+                        );
+                        let test = match name {
+                            "subset" => self.mux(x, y, 1)?,
+                            "disjoint" => {
+                                let no = self.mux(y, 0, 1)?;
+                                self.mux(x, no, 1)?
+                            }
+                            _ => {
+                                let no = self.mux(y, 0, 1)?;
+                                self.mux(x, y, no)?
+                            }
+                        };
+                        line = self.mux(test, line, 0)?;
+                    }
+                    out = self.mux(line, out, 0)?;
+                }
+                if name == "ne" {
+                    self.mux(out, 0, 1)
+                } else {
+                    Ok(out)
+                }
+            }
+            ("le" | "ge" | "lt" | "gt", [a, b]) => self.program.guard(e, name, a, b),
+            ("not" | "and" | "or" | "implies" | "if" | "iff" | "xor", _) => {
+                let ids = collect(args.iter().map(|x| self.rule(x, d)))?;
+                self.program.connect(name, ids)
+            }
+            _ => bail!("invalid set constraint"),
+        }
+    }
+}

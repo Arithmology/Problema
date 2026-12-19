@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 2
+# Mathematical coverage standard · Edition 3
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -16,6 +16,12 @@ Edition 2 preserves the catalog and all 156 original checks. It adds 36
 checks for propositional logic covering the eight roles, skipped variables,
 a 100-bit count, chained definitions and a two-choice finite encoding.
 The [edition tests](../src/standard/tests.rs) pin both workloads.
+
+Edition 3 retains those 192 checks and adds 41 for finite sets and
+relations. They cover all eight roles, empty axes, cardinality, an
+assignment of 40 vertices to three colors, shared witnesses in relational
+composition and two chained definitions. Graph coloring keeps its own
+qualification requirements.
 
 ## Units and denominators
 
@@ -79,6 +85,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
+| `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
 | `logic-entailment` | Every finite number of bits and Boolean predicate on them | Additive integer weights and any Boolean claim |
 
 [Level 5](../Problema/Composition.lean) covers each input followed by any finite
@@ -95,7 +102,7 @@ The proof boundary is the typed mathematical input. The Rust JSON parser,
 text interpretation, search heuristics, available memory and runtime remain
 separate concerns. The finite theorem allows any finite size, though the
 JSON tools still decline the 257-row listing and 4,097-state probes.
-The original probes still measure these limits. The [Boolean interface](../README.md#propositional-logic) has separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
+The original probes still measure these limits. The [Boolean](../README.md#propositional-logic) and [set](../README.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
 and [runnable examples](../examples/Compositions.lean).
 
 ### Adding a family

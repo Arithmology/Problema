@@ -19,6 +19,11 @@ pub fn endpoint(min: bool, negative: bool) -> bool {
     min != negative
 }
 
+/// Row-major position of a member after both axes have been checked.
+pub fn cell(row: usize, column: usize, width: usize) -> usize {
+    row * width + column
+}
+
 /// Pick the cheaper reachable branch. Ties go to the false branch.
 pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
     high.is_some_and(|h| low.is_none_or(|l| h < l))
@@ -27,6 +32,16 @@ pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+    #[kani::proof]
+    fn membership_slots() {
+        let (height, width, i, j, x, y): (u8, u8, u8, u8, u8, u8) = kani::any();
+        kani::assume(height <= 128 && width <= 128);
+        kani::assume(i < height && x < height && j < width && y < width);
+        let pos = |a: u8, b: u8| cell(a.into(), b.into(), width.into());
+        assert!(pos(i, j) < usize::from(height) * usize::from(width));
+        assert_eq!(pos(i, j) == pos(x, y), i == x && j == y);
+    }
+
     #[kani::proof]
     fn optimal_branch() {
         let (low, high): (Option<i16>, Option<i16>) = kani::any();

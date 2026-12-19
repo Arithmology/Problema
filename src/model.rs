@@ -40,6 +40,7 @@ use Kind::*;
 
 pub(crate) struct Model {
     pub kind: Kind,
+    pub sets: Option<logic::sets::Layout>,
     pub defs: String,
     pub stmt: String,
     pub vars: Vars,
@@ -179,7 +180,7 @@ pub(crate) fn expression(e: &V, vars: &Vars, ty: Ty) -> Result<String> {
 
 impl Model {
     pub fn new(p: &V, symbolic: bool) -> Result<Self> {
-        if has(p, "booleans") {
+        if has(p, "booleans") || has(p, "sets") {
             return logic::model(p);
         }
         let q = string(&p["ask"])?;
@@ -214,6 +215,7 @@ impl Model {
         fields(p, &keys)?;
         let mut m = Model {
             kind,
+            sets: None,
             vars: Vars::new(),
             defs: String::new(),
             stmt: String::new(),
@@ -388,6 +390,9 @@ impl Model {
     }
     pub fn witness(&self, row: &V) -> Result<String> {
         if self.kind == Logic {
+            if let Some(l) = &self.sets {
+                return logic::witness(self, &l.encode(row)?);
+            }
             return logic::witness(self, row);
         }
         if self.kind == Scalar {

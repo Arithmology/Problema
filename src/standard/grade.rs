@@ -118,6 +118,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "∀ n : Nat, ",
             "(Booleans.reference (n := n))",
         ),
+        (
+            "finite-sets",
+            "Sets",
+            "∀ s : Problema.Sets.Schema, ",
+            "(Sets.reference (s := s))",
+        ),
         ("integer-squares", "Squares", "", "Squares.reference"),
         (
             "finite-products",

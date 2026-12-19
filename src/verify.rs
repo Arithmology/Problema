@@ -106,6 +106,13 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
         _ => bail!("invalid coverage"),
     }
 }
+pub(crate) fn fidelity_proof(m: &Model) -> &'static str {
+    if m.sets.is_some() {
+        "⟨rfl, by set_rfl, by set_rfl, rfl⟩"
+    } else {
+        "⟨rfl, rfl, rfl, rfl⟩"
+    }
+}
 pub(crate) struct Case {
     pub code: String,
     pub targets: Vec<String>,
@@ -193,7 +200,7 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
         add(
             "faithful",
             format!("Faithful reference compiled {stmt}"),
-            "⟨rfl, rfl, rfl, rfl⟩",
+            fidelity_proof(&m),
         );
     }
     let mut support = String::new();

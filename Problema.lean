@@ -12,3 +12,4 @@ import Problema.IntegerFamily
 import Problema.Reduction
 import Problema.Standard
 import Problema.Encoding
+import Problema.SetProof

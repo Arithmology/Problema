@@ -141,8 +141,24 @@ pub(super) fn derive(seed: &V, steps: &V, binding: &Map<String, V>) -> Result<Re
             bail!("expected a Boolean definition")
         };
         let prev = resolve(&p)?;
-        let vars = array(&prev["booleans"])?;
         variable(string(name)?)?;
+        if has(&prev, "sets") {
+            let layout = logic::sets::Layout::new(&prev)?;
+            let expr = resolve(term)?;
+            let shape = layout.shape(&expr)?;
+            links.push(layout.definition(&prev["where"], &expr)?);
+            p["sets"]["variables"]
+                .as_array_mut()
+                .context("missing set declarations")?
+                .insert(0, layout.declaration(name, &shape));
+            p["where"] = j!(["and", p["where"], ["eq", ["var", name], term]]);
+            if p["cost"][0] == "weights" {
+                p["cost"].as_array_mut().unwrap().insert(1, j!(0));
+            }
+            Model::new(&resolve(&p)?, true)?;
+            continue;
+        }
+        let vars = array(&prev["booleans"])?;
         let mut test = prev.clone();
         test["where"] = resolve(term)?;
         Model::new(&test, true)?;
@@ -202,7 +218,11 @@ impl Recipe {
                 let promise = format!(
                     "∃ f g, {src}.question = .{q} f ∧ {dst}.question = .{q} g ∧ ∀ {params}, {src}.question.{method} (_link.inverse y){arg} ↔ {dst}.question.{method} y{arg}"
                 );
-                let proof = if has(seed, "domains") {
+                let proof = if has(seed, "sets") {
+                    format!(
+                        "simp only [seed, reference, Question.{method}, link, Reduction.comp, Reduction.symm, Sets.define, Sets.Codec.link, Sets.Codec.left] <;> first | rfl | simp [Sets.dot, Sets.entries, List.ofFn_succ]"
+                    )
+                } else if has(seed, "domains") {
                     format!(
                         "simp +decide [seed, reference, Question.{method}, link, Reduction.comp, Logic.define, Logic.Code.link, Logic.Code.last, Logic.Code.prepend, Logic.fill, Logic.put, Int.add_assoc] <;> grind"
                     )

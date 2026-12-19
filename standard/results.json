@@ -1,5 +1,5 @@
 {
-  "edition": 2,
+  "edition": 3,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 0,
@@ -7,7 +7,7 @@
     "integer-quadratics": 0,
     "integer-powers": null,
     "finite-products": 5,
-    "finite-sets": null,
+    "finite-sets": 5,
     "finite-permutations": null,
     "integer-lines": 5,
     "integer-regions": 0,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 192,
-    "generated": 191,
-    "proposed": 187,
-    "certified": 187,
-    "matched": 187,
-    "refutations": 47
+    "attempts": 233,
+    "generated": 232,
+    "proposed": 228,
+    "certified": 228,
+    "matched": 228,
+    "refutations": 53
   },
   "proofs": {
     "targets": {
@@ -85,6 +85,10 @@
       "logic-entailment": [
         "Register.Booleans.complete",
         "Register.Booleans.composable"
+      ],
+      "finite-sets": [
+        "Register.Sets.complete",
+        "Register.Sets.composable"
       ],
       "integer-squares": [
         "Register.Squares.complete",
@@ -140,6 +144,16 @@
         "Quot.sound",
         "propext"
       ],
+      "Register.Sets.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Sets.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "Register.Squares.complete": [
         "Classical.choice",
         "Quot.sound",
@@ -183,6 +197,12 @@
     "excluded-middle": {"form": "excluded-middle", "family": "logic-entailment", "tier": "boundary", "roles": ["count", "all", "prove"], "n": [-1, 1], "expect": [{"count": 0, "refute": []}, {"count": 8, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
     "no-adjacent": {"form": "no-adjacent", "family": "logic-entailment", "tier": "scale", "roles": ["count"], "n": [0], "expect": [{"count": 927372692193078999176, "refute": []}], "proof": null, "rows": [["answer"]]},
     "derived-gates": {"form": "derived-gates", "family": "logic-entailment", "tier": "composition", "roles": ["count"], "n": [-1, 0, 1], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 3, "refute": []}], "proof": "verified", "rows": [["answer"], ["answer"], ["answer"]]},
-    "binary-product": {"form": "binary-product", "family": "logic-entailment", "tier": "composition", "roles": ["count"], "n": [-1, 1], "expect": [{"count": 0, "refute": []}, {"count": 3, "refute": []}], "proof": "verified", "rows": [["answer"], ["answer"]]}
+    "binary-product": {"form": "binary-product", "family": "logic-entailment", "tier": "composition", "roles": ["count"], "n": [-1, 1], "expect": [{"count": 0, "refute": []}, {"count": 3, "refute": []}], "proof": "verified", "rows": [["answer"], ["answer"]]},
+    "subsets": {"form": "subsets", "family": "finite-sets", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 0, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 7, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "empty-axis": {"form": "empty-axis", "family": "finite-sets", "tier": "boundary", "roles": ["count", "all", "prove"], "n": [-1, 0], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
+    "color-classes": {"form": "color-classes", "family": "finite-sets", "tier": "scale", "roles": ["count"], "n": [1], "expect": [{"count": 1649267441664, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "choose-members": {"form": "choose-members", "family": "finite-sets", "tier": "scale", "roles": ["count"], "n": [8], "expect": [{"count": 12870, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "shared-witnesses": {"form": "shared-witnesses", "family": "finite-sets", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 6, "refute": []}, {"count": 9, "refute": []}], "proof": null, "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "answer"]]},
+    "derived-tables": {"form": "derived-tables", "family": "finite-sets", "tier": "composition", "roles": ["count"], "n": [-1, 0, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 7, "refute": []}], "proof": "verified", "rows": [["answer"], ["answer"], ["answer"]]}
   }
 }

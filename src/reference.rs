@@ -103,6 +103,9 @@ fn rule(e: &V, x: &str) -> Result<String> {
     })
 }
 pub(crate) fn meaning(p: &V) -> Result<String> {
+    if has(p, "sets") {
+        return logic::sets::meaning(p);
+    }
     if has(p, "booleans") {
         return propositional(p);
     }
@@ -211,6 +214,9 @@ pub(crate) fn proposition(expr: &V, names: &[V]) -> Result<String> {
         return Ok(format!("(decide ({} {relation} {}))", atom(a)?, atom(b)?));
     }
     let parts = collect(args.iter().map(|x| proposition(x, names)))?;
+    connect(name, parts)
+}
+pub(crate) fn connect(name: &str, parts: Vec<String>) -> Result<String> {
     Ok(match (name, parts.as_slice()) {
         ("and" | "or", [_, _, ..]) => parts
             .into_iter()

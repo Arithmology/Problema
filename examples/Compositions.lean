@@ -78,3 +78,20 @@ example : Verified (parity.design (Booleans.reference implication)) annotated :=
 #guard annotated.answers.unique.value.isNone
 #guard annotated.answers.prove.value.isNone
 #guard annotated.answers.min.value.map Prod.snd == some true
+
+-- Choose exactly two of three members, then display the complement too.
+def pairs : Standard.Sets.Input [(3,1)] :=
+  ⟨fun x => decide (Problema.Sets.size x.1 = 2),
+   fun x => bif x.1 0 0 then -1 else 0,
+   fun x => x.1 0 0⟩
+def withComplement : Steps (Problema.Sets.Values [(3,1)])
+    (Problema.Sets.Values [(3,1)] × Problema.Sets.Grid 3 1) :=
+  .thenDo .start (.define fun x => Problema.Sets.compl x.1)
+def annotatedPairs := withComplement.solve (Standard.Sets.run pairs)
+
+example : Verified (withComplement.design (Standard.Sets.reference pairs)) annotatedPairs :=
+  ((Standard.Sets.composable [(3,1)]).2 pairs _ withComplement).1
+
+#guard annotatedPairs.answers.count.value == some (some 3)
+#guard annotatedPairs.answers.prove.value.isNone
+#guard annotatedPairs.answers.min.value.map (fun x => x.2 0 0) == some false

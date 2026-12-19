@@ -99,6 +99,7 @@ fn run(cmd: Action) -> Result<bool> {
             if p.get("domains").is_some()
                 || p.get("integers").is_some()
                 || p.get("booleans").is_some()
+                || p.get("sets").is_some()
             {
                 println!("{}", result.certificate);
             } else {

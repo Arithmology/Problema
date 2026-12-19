@@ -71,7 +71,25 @@ fn endpoint(v: &V) -> String {
 }
 pub(crate) fn wording(p: &V) -> Result<String> {
     let mut lines = vec![];
-    let rule = if has(p, "booleans") {
+    let rule = if has(p, "sets") {
+        lines.push("Choose sets and relations.".into());
+        let schema = &p["sets"];
+        for name in sorted(&schema["universes"])? {
+            lines.push(format!(
+                "Universe {name} is {}.",
+                spaced(&schema["universes"][name])
+            ));
+        }
+        for decl in array(&schema["variables"])? {
+            let v = collect(array(decl)?.iter().map(string))?;
+            lines.push(format!(
+                "Let ${} be a subset of {}.",
+                v[0],
+                v[1..].join(" times ")
+            ));
+        }
+        p["where"].clone()
+    } else if has(p, "booleans") {
         lines.push("Choose a Boolean assignment.".into());
         for v in array(&p["booleans"])? {
             lines.push(format!("Let ${} be a bit.", string(v)?));
@@ -204,6 +222,28 @@ fn parse_expr(text: &str) -> Result<V> {
                 matches!(
                     first,
                     "allowed"
+                        | "member"
+                        | "set"
+                        | "relation"
+                        | "pair"
+                        | "empty"
+                        | "full"
+                        | "intersection"
+                        | "union"
+                        | "difference"
+                        | "complement"
+                        | "product"
+                        | "inverse"
+                        | "compose"
+                        | "project"
+                        | "row"
+                        | "disjoint"
+                        | "subset"
+                        | "atleast"
+                        | "atmost"
+                        | "exactly"
+                        | "size"
+                        | "cells"
                         | "iff"
                         | "xor"
                         | "weights"
@@ -274,6 +314,27 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
     };
     let mut p = j!({});
     match *start {
+        "Choose sets and relations." => {
+            let mut u = j!({});
+            let mut vs = vec![];
+            for line in domains {
+                if line.starts_with("Universe ") {
+                    let (name, xs) = between(line, "Universe ", ".")?
+                        .split_once(" is ")
+                        .context("invalid universe")?;
+                    ensure!(!has(&u, name), "duplicate universe");
+                    u[name] = decode(xs)?;
+                } else {
+                    let (name, axes) = between(line, "Let $", ".")?
+                        .split_once(" be a subset of ")
+                        .context("invalid set declaration")?;
+                    let mut decl = vec![j!(name)];
+                    decl.extend(axes.split(" times ").map(|v| j!(v)));
+                    vs.push(V::Array(decl));
+                }
+            }
+            p["sets"] = j!({"universes":u,"variables":vs});
+        }
         "Choose a Boolean assignment." => {
             p["booleans"] = V::Array(collect(
                 domains
@@ -313,7 +374,7 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
         "Let $x be any integer." if domains.is_empty() => (),
         _ => bail!("unknown problem language"),
     }
-    let named = has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
+    let named = has(&p, "sets") || has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
     let e = parse_expr(between(rule, "Require ", ".")?)?;
     p["where"] = if named { e } else { integer(&e)? };
     if question.starts_with("Minimize ") || question.starts_with("Maximize ") {

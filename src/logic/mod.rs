@@ -4,6 +4,7 @@ use super::*;
 use model::{Kind, Model, Ty};
 mod diagram;
 mod evidence;
+pub(crate) mod sets;
 pub(crate) use evidence::{proofs, propose, support};
 
 type Id = usize;
@@ -46,23 +47,29 @@ impl Program {
             return Ok(self.push(Gate::Bit(i)));
         }
         if let ("le" | "lt" | "ge" | "gt", [a, b]) = (op, args) {
-            integer(a)?;
-            integer(b)?;
-            let sign = match op {
-                "le" => "≤",
-                "lt" => "<",
-                "ge" => "≥",
-                _ => ">",
-            };
-            let test = format!("decide ({} {sign} {})", number(a)?, number(b)?);
-            let result = if index(a).is_some() || index(b).is_some() {
-                None
-            } else {
-                Some(generate::evaluate(e, &V::Null)? == true)
-            };
-            return Ok(self.push(Gate::Guard(test, result)));
+            return self.guard(e, op, a, b);
         }
         let xs = collect(args.iter().map(|x| self.expression(x, depth + 1)))?;
+        self.connect(op, xs)
+    }
+    fn guard(&mut self, e: &V, op: &str, a: &V, b: &V) -> Result<Id> {
+        integer(a)?;
+        integer(b)?;
+        let sign = match op {
+            "le" => "≤",
+            "lt" => "<",
+            "ge" => "≥",
+            _ => ">",
+        };
+        let test = format!("decide ({} {sign} {})", number(a)?, number(b)?);
+        let result = if index(a).is_some() || index(b).is_some() {
+            None
+        } else {
+            Some(generate::evaluate(e, &V::Null)? == true)
+        };
+        Ok(self.push(Gate::Guard(test, result)))
+    }
+    fn connect(&mut self, op: &str, xs: Vec<Id>) -> Result<Id> {
         let mut mux = |x, y, z| self.push(Gate::If(x, y, z));
         Ok(match (op, xs.as_slice()) {
             ("not", [x]) => mux(*x, 0, 1),
@@ -91,6 +98,11 @@ impl Program {
         })
     }
     fn new(p: &V) -> Result<Self> {
+        if has(p, "sets") {
+            let pr = sets::Layout::new(p)?.program(p)?;
+            ensure!(pr.gates.len() <= 8192, "set circuit too large");
+            return Ok(pr);
+        }
         let vs = array(&p["booleans"])?;
         ensure!(vs.len() <= 128, "at most 128 Boolean variables");
         let mut names = vec![];
@@ -122,7 +134,10 @@ impl Program {
     }
 }
 
-pub(super) fn weights(p: &V) -> Result<&[V]> {
+pub(super) fn weights(p: &V) -> Result<Vec<V>> {
+    if has(p, "sets") {
+        return sets::Layout::new(p)?.weights(p);
+    }
     let ("weights", xs) = op(&p["cost"])? else {
         bail!("expected weights")
     };
@@ -133,14 +148,22 @@ pub(super) fn weights(p: &V) -> Result<&[V]> {
     for x in xs {
         integer(x)?;
     }
-    Ok(xs)
+    Ok(xs.to_vec())
 }
 
 pub(super) const OPTIONS: &str = "set_option maxRecDepth 8192\nset_option maxHeartbeats 4000000\n";
 
+fn layout(p: &V) -> Result<Option<sets::Layout>> {
+    has(p, "sets").then(|| sets::Layout::new(p)).transpose()
+}
+
 pub(super) fn model(p: &V) -> Result<Model> {
     let q = string(&p["ask"])?;
-    let mut keys = vec!["booleans", "where", "ask"];
+    let mut keys = vec![
+        if has(p, "sets") { "sets" } else { "booleans" },
+        "where",
+        "ask",
+    ];
     match q {
         "min" | "max" => keys.push("cost"),
         "prove" => keys.push("claim"),
@@ -199,6 +222,7 @@ pub(super) fn model(p: &V) -> Result<Model> {
     let axes = program.names.into_iter().map(|k| (k, vec![])).collect();
     Ok(Model {
         kind: Kind::Logic,
+        sets: layout(p)?,
         vars,
         defs,
         stmt,
@@ -225,7 +249,9 @@ pub(super) fn witness(m: &Model, row: &V) -> Result<String> {
 // A rule/claim difference is a satisfying assignment of an exclusive-or.
 // A linear cost difference has a nonzero extremum if it differs anywhere.
 pub(super) fn distinguish(a: &V, b: &V) -> Result<Vec<V>> {
-    let mut p = j!({"booleans":a["booleans"],"where":["xor",a["where"],b["where"]],"ask":"one"});
+    let domain = if has(a, "sets") { "sets" } else { "booleans" };
+    ensure!(a[domain] == b[domain], "different declarations");
+    let mut p = j!({(domain):a[domain],"where":["xor",a["where"],b["where"]],"ask":"one"});
     if let Some(row) = support(&p)? {
         return Ok(vec![row]);
     }
@@ -237,10 +263,14 @@ pub(super) fn distinguish(a: &V, b: &V) -> Result<Vec<V>> {
     if has(a, "cost") {
         p["where"] = a["where"].clone();
         let mut ws = vec![j!("weights")];
-        for (x, y) in weights(a)?.iter().zip(weights(b)?) {
+        for (x, y) in weights(a)?.iter().zip(weights(b)?.iter()) {
             ws.push(value(int(x)? - int(y)?));
         }
-        p["cost"] = V::Array(ws);
+        p["cost"] = if let Some(l) = layout(a)? {
+            l.group(&ws[1..])
+        } else {
+            V::Array(ws)
+        };
         for role in ["min", "max"] {
             p["ask"] = j!(role);
             let mut d = diagram::Diagram::build(&p)?;
