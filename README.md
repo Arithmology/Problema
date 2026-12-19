@@ -11,6 +11,10 @@ checked by Lean and Nanoda.
 | Validity | The submitted answer meets the question's response condition. |
 | Coverage | A particular assignment satisfies the givens, or no assignment can. |
 
+[**Mathematical coverage**](COVERAGE.md) tracks which problem families the
+engine can generate, solve and certify against a fixed [standard](standard/README.md).
+The coverage judgment above concerns feasibility of one problem.
+
 For the same public predicate $x^2=9$ over the integers, changing one field changes
 what a correct result means.
 
@@ -417,6 +421,7 @@ submitted JSON string to supply a Lean command.
 lake build
 lake env leanchecker -v Problema
 python3 -m unittest discover -s tests -v
+python3 measure.py --check
 ```
 
 The suite independently rechecks the library, exercises 192 integer cases,

@@ -24,3 +24,5 @@ jobs:
           lake env leanchecker -v Problema
       - name: Recheck proofs and run falsification suite
         run: python3 -m unittest discover -s tests -v
+      - name: Replay mathematical coverage and check the published register
+        run: python3 measure.py --check --summary "$GITHUB_STEP_SUMMARY"

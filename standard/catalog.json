@@ -1,0 +1,115 @@
+{
+  "edition": 1,
+  "domains": {
+    "Linear integer arithmetic": {
+      "integer-bands": "Intersections of affine bounds on one integer, including translations and reflections",
+      "integer-unions": "Finite unions and exclusions of integer intervals"
+    },
+    "Nonlinear integer arithmetic": {
+      "integer-squares": "All integer roots of x² = n",
+      "integer-quadratics": "General quadratic equations in one integer",
+      "integer-powers": "Higher integer powers and exact roots"
+    },
+    "Finite discrete mathematics": {
+      "finite-products": "Constraints on products of integer ranges, Booleans and labels, including tables",
+      "finite-sets": "Sets, subsets and set operations as first-class values",
+      "finite-permutations": "Permutations and arrangements with repeated elements"
+    },
+    "Multivariable linear integer arithmetic": {
+      "integer-lines": "Affine systems with at most one free integer after equalities, including fixed remainders",
+      "integer-regions": "Coupled inequalities with two or more free integers",
+      "integer-quantifiers": "Quantified linear formulas and projections"
+    },
+    "General integer arithmetic": {
+      "integer-divisibility": "Divisor sets, common divisors and common multiples",
+      "integer-nonlinear-systems": "Coupled nonlinear equations in several integers"
+    },
+    "Rational arithmetic": {
+      "rational-values": "Exact fraction arithmetic, normalization and ordering",
+      "rational-ratios": "Ratios, proportions and rates",
+      "rational-equations": "Rational equations with denominator restrictions"
+    },
+    "Real arithmetic": {
+      "real-algebraic": "Exact radicals, algebraic numbers and comparisons",
+      "real-inequalities": "Real polynomial and rational inequalities",
+      "real-absolute": "Piecewise and absolute-value equations"
+    },
+    "Polynomial algebra": {
+      "polynomial-identities": "Expansion and identities over specified coefficient domains",
+      "polynomial-factors": "Division, factorization and multiplicities",
+      "polynomial-roots": "Cubic, quartic and higher degree roots with a specified answer domain",
+      "polynomial-systems": "Multivariate and parameterized polynomial systems"
+    },
+    "Linear algebra": {
+      "linear-spaces": "Spans, independence, bases and dimensions",
+      "linear-systems": "Linear systems over fields, rank and null spaces",
+      "linear-matrices": "Matrix operations, determinants and inverses",
+      "linear-spectra": "Eigenvalues, eigenvectors and diagonalization"
+    },
+    "Geometry": {
+      "geometry-plane": "Euclidean plane constructions, congruence and similarity",
+      "geometry-coordinate": "Coordinate loci, distances and intersections",
+      "geometry-solid": "Volumes, surfaces and spatial intersections"
+    },
+    "Trigonometry": {
+      "trigonometry-triangles": "Triangle lengths and angles",
+      "trigonometry-identities": "Trigonometric identities on declared domains",
+      "trigonometry-equations": "Periodic equations and restricted intervals"
+    },
+    "Calculus": {
+      "calculus-limits": "Limits and one-sided behavior",
+      "calculus-derivatives": "Differentiation and extrema",
+      "calculus-integrals": "Antiderivatives and definite integrals"
+    },
+    "Sequences and series": {
+      "sequence-recurrences": "Recurrences and closed forms",
+      "sequence-sums": "Finite summation identities",
+      "sequence-convergence": "Infinite sums and convergence"
+    },
+    "Probability": {
+      "probability-events": "Event spaces, conditioning and independence",
+      "probability-distributions": "Discrete and continuous distributions",
+      "probability-moments": "Expectation, variance and covariance"
+    },
+    "Statistics": {
+      "statistics-estimation": "Estimators and sampling distributions",
+      "statistics-inference": "Hypothesis tests and intervals with explicit assumptions",
+      "statistics-regression": "Regression and residuals"
+    },
+    "Advanced combinatorics": {
+      "combinatorics-counting": "Symbolic counting identities and inclusion-exclusion",
+      "combinatorics-generating": "Generating functions and coefficient extraction",
+      "combinatorics-symmetry": "Counting up to symmetry"
+    },
+    "Graph theory": {
+      "graph-colorings": "Coloring arbitrary finite graphs",
+      "graph-paths": "Paths, connectivity and trees",
+      "graph-flows": "Flows, cuts and matchings"
+    },
+    "Differential equations": {
+      "ode": "Ordinary differential equations with initial or boundary data",
+      "pde": "Partial differential equations with domains and boundary data"
+    },
+    "Abstract algebra": {
+      "groups": "Group operations, subgroups and homomorphisms",
+      "rings": "Rings, ideals and quotient structures",
+      "fields": "Field operations and extensions"
+    },
+    "Mathematical analysis": {
+      "analysis-continuity": "Continuity and uniform convergence",
+      "analysis-compactness": "Compactness in metric spaces",
+      "analysis-measure": "Measurability and integration"
+    },
+    "Topology": {
+      "topology-spaces": "Open sets, bases and continuous maps",
+      "topology-connectedness": "Components and connectedness",
+      "topology-equivalence": "Homeomorphisms and topological invariants"
+    },
+    "Mathematical logic": {
+      "logic-entailment": "Propositional validity, equivalence and countermodels",
+      "logic-quantifiers": "First-order reasoning with explicit theories",
+      "logic-induction": "Inductive definitions and induction proofs",
+      "logic-conjectures": "Theorem generation and proof search in declared theories"
+    }
+  }
+}

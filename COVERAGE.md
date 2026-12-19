@@ -1,0 +1,99 @@
+# Mathematical coverage · Edition 1
+
+**4 of 66 target families meet the measured standard.** 8 have been assessed across the roadmap of 22 areas. 58 remain unassessed. No family has a proof covering every input in its scope.
+
+**Operational results** · 151/156 checks matched expectations, including 41 certified refutations. Each check is one question at one parameter value.
+
+These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
+
+## Assessed families
+
+Each stage shows successes over all planned checks, including probes beyond the qualification suite. A proposal can be an answer or a refutation. Only results replayed by Lean and Nanoda count as certified.
+
+| Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| integer-bands | 3 · Measured | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
+| integer-unions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
+| integer-squares | 3 · Measured | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
+| integer-quadratics | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
+| finite-products | 3 · Measured | 4/4 | 29/30 | 28/30 | 28/30 | 28/30 | 1/1 | 2/2 |
+| integer-lines | 3 · Measured | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
+| integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
+| graph-colorings | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
+
+¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
+
+² Each universal check covers all integer parameters of one template. A dash means no check was specified. The two single-variable families test upper bounds in the Prove column.
+
+### Matched by question
+
+| Family | One | Unique | All | Count | Min | Max | Classify | Prove |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| integer-bands | 6/6 | 6/6 | 6/6 | 8/8 | 6/6 | 6/6 | 6/6 | 6/6 |
+| integer-unions | — | — | — | 0/1 | — | — | — | — |
+| integer-squares | 3/3 | 3/3 | 3/3 | 7/7 | 3/3 | 3/3 | 3/3 | 3/3 |
+| integer-quadratics | — | — | — | 0/1 | — | — | — | — |
+| finite-products | 3/3 | 3/3 | 4/5 | 6/7 | 3/3 | 3/3 | 3/3 | 3/3 |
+| integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
+| integer-regions | — | — | — | 0/1 | — | — | — | — |
+| graph-colorings | — | — | — | 1/1 | — | — | — | — |
+
+## Canonical targets
+
+The number beside each family is its cumulative level. **—** means unassessed. **0** means an attempted family has no demonstrated positive result here. Only levels **3–5** count toward the measured column.
+
+| Area | Measured | Target families and levels |
+|---|---:|---|
+| Linear integer arithmetic | 1/2 | **3** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**0** Finite unions and exclusions of integer intervals (`integer-unions`) |
+| Nonlinear integer arithmetic | 1/3 | **3** All integer roots of x² = n (`integer-squares`)<br>**0** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
+| Finite discrete mathematics | 1/3 | **3** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**—** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**—** Permutations and arrangements with repeated elements (`finite-permutations`) |
+| Multivariable linear integer arithmetic | 1/3 | **3** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**0** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
+| General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
+| Rational arithmetic | 0/3 | **—** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**—** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
+| Real arithmetic | 0/3 | **—** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**—** Real polynomial and rational inequalities (`real-inequalities`)<br>**—** Piecewise and absolute-value equations (`real-absolute`) |
+| Polynomial algebra | 0/4 | **—** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**—** Division, factorization and multiplicities (`polynomial-factors`)<br>**—** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**—** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
+| Linear algebra | 0/4 | **—** Spans, independence, bases and dimensions (`linear-spaces`)<br>**—** Linear systems over fields, rank and null spaces (`linear-systems`)<br>**—** Matrix operations, determinants and inverses (`linear-matrices`)<br>**—** Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) |
+| Geometry | 0/3 | **—** Euclidean plane constructions, congruence and similarity (`geometry-plane`)<br>**—** Coordinate loci, distances and intersections (`geometry-coordinate`)<br>**—** Volumes, surfaces and spatial intersections (`geometry-solid`) |
+| Trigonometry | 0/3 | **—** Triangle lengths and angles (`trigonometry-triangles`)<br>**—** Trigonometric identities on declared domains (`trigonometry-identities`)<br>**—** Periodic equations and restricted intervals (`trigonometry-equations`) |
+| Calculus | 0/3 | **—** Limits and one-sided behavior (`calculus-limits`)<br>**—** Differentiation and extrema (`calculus-derivatives`)<br>**—** Antiderivatives and definite integrals (`calculus-integrals`) |
+| Sequences and series | 0/3 | **—** Recurrences and closed forms (`sequence-recurrences`)<br>**—** Finite summation identities (`sequence-sums`)<br>**—** Infinite sums and convergence (`sequence-convergence`) |
+| Probability | 0/3 | **—** Event spaces, conditioning and independence (`probability-events`)<br>**—** Discrete and continuous distributions (`probability-distributions`)<br>**—** Expectation, variance and covariance (`probability-moments`) |
+| Statistics | 0/3 | **—** Estimators and sampling distributions (`statistics-estimation`)<br>**—** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**—** Regression and residuals (`statistics-regression`) |
+| Advanced combinatorics | 0/3 | **—** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**—** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**—** Counting up to symmetry (`combinatorics-symmetry`) |
+| Graph theory | 0/3 | **1** Coloring arbitrary finite graphs (`graph-colorings`)<br>**—** Paths, connectivity and trees (`graph-paths`)<br>**—** Flows, cuts and matchings (`graph-flows`) |
+| Differential equations | 0/2 | **—** Ordinary differential equations with initial or boundary data (`ode`)<br>**—** Partial differential equations with domains and boundary data (`pde`) |
+| Abstract algebra | 0/3 | **—** Group operations, subgroups and homomorphisms (`groups`)<br>**—** Rings, ideals and quotient structures (`rings`)<br>**—** Field operations and extensions (`fields`) |
+| Mathematical analysis | 0/3 | **—** Continuity and uniform convergence (`analysis-continuity`)<br>**—** Compactness in metric spaces (`analysis-compactness`)<br>**—** Measurability and integration (`analysis-measure`) |
+| Topology | 0/3 | **—** Open sets, bases and continuous maps (`topology-spaces`)<br>**—** Components and connectedness (`topology-connectedness`)<br>**—** Homeomorphisms and topological invariants (`topology-equivalence`) |
+| Mathematical logic | 0/4 | **—** Propositional validity, equivalence and countermodels (`logic-entailment`)<br>**—** First-order reasoning with explicit theories (`logic-quantifiers`)<br>**—** Inductive definitions and induction proofs (`logic-induction`)<br>**—** Theorem generation and proof search in declared theories (`logic-conjectures`) |
+
+## Workload
+
+Probes count toward operational results. Declined probes expose limits outside the measured scope. Input declined means the question could not be generated. Search declined means the solver could not propose an answer. A checked refutation counts as a match only when the benchmark expects one.
+
+| Family | Tier | Benchmark | Matched | Other outcomes |
+|---|---|---|---:|---|
+| integer-bands | core | 0 ≤ x ≤ n, including an empty interval | 24/24 | — |
+| integer-bands | boundary | nx ≤ −1 with zero and both signs | 24/24 | — |
+| integer-bands | scale | Interval of width 10³⁰ | 1/1 | — |
+| integer-bands | composition | Reflected lower bound, intersection and shift | 1/1 | — |
+| integer-unions | probe | Two disjoint half-lines | 0/1 | 1 × Search declined |
+| integer-squares | core | x² = n over all integers | 24/24 | — |
+| integer-squares | boundary | Immediately around a perfect square | 3/3 | — |
+| integer-squares | scale | x² = 10³⁰ | 1/1 | — |
+| integer-quadratics | probe | x² + x = 6 over all integers | 0/1 | 1 × Search declined |
+| finite-products | core | Ordered nonnegative splits with both coordinates in 0…n | 24/24 | — |
+| finite-products | boundary | Explicitly list 256 rows | 1/1 | — |
+| finite-products | scale | 64 × 64 assignments, diagonal solutions | 1/1 | — |
+| finite-products | composition | Labels, Booleans, a table and an integer threshold | 2/2 | — |
+| finite-products | probe | Explicitly list 257 rows | 0/1 | 1 × Search declined |
+| finite-products | probe | Count 4,097 candidate assignments | 0/1 | 1 × Input declined |
+| integer-lines | core | 2x + 3y = n with nonnegative pack counts | 24/24 | — |
+| integer-lines | boundary | 4x + 6y = n with no sign restrictions | 16/16 | — |
+| integer-lines | scale | One million items in packs of two or three | 1/1 | — |
+| integer-lines | composition | Two equations, both lower bounds and a fixed remainder | 1/1 | — |
+| integer-lines | composition | Define y = x + 1 and transport a maximum | 2/2 | — |
+| integer-regions | probe | x + y ≤ 10 with two free nonnegative integers | 0/1 | 1 × Search declined |
+| graph-colorings | probe | Color a triangle using three integer labels | 1/1 | — |
+
+Generated by `python3 measure.py --write`. CI replays the workload and checks this table on every push and pull request.
