@@ -159,6 +159,38 @@ to check one judgment. Only a joint positive check certifies a release.
 The verifier reconstructs missing wording, coverage and provenance. Regenerate
 older annotated certificates whose provenance omits a required theorem.
 
+## Compose certified families
+
+The [typed Lean API](Problema/Standard.lean) covers integer bands, square
+equations, finite products and affine integer systems with at most one free
+coordinate. Each exposes a reference statement and a solver for all eight
+questions. A [design](Problema/Composition.lean) changes coordinates or adds
+derived values. Applying it to both sides gives the new problem and its
+certified answers.
+
+```lean
+import Problema.Standard
+open Problema.Standard
+
+def mirror : Steps Int Int := .thenDo .start (.reflect 10)
+def exampleRoots := mirror.solve (Squares.run (9, 2))
+
+#eval exampleRoots.answers.min.value  -- some 13
+#eval exampleRoots.answers.max.value  -- some 7
+
+example : Verified (mirror.design (Squares.reference (9, 2))) exampleRoots :=
+  (Squares.composable.2 (9, 2) _ mirror).1
+```
+
+Here the original objective is to minimize or maximize $x$ subject to
+$x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
+$x=-3$, so the correct displayed answer is $13$. The second input, $2$,
+is the bound for the separate universal question.
+
+Run `lake env lean examples/Compositions.lean` for [all four families](examples/Compositions.lean).
+The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
+these inputs from the operational limits of the JSON tools below.
+
 ## Prove an entire family
 
 ```sh
@@ -420,6 +452,8 @@ submitted JSON string to supply a Lean command.
 ```sh
 lake build
 lake env leanchecker -v Problema
+lake env lean -DwarningAsError=true examples/Compositions.lean
+lake env lean -DwarningAsError=true tests/Composition.lean
 python3 -m unittest discover -s tests -v
 python3 measure.py --check
 ```

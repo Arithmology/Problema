@@ -1,15 +1,15 @@
 {
   "edition": 1,
   "levels": {
-    "integer-bands": 3,
+    "integer-bands": 5,
     "integer-unions": 0,
-    "integer-squares": 3,
+    "integer-squares": 5,
     "integer-quadratics": 0,
     "integer-powers": null,
-    "finite-products": 3,
+    "finite-products": 5,
     "finite-sets": null,
     "finite-permutations": null,
-    "integer-lines": 3,
+    "integer-lines": 5,
     "integer-regions": 0,
     "integer-quantifiers": null,
     "integer-divisibility": null,
@@ -75,6 +75,72 @@
     "certified": 151,
     "matched": 151,
     "refutations": 41
+  },
+  "proofs": {
+    "targets": {
+      "integer-bands": [
+        "Register.Bands.complete",
+        "Register.Bands.composable"
+      ],
+      "integer-squares": [
+        "Register.Squares.complete",
+        "Register.Squares.composable"
+      ],
+      "finite-products": [
+        "Register.Products.complete",
+        "Register.Products.composable"
+      ],
+      "integer-lines": [
+        "Register.Lines.complete",
+        "Register.Lines.composable"
+      ]
+    },
+    "axioms": {
+      "Register.Bands.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Bands.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Lines.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Lines.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Products.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Products.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Squares.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Squares.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ]
+    },
+    "lean": {
+      "githash": "6be762c4573d467cf3159beda61a8e74cc269a36",
+      "version": "4.37.1"
+    }
   },
   "benchmarks": {
     "bounds": {"form": "bounds", "family": "integer-bands", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 0, 4], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 5, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},

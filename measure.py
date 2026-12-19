@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 def machine(report):
     """Keep the per-template rows together for readable, deterministic diffs."""
     lines = ["{"]
-    for key in ("edition", "levels", "operational"):
+    for key in ("edition", "levels", "operational", "proofs"):
         value = json.dumps(report[key], indent=2).replace("\n", "\n  ")
         lines.append(f'  "{key}": {value},')
     lines.append('  "benchmarks": {')

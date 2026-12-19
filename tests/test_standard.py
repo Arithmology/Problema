@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from measure import machine, publish
 from standard.assess import measure, outcome, public_questions, roles, validate
+from standard.proofs import CONTRACTS, discharge
 from standard.report import build, maturity, qualified, render, tally
 from syntax import read
 
@@ -18,8 +19,45 @@ def digest(data):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+class ProofGate(unittest.TestCase):
+    def test_only_measured_families_can_advance(self):
+        levels = dict.fromkeys(CONTRACTS, 3)
+        levels.update({"integer-lines": 2, "graph-colorings": 3, "finite-sets": None})
+        observed = {}
+
+        def receipt(source, names):
+            observed["source"] = source
+            return {"axioms": dict.fromkeys(names, [])}
+
+        with patch("standard.proofs.check", side_effect=receipt):
+            earned, proofs = discharge(levels)
+        self.assertEqual(len(proofs["axioms"]), 8)
+        self.assertEqual(earned["integer-bands"], 5)
+        self.assertEqual(earned["integer-lines"], 2)
+        self.assertEqual(earned["graph-colorings"], 3)
+        self.assertIsNone(earned["finite-sets"])
+        self.assertEqual(levels["integer-bands"], 3)
+        self.assertIn("∀ X : Type, Complete (Products.reference", observed["source"])
+        self.assertIn("∀ n m : Nat, Composable (Lines.reference", observed["source"])
+
+    def test_missing_proof_rejects_the_run(self):
+        def incomplete(_, names):
+            return {"axioms": dict.fromkeys(names[:-1], [])}
+
+        with patch("standard.proofs.check", side_effect=incomplete):
+            with self.assertRaisesRegex(ValueError, "incomplete coverage proof"):
+                discharge(dict.fromkeys(CONTRACTS, 3))
+        with patch("standard.proofs.check", side_effect=RuntimeError("kernel rejected proof")):
+            with self.assertRaisesRegex(RuntimeError, "kernel rejected"):
+                discharge(dict.fromkeys(CONTRACTS, 3))
+
+
 class Standard(unittest.TestCase):
     def setUp(self):
+        # The real dual-kernel gate runs in measure.py. Unit tests isolate the benchmark grade.
+        mock = patch("standard.report.discharge", side_effect=lambda levels: (levels, {}))
+        mock.start()
+        self.addCleanup(mock.stop)
         self.catalog = read("standard/catalog.json")
         self.suites = read("standard/benchmarks.json")
         self.suite = {s["id"]: s for s in self.suites}

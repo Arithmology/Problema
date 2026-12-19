@@ -49,9 +49,9 @@ A level 3 result is benchmark evidence. Even passing every concrete test
 and proving every tested template leaves a gap between those templates
 and the entire input language.
 
-The executable assessor can award levels 0–3. Levels 4 and 5 are reserved
-until the corresponding evidence can be checked. Concretely, for a declared
-input set $I$, question set $Q(i)$ and reference meaning $R(i,q)$, level 4
+## Typed proofs
+
+For a declared input set $I$, question set $Q(i)$ and reference meaning $R(i,q)$, level 4
 requires a total procedure and a proof for every $i\in I$ and $q\in Q(i)$
 that it produces a faithful reading, checked feasibility and a
 [resolved outcome](../SPECIFICATION.md#universal-families). Unknown cannot
@@ -60,6 +60,50 @@ transport of those judgments for every allowed transformation sequence,
 including multiplicity, objectives and claims where applicable. These
 obligations need precise, potentially restricted fragments. Some broad
 targets may have [inherent limits](../SPECIFICATION.md#5-why-the-verifier-may-return-unknown).
+
+The [assessor](proofs.py) checks two propositions against the named
+[reference and executable solver](../Problema/Standard.lean) for each family.
+It requires the expected signatures, including arbitrary types or dimensions,
+before replaying the proofs with Lean and Nanoda. The [results](results.json)
+record the toolchain, theorem names and exact axiom sets. Failed replay stops
+publication. A successful replay can only promote an existing level 3 result.
+
+| Family | Input to the completeness theorem | Objective and universal claim |
+|---|---|---|
+| `integer-bands` | Every tree of affine bounds, intersection, translation, reflection and the unrestricted line | Identity and an integer upper bound |
+| `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
+| `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
+| `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
+
+[Level 5](../Problema/Composition.lean) covers each input followed by any finite
+sequence of changes admitting a left inverse. Examples include reflection,
+coordinate swaps, adding a function of other coordinates and defining a new
+coordinate. The image condition excludes extra rows. Appending another
+sequence preserves the generated specification and the executable solver.
+This permits changing the row type. Arbitrary intersections that remove
+solutions, lossy projections and combinations of unrelated problems are
+outside this preservation claim. Product and filter trees themselves are
+covered by the finite input theorem.
+
+The proof boundary is the typed mathematical input. The Python JSON parser,
+text interpretation, search heuristics, available memory and runtime remain
+separate concerns. The finite theorem allows any finite size, though the
+JSON tools still decline the 257-row listing and 4,097-state probes.
+The unchanged workload measures these limits. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
+and [runnable examples](../examples/Compositions.lean).
+
+### Adding a family
+
+1. Specify the input grammar, membership test, independent meaning and question
+   profile. Include boundary cases and intended transformations up front.
+2. Build the benchmark evidence. Implement a total solver whose decisions
+   carry proofs for the original predicates, including negative outcomes.
+3. Prove agreement with the reference. For this question profile,
+   `Standard.certify` supplies the common composition argument. Any additional
+   transformations need their own closure and preservation laws.
+4. Register the actual theorem signatures, test the executable behavior and
+   regenerate the table. Preserve the earlier benchmarks and review changes
+   to the denominator separately.
 
 ## Evidence and failure rules
 

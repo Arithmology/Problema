@@ -22,6 +22,10 @@ jobs:
         run: |
           lake build
           lake env leanchecker -v Problema
+      - name: Check typed designs and compare integer systems with enumeration
+        run: |
+          lake env lean -DwarningAsError=true examples/Compositions.lean
+          lake env lean -DwarningAsError=true tests/Composition.lean
       - name: Recheck proofs and run falsification suite
         run: python3 -m unittest discover -s tests -v
       - name: Replay mathematical coverage and check the published register

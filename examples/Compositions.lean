@@ -1,0 +1,64 @@
+import Problema.Standard
+
+open Problema Problema.Standard Problema.Lattice
+
+/- Run with 'lake env lean examples/Compositions.lean'. In each case the
+   program generates both a transformed statement and its checked answers. -/
+
+-- Translate a band, then introduce the square of the new coordinate.
+def band := (Expr.meet (.le (-1) 0) (.le 1 4), (3 : Int))
+def decorate : Steps Int (Int × Int) :=
+  .thenDo (.thenDo .start (.shift 10)) (.define fun x => x * x)
+
+def decorated := decorate.solve (Bands.run band)
+example : Verified (decorate.design (Bands.reference band)) decorated :=
+  (Bands.composable.2 band _ decorate).1
+
+#guard decorated.answers.count.value == some (some 5)
+#guard decorated.answers.max.value == some (14,196)
+#guard decorated.answers.prove.value.isNone
+
+-- Replace x by 10 − x. Minimizing the original x selects the
+-- greater displayed number. The same program works for every radicand.
+def mirrorRoots : Steps Int Int := .thenDo .start (.reflect 10)
+def rootsAt (n : Int) := mirrorRoots.solve (Squares.run (n, 2))
+
+#guard (rootsAt 9).answers.min.value == some 13
+#guard (rootsAt 9).answers.max.value == some 7
+#guard (rootsAt 9).answers.prove.value.isNone
+#guard (rootsAt 0).answers.unique.value == some 10
+#guard (rootsAt (-1)).answers.one.value.isNone
+#guard (rootsAt (-1)).answers.prove.value.isSome
+
+-- Restriction before and after a product. Reorder the fields without
+-- changing the cost, even though several feasible rows have the same cost.
+def menu : Products.Input (Int × Bool) :=
+  ⟨.product (.filter (.range 0 5) (fun x => x % 2 == 0)) (.items [true,false] (by decide)),
+   fun (x,b) => b || x != 0, Prod.fst, fun (x,_) => decide (x ≤ 4)⟩
+def reorder : Steps (Int × Bool) (Bool × Int) := .thenDo .start .swap
+def choices := reorder.solve (Products.run menu)
+
+#guard choices.answers.count.value == some (some 5)
+#guard choices.answers.min.value == some (true,0)
+#guard choices.answers.prove.value.isSome
+
+-- The two columns below stand for pack counts. Equalities are zero forms,
+-- inequalities are nonpositive forms. Membership is decided before solving.
+def x : Form 2 := .var 0
+def y : Form 2 := .var 1
+def packs (n : Int) : System 2 0 :=
+  ⟨[((x.scale 2).add (y.scale 3)).sub (.const n)], [x.scale (-1), y.scale (-1)], Fin.elim0⟩
+
+def showTotal : Steps (Row 2) (Row 2 × Int) :=
+  .thenDo .start (.define fun v => v 0 + v 1)
+
+def plan (n : Int) :=
+  let s := packs n
+  if h : Thin (equations s.equalities) then
+    let a := (showTotal.solve (Lines.run ⟨s,x.add y,[x.sub (.const 5)],h⟩)).answers
+    some (a.count.value, a.min.value.map fun (v,t) => (v 0,v 1,t))
+  else none
+
+#guard plan 1000000 == some (some (some 166667), some (2,333332,333334))
+#guard plan 1 == some (some (some 0), none)
+#guard plan 0 == some (some (some 1), some (0,0,0))
