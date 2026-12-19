@@ -26,7 +26,24 @@ jobs:
         run: |
           lake env lean -DwarningAsError=true examples/Compositions.lean
           lake env lean -DwarningAsError=true tests/Composition.lean
+      - name: Check the Rust package
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
       - name: Recheck proofs and run falsification suite
-        run: python3 -m unittest discover -s tests -v
+        run: cargo test --locked -- --test-threads=2
       - name: Replay mathematical coverage and check the published register
-        run: python3 measure.py --check --summary "$GITHUB_STEP_SUMMARY"
+        run: cargo run --locked -- measure --check --summary "$GITHUB_STEP_SUMMARY"
+  kani:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Install pinned Kani verifier
+        run: |
+          cargo install --locked --version 0.68.0 kani-verifier
+          cargo kani setup
+      - name: Check product limits, batch limits and objective direction
+        run: kani src/limits.rs --output-format terse

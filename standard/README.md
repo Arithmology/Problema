@@ -61,7 +61,7 @@ including multiplicity, objectives and claims where applicable. These
 obligations need precise, potentially restricted fragments. Some broad
 targets may have [inherent limits](../SPECIFICATION.md#5-why-the-verifier-may-return-unknown).
 
-The [assessor](proofs.py) checks two propositions against the named
+The [assessor](../src/standard/grade.rs) checks two propositions against the named
 [reference and executable solver](../Problema/Standard.lean) for each family.
 It requires the expected signatures, including arbitrary types or dimensions,
 before replaying the proofs with Lean and Nanoda. The [results](results.json)
@@ -85,7 +85,7 @@ solutions, lossy projections and combinations of unrelated problems are
 outside this preservation claim. Product and filter trees themselves are
 covered by the finite input theorem.
 
-The proof boundary is the typed mathematical input. The Python JSON parser,
+The proof boundary is the typed mathematical input. The Rust JSON parser,
 text interpretation, search heuristics, available memory and runtime remain
 separate concerns. The finite theorem allows any finite size, though the
 JSON tools still decline the 257-row listing and 4,097-state probes.
@@ -121,7 +121,7 @@ Define the profile before measuring the implementation.
 
 1. **Generated** requires an exact match to the public input, including types.
 2. **Proposed** requires an answer or a proposed refutation.
-3. **Certified** requires full [verification](../verify.py) in Lean and
+3. **Certified** requires full [verification](../src/verify.rs) in Lean and
    Nanoda. Positive results require fidelity, coverage, coherence, validity
    and joint release. Refutations require fidelity, coverage and a checked
    negation of the promise.
@@ -130,7 +130,7 @@ Define the profile before measuring the implementation.
    lengths where applicable. Witnesses and tied optima are checked against
    the original contract, so an arbitrary preferred answer cannot disqualify them.
 
-Core and reverse-generation templates also run the [symbolic verifier](../symbolic.py).
+Core and reverse-generation templates also run the [symbolic verifier](../src/family.rs).
 All questions require the fidelity, coverage, resolution, verification and
 joint coverage theorems. Reverse generation additionally requires the
 `designed` theorem. These universal checks have their own denominator.
@@ -153,9 +153,9 @@ machine and are excluded from the reproducible snapshots.
 Run from the root of a built checkout.
 
 ```sh
-python3 measure.py --write
+cargo run --locked -- measure --write
 git diff -- COVERAGE.md standard/results.json
-python3 measure.py --check
+cargo run --locked -- measure --check
 ```
 
 Every invocation reruns the workload. Use `--json` for live results or no
@@ -165,5 +165,5 @@ previous snapshot stale. Include the refreshed files in the same PR.
 
 Change the catalog, question requirements, probes or expected results by
 reviewing a new edition. Preserve family identifiers, explain changes in
-scope and update the [edition tests](../tests/test_standard.py) explicitly.
+scope and update the [edition tests](../src/standard/tests.rs) explicitly.
 A changed denominator starts a new baseline. Never edit earned levels by hand.

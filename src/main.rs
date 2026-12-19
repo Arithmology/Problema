@@ -1,0 +1,243 @@
+#![forbid(unsafe_code)]
+use anyhow::{Result, ensure};
+use clap::{Parser, Subcommand};
+use problema::{
+    Check, Judgment, family, language, read,
+    standard::{self, Mode},
+};
+use serde_json::json;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "Generate, solve and certify mathematical problems using Lean and Nanoda"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Action,
+}
+#[derive(Subcommand)]
+enum Action {
+    /// Produce a verified answer or a checked refutation.
+    Generate {
+        problem: PathBuf,
+        #[arg(long)]
+        require_coverage: bool,
+    },
+    /// Check a submission against an independently supplied problem.
+    Verify {
+        problem: PathBuf,
+        bundle: Option<PathBuf>,
+        /// all, fidelity, coverage, coherence or validity
+        #[arg(long, default_value = "all")]
+        only: Judgment,
+        #[arg(long)]
+        intent: Option<PathBuf>,
+        #[arg(long)]
+        require_coverage: bool,
+        #[arg(long)]
+        emit: Option<PathBuf>,
+    },
+    /// Render a controlled statement, or parse one back to JSON.
+    Language {
+        file: PathBuf,
+        #[arg(long)]
+        parse: bool,
+    },
+    /// Check branch reachability and optional named probes.
+    Cover {
+        problem: PathBuf,
+        #[arg(long)]
+        probes: Option<PathBuf>,
+        #[arg(long)]
+        require_all: bool,
+        #[arg(long)]
+        emit: Option<PathBuf>,
+    },
+    /// Certify a distinguishing assignment for two readings.
+    Compare {
+        left: PathBuf,
+        right: PathBuf,
+        #[arg(long)]
+        emit: Option<PathBuf>,
+    },
+    /// Certify every row of a grid, or prove a family for all integers.
+    Family {
+        template: PathBuf,
+        #[arg(long)]
+        symbolic: bool,
+        /// Replay this symbolic report before releasing results.
+        #[arg(long)]
+        check: Option<PathBuf>,
+        #[arg(long, requires = "symbolic")]
+        emit: Option<PathBuf>,
+        #[arg(long, conflicts_with = "symbolic")]
+        require_coverage: bool,
+    },
+    /// Replay the coverage standard and check or publish the register.
+    Measure {
+        #[arg(long, group = "mode")]
+        check: bool,
+        #[arg(long, group = "mode")]
+        write: bool,
+        #[arg(long, group = "mode")]
+        json: bool,
+        #[arg(long)]
+        summary: Option<PathBuf>,
+    },
+}
+fn run(cmd: Action) -> Result<bool> {
+    match cmd {
+        Action::Generate {
+            problem,
+            require_coverage,
+        } => {
+            let p = read(problem)?;
+            let result = problema::generate(&p, require_coverage)?;
+            if p.get("domains").is_some() || p.get("integers").is_some() {
+                println!("{}", result.certificate);
+            } else {
+                let pretty = serde_json::to_string_pretty(&result.certificate)?;
+                if pretty.len() < 65536 {
+                    println!("{pretty}");
+                } else {
+                    println!("{}", result.certificate);
+                }
+            }
+            eprintln!("{}", result.status);
+            return Ok(result.refuted());
+        }
+        Action::Verify {
+            problem,
+            bundle,
+            only,
+            intent,
+            require_coverage,
+            emit,
+        } => {
+            let p = read(problem)?;
+            ensure!(
+                bundle.is_some() || matches!(only, Judgment::Coverage | Judgment::Fidelity),
+                "missing submission"
+            );
+            let mut b = bundle
+                .map(read)
+                .transpose()?
+                .unwrap_or_else(|| json!({"problem":p}));
+            if let Some(path) = intent {
+                ensure!(
+                    !matches!(only, Judgment::Validity | Judgment::Coherence),
+                    "intent requires fidelity"
+                );
+                let wording = language::read_text(&path)?;
+                ensure!(
+                    b.is_object() && b.get("fidelity").is_none_or(|v| v == &wording),
+                    "submission disagrees with supplied intent"
+                );
+                b["fidelity"] = json!(wording);
+            }
+            let checked = problema::verify(
+                &p,
+                &b,
+                Check {
+                    only,
+                    require_coverage,
+                    emit: emit.as_deref(),
+                },
+            )?;
+            println!("{}", checked.status);
+            return Ok(checked.refuted());
+        }
+        Action::Language { file, parse } => {
+            if parse {
+                println!("{}", language::parse(&language::read_text(&file)?)?);
+            } else {
+                println!("{}", language::render(&read(file)?)?);
+            }
+        }
+        Action::Cover {
+            problem,
+            probes,
+            require_all,
+            emit,
+        } => {
+            let probes = probes.map(read).transpose()?;
+            println!(
+                "{}",
+                problema::audit(
+                    &read(problem)?,
+                    probes.as_ref(),
+                    require_all,
+                    emit.as_deref()
+                )?
+            );
+        }
+        Action::Compare { left, right, emit } => {
+            let result = problema::compare(&read(left)?, &read(right)?, emit.as_deref())?;
+            println!("{}", serde_json::to_string_pretty(&result)?);
+        }
+        Action::Family {
+            template,
+            symbolic,
+            check,
+            emit,
+            require_coverage,
+        } => {
+            let f = read(template)?;
+            let expected = check.map(read).transpose()?;
+            if symbolic {
+                println!("{}", family::prove(&f, expected.as_ref(), emit.as_deref())?);
+            } else {
+                for r in family::certify(&f, expected.as_ref(), require_coverage)? {
+                    println!("{r}");
+                }
+            }
+        }
+        Action::Measure {
+            check,
+            write,
+            json,
+            summary,
+        } => {
+            let mode = if check {
+                Mode::Check
+            } else if write {
+                Mode::Write
+            } else if json {
+                Mode::Json
+            } else {
+                Mode::Show
+            };
+            standard::run(mode, summary.as_deref())?;
+        }
+    }
+    Ok(false)
+}
+fn main() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(c) => c,
+        Err(e) => {
+            let _ = e.print();
+            return if e.use_stderr() {
+                ExitCode::FAILURE
+            } else {
+                ExitCode::SUCCESS
+            };
+        }
+    };
+    let label = match &cli.command {
+        Action::Compare { .. } => "inconclusive",
+        Action::Measure { .. } => "coverage check failed",
+        _ => "unverified",
+    };
+    match run(cli.command) {
+        Ok(false) => ExitCode::SUCCESS,
+        Ok(true) => ExitCode::from(2),
+        Err(e) => {
+            eprintln!("{label}: {e:#}");
+            ExitCode::FAILURE
+        }
+    }
+}

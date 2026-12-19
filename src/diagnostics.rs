@@ -1,0 +1,261 @@
+//! Evidence of reachability and differences between two readings.
+use super::*;
+use generate::{evaluate, norm};
+use model::{Kind, Model};
+
+fn branches(
+    expr: &V,
+    path: &str,
+    guards: &mut Vec<V>,
+    out: &mut Vec<(String, Vec<V>)>,
+) -> Result<()> {
+    if !expr.is_array() {
+        return Ok(());
+    }
+    let (op, args) = op(expr)?;
+    match op {
+        "table" => {
+            for (i, col) in array(&args[0])?.iter().enumerate() {
+                branches(col, &format!("{path}/1/{i}"), guards, out)?;
+            }
+        }
+        "if" | "implies" => {
+            let test = &args[0];
+            branches(test, &format!("{path}/1"), guards, out)?;
+            for (i, yes) in [(1, true), (2, false)] {
+                guards.push(if yes { test.clone() } else { j!(["not", test]) });
+                out.push((format!("{path}/1={yes}"), guards.clone()));
+                if let Some(body) = args.get(i) {
+                    branches(body, &format!("{path}/{}", i + 1), guards, out)?;
+                }
+                guards.pop();
+            }
+        }
+        _ => {
+            for (i, arg) in args.iter().enumerate() {
+                branches(arg, &format!("{path}/{}", i + 1), guards, out)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Check feasibility and every guarded branch, plus optional named conditions.
+pub fn audit(p: &V, probes: Option<&V>, require_all: bool, emit: Option<&Path>) -> Result<V> {
+    external(p)?;
+    let m = Model::new(p, false)?;
+    let mut cases = vec![("feasible".to_owned(), vec![])];
+    if m.kind != Kind::Scalar {
+        for k in ["where", "claim", "cost"] {
+            branches(&p[k], &format!("/{k}"), &mut vec![], &mut cases)?;
+        }
+    }
+    if let Some(probes) = probes {
+        external(probes)?;
+        for (name, e) in obj(probes)? {
+            ensure!(m.kind != Kind::Scalar, "probes require named variables");
+            variable(name)?;
+            cases.push((format!("probe/{name}"), vec![e.clone()]));
+        }
+    }
+    ensure!(cases.len() <= 65, "at most 64 branch outcomes and probes");
+    let mut pairs = vec![];
+    for (_, guards) in &cases {
+        let mut q = p.clone();
+        if !guards.is_empty() {
+            let mut args = vec![j!("and"), p["where"].clone()];
+            args.extend_from_slice(guards);
+            q["where"] = V::Array(args);
+        }
+        pairs.push((q.clone(), j!({"problem":q})));
+    }
+    let results = verify::batch(
+        pairs,
+        Check {
+            only: Judgment::Coverage,
+            require_coverage: require_all,
+            emit,
+        },
+    )?;
+    Ok(V::Object(
+        cases
+            .into_iter()
+            .zip(results)
+            .map(|((name, _), o)| (name, o.certificate))
+            .collect(),
+    ))
+}
+
+fn adjacent(cuts: Set<Z>) -> Set<Z> {
+    cuts.into_iter().flat_map(|x| [&x - 1, &x + 1, x]).collect()
+}
+fn candidates(a: &V, b: &V, left: &Model, right: &Model) -> Result<Vec<V>> {
+    ensure!(
+        left.kind == right.kind && a["ask"] == b["ask"] && left.vars == right.vars,
+        "incompatible questions"
+    );
+    let mut rows = vec![];
+    match left.kind {
+        Kind::Finite => {
+            rows = cartesian(&left.axes);
+            rows.extend(cartesian(&right.axes));
+        }
+        Kind::System => {
+            for p in [a, b] {
+                let line = linear::Line::eliminate(p)?;
+                let interval = line.interval()?;
+                let mut cuts = Set::from([Z::zero()]);
+                cuts.extend(interval.lo.clone());
+                cuts.extend(interval.hi.clone());
+                if has(p, "claim") {
+                    for form in linear::bounds(&p["claim"])? {
+                        let (slope, offset) = line.restrict(&form)?;
+                        if !slope.is_zero() {
+                            cuts.insert(linear::constant(&offset)?.div_floor(&slope));
+                        }
+                    }
+                }
+                for k in adjacent(cuts) {
+                    if interval.contains(&k) {
+                        rows.push(line.point(&k)?);
+                    }
+                }
+            }
+        }
+        Kind::Scalar => {
+            let mut cuts = Set::from([Z::zero()]);
+            for p in [a, b] {
+                let test = norm(&p["where"])?;
+                if test.is_array() {
+                    for v in array(&test)? {
+                        if !v.is_null() {
+                            cuts.insert(int(v)?);
+                        }
+                    }
+                } else {
+                    cuts.extend([int(&test)?, -int(&test)?]);
+                }
+                if has(p, "bound") {
+                    cuts.insert(int(&p["bound"])?);
+                }
+            }
+            let mut xs: Vec<_> = adjacent(cuts).into_iter().collect();
+            xs.sort_by_key(|x| x.abs());
+            rows = xs.into_iter().map(|x| j!({"x":value(x)})).collect();
+        }
+    }
+    Ok(rows)
+}
+fn observe(p: &V, m: &Model, row: &V) -> Result<V> {
+    let e = &p["where"];
+    if m.kind == Kind::Scalar {
+        let x = int(&row["x"])?;
+        let hit = if e[0] == "square" {
+            &x * &x == int(&e[1])?
+        } else {
+            generate::band(e)?.contains(&x)
+        };
+        let mut result = j!({"rule":hit});
+        if hit && has(p, "bound") {
+            result["claim"] = j!(x <= int(&p["bound"])?);
+        }
+        return Ok(result);
+    }
+    if m.axes.iter().any(|(x, vs)| !vs.contains(&row[x])) {
+        return Ok(j!({"scope":false}));
+    }
+    let mut result = j!({"scope":true,"rule":evaluate(e,row)?});
+    if result["rule"] == true {
+        for k in ["cost", "claim"] {
+            if has(p, k) {
+                result[k] = evaluate(&p[k], row)?;
+            }
+        }
+    }
+    Ok(result)
+}
+
+/// A successful comparison certifies a difference. Exhausting the probes
+/// without a witness is inconclusive.
+pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
+    external(left)?;
+    external(right)?;
+    let (l, r) = (Model::new(left, false)?, Model::new(right, false)?);
+    for row in candidates(left, right, &l, &r)? {
+        let (x, y) = (observe(left, &l, &row)?, observe(right, &r, &row)?);
+        for key in ["scope", "rule", "cost", "claim"] {
+            if x[key] != y[key] {
+                let mut source = replay::HEADER.to_owned();
+                let mut targets = vec![];
+                for (i, p) in [left, right].into_iter().enumerate() {
+                    let case = verify::prepare(p, j!({"problem":p}), Judgment::Fidelity, i)?;
+                    source += &case.code;
+                    targets.extend(case.targets);
+                }
+                let a = &x[key];
+                let b = &y[key];
+                let point = reference::tuple(&collect(
+                    sorted(&row)?.into_iter().map(|k| reference::atom(&row[k])),
+                )?);
+                let mut goals = vec![];
+                let mut unfold = vec!["Case0.reference", "Case1.reference"];
+                if key == "cost" {
+                    goals.push(format!("{} ≠ {}", reference::atom(a)?, reference::atom(b)?));
+                    unfold.push("Question.costs");
+                }
+                if matches!(key, "claim" | "cost") {
+                    unfold.push("Meaning.feasible");
+                }
+                if key == "claim" {
+                    unfold.push("Question.asserts");
+                }
+                if key == "scope" || (key == "rule" && l.kind == Kind::Finite) {
+                    unfold.push("Meaning.inScope");
+                }
+                for (i, val) in [a, b].into_iter().enumerate() {
+                    let name = format!("Case{i}.reference");
+                    if matches!(key, "claim" | "cost") {
+                        goals.push(format!("{name}.feasible {point}"));
+                    }
+                    let field = match key {
+                        "cost" => {
+                            goals.push(format!(
+                                "{name}.question.costs {point} {}",
+                                reference::atom(val)?
+                            ));
+                            continue;
+                        }
+                        "scope" => "inScope",
+                        "claim" => "question.asserts",
+                        _ => {
+                            if l.kind == Kind::Finite {
+                                goals.push(format!("{name}.inScope {point}"));
+                            }
+                            "rule"
+                        }
+                    };
+                    let sign = if val.as_bool().context("expected Boolean difference")? {
+                        ""
+                    } else {
+                        "¬ "
+                    };
+                    goals.push(format!("{sign}({name}.{field} {point})"));
+                }
+                source += &format!(
+                    "theorem difference : {} := by\n  dsimp only [{}] <;> decide\n",
+                    goals.join(" ∧ "),
+                    unfold.join(", ")
+                );
+                targets.push("difference".to_owned());
+                let report = replay::check(&source, &targets)?;
+                if let Some(path) = emit {
+                    write_new(path, &source)?;
+                }
+                return Ok(
+                    j!({"field":key,"assignment":row,"left":a,"right":b,"provenance":report}),
+                );
+            }
+        }
+    }
+    bail!("no distinguishing assignment found")
+}

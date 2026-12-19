@@ -1,0 +1,325 @@
+//! Construct all Lean goals from a validated public input and a closed proof grammar.
+use super::*;
+use model::{Kind, Model};
+mod named;
+mod scalar;
+
+/// Only `All` checks the complete release contract. `Coverage` includes fidelity.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Judgment {
+    #[default]
+    All,
+    Fidelity,
+    Coverage,
+    Coherence,
+    Validity,
+}
+use Judgment::*;
+impl std::str::FromStr for Judgment {
+    type Err = anyhow::Error;
+    fn from_str(s: &str) -> Result<Self> {
+        Ok(match s {
+            "all" | "both" => All,
+            "fidelity" => Fidelity,
+            "coverage" => Coverage,
+            "coherence" => Coherence,
+            "validity" => Validity,
+            _ => bail!("unknown verification mode"),
+        })
+    }
+}
+/// Verification options. An emission path must be new. Strict coverage requires
+/// a witness and is available with `All` or `Coverage`.
+#[derive(Default, Clone, Copy)]
+pub struct Check<'a> {
+    pub only: Judgment,
+    pub require_coverage: bool,
+    pub emit: Option<&'a Path>,
+}
+/// A completed verification. A success may certify a refutation. Only the
+/// judgments listed in `certificate["provenance"]["axioms"]` were checked.
+#[derive(Debug)]
+pub struct Outcome {
+    pub certificate: V,
+    pub status: String,
+}
+impl Outcome {
+    pub fn refuted(&self) -> bool {
+        self.status.contains("REFUTED")
+    }
+}
+
+#[derive(Default)]
+struct Proofs {
+    coherence: String,
+    answer: String,
+    validity: String,
+}
+fn common_answer(q: &str, a: &V) -> Result<String> {
+    Ok(match q {
+        "classify"
+            if matches!(
+                a.as_str(),
+                Some("empty" | "singleton" | "boundedMany" | "unbounded")
+            ) =>
+        {
+            format!("Ask.Shape.{}", string(a)?)
+        }
+        "count" if a == "infinite" => "(none : Option Nat)".into(),
+        "count" => {
+            let n = int(a)?;
+            ensure!(!n.is_negative() && n.bits() <= 512, "invalid count");
+            format!("(some {n} : Option Nat)")
+        }
+        "prove" | "prove-le" if a == true => "()".into(),
+        _ => bail!("wrong answer type"),
+    })
+}
+fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
+    match string(&obs["status"])? {
+        "inhabited" => {
+            fields(obs, &["status", "witness"])?;
+            let w = m.witness(&obs["witness"])?;
+            Ok((
+                format!("Coverage reference.feasible (some {w})"),
+                "by dsimp only [Coverage, Meaning.feasible, reference] <;> decide".into(),
+            ))
+        }
+        "empty" => {
+            fields(obs, &["status"])?;
+            Ok((
+                "Coverage reference.feasible none".into(),
+                match m.kind {
+                    Kind::System => "(changeOfVars.one region.choose).no rfl".into(),
+                    Kind::Finite => "solutions.empty rfl".into(),
+                    Kind::Scalar => scalar::empty(&p["where"])?,
+                },
+            ))
+        }
+        _ => bail!("invalid coverage"),
+    }
+}
+pub(crate) struct Case {
+    pub code: String,
+    pub targets: Vec<String>,
+    pub status: String,
+    pub bundle: V,
+}
+
+pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case> {
+    external(p)?;
+    external(&b)?;
+    let mut m = Model::new(p, false)?;
+    let negative = has(&b, "refutation");
+    let counter = has(&b, "counterexample");
+    let standalone = matches!(only, Fidelity | Coverage)
+        && obj(&b)?.keys().all(|k| {
+            matches!(
+                k.as_str(),
+                "problem" | "fidelity" | "provenance" | "coverage"
+            )
+        });
+    let mut keys = vec!["problem"];
+    if !standalone {
+        if negative {
+            ensure!(only != Validity, "no solution in a refutation");
+            keys.push("refutation");
+        } else {
+            keys.extend([
+                "coherence",
+                "answer",
+                if counter {
+                    "counterexample"
+                } else {
+                    "validity"
+                },
+            ]);
+        }
+        if m.kind == Kind::Scalar {
+            keys.push("normal");
+        }
+    }
+    for k in ["fidelity", "provenance", "coverage"] {
+        if has(&b, k) {
+            keys.push(k);
+        }
+    }
+    fields(&b, &keys)?;
+    ensure!(
+        &b["problem"] == p,
+        "certificate bound to a different problem"
+    );
+    if has(&b, "fidelity") {
+        string(&b["fidelity"])?;
+    }
+    if matches!(only, All | Coverage) && !has(&b, "coverage") {
+        b["coverage"] = generate::support(p, &m)?;
+    }
+    let proofs = if matches!(only, Fidelity | Coverage) {
+        if only == Coverage && m.kind == Kind::System && b["coverage"]["status"] == "empty" {
+            systems::reduce(p, &mut m)?;
+        }
+        Proofs::default()
+    } else {
+        match m.kind {
+            Kind::Scalar => scalar::proofs(p, &b, only)?,
+            Kind::Finite => named::finite(p, &b, &m, only)?,
+            Kind::System => named::system(p, &b, &mut m, only)?,
+        }
+    };
+    let stmt = &m.stmt;
+    let prefix = format!("Case{i}");
+    let mut targets = vec![];
+    let mut proofs_code = vec![];
+    let mut add = |name: &str, goal: String, proof: &str| {
+        targets.push(format!("{prefix}.{name}"));
+        proofs_code.push(format!("theorem {name} : {goal} := {proof}\n"));
+    };
+    if matches!(only, Fidelity | Coverage | All) {
+        if !has(&b, "fidelity") {
+            b["fidelity"] = j!(language::wording(p)?);
+        }
+        let reading = language::parse(string(&b["fidelity"])?)?;
+        ensure!(&reading == p, "fidelity wording changes the public problem");
+        m.defs += &reference::meaning(&reading)?;
+        add(
+            "faithful",
+            format!("Faithful reference compiled {stmt}"),
+            "⟨rfl, rfl, rfl, rfl⟩",
+        );
+    }
+    let mut support = String::new();
+    let mut label = String::new();
+    if matches!(only, Coverage | All) {
+        let (goal, cert) = coverage(p, &m, &b["coverage"])?;
+        support = goal;
+        add("coverage", support.clone(), &cert);
+        label = string(&b["coverage"]["status"])?.to_owned();
+        if label == "empty" && matches!(p["ask"].as_str(), Some("prove" | "prove-le")) {
+            label += " (vacuous)";
+        }
+    }
+    let mut status = if only == Coverage {
+        format!("VERIFIED fidelity / VERIFIED coverage {label}")
+    } else if only == Fidelity {
+        "VERIFIED fidelity".into()
+    } else if negative {
+        add("refuted", format!("¬ {stmt}.coherent"), &proofs.coherence);
+        "REFUTED coherence".into()
+    } else {
+        let a = &proofs.answer;
+        if only != Validity {
+            add("coherent", format!("{stmt}.coherent"), &proofs.coherence);
+        }
+        if only != Coherence {
+            if counter {
+                add("incorrect", format!("¬ {stmt}.valid {a}"), &proofs.validity);
+            } else {
+                add("correct", format!("{stmt}.valid {a}"), &proofs.validity);
+            }
+        }
+        if only == All && !counter {
+            add(
+                "released",
+                format!("Released reference compiled {stmt} {a} ∧ {support}"),
+                "⟨⟨faithful, coherent, correct⟩, coverage⟩",
+            );
+        }
+        match (only, counter) {
+            (Coherence, _) => "VERIFIED coherence",
+            (Validity, true) => "REFUTED validity",
+            (Validity, false) => "VERIFIED validity",
+            (_, true) => "VERIFIED coherence / REFUTED validity",
+            _ => "VERIFIED coherence + validity",
+        }
+        .into()
+    };
+    if only == All {
+        status = format!("VERIFIED fidelity / VERIFIED coverage {label} / {status}");
+    }
+    let code = format!(
+        "namespace {prefix}\n{}{}\nend {prefix}\n",
+        m.defs,
+        proofs_code.join("\n")
+    );
+    Ok(Case {
+        code,
+        targets,
+        status,
+        bundle: b,
+    })
+}
+
+pub(crate) fn batch(pairs: Vec<(V, V)>, options: Check<'_>) -> Result<Vec<Outcome>> {
+    ensure!(
+        !options.require_coverage || matches!(options.only, All | Coverage),
+        "coverage check required"
+    );
+    let mut source = replay::HEADER.to_owned();
+    let mut cases = vec![];
+    let mut names = vec![];
+    for (i, (p, b)) in pairs.into_iter().enumerate() {
+        let case = prepare(&p, b, options.only, i)?;
+        source += &case.code;
+        names.extend(case.targets.clone());
+        cases.push(case);
+    }
+    let report = replay::check(&source, &names)?;
+    let mut out = vec![];
+    for case in cases {
+        let mut b = case.bundle;
+        let mut deps = j!({});
+        for name in &case.targets {
+            deps[name.rsplit('.').next().unwrap()] = report["axioms"][name].clone();
+        }
+        let actual = j!({"lean":report["lean"],"axioms":deps});
+        if let Some(claimed) = b.get("provenance") {
+            fields(claimed, &["lean", "axioms"])?;
+            let mut claimed = claimed.clone();
+            if options.only != All {
+                claimed["axioms"]
+                    .as_object_mut()
+                    .context("invalid provenance")?
+                    .retain(|k, _| has(&deps, k));
+            }
+            ensure!(
+                claimed == actual,
+                "provenance does not match the checked proof"
+            );
+        }
+        ensure!(
+            !options.require_coverage || b["coverage"]["status"] == "inhabited",
+            "coverage required but no feasible assignment exists"
+        );
+        b["provenance"] = actual;
+        ensure!(
+            serde_json::to_vec(&b)?.len() <= limits::BYTES,
+            "certificate too large"
+        );
+        out.push(Outcome {
+            certificate: b,
+            status: case.status,
+        });
+    }
+    replay::emit(options.emit, source, &names)?;
+    Ok(out)
+}
+
+/// Check an untrusted submission against an independently supplied problem.
+/// Missing evidence, a failed proof or a tool failure returns an error.
+pub fn verify(p: &V, bundle: &V, options: Check<'_>) -> Result<Outcome> {
+    Ok(batch(vec![(p.clone(), bundle.clone())], options)?.remove(0))
+}
+/// Search for an answer or refutation and check the full release contract.
+/// Set `require_coverage` to reject even certified empty solution spaces.
+pub fn generate(p: &V, require_coverage: bool) -> Result<Outcome> {
+    external(p)?;
+    verify(
+        p,
+        &generate::propose(p)?,
+        Check {
+            require_coverage,
+            ..Check::default()
+        },
+    )
+}

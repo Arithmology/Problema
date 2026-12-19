@@ -1,0 +1,353 @@
+//! Controlled wording. Parsing never interprets text as Lean.
+use super::*;
+use model::Model;
+
+const INFIX: [(&str, &str); 13] = [
+    ("eq", "="),
+    ("ne", "!="),
+    ("lt", "<"),
+    ("gt", ">"),
+    ("le", "<="),
+    ("ge", ">="),
+    ("add", "+"),
+    ("sub", "-"),
+    ("mul", "*"),
+    ("mod", "mod"),
+    ("and", "and"),
+    ("or", "or"),
+    ("implies", "implies"),
+];
+const QUESTIONS: [(&str, &str); 5] = [
+    ("one", "Find one solution."),
+    ("unique", "Find the unique solution."),
+    ("all", "Find every solution."),
+    ("count", "Count the solutions."),
+    ("classify", "Classify the solution set."),
+];
+fn x() -> V {
+    j!(["var", "x"])
+}
+fn integer_rule(e: &V) -> Result<V> {
+    Ok(match op(e)? {
+        ("free", []) => j!(true),
+        ("le", [a, b]) => j!(["le", ["mul", a, x()], b]),
+        ("square", [n]) => j!(["eq", ["mul", x(), x()], n]),
+        ("and", [a, b]) => j!(["and", integer_rule(a)?, integer_rule(b)?]),
+        ("move", [k, a]) => j!(["shift", k, integer_rule(a)?]),
+        ("reflect", [a]) => j!(["reflect", integer_rule(a)?]),
+        _ => bail!("unknown integer rule"),
+    })
+}
+fn show(e: &V) -> Result<String> {
+    if !e.is_array() {
+        return Ok(e.to_string());
+    }
+    let (name, args) = op(e)?;
+    match (name, args) {
+        ("var", [v]) => return Ok("$".to_owned() + string(v)?),
+        ("table", [cols, rows]) => {
+            return Ok(format!(
+                "allowed([{}], {})",
+                collect(array(cols)?.iter().map(show))?.join(", "),
+                spaced(rows)
+            ));
+        }
+        _ => (),
+    }
+    let parts = collect(args.iter().map(show))?;
+    if let Some((_, symbol)) = INFIX.iter().find(|(k, _)| *k == name) {
+        Ok(format!("({})", parts.join(&format!(" {symbol} "))))
+    } else {
+        Ok(format!("{name}({})", parts.join(", ")))
+    }
+}
+pub fn render(p: &V) -> Result<String> {
+    external(p)?;
+    Model::new(p, false)?;
+    wording(p)
+}
+fn endpoint(v: &V) -> String {
+    v.as_str().map_or_else(|| v.to_string(), str::to_owned)
+}
+pub(crate) fn wording(p: &V) -> Result<String> {
+    let mut lines = vec![];
+    let rule = if has(p, "integers") {
+        lines.push("Choose an integer assignment.".into());
+        for v in array(&p["integers"])? {
+            lines.push(format!("Let {}{} be any integer.", "$", string(v)?));
+        }
+        p["where"].clone()
+    } else if has(p, "domains") {
+        lines.push("Choose a named assignment.".into());
+        for name in sorted(&p["domains"])? {
+            let d = &p["domains"][name];
+            let values = if d.is_array() {
+                spaced(d)
+            } else {
+                let [a, b] = array(&d["range"])? else {
+                    bail!("invalid range")
+                };
+                format!("{}..{}", endpoint(a), endpoint(b))
+            };
+            lines.push(format!("Let {}{name} range over {values}.", "$"));
+        }
+        p["where"].clone()
+    } else {
+        lines.push("Let $x be any integer.".into());
+        integer_rule(&p["where"])?
+    };
+    lines.push(format!("Require {}.", show(&rule)?));
+    lines.push(match string(&p["ask"])? {
+        q @ ("min" | "max") => format!(
+            "{} {} over the solutions.",
+            if q == "min" { "Minimize" } else { "Maximize" },
+            show(p.get("cost").unwrap_or(&x()))?
+        ),
+        "prove" | "prove-le" => {
+            let claim = p
+                .get("claim")
+                .cloned()
+                .unwrap_or_else(|| j!(["le", x(), p["bound"]]));
+            format!("Prove {} for every solution.", show(&claim)?)
+        }
+        q => QUESTIONS
+            .iter()
+            .find(|(k, _)| *k == q)
+            .context("invalid question")?
+            .1
+            .into(),
+    });
+    Ok(lines.join("\n"))
+}
+
+fn tokens(mut text: &str) -> Result<Vec<&str>> {
+    let mut out = vec![];
+    while !text.trim_start().is_empty() {
+        text = text.trim_start();
+        let data = text.as_bytes();
+        let mut i = 1;
+        match data[0] {
+            b'"' => {
+                while i < data.len() && data[i] != b'"' {
+                    if data[i] == b'\\' {
+                        i += 1;
+                    }
+                    i += 1;
+                }
+                ensure!(i < data.len(), "unclosed string");
+                i += 1;
+            }
+            b'$' => {
+                while i < data.len()
+                    && !data[i].is_ascii_whitespace()
+                    && !b",()[]".contains(&data[i])
+                {
+                    i += 1;
+                }
+            }
+            b'a'..=b'z' => {
+                while i < data.len() && data[i].is_ascii_lowercase() {
+                    i += 1;
+                }
+            }
+            b'-' | b'0'..=b'9' => {
+                while i < data.len() && data[i].is_ascii_digit() {
+                    i += 1;
+                }
+            }
+            b'!' | b'=' | b'>' | b'<' if data.get(1) == Some(&b'=') => i += 1,
+            v => ensure!(b"=<>+*(),[]".contains(&v), "invalid expression token"),
+        }
+        out.push(&text[..i]);
+        text = &text[i..];
+    }
+    out.reverse();
+    Ok(out)
+}
+
+fn parse_expr(text: &str) -> Result<V> {
+    fn expr(ts: &mut Vec<&str>, depth: usize) -> Result<V> {
+        ensure!(depth <= 26, "wording too deep");
+        let first = ts.pop().context("missing expression")?;
+        if let Some(v) = first.strip_prefix('$') {
+            return Ok(j!(["var", v]));
+        }
+        if first == "true" || first == "false" || b"\"-0123456789".contains(&first.as_bytes()[0]) {
+            return decode(first);
+        }
+        if first == "(" {
+            let left = expr(ts, depth + 1)?;
+            let symbol = ts.pop().context("missing operator")?;
+            let op = INFIX
+                .iter()
+                .find(|(_, s)| *s == symbol)
+                .context("invalid infix")?
+                .0;
+            let mut xs = vec![j!(op), left, expr(ts, depth + 1)?];
+            while ts.last() == Some(&symbol) {
+                ts.pop();
+                xs.push(expr(ts, depth + 1)?);
+            }
+            ensure!(ts.pop() == Some(")"), "expected closing parenthesis");
+            return Ok(V::Array(xs));
+        }
+        let (mut xs, end) = if first == "[" {
+            (vec![], "]")
+        } else {
+            ensure!(
+                matches!(
+                    first,
+                    "allowed"
+                        | "distinct"
+                        | "not"
+                        | "if"
+                        | "abs"
+                        | "min"
+                        | "max"
+                        | "shift"
+                        | "reflect"
+                ) && ts.pop() == Some("("),
+                "invalid operator"
+            );
+            (
+                vec![j!(if first == "allowed" { "table" } else { first })],
+                ")",
+            )
+        };
+        if ts.last() != Some(&end) {
+            xs.push(expr(ts, depth + 1)?);
+            while ts.last() == Some(&",") {
+                ts.pop();
+                xs.push(expr(ts, depth + 1)?);
+            }
+        }
+        ensure!(ts.pop() == Some(end), "unexpected token");
+        Ok(V::Array(xs))
+    }
+    let mut ts = tokens(text)?;
+    let v = expr(&mut ts, 1)?;
+    ensure!(ts.is_empty(), "extra expression tokens");
+    Ok(v)
+}
+
+fn integer(e: &V) -> Result<V> {
+    if e == true {
+        return Ok(j!(["free"]));
+    }
+    Ok(match op(e)? {
+        ("eq", [term, n]) if *term == j!(["mul", x(), x()]) => j!(["square", n]),
+        ("le", [term, b]) => {
+            let ("mul", [a, var]) = op(term)? else {
+                bail!("invalid affine term")
+            };
+            ensure!(*var == x(), "wrong coordinate");
+            j!(["le", a, b])
+        }
+        ("and", [a, b]) => j!(["and", integer(a)?, integer(b)?]),
+        ("shift", [k, a]) => j!(["move", k, integer(a)?]),
+        ("reflect", [a]) => j!(["reflect", integer(a)?]),
+        _ => bail!("invalid single-variable constraint"),
+    })
+}
+fn between<'a>(s: &'a str, left: &str, right: &str) -> Result<&'a str> {
+    s.strip_prefix(left)
+        .and_then(|v| v.strip_suffix(right))
+        .context("invalid wording")
+}
+pub fn parse(text: &str) -> Result<V> {
+    decode_wording(text, false)
+}
+pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
+    ensure!(text.len() <= 4 * limits::BYTES, "wording too large");
+    let lines = text.split('\n').collect::<Vec<_>>();
+    let [start, domains @ .., rule, question] = lines.as_slice() else {
+        bail!("missing question")
+    };
+    let mut p = j!({});
+    match *start {
+        "Choose an integer assignment." => {
+            p["integers"] = V::Array(collect(
+                domains
+                    .iter()
+                    .map(|l| Ok(j!(between(l, "Let $", " be any integer.")?))),
+            )?);
+        }
+        "Choose a named assignment." => {
+            p["domains"] = j!({});
+            for l in domains {
+                let (name, values) = between(l, "Let $", ".")?
+                    .split_once(" range over ")
+                    .context("invalid variable")?;
+                ensure!(!has(&p["domains"], name), "repeated variable");
+                let endpoint = |x: &str| {
+                    if template && x.starts_with('$') {
+                        Ok(j!(x))
+                    } else {
+                        decode(x)
+                    }
+                };
+                p["domains"][name] = if values.starts_with('[') {
+                    decode(values)?
+                } else {
+                    let (lo, hi) = values.split_once("..").context("invalid range")?;
+                    j!({"range":[endpoint(lo)?,endpoint(hi)?]})
+                };
+            }
+        }
+        "Let $x be any integer." if domains.is_empty() => (),
+        _ => bail!("unknown problem language"),
+    }
+    let named = has(&p, "domains") || has(&p, "integers");
+    let e = parse_expr(between(rule, "Require ", ".")?)?;
+    p["where"] = if named { e } else { integer(&e)? };
+    if question.starts_with("Minimize ") || question.starts_with("Maximize ") {
+        let min = question.starts_with("Minimize ");
+        p["ask"] = j!(if min { "min" } else { "max" });
+        let cost = parse_expr(between(
+            question,
+            if min { "Minimize " } else { "Maximize " },
+            " over the solutions.",
+        )?)?;
+        if named {
+            p["cost"] = cost
+        } else {
+            ensure!(cost == x(), "invalid cost")
+        }
+    } else if question.starts_with("Prove ") {
+        let claim = parse_expr(between(question, "Prove ", " for every solution.")?)?;
+        if named {
+            p["ask"] = j!("prove");
+            p["claim"] = claim;
+        } else {
+            let ("le", [var, b]) = op(&claim)? else {
+                bail!("invalid claim")
+            };
+            ensure!(*var == x(), "invalid claim");
+            p["ask"] = j!("prove-le");
+            p["bound"] = b.clone();
+        }
+    } else {
+        p["ask"] = j!(QUESTIONS
+            .iter()
+            .find(|(_, s)| s == question)
+            .context("invalid question")?
+            .0);
+    }
+    if !template {
+        Model::new(&p, false)?;
+    }
+    ensure!(wording(&p)? == text, "noncanonical wording");
+    Ok(p)
+}
+pub fn read_text(path: &Path) -> Result<String> {
+    use std::io::Read;
+    let mut text = String::new();
+    std::fs::File::open(path)?
+        .take(4 * limits::BYTES as u64 + 2)
+        .read_to_string(&mut text)?;
+    if text.ends_with('\n') {
+        text.pop();
+    }
+    ensure!(text.len() <= 4 * limits::BYTES, "wording too large");
+    Ok(text)
+}

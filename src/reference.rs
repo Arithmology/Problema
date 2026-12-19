@@ -1,0 +1,188 @@
+//! Second reading of the decoded statement. Bind tuple patterns instead of
+//! compiling projections, and use primitive integer and Boolean operations.
+use super::*;
+
+pub(crate) fn atom(v: &V) -> Result<String> {
+    if let Some(i) = index(v) {
+        return Ok(format!("_p{i}"));
+    }
+    Ok(match v {
+        V::String(s) => quote(s)?,
+        V::Bool(b) => format!("Bool.{b}"),
+        _ => {
+            let n = int(v)?;
+            if n.is_negative() {
+                format!("(Int.negSucc {})", -n - 1)
+            } else {
+                format!("(Int.ofNat {n})")
+            }
+        }
+    })
+}
+pub(crate) fn tuple(xs: &[String]) -> String {
+    if xs.len() == 1 {
+        xs[0].clone()
+    } else {
+        format!("({})", xs.join(", "))
+    }
+}
+
+fn term(v: &V, names: &Map<String, String>) -> Result<String> {
+    if !v.is_array() {
+        return atom(v);
+    }
+    let (name, args) = op(v)?;
+    if let ("var", [s]) = (name, args) {
+        return names.get(string(s)?).cloned().context("unknown coordinate");
+    }
+    if let ("table", [cols, rows]) = (name, args) {
+        let key = tuple(&collect(array(cols)?.iter().map(|x| term(x, names)))?);
+        let entries = collect(
+            array(rows)?
+                .iter()
+                .map(|r| Ok(tuple(&collect(array(r)?.iter().map(atom))?))),
+        )?;
+        return Ok(format!("(decide ({key} ∈ [{}]))", entries.join(", ")));
+    }
+    let xs = collect(args.iter().map(|x| term(x, names)))?;
+    let first = xs.first().context("missing operand")?;
+    let fold = |f: &str| {
+        xs.iter()
+            .skip(1)
+            .fold(first.clone(), |a, b| format!("({f} {a} {b})"))
+    };
+    Ok(match name {
+        "distinct" => format!("(decide (List.Nodup [{}]))", xs.join(", ")),
+        "abs" => format!("(Int.ofNat (Int.natAbs {first}))"),
+        "not" => format!("(Bool.not {first})"),
+        "if" => format!("(if {first} = true then {} else {})", xs[1], xs[2]),
+        "implies" => format!("(Bool.or (Bool.not {first}) {})", xs[1]),
+        "and" => fold("Bool.and"),
+        "or" => fold("Bool.or"),
+        "mul" => fold("Int.mul"),
+        "add" => fold("Int.add"),
+        "sub" => fold("Int.sub"),
+        "mod" => fold("Int.emod"),
+        "min" | "max" => {
+            let (left, right) = if name == "min" {
+                ("_a", "_b")
+            } else {
+                ("_b", "_a")
+            };
+            format!(
+                "(let _a := {first}; let _b := {}; if _a ≤ _b then {left} else {right})",
+                xs[1]
+            )
+        }
+        _ => {
+            let (a, b) = if matches!(name, "gt" | "ge") {
+                (&xs[1], first)
+            } else {
+                (first, &xs[1])
+            };
+            let rel = match name {
+                "eq" => "=",
+                "ne" => "≠",
+                "le" | "ge" => "≤",
+                "lt" | "gt" => "<",
+                _ => bail!("unknown comparison"),
+            };
+            format!("(decide ({a} {rel} {b}))")
+        }
+    })
+}
+fn rule(e: &V, x: &str) -> Result<String> {
+    Ok(match op(e)? {
+        ("free", []) => "True".into(),
+        ("square", [n]) => format!("(Int.mul {x} {x} = {})", atom(n)?),
+        ("le", [a, b]) => format!("(Int.mul {} {x} ≤ {})", atom(a)?, atom(b)?),
+        ("and", [a, b]) => format!("({} ∧ {})", rule(a, x)?, rule(b, x)?),
+        ("move", [k, a]) => rule(a, &format!("(Int.sub {x} {})", atom(k)?))?,
+        ("reflect", [a]) => rule(a, &format!("(Int.neg {x})"))?,
+        _ => bail!("invalid single-variable meaning"),
+    })
+}
+pub(crate) fn meaning(p: &V) -> Result<String> {
+    let q = string(&p["ask"])?;
+    if !has(p, "domains") && !has(p, "integers") {
+        let ask = match q {
+            "prove-le" => format!("(.prove (fun x => {} ≥ x))", atom(&p["bound"])?),
+            "min" | "max" => format!("(.{q} (fun x => x))"),
+            "classify" => ".classifyInt".into(),
+            _ => format!(".{q}"),
+        };
+        return Ok(format!(
+            "def reference := Meaning.mk (X := Int) none (fun _x => {}) {ask}\n",
+            rule(&p["where"], "_x")?
+        ));
+    }
+    let system = has(p, "integers");
+    let mut keys = if system {
+        collect(array(&p["integers"])?.iter().map(string))?
+    } else {
+        obj(&p["domains"])?.keys().map(String::as_str).collect()
+    };
+    keys.sort();
+    let mut names = Map::new();
+    let mut types = vec![];
+    let mut domains = vec![];
+    for (i, key) in keys.into_iter().enumerate() {
+        let v = format!("_v{i}");
+        names.insert(key.to_owned(), v.clone());
+        let d = &p["domains"][key];
+        let ty = if system {
+            "Int"
+        } else if let V::Array(xs) = d {
+            domains.push(format!(
+                "({v} ∈ [{}])",
+                collect(xs.iter().map(atom))?.join(", ")
+            ));
+            match xs.first() {
+                Some(V::String(_)) => "String",
+                Some(V::Bool(_)) => "Bool",
+                _ => "Int",
+            }
+        } else {
+            domains.push(format!(
+                "({v} ≥ {} ∧ {v} ≤ {})",
+                atom(&d["range"][0])?,
+                atom(&d["range"][1])?
+            ));
+            "Int"
+        };
+        types.push(ty);
+    }
+    let row = if types.is_empty() {
+        "Unit".into()
+    } else {
+        types.join(" × ")
+    };
+    let bind = if names.is_empty() {
+        "fun _r => ".into()
+    } else {
+        format!(
+            "fun _r => let {} := _r; ",
+            tuple(&names.values().cloned().collect::<Vec<_>>())
+        )
+    };
+    let scope = if system {
+        "none".into()
+    } else {
+        let d = if domains.is_empty() {
+            "_r ∈ [()]".into()
+        } else {
+            domains.join(" ∧ ")
+        };
+        format!("(some ({bind}{d}))")
+    };
+    let rule = term(&p["where"], &names)?;
+    let ask = match q {
+        "min" | "max" => format!("(.{q} ({bind}{}))", term(&p["cost"], &names)?),
+        "prove" => format!("(.prove ({bind}{} = true))", term(&p["claim"], &names)?),
+        "classify" if system => ".classifySize".into(),
+        _ => format!(".{q}"),
+    };
+    Ok(format!(
+        "def reference := Meaning.mk (X := {row}) {scope} ({bind}{rule} = true) {ask}\n"
+    ))
+}

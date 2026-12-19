@@ -29,14 +29,18 @@ what a correct result means.
 
 ## Run
 
-Use Python 3.10+ and the full [Lean 4.37.1 distribution](https://github.com/leanprover/lean4/releases/tag/v4.37.1)
+Use rustup and the full [Lean 4.37.1 distribution](https://github.com/leanprover/lean4/releases/tag/v4.37.1)
 on Linux or macOS. With elan installed, `lake build` selects the pinned version.
-The Python code uses the standard library. Run from a clean, trusted checkout.
+Cargo selects Rust 1.100.0 from [rust-toolchain.toml](rust-toolchain.toml).
+Build and run from a clean, trusted checkout. The binary and library use the
+built Lean modules and Nanoda policy in that checkout. Rebuild after moving it.
 
 ```sh
 lake build
-python3 generate.py examples/roots.json > roots-proof.json
-python3 verify.py examples/roots.json roots-proof.json --emit Roots.lean
+cargo build --locked
+export PATH="$PWD/target/debug:$PATH"
+problema generate examples/roots.json > roots-proof.json
+problema verify examples/roots.json roots-proof.json --emit Roots.lean
 lake env lean Roots.lean
 ```
 
@@ -46,6 +50,27 @@ the terms with Lean, exports the theorems and their dependencies, then invokes
 the independent [Nanoda](https://github.com/ammkrn/nanoda_lib) type checker.
 The optional Lean file is written only on success and must be a new path.
 
+The [Rust API](src/lib.rs) uses the same JSON objects as the CLI. Use
+`read` or `parse_json` at the input boundary to reject duplicate keys and
+oversized data. `generate` and `verify` return checked results. Inspect
+`refuted()` before using a result as an answer. For families, `expand`
+returns only questions, `certify` checks a grid and `prove` checks the
+universal statement.
+
+```rust
+use problema::{Check, generate, read, verify};
+
+fn main() -> anyhow::Result<()> {
+    let problem = read("examples/roots.json")?;
+    let result = generate(&problem, true)?;
+    let checked = verify(&problem, &result.certificate, Check::default())?;
+    if !checked.refuted() {
+        println!("{}", checked.certificate["answer"]);
+    }
+    Ok(())
+}
+```
+
 ### Check the meaning before solving
 
 These commands print the question, recover its public JSON and check fidelity
@@ -53,9 +78,9 @@ without an answer. For an independent check, supply wording written or reviewed
 separately with `--intent`. The same option works with a full submission.
 
 ```sh
-python3 language.py examples/sum.json > sum.txt
-python3 language.py --parse sum.txt
-python3 verify.py examples/sum.json --only fidelity --intent sum.txt
+problema language examples/sum.json > sum.txt
+problema language --parse sum.txt
+problema verify examples/sum.json --only fidelity --intent sum.txt
 ```
 
 ```text
@@ -79,7 +104,7 @@ For example, $x+y=10$ and $x=y$ each give **11** pairs in this square.
 The following command proves that $(0,0)$ satisfies only the second rule.
 
 ```sh
-python3 compare.py examples/sum.json examples/diagonal.json --emit Difference.lean
+problema compare examples/sum.json examples/diagonal.json --emit Difference.lean
 ```
 
 Compare questions with the same request and variable names and types. The
@@ -96,16 +121,16 @@ $x\le 2$” is true because no such integer exists. The verifier flags this as
 vacuous. The answer to a counting question on the same set is simply zero.
 
 ```sh
-python3 verify.py examples/roots.json --only coverage
-python3 generate.py examples/roots.json --require-coverage
-python3 cover.py examples/dispatch.json --probes examples/probes.json --emit Reach.lean
+problema verify examples/roots.json --only coverage
+problema generate examples/roots.json --require-coverage
+problema cover examples/dispatch.json --probes examples/probes.json --emit Reach.lean
 ```
 
 `--only coverage` needs no answer and checks fidelity too. Use
 `--require-coverage` on generation, full verification or grid expansion to
 require an actual witness. If any row fails, the grid publishes no rows.
 
-`cover.py` returns the full coverage evidence. For finite problems it also
+`problema cover` returns the full coverage evidence. For finite problems it also
 checks both sides of each `if` and both truth values of each `implies`
 antecedent, including outer branch conditions. Paths use zero-based JSON
 array indices, including the operator at index zero. These are logical
@@ -148,7 +173,7 @@ To try a different correct answer, swap the order of the two roots in the bundle
 To check a proof that the answer {3} omits a root, run
 
 ```sh
-python3 verify.py examples/roots.json examples/missing.json
+problema verify examples/roots.json examples/missing.json
 ```
 
 This reports inhabited coverage and `REFUTED validity` and exits with code 2.
@@ -194,9 +219,9 @@ these inputs from the operational limits of the JSON tools below.
 ## Prove an entire family
 
 ```sh
-python3 family.py examples/split.json --symbolic --emit Splits.lean > report.json
-python3 family.py examples/split.json --symbolic --check report.json
-python3 family.py examples/split.json --check report.json > splits.jsonl
+problema family examples/split.json --symbolic --emit Splits.lean > report.json
+problema family examples/split.json --symbolic --check report.json
+problema family examples/split.json --check report.json > splits.jsonl
 ```
 
 The first command proves the eight split questions for **every integer**
@@ -240,8 +265,8 @@ the 64 KiB certificate limit.
 ## Generate a family
 
 ```sh
-python3 family.py examples/family.json > roots.jsonl
-python3 family.py examples/intervals.json > intervals.jsonl
+problema family examples/family.json > roots.jsonl
+problema family examples/intervals.json > intervals.jsonl
 ```
 
 A grid expands the Cartesian product of named integer parameters and questions.
@@ -267,8 +292,8 @@ Which way uses the fewest packs? [The pack family](examples/packs.json)
 asks both questions and requests the complete solution set.
 
 ```sh
-python3 family.py examples/packs.json --symbolic --emit Packs.lean > packs-proof.json
-python3 family.py examples/packs.json --check packs-proof.json > packs.jsonl
+problema family examples/packs.json --symbolic --emit Packs.lean > packs-proof.json
+problema family examples/packs.json --check packs-proof.json > packs.jsonl
 ```
 
 For $n=1,000,000$ there are **166,667** solutions. Two two-item packs and
@@ -277,7 +302,7 @@ the count is zero and minimization has no solution. One proof covers every
 integer $n$, including negative values.
 
 Use `integers` for named coordinates over all integers. Here is a single
-problem for `generate.py` and `verify.py`.
+problem for `problema generate` and `problema verify`.
 
 ```json
 {
@@ -324,8 +349,8 @@ it into a system in three variables. The count stays $n+1$ for $n≥0$.
 The original optimization objective changes coordinates with the constraints.
 
 ```sh
-python3 family.py examples/design.json --symbolic --emit Design.lean > design-proof.json
-python3 family.py examples/design.json --check design-proof.json > design.jsonl
+problema family examples/design.json --symbolic --emit Design.lean > design-proof.json
+problema family examples/design.json --check design-proof.json > design.jsonl
 ```
 
 Use up to 12 ordered `steps` in an integer template. Each term uses the other
@@ -365,10 +390,10 @@ The answer is **6**. Change `count` to `all` to enumerate the six assignments,
 or to `unique` to get two distinct colorings that disprove uniqueness.
 
 ```sh
-python3 generate.py examples/colors.json > colors-proof.json
-python3 verify.py examples/colors.json colors-proof.json --emit Colors.lean
-python3 generate.py examples/dispatch.json
-python3 family.py examples/split.json > splits.jsonl
+problema generate examples/colors.json > colors-proof.json
+problema verify examples/colors.json colors-proof.json --emit Colors.lean
+problema generate examples/dispatch.json
+problema family examples/split.json > splits.jsonl
 ```
 
 [Dispatch](examples/dispatch.json) minimizes cost over a vehicle label, a rush
@@ -454,14 +479,37 @@ lake build
 lake env leanchecker -v Problema
 lake env lean -DwarningAsError=true examples/Compositions.lean
 lake env lean -DwarningAsError=true tests/Composition.lean
-python3 -m unittest discover -s tests -v
-python3 measure.py --check
+cargo test --locked -- --test-threads=2
+cargo run --locked -- measure --check
 ```
 
 The suite independently rechecks the library, exercises 192 integer cases,
 checks every binary Boolean relation, compares two interpretations at 131,000
-points and attempts to pass invalid certificates. [Fidelity tests](tests/test_fidelity.py)
+points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
 assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish
 why a general engine must be allowed to leave a question unresolved.
+
+CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
+on [three Rust rules](src/limits.rs). It checks the product and batch limits
+over machine-sized integers and objective direction over signed 8-bit
+coefficients and endpoints. These checks cover those functions only.
+Kani is optional for local use of the engine.
+
+```sh
+cargo install --locked --version 0.68.0 kani-verifier
+cargo kani setup
+kani src/limits.rs --output-format terse
+```
+
+### Migration baseline
+
+The [frozen implementation](https://github.com/mikkokotila/problema/tree/a702ead8d6a2ab3d0606d9b39564316bfc34b402)
+supplied 2,119 calls from its tests and examples. Replaying the inputs without
+test doubles gave matching JSON values, judgments and rejection decisions.
+The comparison included 1,317 proposals, 643 input and wording checks, 96
+verification batches, 47 family operations, 12 comparisons and 4 audits.
+This is regression evidence. Mathematical acceptance still requires both
+proof checkers. The suite retains [all 92 rejected inputs](tests/rejections.jsonl)
+and a [prior certificate](tests/roots-proof.json) for replay.

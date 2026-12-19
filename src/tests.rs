@@ -1,0 +1,711 @@
+use super::*;
+use generate::propose;
+use std::fs;
+
+fn example(name: &str) -> V {
+    read(format!("examples/{name}.json")).unwrap()
+}
+
+fn certify(problems: Vec<V>) -> Result<Vec<V>> {
+    let mut results = vec![];
+    for chunk in problems.chunks(limits::BATCH) {
+        let pairs = collect(chunk.iter().map(|p| {
+            assert_eq!(language::parse(&language::render(p)?)?, *p);
+            Ok((p.clone(), propose(p)?))
+        }))?;
+        for out in verify::batch(pairs, Check::default())? {
+            let b = out.certificate;
+            let evidence = &b["provenance"]["axioms"];
+            if has(&b, "refutation") {
+                fields(evidence, &["coverage", "faithful", "refuted"])?;
+            } else {
+                fields(
+                    evidence,
+                    &["coverage", "faithful", "coherent", "correct", "released"],
+                )?;
+                let mut deps = Set::new();
+                for k in ["coverage", "faithful", "coherent", "correct"] {
+                    deps.extend(
+                        array(&evidence[k])?
+                            .iter()
+                            .map(string)
+                            .collect::<Result<Vec<_>>>()?,
+                    );
+                }
+                assert_eq!(evidence["released"], j!(deps));
+            }
+            results.push(b);
+        }
+    }
+    Ok(results)
+}
+
+#[test]
+fn replay_public_library_and_foundations() -> Result<()> {
+    let mut names = vec![];
+    for file in fs::read_dir("Problema")? {
+        let path = file?.path();
+        if path.extension().is_none_or(|x| x != "lean") {
+            continue;
+        }
+        let mut scope = vec![];
+        let text = fs::read_to_string(path)?;
+        for line in text.lines() {
+            let name = || line.split_whitespace().nth(1).unwrap();
+            if line.starts_with("namespace ") {
+                scope.push(name());
+            }
+            if line.starts_with("end ") {
+                scope.pop().unwrap();
+            }
+            if line.starts_with("theorem ") {
+                names.push(format!("{}.{}", scope.join("."), name()));
+            }
+        }
+        assert!(scope.is_empty());
+    }
+    names.sort();
+    assert_eq!(names.len(), 111);
+    let r = replay::independent("Problema", &names, None)?;
+    let deps = obj(&r["axioms"])?;
+    let mut foundation = j!({});
+    let mut all = Set::new();
+    for (name, d) in deps {
+        all.extend(collect(array(d)?.iter().map(string))?);
+        if let Some(k) = name.strip_prefix("Problema.Foundation.") {
+            foundation[k] = d.clone();
+        }
+    }
+    assert_eq!(
+        foundation,
+        j!({
+            "propext_iff":[],"quotient_iff":[],"encode_decode":[],"decode_encode":[],
+            "lean_propext":["propext"],"lean_quotient":["Quot.sound"],"lean_choice":["Classical.choice"]
+        })
+    );
+    assert_eq!(
+        all,
+        Set::from(["Classical.choice", "Quot.sound", "propext"])
+    );
+    let policy = read("nanoda.json")?;
+    assert_eq!(
+        collect(array(&policy["permitted_axioms"])?.iter().map(string))?
+            .into_iter()
+            .collect::<Set<_>>(),
+        all
+    );
+    assert_eq!(policy["unpermitted_axiom_hard_error"], true);
+    assert_eq!(
+        r["lean"]["version"],
+        include_str!("../lean-toolchain")
+            .trim()
+            .split(":v")
+            .last()
+            .unwrap()
+    );
+    let hash = std::process::Command::new("lean")
+        .arg("--githash")
+        .output()?;
+    assert_eq!(
+        r["lean"]["githash"],
+        std::str::from_utf8(&hash.stdout)?.trim()
+    );
+    Ok(())
+}
+#[test]
+fn external_kernel_rejects_an_extra_axiom() {
+    let source =
+        "axiom extra : False\nnamespace Case0\ntheorem forged : False := extra\nend Case0\n";
+    let err = replay::check(source, &["Case0.forged".into()])
+        .unwrap_err()
+        .to_string();
+    assert!(
+        err.to_lowercase().contains("axiom") && err.contains("nanoda"),
+        "{err}"
+    );
+}
+
+// Every rejected input from the frozen reference. Where a counterexample reached
+// Lean, require a proof failure, so an unavailable executable cannot pass the test.
+fn attempt(case: &V) -> Result<()> {
+    let a = &case["input"];
+    let opt = |v: &V| if v.is_null() { None } else { Some(v.clone()) };
+    match string(&case["op"])? {
+        "input" => {
+            language::render(a)?;
+        }
+        "parse" => {
+            language::parse(string(a)?)?;
+        }
+        "generate" => {
+            propose(a)?;
+        }
+        "expand" => {
+            family::expand(a)?;
+        }
+        "symbolic" => {
+            family::prove(&a[0], opt(&a[1]).as_ref(), None)?;
+        }
+        "compare" => {
+            compare(&a[0], &a[1], None)?;
+        }
+        "cover" => {
+            audit(&a[0], opt(&a[1]).as_ref(), a[2] == true, None)?;
+        }
+        "check" => {
+            let pairs = serde_json::from_value(a[0].clone())?;
+            verify::batch(
+                pairs,
+                Check {
+                    only: string(&a[1])?.parse()?,
+                    require_coverage: a[2] == true,
+                    emit: None,
+                },
+            )?;
+        }
+        _ => panic!("unknown fixture"),
+    }
+    Ok(())
+}
+
+#[test]
+fn rejected_inputs_and_false_proofs() -> Result<()> {
+    let cases = include_str!("../tests/rejections.jsonl");
+    assert_eq!(cases.lines().count(), 92);
+    for (i, line) in cases.lines().enumerate() {
+        let case: V = serde_json::from_str(line)?;
+        let error = attempt(&case).expect_err(line).to_string();
+        if case["lean_error"] == true {
+            assert!(
+                error.contains("Submission.lean:") && error.contains("error:"),
+                "{} {error}",
+                i + 1
+            );
+        }
+        assert!(
+            !error.contains("timed out") && !error.contains("starting "),
+            "{} {error}",
+            i + 1
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn grids_and_boundaries() -> Result<()> {
+    let mut problems = family::expand(&example("family"))?;
+    assert_eq!(problems.len(), 32);
+    problems.extend(family::expand(&example("intervals"))?);
+    assert_eq!(problems.len(), 128);
+    let m = 10i128.pow(30);
+    for expr in [
+        j!(["free"]),
+        j!(["le", 1, -9]),
+        j!(["le", -1, 3]),
+        j!(["square", m]),
+        j!(["square", m - 1]),
+        j!(["and", ["le", 1, m], ["le", -1, m]]),
+        j!(["move", m, ["le", -1, -m]]),
+        j!(["and", ["le", 1, -3], ["le", -1, 3]]),
+    ] {
+        for q in [
+            "one", "unique", "all", "min", "max", "classify", "count", "prove-le",
+        ] {
+            let mut p = j!({"where":expr,"ask":q});
+            if q == "prove-le" {
+                p["bound"] = j!(0);
+            }
+            problems.push(p);
+        }
+    }
+    let rows = certify(problems)?;
+    assert_eq!(rows.len(), 192);
+    assert_eq!(
+        rows[..128].iter().filter(|r| has(r, "refutation")).count(),
+        48
+    );
+    assert_eq!(rows[26]["answer"], j!(["set", -3, 3]));
+    assert_eq!(rows[25]["refutation"], j!(["two", -3, 3]));
+    assert_eq!(rows[18]["answer"], j!(["set"]));
+    assert_eq!(rows[9]["answer"], 0);
+    assert_eq!(rows[174]["answer"], value(2 * m + 1));
+    Ok(())
+}
+
+#[test]
+fn every_boolean_relation() -> Result<()> {
+    let mut problems = vec![];
+    let mut wanted = vec![];
+    for mask in 0..16 {
+        let mut table = vec![];
+        let mut rows = vec![];
+        for i in 0..4 {
+            if mask & (1 << i) == 0 {
+                continue;
+            }
+            let (x, y) = (i & 2 != 0, i & 1 != 0);
+            table.push(j!([x, y]));
+            rows.push(j!({"x":x,"y":y}));
+        }
+        wanted.push(j!(rows));
+        problems.push(j!({"domains":{"y":[false,true],"x":[false,true]},"where":["table",[["var","x"],["var","y"]],table],"ask":"all"}));
+    }
+    for (b, expected) in certify(problems)?.into_iter().zip(wanted) {
+        assert_eq!(b["answer"], expected);
+    }
+    Ok(())
+}
+
+// Fixed seeds keep any counterexample reproducible in CI.
+struct Samples(u64);
+impl Samples {
+    fn next(&mut self, n: i64) -> i64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1);
+        ((self.0 >> 32) as i64) % n
+    }
+    fn expr(&mut self, depth: u8) -> V {
+        if depth == 0 {
+            return j!(["le", self.next(11) - 5, self.next(41) - 20]);
+        }
+        match self.next(3) {
+            0 => j!(["move", self.next(21) - 10, self.expr(depth - 1)]),
+            1 => j!(["reflect", self.expr(depth - 1)]),
+            _ => j!(["and", self.expr(depth - 1), self.expr(depth - 1)]),
+        }
+    }
+}
+
+#[test]
+fn scalar_truth_at_131000_points() -> Result<()> {
+    fn holds(e: &V, x: i64) -> bool {
+        match e[0].as_str().unwrap() {
+            "le" => e[1].as_i64().unwrap() * x <= e[2].as_i64().unwrap(),
+            "move" => holds(&e[2], x - e[1].as_i64().unwrap()),
+            "reflect" => holds(&e[1], -x),
+            "and" => holds(&e[1], x) && holds(&e[2], x),
+            _ => unreachable!(),
+        }
+    }
+    let mut rng = Samples(7821);
+    for _ in 0..1000 {
+        let e = rng.expr(4);
+        let b = generate::band(&e)?;
+        for x in -65..=65 {
+            assert_eq!(holds(&e, x), b.contains(&Z::from(x)), "{e} at {x}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn signed_lines_against_direct_enumeration() -> Result<()> {
+    let mut rng = Samples(42);
+    let form = |a, b| j!(["add", ["mul", a, ["var", "x"]], ["mul", b, ["var", "y"]]]);
+    for _ in 0..300 {
+        let [mut a, b, c, d] = std::array::from_fn(|_| rng.next(11) - 5);
+        if a == 0 && b == 0 {
+            a = 1;
+        }
+        let n = rng.next(21) - 10;
+        let second = (rng.next(3) == 0).then(|| rng.next(17) - 8);
+        let modulus = (rng.next(2) == 0).then(|| (1 + rng.next(6), rng.next(7) - 1));
+        let mut terms = vec![j!("and"), j!(["eq", form(a, b), n])];
+        if let Some(m) = second {
+            terms.push(j!(["eq", form(c, d), m]));
+        }
+        if let Some((m, r)) = modulus {
+            terms.push(j!([
+                "eq",
+                ["mod", ["sub", ["var", "x"], ["var", "y"]], m],
+                r
+            ]));
+        }
+        terms.extend([
+            j!(["lt", -5, ["var", "x"]]),
+            j!(["le", ["var", "x"], 4]),
+            j!(["ge", ["var", "y"], -4]),
+            j!(["gt", 5, ["var", "y"]]),
+        ]);
+        let mut p = j!({"integers":["y","x"],"where":terms,"ask":"all"});
+        let mut wanted = vec![];
+        for x in -4i64..=4 {
+            for y in -4i64..=4 {
+                if a * x + b * y == n
+                    && second.is_none_or(|m| c * x + d * y == m)
+                    && modulus.is_none_or(|(m, r)| (x - y).rem_euclid(m) == r)
+                {
+                    wanted.push((x, y));
+                }
+            }
+        }
+        let answer = &propose(&p)?["answer"];
+        let coord = |k: &str, i: i64| {
+            answer["origin"][k].as_i64().unwrap() + i * answer["step"][k].as_i64().unwrap()
+        };
+        let indices = answer["lower"].as_i64().unwrap()..=answer["upper"].as_i64().unwrap();
+        let mut actual: Vec<_> = indices
+            .take(82)
+            .map(|i| (coord("x", i), coord("y", i)))
+            .collect();
+        actual.sort();
+        assert_eq!(actual, wanted, "{p}");
+        p["ask"] = j!("count");
+        assert_eq!(propose(&p)?["answer"], wanted.len());
+        p["cost"] = form(c, d);
+        for q in ["min", "max"] {
+            p["ask"] = j!(q);
+            let result = propose(&p)?;
+            if wanted.is_empty() {
+                assert!(has(&result, "refutation"));
+                continue;
+            }
+            let point = &result["answer"];
+            let (x, y) = (point["x"].as_i64().unwrap(), point["y"].as_i64().unwrap());
+            assert!(wanted.contains(&(x, y)));
+            let costs = wanted.iter().map(|(x, y)| c * x + d * y);
+            assert_eq!(
+                Some(c * x + d * y),
+                if q == "min" { costs.min() } else { costs.max() }
+            );
+        }
+    }
+    Ok(())
+}
+#[test]
+fn wire_and_binding_restrictions() {
+    for s in [
+        r#"{"a":1,"\u0061":2}"#,
+        r#"{"\u0000parameter":0}"#,
+        r#"{"$serde_json::private::Number":"5"}"#,
+        "1.0",
+        "1e5",
+        &" ".repeat(65537),
+    ] {
+        assert!(parse_json(s).is_err());
+    }
+    let p = j!({"where":["square",9],"ask":"one"});
+    for (field, v) in [
+        ("problem", example("roots")),
+        ("answer", j!(true)),
+        ("validity", j!(["member", 0])),
+        ("extra", j!(0)),
+        ("normal", j!(3.0)),
+        ("answer", j!("0)\naxiom bad : False")),
+        ("coherence", j!(["total"])),
+    ] {
+        let mut b = propose(&p).unwrap();
+        b[field] = v;
+        assert!(verify::prepare(&p, b, Judgment::All, 0).is_err());
+    }
+}
+
+#[test]
+fn alternative_answers_and_separate_judgments() -> Result<()> {
+    let p = j!({"where":["square",9],"ask":"one"});
+    let mut b = propose(&p)?;
+    assert_eq!(b["answer"], -3);
+    b["answer"] = j!(3);
+    let checked = verify(&p, &b, Check::default())?;
+    assert_eq!(
+        checked.certificate["provenance"]["axioms"]["coverage"],
+        j!([])
+    );
+    b["answer"] = j!(4);
+    verify(
+        &p,
+        &b,
+        Check {
+            only: Judgment::Coherence,
+            ..Check::default()
+        },
+    )?;
+    b["answer"] = j!(3);
+    b["coherence"] = j!(["exists", 4]);
+    verify(
+        &p,
+        &b,
+        Check {
+            only: Judgment::Validity,
+            ..Check::default()
+        },
+    )?;
+    let p = example("roots");
+    let mut b = propose(&p)?;
+    b["answer"] = j!(["set", 3, -3, 3]);
+    verify(&p, &b, Check::default())?;
+    Ok(())
+}
+
+#[test]
+fn scopes_claims_and_costs() -> Result<()> {
+    let (a, b) = (j!(["var", "a"]), j!(["var", "b"]));
+    let p = j!({"domains":{"a":[true,false],"b":[true,false]},"where":["implies",a,b],"ask":"prove","claim":["if",a,["implies",b,true],true]});
+    let report = audit(
+        &p,
+        Some(&j!({"forbidden":["and",a,["not",b]]})),
+        false,
+        None,
+    )?;
+    let empty: Set<_> = obj(&report)?
+        .iter()
+        .filter(|(_, r)| r["coverage"]["status"] == "empty")
+        .map(|(k, _)| k.as_str())
+        .collect();
+    assert_eq!(empty, Set::from(["/claim/2/1=false", "probe/forbidden"]));
+    assert_eq!(
+        report["/claim/2/1=true"]["coverage"]["witness"],
+        j!({"a":true,"b":true})
+    );
+    let mut l = example("sum");
+    let mut r = example("diagonal");
+    assert_eq!(propose(&l)?["answer"], propose(&r)?["answer"]);
+    assert_eq!(compare(&l, &r, None)?["field"], "rule");
+    for (field, key, q, x, y) in [
+        (
+            "scope",
+            "domains",
+            "count",
+            l["domains"].clone(),
+            j!({"x":[1],"y":[1]}),
+        ),
+        ("cost", "cost", "max", j!(["var", "x"]), j!(["var", "y"])),
+        (
+            "claim",
+            "claim",
+            "prove",
+            j!(["lt", ["var", "x"], ["var", "y"]]),
+            j!(false),
+        ),
+    ] {
+        l = example("sum");
+        l["ask"] = j!(q);
+        l[key] = x;
+        r = l.clone();
+        r[key] = y;
+        let diff = compare(&l, &r, None)?;
+        assert_eq!(diff["field"], field);
+        assert!(has(&diff["provenance"]["axioms"], "difference"));
+    }
+    Ok(())
+}
+
+// Substitute a working compiler for another question, keeping the original
+// reference and target. Lean must reject each semantic change.
+#[test]
+fn compiler_mutations() -> Result<()> {
+    let sum = example("sum");
+    let (x, y) = (j!(["var", "x"]), j!(["var", "y"]));
+    let with = |p: &V, k: &str, v: V| {
+        let mut p = p.clone();
+        p[k] = v;
+        p
+    };
+    let le = with(&sum, "where", j!(["le", x, y]));
+    let cheapest = with(&with(&sum, "ask", j!("min")), "cost", x.clone());
+    let claim = with(
+        &with(&sum, "ask", j!("prove")),
+        "claim",
+        le["where"].clone(),
+    );
+    let one = with(&sum, "ask", j!("one"));
+    let scalar = j!({"where":["le",1,3],"ask":"one"});
+    for (p, wrong) in [
+        (&sum, example("diagonal")),
+        (
+            &sum,
+            with(
+                &sum,
+                "domains",
+                j!({"x":{"range":[0,9]},"y":{"range":[0,10]}}),
+            ),
+        ),
+        (&sum, with(&sum, "where", j!(true))),
+        (&le, with(&le, "where", j!(["lt", x, y]))),
+        (&le, with(&le, "where", j!(["le", y, x]))),
+        (&one, with(&one, "ask", j!("unique"))),
+        (&cheapest, with(&cheapest, "cost", j!(["add", x, 1]))),
+        (&cheapest, with(&cheapest, "ask", j!("max"))),
+        (&claim, with(&claim, "claim", j!(["le", y, x]))),
+        (&scalar, with(&scalar, "where", j!(["free"]))),
+    ] {
+        let expected = model::Model::new(p, false)?;
+        let mutant = model::Model::new(&wrong, false)?;
+        let case = verify::prepare(p, j!({"problem":p}), Judgment::Fidelity, 0)?;
+        let code = case.code.replacen(&expected.defs, &mutant.defs, 1);
+        assert_ne!(code, case.code);
+        reject_lean(&code, &case.targets);
+    }
+    let case = verify::prepare(&scalar, j!({"problem":scalar}), Judgment::Fidelity, 0)?;
+    reject_lean(&case.code.replace("Ask.one", "Ask.unique"), &case.targets);
+    Ok(())
+}
+pub(crate) fn reject_lean(code: &str, names: &[String]) {
+    let error = replay::check(&(replay::HEADER.to_owned() + code), names)
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("Submission.lean:") && error.contains("error:"),
+        "{error}"
+    );
+}
+
+#[test]
+fn integer_reductions_and_multiple_equations() -> Result<()> {
+    let grid = family::expand(&example("packs"))?;
+    let count = &grid[6];
+    let b = propose(count)?;
+    assert_eq!(b["answer"], 166667);
+    let case = verify::prepare(count, b, Judgment::All, 0)?;
+    let broken = case.code.replacen(" * _k)", " * _k * 2)", 1);
+    assert_ne!(broken, case.code);
+    reject_lean(&broken, &case.targets);
+    let (x, y, z) = (j!(["var", "x"]), j!(["var", "y"]), j!(["var", "z"]));
+    let f = j!({"integers":["x","y","z"],"parameters":{"n":[-1,4,108]},
+        "where":["and",["eq",["add",["mul",4,x],["mul",6,y]],"$n"],["eq",z,["sub",x,y]],
+        ["eq",["mod",z,5],2],["ge",x,0],["ge",y,0]],"questions":[{"ask":"count"},{"ask":"min","cost":z}]});
+    let proof = family::prove(&f, None, None)?;
+    assert!(has(&proof["provenance"]["axioms"], "Family1.verified"));
+    let rows = family::certify(&f, None, false)?;
+    assert_eq!(rows[4]["answer"], 10);
+    assert_eq!(rows[5]["answer"], j!({"x":0,"y":18,"z":-18}));
+    Ok(())
+}
+
+#[test]
+fn finite_limits_and_empty_products() -> Result<()> {
+    let mut bits = j!({});
+    for i in 0..12 {
+        bits[format!("b{i}")] = j!([false, true]);
+    }
+    let cases = [
+        (
+            j!({"domains":{"x":{"range":[1,4096]}},"where":true,"ask":"max","cost":["var","x"]}),
+            j!({"x":4096}),
+        ),
+        (
+            j!({"domains":bits,"where":["or",["var","b0"],["var","b1"]],"ask":"count"}),
+            j!(3072),
+        ),
+        (
+            j!({"domains":{"x":{"range":[1,256]}},"where":true,"ask":"all"}),
+            V::Array((1..=256).map(|x| j!({"x":x})).collect()),
+        ),
+        (j!({"domains":{},"where":true,"ask":"all"}), j!([{}])),
+        (j!({"domains":{"x":[]},"where":true,"ask":"all"}), j!([])),
+    ];
+    for (p, answer) in cases {
+        assert_eq!(generate(&p, false)?.certificate["answer"], answer);
+    }
+    Ok(())
+}
+
+#[test]
+fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
+    for (name, cases) in [
+        (
+            "family",
+            [
+                ("Family3.evaluate 49", "(some (-7), some (some 2))"),
+                ("Family7.evaluate 47", "(none, some ())"),
+                ("Family7.evaluate 49", "(some (-7), none)"),
+            ],
+        ),
+        (
+            "intervals",
+            [
+                (
+                    "Family3.evaluate 1 (10^30) 4",
+                    "(some 3, some (some 1000000000000000000000000000002))",
+                ),
+                ("Family3.evaluate (-2) 12 4", "(some 3, some none)"),
+                (
+                    "Family6.evaluate 0 (-1) 4",
+                    "(none, some (Problema.Ask.Shape.empty))",
+                ),
+            ],
+        ),
+        (
+            "split",
+            [
+                ("Family3.evaluate 17", "(some (0, 17), some (some 18))"),
+                ("Family5.evaluate 17", "(some (0, 17), some (8, 9))"),
+                ("Family7.evaluate (-1)", "(none, some ())"),
+            ],
+        ),
+    ] {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("Family.lean");
+        let f = example(name);
+        let report = family::prove(&f, None, Some(&path))?;
+        assert_eq!(report["parameters"], j!(sorted(&f["parameters"])?));
+        let targets = &report["provenance"]["axioms"];
+        assert_eq!(obj(targets)?.len(), if name == "split" { 40 } else { 41 });
+        for i in 0..8 {
+            for goal in ["faithful", "coverage", "resolved", "verified", "covered"] {
+                assert!(has(targets, &format!("Family{i}.{goal}")));
+            }
+        }
+        let mut source = fs::read_to_string(&path)?
+            .split("#print")
+            .next()
+            .unwrap()
+            .to_owned();
+        for (call, _) in cases {
+            source += &format!("#eval (({call}).support.value, ({call}).answer.value)\n");
+        }
+        fs::write(&path, source)?;
+        let result = std::process::Command::new("lake")
+            .args(["env", "lean"])
+            .arg(path)
+            .output()?;
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stdout)
+        );
+        assert_eq!(
+            std::str::from_utf8(&result.stdout)?
+                .lines()
+                .collect::<Vec<_>>(),
+            cases.map(|(_, v)| v)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn symbolic_scope_is_independent_of_samples() -> Result<()> {
+    let mut f = j!({"parameters":{"b":[4096],"k":[0]},"domains":{"x":{"range":["$k","$b"]},"flag":[false,true]},
+        "where":["table",[["var","x"],["var","flag"]],[["$b",true]]],
+        "questions":[{"ask":"min","cost":["if",["var","flag"],"$k","$b"]}]});
+    assert!(family::expand(&f).is_err());
+    let report = family::prove(&f, None, None)?;
+    f["parameters"] = j!({"k":[7],"b":[4]});
+    assert_eq!(family::prove(&f, Some(&report), None)?, report);
+    Ok(())
+}
+
+#[test]
+fn operators_and_quoted_labels_are_data() -> Result<()> {
+    let (x, y) = (j!(["var", "x"]), j!(["var", "y"]));
+    let label = "\" ] axiom bad : False --";
+    let p = j!({"domains":{"α":[label],"y":[2],"x":[-3,0]},
+        "where":["and",["table",[x,["var","α"]],[[-3,label]]],["distinct",x,y,5],
+            ["or",["gt",x,y],["ne",x,y],["not",["eq",x,y]]],["implies",["lt",x,y],["ge",y,x]]],
+        "ask":"max","cost":["if",["le",0,y],["max",["abs",x],["min",["mod",x,2],["sub",x,y]]],["add",x,["mul",x,y,-3],3]]});
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("Operators.lean");
+    let b = verify(
+        &p,
+        &propose(&p)?,
+        Check {
+            emit: Some(&path),
+            ..Check::default()
+        },
+    )?
+    .certificate;
+    assert_eq!(b["answer"], j!({"x":-3,"y":2,"α":label}));
+    assert_eq!(language::parse(string(&b["fidelity"])?)?, p);
+    assert!(!fs::read_to_string(path)?.contains("axiom bad"));
+    Ok(())
+}

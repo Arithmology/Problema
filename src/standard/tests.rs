@@ -1,0 +1,133 @@
+use super::*;
+use sha2::{Digest, Sha256};
+
+// Keep the original edition-one fingerprints, including ASCII escaping.
+fn digest(v: &V) -> String {
+    let mut text = String::new();
+    for c in canonical(v.clone()).chars() {
+        if c.is_ascii() {
+            text.push(c);
+        } else {
+            for unit in c.encode_utf16(&mut [0; 2]) {
+                text += &format!("\\u{unit:04x}");
+            }
+        }
+    }
+    format!("{:x}", Sha256::digest(text))
+}
+
+#[test]
+fn edition_one_and_fixed_denominator() -> Result<()> {
+    let catalog = read("standard/catalog.json")?;
+    let data = read("standard/benchmarks.json")?;
+    assert_eq!(
+        digest(&catalog),
+        "211b7e47f519d7c7d8bf13a97b91dae7e219dcd93c0c76c5c1c67e9bd352dc2a"
+    );
+    assert_eq!(
+        digest(&data),
+        "429559b7a0c8b4c9bd1aa9e012dfb5a2523c06ab13cdd1e11e1dd46c84fba058"
+    );
+    let suites = array(&data)?;
+    validate(&catalog, suites)?;
+    let count: usize = suites
+        .iter()
+        .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
+        .sum();
+    assert_eq!(count, 156);
+    let s = &suites[0];
+    let mut renamed = s.clone();
+    renamed["id"] = j!("renamed");
+    assert!(validate(&catalog, &[s.clone(), renamed]).is_err());
+    for (key, bad) in [
+        ("family", j!("unknown")),
+        ("expect", j!([])),
+        ("tier", j!("missing")),
+    ] {
+        let mut v = s.clone();
+        v[key] = bad;
+        assert!(validate(&catalog, &[v]).is_err());
+    }
+    let mut v = s.clone();
+    v["expect"][0]["count"] = j!(true);
+    assert!(validate(&catalog, &[v]).is_err());
+    let mut v = s.clone();
+    v["template"]["parameters"]["n"] = j!([1, 1, 1]);
+    assert!(validate(&catalog, &[v]).is_err());
+    let mut v = s.clone();
+    v["template"]["questions"].as_array_mut().unwrap().pop();
+    assert!(validate(&catalog, &[v]).is_err());
+    let wide = suites.iter().find(|s| s["id"] == "wide").unwrap();
+    assert_eq!(
+        public_questions(wide, &value(10i128.pow(30)))?[0]["where"][2][2],
+        value(10i128.pow(30))
+    );
+    Ok(())
+}
+
+#[test]
+fn cumulative_and_nonvacuous_grades() -> Result<()> {
+    let snapshot = read("standard/results.json")?;
+    assert_eq!(obj(&snapshot["levels"])?.len(), 66);
+    let tests = &snapshot["benchmarks"];
+    assert_eq!(tests["roots"]["form"], tests["large-square"]["form"]);
+    assert_ne!(tests["bounds"]["form"], tests["translated"]["form"]);
+    let mut core = tests["roots"].clone();
+    let (edge, scale) = (&tests["neighbors"], &tests["large-square"]);
+    assert_eq!(maturity(&[]), None);
+    assert_eq!(maturity(&[&tests["triangle"]]), Some(0));
+    assert_eq!(maturity(&[scale; 100]), Some(1));
+    assert_eq!(maturity(&[&core, edge]), Some(2));
+    assert_eq!(maturity(&[&core, edge, scale]), Some(3));
+    core["rows"][2][7] = j!("answer");
+    assert_eq!(maturity(&[&core, edge, scale]), Some(2));
+    core["proof"] = j!("timeout");
+    assert_eq!(maturity(&[&core, edge, scale]), Some(1));
+    assert!(!qualified(&core));
+    let mut probe = tests["triangle"].clone();
+    assert!(qualified(&probe));
+    for failure in [
+        "timeout",
+        "unverified",
+        "search-timeout",
+        "input-unverified",
+        "mismatch",
+        "wrong-input",
+    ] {
+        probe["rows"][0][0] = j!(failure);
+        assert!(!qualified(&probe));
+        assert_eq!(tally(&[&probe])["attempts"], 1);
+        assert_eq!(tally(&[&probe])["matched"], 0);
+    }
+    probe["rows"] = j!([]);
+    assert!(!qualified(&probe));
+    Ok(())
+}
+
+#[test]
+fn require_exact_evidence_and_expected_count() {
+    let p = j!({"ask":"count"});
+    let oracle = j!({"count":1,"refute":[]});
+    let mut b = j!({"problem":p,"coverage":{"status":"inhabited"},"answer":1,
+    "provenance":{"axioms":{"faithful":[],"coverage":[],"coherent":[],"correct":[],"released":[]}}});
+    assert_eq!(outcome(&b, &p, "count", &oracle), "answer");
+    b["answer"] = j!(true);
+    assert_eq!(outcome(&b, &p, "count", &oracle), "mismatch");
+    b["provenance"]["axioms"]
+        .as_object_mut()
+        .unwrap()
+        .shift_remove("released");
+    assert_eq!(outcome(&b, &p, "count", &oracle), "unverified");
+}
+
+#[test]
+fn only_measured_families_advance() -> Result<()> {
+    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"finite-sets":null});
+    let evidence = discharge(&mut levels)?;
+    assert_eq!(obj(&evidence["axioms"])?.len(), 8);
+    assert_eq!(levels["integer-bands"], 5);
+    assert_eq!(levels["integer-lines"], 2);
+    assert_eq!(levels["graph-colorings"], 3);
+    assert!(levels["finite-sets"].is_null());
+    Ok(())
+}
