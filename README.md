@@ -34,6 +34,32 @@ the terms with Lean, exports the theorems and their dependencies, then invokes
 the independent [Nanoda](https://github.com/ammkrn/nanoda_lib) type checker.
 The optional Lean file is written only on success and must be a new path.
 
+### Which axioms does a solution use?
+
+Every generated certificate includes `provenance.lean` (version and Git commit)
+and `provenance.axioms` (the transitive dependencies of each checked theorem).
+For the question asking for **all** integer roots of $x^2=9$, the latter is
+
+```json
+{
+  "coherent": [],
+  "correct": ["Classical.choice", "Quot.sound", "propext"],
+  "released": ["Classical.choice", "Quot.sound", "propext"]
+}
+```
+
+Asking for all roots makes sense even when there are none. Its coherence proof
+needs no axioms. The other two entries describe this proof of the answer and
+the joint certificate. Another proof could use fewer axioms. A disproved
+promise has a `refuted` entry. A disproved answer has an `incorrect` entry.
+
+The verifier recomputes these lists and rejects any mismatch. The emitted Lean
+file includes `#print axioms` for direct inspection. The [foundation proofs](Problema/Foundation.lean)
+translate each of [Lean’s three standard mathematical axioms](https://lean-lang.org/doc/reference/latest/Axioms/)
+to a Problema contract and back. The translations themselves use zero axioms.
+
+### Check another answer
+
 To try a different correct answer, swap the order of the two roots in the bundle.
 To check a proof that the answer {3} omits a root, run
 

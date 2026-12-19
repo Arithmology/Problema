@@ -106,14 +106,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("problem")
     args = parser.parse_args()
-    from verify import verify
+    from verify import check_cases
 
     p = problem(read(args.problem))
-    proposal = propose(p)
-    status = verify(p, proposal)
-    print(json.dumps(proposal, indent=2))
+    [(checked, status)] = check_cases([(p, propose(p))])
+    print(json.dumps(checked, indent=2))
     print(status, file=sys.stderr)
-    if "refutation" in proposal:
+    if "refutation" in checked:
         sys.exit(2)
 
 

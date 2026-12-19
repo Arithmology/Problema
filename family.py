@@ -6,9 +6,8 @@ import json
 import sys
 
 from generate import propose
-from replay import check
 from syntax import integer, keys, problem, read, require
-from verify import HEADER, declarations
+from verify import check_cases
 
 
 def expand(f):
@@ -50,13 +49,8 @@ def certify(problems):
     """Nothing leaves the batch until every claim in it passes both kernels."""
     rows = []
     for start in range(0, len(problems), 32):
-        source = HEADER
-        for i, p in enumerate(problems[start : start + 32], start):
-            bundle = propose(p)
-            body, _ = declarations(p, bundle, index=i)
-            source += body
-            rows.append(bundle)
-        check(source)
+        pairs = [(p, propose(p)) for p in problems[start : start + 32]]
+        rows.extend(bundle for bundle, _ in check_cases(pairs))
     return rows
 
 

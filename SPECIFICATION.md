@@ -150,7 +150,37 @@ of programs containing the proposed recognizer, as in the
 The library does not implement a universal machine. No claim follows that any particular
 unsolved instance is undecidable.
 
-## 6. Trust and failure
+## 6. Representing Lean’s mathematical axioms
+
+[`Foundation`](Problema/Foundation.lean) reads the types of the three
+[standard axioms](https://lean-lang.org/doc/reference/latest/Axioms/) from the
+pinned Lean environment with `type_of%`. Each type is a parameter to the
+translation. Only the three `lean_*` instances supply the actual constants.
+
+| Lean declaration | Problema representation | Proof of preservation |
+|---|---|---|
+| `propext` | Mutually entailing propositions pass the same tests | `propext_iff` |
+| `Quot.sound` | Related representatives pass the same tests on their quotient | `quotient_iff` |
+| `Classical.choice` | Select a certified element of each nonempty sort | `decode_encode`, `encode_decode` |
+
+**Equality laws.** In both cases equality transports a proof through any
+predicate. Conversely take the test $z \mapsto x = z$ and start from reflexivity
+at the left endpoint $x$. The transferred proof is precisely the required
+equality. For quotients the endpoints are the two quotient images. The relation
+is arbitrary. Both equivalences concern the full `Certified` contract.
+
+**Choice.** At every universe, the problem over $A$ promises `Nonempty A` and
+accepts any value of type $A$. A selector returns the value together with its
+certificate. Encoding attaches the nonemptiness witness and the trivial
+validity proof. Decoding projects the value. Both composites are definitionally
+the identity, so each particular selection survives the round trip.
+
+All four translation theorems have empty axiom dependencies. Each instantiated
+certificate uses exactly its named axiom. These theorems establish agreement
+on the three laws within Lean’s type theory. They leave the kernel rules and
+the consistency of the foundation as assumptions.
+
+## 7. Proof provenance and trust
 
 The generator proposes data. The verifier derives the precise target from an
 independently supplied problem. It elaborates fixed proof rules to Lean, exports the
@@ -158,6 +188,21 @@ resulting declarations and checks them again with Nanoda. Only `propext`,
 `Classical.choice` and `Quot.sound` are permitted as axioms. The export must include
 every requested theorem. A negative judgment requires a proof of negation. A bad
 certificate, timeout or missing checker leaves the requested judgment unverified.
+
+For each theorem the verifier runs Lean’s `collectAxioms` on its compiled
+declaration, following dependencies of both types and proof terms. The report
+records the Lean version and commit and sorted lists of names, including
+explicit empty lists. These are dependencies of the particular derivations.
+They give no lower bound for other proofs of the same claim.
+
+The verifier groups theorems with identical lists for export. Each group must
+contain every requested theorem, use the same Lean build and export exactly
+that set of axioms. Nanoda rechecks each group and rejects any unapproved
+axiom. Proofs of coherence, answer validity, joint release and either kind of
+refutation each get their own entry. A submission may omit provenance, in which
+case the verifier derives it from scratch. Supplied provenance must match the
+recomputed report. In single-judgment mode only the selected entry and Lean
+build are checked. That mode never certifies a joint release.
 
 The shared assumptions include the formal definitions, the JSON-to-goal translation,
 the installed toolchain, the export path and the local execution environment. The
