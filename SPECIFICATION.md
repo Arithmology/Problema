@@ -4,7 +4,7 @@
 One concerns the question's promises. The other concerns the candidate's mathematical
 content. Separating them prevents vacuous truths and correct witnesses to false promises
 from becoming published solutions. We give a representation theorem, a lower bound on
-the information a checker must expose, two exact compilers and a limit to certification.
+the information a checker must expose, three executable fragments and a limit to certification.
 
 ## 1. Semantics
 
@@ -99,7 +99,40 @@ their obligations. Certification commutes with both operations by projection and
 pairing (`via_iff`, `both_iff`). In particular, a different representation is admissible
 when it decodes to a correct answer. Reindexing alone makes no surjectivity guarantee.
 
-## 4. Two executable fragments
+## 4. Executable fragments
+
+### Finite domains
+
+A [`Domain A`](Problema/Finite.lean) pairs a predicate $P$ on any Lean type
+$A$ with a list $L$, a proof that $x$ belongs to $L$ exactly when $P(x)$
+holds, and a proof that $L$ has no duplicates. The predicate specifies the
+problem independently of enumeration order.
+
+**Closure under composition.** A list of distinct values realizes membership.
+An integer interval enumerates offsets from its lower endpoint. For a product,
+enumerate each left value paired with every right value. Membership is the
+conjunction of the two coordinate conditions. A repeated pair would require
+either a repeated left value or a repeated right value within one block.
+Filtering by any Boolean test preserves distinctness and conjoins the predicate
+with the test. These are the proof fields of `ofList`, `interval`, `product`
+and `restrict`. They apply at every nesting depth.
+
+**Consequences.** A constrained domain of length $n$ gives an injection from
+$\mathrm{Fin}\, n$ by list indexing, with image exactly the feasible set.
+This proves `Ask.count`. Length one is equivalent to the uniqueness promise.
+Matching the complete list proves `Ask.all`. Minimization checks feasibility
+and compares the submitted cost with every feasible cost. Maximization
+negates the objective. Universal claims check the predicate on every member.
+A counterexample must satisfy the original constraints.
+
+The JSON translation uses names in sorted order to form typed tuples. It
+builds the public predicate from the coordinate conditions and the constraint.
+Lean checks that the predicate of the composed enumeration agrees with this
+definition. Only the public predicate appears in the question. Submitted
+lists are canonicalized as sets before comparison. The generator cannot set
+the search space or supply its own list as evidence of completeness.
+
+### Integer constraints
 
 **Affine constraints.** The domain is all integers. An atom $a x \le b$ with $a>0$
 has upper endpoint $\lfloor b/a\rfloor$. For $a<0$, apply the positive case to $-x$

@@ -2,10 +2,13 @@
 
 import argparse
 import json
+from itertools import product
 import math
+import operator
 import sys
 
-from syntax import problem, read
+from finite import MAX_ANSWERS, dimensions
+from syntax import problem, read, require
 
 
 def norm(e):
@@ -32,9 +35,96 @@ def norm(e):
     raise ValueError("invalid predicate")
 
 
+def evaluate(e, row):
+    """Direct interpretation on Python values, independent of the Lean proof."""
+    if type(e) is not list:
+        return e
+    op, *args = e
+    if op == "var":
+        return row[args[0]]
+    if op == "table":
+        columns, allowed = args
+        return [evaluate(x, row) for x in columns] in allowed
+    xs = [evaluate(x, row) for x in args]
+    match op:
+        case "if":
+            return xs[1] if xs[0] else xs[2]
+        case "and":
+            return all(xs)
+        case "or":
+            return any(xs)
+        case "not":
+            return not xs[0]
+        case "implies":
+            return not xs[0] or xs[1]
+        case "distinct":
+            return len(xs) == len(set(xs))
+        case "add":
+            return sum(xs)
+        case "mul":
+            return math.prod(xs)
+        case "abs":
+            return abs(xs[0])
+    return {
+        "eq": operator.eq,
+        "ne": operator.ne,
+        "gt": operator.gt,
+        "ge": operator.ge,
+        "lt": operator.lt,
+        "le": operator.le,
+        "sub": operator.sub,
+        "mod": operator.mod,
+        "min": min,
+        "max": max,
+    }[op](*xs)
+
+
+def finite_proposal(p):
+    axes = dimensions(p["domains"])
+    q = p["ask"]
+    rows = (dict(zip(axes, xs)) for xs in product(*axes.values()))
+    good = [row for row in rows if evaluate(p["where"], row)]
+
+    def issue(a, proof, coherence=None):
+        return {"problem": p, "coherence": coherence or ["total"], "answer": a, "validity": proof}
+
+    def refute(*args):
+        return {"problem": p, "refutation": list(args)}
+
+    if q in ("one", "unique", "min", "max") and not good:
+        return refute("empty")
+    if q == "one":
+        return issue(good[0], ["member"], ["exists", good[0]])
+    if q == "unique":
+        if len(good) > 1:
+            return refute("two", *good[:2])
+        return issue(good[0], ["member"], ["unique"])
+    if q == "count":
+        return issue(len(good), ["count"])
+    if q == "all":
+        require(len(good) <= MAX_ANSWERS, "too many assignments to list")
+        return issue(good, ["extensional"])
+    if q == "classify":
+        if not good:
+            return issue("empty", ["empty"])
+        if len(good) == 1:
+            return issue("singleton", ["unique"])
+        return issue("boundedMany", ["two", *good[:2]])
+    if q in ("min", "max"):
+        best = min if q == "min" else max
+        x = best(good, key=lambda row: evaluate(p["cost"], row))
+        return issue(x, ["optimal"], ["optimum", x])
+    for row in good:
+        if not evaluate(p["claim"], row):
+            return refute("counterexample", row)
+    return issue(True, ["universal"], ["universal"])
+
+
 def propose(p):
     """Return a conjectured proof or a conjectured refutation of coherence."""
     problem(p)
+    if "domains" in p:
+        return finite_proposal(p)
     q, e = p["ask"], p["where"]
     cert = norm(e)
     nonlinear = e[0] == "square"
@@ -110,7 +200,11 @@ def main():
 
     p = problem(read(args.problem))
     [(checked, status)] = check_cases([(p, propose(p))])
-    print(json.dumps(checked, indent=2))
+    print(
+        json.dumps(checked, separators=(",", ":"))
+        if "domains" in p
+        else json.dumps(checked, indent=2)
+    )
     print(status, file=sys.stderr)
     if "refutation" in checked:
         sys.exit(2)

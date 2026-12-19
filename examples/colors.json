@@ -1,0 +1,9 @@
+{
+  "domains": {
+    "a": ["red", "green", "blue"],
+    "b": ["red", "green", "blue"],
+    "c": ["red", "green", "blue"]
+  },
+  "where": ["distinct", ["var","a"], ["var","b"], ["var","c"]],
+  "ask": "count"
+}

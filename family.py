@@ -5,13 +5,16 @@ import argparse
 import json
 import sys
 
+from finite import MAX_STATES, dimensions, volume
 from generate import propose
 from syntax import integer, keys, problem, read, require
 from verify import check_cases
 
 
 def expand(f):
-    keys(f, "parameters", "where", "questions")
+    require(type(f) is dict)
+    shared = ("where", "domains") if "domains" in f else ("where",)
+    keys(f, "parameters", "questions", *shared)
     params, questions = f["parameters"], f["questions"]
     require(type(params) is dict and len(params) <= 8)
     require(type(questions) is list and questions)
@@ -25,6 +28,8 @@ def expand(f):
     used = set()
 
     def fill(t):
+        if type(t) is dict:
+            return {k: fill(v) for k, v in t.items()}
         if type(t) is list:
             return [fill(x) for x in t]
         if type(t) is str and t.startswith("$"):
@@ -38,8 +43,8 @@ def expand(f):
     for values in product(*params.values()):
         binding = dict(zip(params, values))
         for query in questions:
-            require(type(query) is dict and "where" not in query)
-            p = {"where": fill(f["where"]), **{k: fill(v) for k, v in query.items()}}
+            require(type(query) is dict and "where" not in query and "domains" not in query)
+            p = {**{k: fill(f[k]) for k in shared}, **fill(query)}
             rows.append(problem(p))
     require(used == params.keys(), "unused parameter")
     return rows
@@ -47,10 +52,16 @@ def expand(f):
 
 def certify(problems):
     """Nothing leaves the batch until every claim in it passes both kernels."""
-    rows = []
-    for start in range(0, len(problems), 32):
-        pairs = [(p, propose(p)) for p in problems[start : start + 32]]
-        rows.extend(bundle for bundle, _ in check_cases(pairs))
+    rows, batch, work = [], [], 0
+    for p in problems:
+        size = volume(dimensions(p["domains"])) if "domains" in p else 1
+        if len(batch) == 32 or work + size > MAX_STATES:
+            rows.extend(bundle for bundle, _ in check_cases(batch))
+            batch, work = [], 0
+        batch.append((p, propose(p)))
+        work += size
+    if batch:
+        rows.extend(bundle for bundle, _ in check_cases(batch))
     return rows
 
 

@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0, 5, 10]},
+  "domains": {"x": {"range": [0, "$n"]}, "y": {"range": [0, "$n"]}},
+  "where": ["eq", ["add", ["var","x"], ["var","y"]], "$n"],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min", "cost":["max", ["var","x"], ["var","y"]]},
+    {"ask":"max", "cost":["mul", ["var","x"], ["var","y"]]},
+    {"ask":"classify"},
+    {"ask":"prove", "claim":["le", ["var","x"], ["var","y"]]}
+  ]
+}

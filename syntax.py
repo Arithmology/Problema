@@ -34,7 +34,13 @@ def read(path):
 
 
 def problem(p):
-    require(type(p) is dict and p.get("ask") in QUERIES, "unknown question")
+    require(type(p) is dict and "ask" in p, "expected a question")
+    if "domains" in p:
+        from finite import model
+
+        model(p)
+        return p
+    require(p["ask"] in QUERIES, "unknown question")
     if p["ask"] == "prove-le":
         keys(p, "ask", "where", "bound")
         integer(p["bound"])
