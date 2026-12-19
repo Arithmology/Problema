@@ -7,3 +7,5 @@ import Problema.Examples
 import Problema.Foundation
 import Problema.Finite
 import Problema.Fidelity
+import Problema.Family
+import Problema.IntegerFamily

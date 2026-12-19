@@ -2,7 +2,7 @@
 
 from math import prod
 
-from syntax import integer, keys, number, require
+from syntax import Parameter, integer, keys, number, require
 
 MAX_STATES = 4096
 MAX_ANSWERS = 256
@@ -19,7 +19,7 @@ def literal(value):
     return number(integer(value))
 
 
-def dimensions(domains):
+def dimensions(domains, *, symbolic=False):
     """Use a stable variable order, independent of JSON object ordering."""
     require(type(domains) is dict and len(domains) <= 12, "expected up to 12 domains")
     axes = {}
@@ -31,16 +31,22 @@ def dimensions(domains):
             bounds = axis["range"]
             require(type(bounds) is list and len(bounds) == 2, "expected inclusive endpoints")
             lo, hi = map(integer, bounds)
-            require(hi - lo < MAX_STATES, "interval too large")
-            axes[name] = range(lo, hi + 1)
+            if symbolic:
+                axes[name] = (lo, hi)
+            else:
+                require(hi - lo < MAX_STATES, "interval too large")
+                axes[name] = range(lo, hi + 1)
         else:
             require(type(axis) is list and len(axis) <= 64, "expected up to 64 values")
             for value in axis:
+                require(
+                    type(value) is not Parameter, "symbolic explicit domains require fixed values"
+                )
                 literal(value)
                 require(type(value) is type(axis[0]), "mixed domain types")
             require(len(set(axis)) == len(axis), "duplicate domain value")
             axes[name] = axis
-    require(volume(axes) <= MAX_STATES, "finite product too large")
+    require(symbolic or volume(axes) <= MAX_STATES, "finite product too large")
     return axes
 
 
@@ -50,7 +56,7 @@ def volume(axes):
 
 
 def kind(axis):
-    return type(axis[0]) if axis else int
+    return type(axis[0]) if axis and type(axis) is not tuple else int
 
 
 def product(parts, pair, unit):
@@ -67,12 +73,17 @@ def point(parts):
 
 
 def domain(axis, field):
-    if type(axis) is range:
-        lo, hi = number(axis.start), number(axis.stop - 1)
+    if type(axis) in (range, tuple):
+        bounds = axis if type(axis) is tuple else (axis.start, axis.stop - 1)
+        lo, hi = map(number, bounds)
         return f"(Domain.interval {lo} {hi})", f"({lo} ≤ {field} ∧ {field} ≤ {hi})"
     vals = ", ".join(map(literal, axis))
     xs = f"([{vals}] : List {TYPES[kind(axis)]})"
     return f"(Domain.ofList {xs} (by decide))", f"({field} ∈ {xs})"
+
+
+def value_type(x):
+    return int if type(x) is Parameter else type(x)
 
 
 def expression(expr, variables, expected):
@@ -83,7 +94,7 @@ def expression(expr, variables, expected):
         nodes += 1
         require(depth <= 12 and nodes <= 127, "finite expression too large")
         if type(e) is not list:
-            return type(e), literal(e)
+            return value_type(e), literal(e)
         require(e and type(e[0]) is str, "expected an operator")
         if e[0] == "var":
             require(len(e) == 2 and type(e[1]) is str and e[1] in variables, "unknown variable")
@@ -97,7 +108,9 @@ def expression(expr, variables, expected):
             allowed = []
             for row in rows:
                 require(type(row) is list and len(row) == len(cols), "invalid table row")
-                require(all(type(x) is t for x, (t, _) in zip(row, cols)), "incorrect column type")
+                require(
+                    all(value_type(x) is t for x, (t, _) in zip(row, cols)), "incorrect column type"
+                )
                 allowed.append(point([literal(x) for x in row]))
             query = point([term for _, term in cols])
             return bool, f"(decide ({query} ∈ [{', '.join(allowed)}]))"
@@ -145,13 +158,13 @@ def expression(expr, variables, expected):
     return source
 
 
-def model(p):
+def model(p, *, symbolic=False):
     """Build the public predicate and question without consulting a submission."""
     q = p["ask"]
     require(q in ("one", "unique", "count", "all", "classify", "min", "max", "prove"))
     extra = ("cost",) if q in ("min", "max") else ("claim",) if q == "prove" else ()
     keys(p, "domains", "where", "ask", *extra)
-    axes = dimensions(p["domains"])
+    axes = dimensions(p["domains"], symbolic=symbolic)
     variables = {}
     spaces, predicates = [], []
     for i, (name, axis) in enumerate(axes.items()):
@@ -199,16 +212,20 @@ def model(p):
     return axes, definitions, stmt
 
 
+def coordinates(axes, row):
+    keys(row, *axes)
+    for name, axis in axes.items():
+        require(type(row[name]) is kind(axis), "wrong coordinate type")
+        literal(row[name])
+    return tuple(row[k] for k in axes)
+
+
 def proofs(p, bundle, only):
     axes, definitions, stmt = model(p)
     q = p["ask"]
 
     def values(row):
-        keys(row, *axes)
-        for name, axis in axes.items():
-            require(type(row[name]) is kind(axis), "wrong coordinate type")
-            literal(row[name])
-        return tuple(row[k] for k in axes)
+        return coordinates(axes, row)
 
     def witness(row):
         return point(list(map(literal, values(row))))

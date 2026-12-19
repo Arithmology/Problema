@@ -3,80 +3,11 @@
 import argparse
 import json
 from itertools import product
-import math
-import operator
 import sys
 
 from finite import MAX_ANSWERS, dimensions
 from syntax import problem, read, require
-
-
-def norm(e):
-    match e:
-        case ["free"]:
-            return [None, None]
-        case ["le", a, b]:
-            if a > 0:
-                return [None, b // a]
-            if a < 0:
-                return [-(b // -a), None]
-            return [None, None] if b >= 0 else [1, 0]
-        case ["and", p, q]:
-            return [
-                f((i for i in pair if i is not None), default=None)
-                for f, pair in zip((max, min), zip(norm(p), norm(q)))
-            ]
-        case ["move", k, p]:
-            return [None if x is None else x + k for x in norm(p)]
-        case ["reflect", p]:
-            return [None if x is None else -x for x in reversed(norm(p))]
-        case ["square", n]:
-            return math.isqrt(max(n, 0))
-    raise ValueError("invalid predicate")
-
-
-def evaluate(e, row):
-    """Direct interpretation on Python values, independent of the Lean proof."""
-    if type(e) is not list:
-        return e
-    op, *args = e
-    if op == "var":
-        return row[args[0]]
-    if op == "table":
-        columns, allowed = args
-        return [evaluate(x, row) for x in columns] in allowed
-    xs = [evaluate(x, row) for x in args]
-    match op:
-        case "if":
-            return xs[1] if xs[0] else xs[2]
-        case "and":
-            return all(xs)
-        case "or":
-            return any(xs)
-        case "not":
-            return not xs[0]
-        case "implies":
-            return not xs[0] or xs[1]
-        case "distinct":
-            return len(xs) == len(set(xs))
-        case "add":
-            return sum(xs)
-        case "mul":
-            return math.prod(xs)
-        case "abs":
-            return abs(xs[0])
-    return {
-        "eq": operator.eq,
-        "ne": operator.ne,
-        "gt": operator.gt,
-        "ge": operator.ge,
-        "lt": operator.lt,
-        "le": operator.le,
-        "sub": operator.sub,
-        "mod": operator.mod,
-        "min": min,
-        "max": max,
-    }[op](*xs)
+from search import evaluate, norm, observation
 
 
 def finite_proposal(p):
@@ -85,11 +16,13 @@ def finite_proposal(p):
     rows = (dict(zip(axes, xs)) for xs in product(*axes.values()))
     good = [row for row in rows if evaluate(p["where"], row)]
 
+    result = {"problem": p, "coverage": observation(good[0] if good else None)}
+
     def issue(a, proof, coherence=None):
-        return {"problem": p, "coherence": coherence or ["total"], "answer": a, "validity": proof}
+        return {**result, "coherence": coherence or ["total"], "answer": a, "validity": proof}
 
     def refute(*args):
-        return {"problem": p, "refutation": list(args)}
+        return {**result, "refutation": list(args)}
 
     if q in ("one", "unique", "min", "max") and not good:
         return refute("empty")
@@ -141,7 +74,7 @@ def propose(p):
         if hi is not None and hi != first
         else first + (-1 if lo is None and hi is not None else 1)
     )
-    result = {"problem": p, "normal": cert}
+    result = {"problem": p, "normal": cert, "coverage": observation(None if empty else first)}
 
     def refute(*args):
         return {**result, "refutation": list(args)}
@@ -195,11 +128,14 @@ def propose(p):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("problem")
+    parser.add_argument(
+        "--require-coverage", action="store_true", help="require a feasible assignment"
+    )
     args = parser.parse_args()
     from verify import check_cases
 
     p = problem(read(args.problem))
-    [(checked, status)] = check_cases([(p, propose(p))])
+    [(checked, status)] = check_cases([(p, propose(p))], require_coverage=args.require_coverage)
     print(
         json.dumps(checked, separators=(",", ":"))
         if "domains" in p

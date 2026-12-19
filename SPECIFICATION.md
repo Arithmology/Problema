@@ -91,6 +91,81 @@ The verifier enforces this contract per instance.
    These regression tests supply evidence about the checker, independent of the
    proof obligations on each release.
 
+### Coverage
+
+For the reference feasible predicate $F$, [`Coverage`](Problema/Family.lean)
+has two cases. A report of `some x` proves $F(x)$. A report of `none` proves
+$\neg\exists x, F(x)$. The absence of a witness from a search is insufficient.
+The joint release theorem emitted for a concrete answer conjoins `Released`
+with this coverage judgment. Refutations carry their own coverage judgment.
+
+For $\forall x, F(x)\to C(x)$, empty coverage implies the claim is vacuously
+true. The optional strict publication policy requires an inhabited report.
+Ordinary mathematical validity is unchanged. For example, an empty set still
+has cardinality zero. A nonempty set can also fail a promise of uniqueness
+or attainment of an optimum.
+
+For a finite guard $B$ under enclosing conditions $G_1,\ldots,G_k$, [the
+audit](cover.py) constructs two questions with feasible predicates
+$F\land G_1\land\cdots\land G_k\land B$ and
+$F\land G_1\land\cdots\land G_k\land\neg B$. The consequent of an
+implication inherits the positive guard. The two arms of a conditional
+inherit the corresponding truth value. Named probes conjoin a user-specified
+test with $F$. Each derived specification undergoes the ordinary fidelity and
+coverage checks. The selection and labeling of probes are Python operations.
+Reachability alone says nothing about whether a condition changes an answer.
+
+### Universal families
+
+Let $t$ be a tuple of integer parameters. Write $S_t$ for the reference
+reading, $T_t$ for the compiled meaning, $P_t$ for its actual contract,
+$w_t$ for optional coverage evidence and $r_t$ for an optional answer.
+Define `Resolved P (some a)` to mean `Certified P a`, and `Resolved P none`
+to mean $\neg P.\mathrm{coherent}$. An unchecked or timed-out result supplies
+neither proof.
+
+For each template question [the symbolic compiler](symbolic.py) emits a Lean
+function `evaluate` and five general theorems universally quantified over $t$.
+
+| Theorem | Conclusion for arbitrary parameters |
+|---|---|
+| `faithful` | `Faithful S T P`, including the question role and exact target |
+| `coverage` | `Coverage T.feasible w` |
+| `resolved` | `Resolved P r` |
+| `verified` | `Coverage S.feasible w ∧ Resolved S.problem r` |
+| `covered` | Both outputs are present exactly when the reference has a feasible assignment and keeps its promise |
+
+*Proof.* The evaluator carries a decision for `Ask.one T.feasible` and a
+decision for $P$. The first supplies coverage by projection or refutation.
+The second supplies the response judgment. Transport both along the fidelity
+equalities (`family_checked`). Split on each optional output. A witness proves
+existence and a successful answer proves coherence. The two absent cases
+provide their respective negations (`covered_iff`). All statements hold
+before specializing any parameter. No assumption of universal feasibility
+or universal solvability enters the proof.
+
+For upper-bound questions, `criterion` additionally characterizes the parameters
+that pass both tests. For $x^2=n$ and bound $b$, put
+$k=\lfloor\sqrt{\max(n,0)}\rfloor$. The condition is $k^2=n\land k\le b$,
+since $k$ is then the greatest root. For linear constraints the normalized
+band must have a finite upper endpoint $h$ satisfying the band and $h\le b$.
+The proofs are `IntSpace.square_upper` and `IntSpace.band_upper`.
+
+The [finite evaluator](Problema/Family.lean) uses complete, duplicate-free
+domains. It derives counts from list lengths and folds over candidates for an
+optimum, with a proof of membership and minimality. The [integer evaluator](Problema/IntegerFamily.lean)
+normalizes linear constraints to endpoints and reasons directly about
+intervals, rays and the whole line. For squares it proves the floor-root
+bounds and tests at most two distinct candidates. An outer absent result
+means a false promise. A present result containing an absent count represents
+infinity.
+
+These are universal correctness proofs for the generated Lean functions.
+The sample grid has separate concrete certificates, including for alternative
+answers or tied optima. The templates, parameter binding, controlled grammar
+and choice of generated statements remain subject to review. A symbolic
+proof gives no general running-time guarantee for evaluating a finite product.
+
 ## 2. What is minimal?
 
 For a fixed translation, at fixed response sort and candidate, the two mathematical judgments can realize any two
@@ -275,11 +350,11 @@ They give no lower bound for other proofs of the same claim.
 The verifier groups theorems with identical lists for export. Each group must
 contain every requested theorem, use the same Lean build and export exactly
 that set of axioms. Nanoda rechecks each group and rejects any unapproved
-axiom. Proofs of fidelity, coherence, answer validity, joint release and either kind of
+axiom. Proofs of coverage, fidelity, coherence, answer validity, joint release and either kind of
 refutation each get their own entry. A submission may omit provenance, in which
 case the verifier derives it from scratch. Supplied provenance must match the
-recomputed report. In single-judgment mode only the selected entry and Lean
-build are checked. That mode never certifies a joint release.
+recomputed report. A partial check verifies the selected entries and Lean
+build. Coverage also verifies fidelity. Partial checks never certify a joint release.
 
 The shared assumptions include the formal definitions, public grammar, binding of
 the source to the reference, installed toolchain, export path and local execution

@@ -116,6 +116,7 @@ def count (p : A → Prop) : Problem (Option Nat) :=
 
 inductive Shape where
   | empty | singleton | boundedMany | unbounded
+  deriving Repr
 
 def classify (p : Int → Prop) : Problem Shape :=
   ⟨True, fun s => match s with
