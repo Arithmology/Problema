@@ -1,0 +1,286 @@
+//! Search is deliberately untrusted. Only verified bundles are public.
+use super::*;
+use linear::{Interval, Line, optional};
+use model::{Kind, Model};
+
+pub(crate) fn evaluate(e: &V, row: &V) -> Result<V> {
+    if !e.is_array() {
+        return Ok(e.clone());
+    }
+    let (name, args) = op(e)?;
+    match (name, args) {
+        ("var", [x]) => return row.get(string(x)?).cloned().context("missing coordinate"),
+        ("table", [cols, allowed]) => {
+            let point = V::Array(collect(array(cols)?.iter().map(|x| evaluate(x, row)))?);
+            return Ok(j!(array(allowed)?.contains(&point)));
+        }
+        _ => (),
+    }
+    let xs = collect(args.iter().map(|x| evaluate(x, row)))?;
+    let first = &xs[0];
+    Ok(match name {
+        "if" => xs[if first == true { 1 } else { 2 }].clone(),
+        "and" => j!(xs.iter().all(|v| v == true)),
+        "or" => j!(xs.iter().any(|v| v == true)),
+        "not" => j!(first == false),
+        "implies" => j!(first == false || xs[1] == true),
+        "distinct" => j!(xs.iter().enumerate().all(|(i, x)| !xs[..i].contains(x))),
+        "add" => value(collect(xs.iter().map(int))?.into_iter().sum::<Z>()),
+        "mul" => value(collect(xs.iter().map(int))?.into_iter().product::<Z>()),
+        "abs" => value(int(first)?.abs()),
+        "eq" => j!(*first == xs[1]),
+        "ne" => j!(*first != xs[1]),
+        _ => {
+            let (a, b) = (int(first)?, int(&xs[1])?);
+            match name {
+                "gt" => j!(a > b),
+                "lt" => j!(a < b),
+                "ge" => j!(a >= b),
+                "le" => j!(a <= b),
+                "sub" => value(a - b),
+                "mod" => value(a.mod_floor(&b)),
+                "min" => value(a.min(b)),
+                "max" => value(a.max(b)),
+                _ => bail!("unknown expression"),
+            }
+        }
+    })
+}
+
+pub(crate) fn band(e: &V) -> Result<Interval> {
+    Ok(match op(e)? {
+        ("free", []) => Interval::default(),
+        ("le", [a, b]) => Interval::cut(&int(a)?, &int(b)?),
+        ("and", [a, b]) => {
+            let mut region = band(a)?;
+            region.meet(band(b)?);
+            region
+        }
+        ("move", [k, p]) => {
+            let region = band(p)?;
+            let n = int(k)?;
+            Interval {
+                lo: region.lo.map(|x| x + &n),
+                hi: region.hi.map(|x| x + &n),
+            }
+        }
+        ("reflect", [p]) => {
+            let region = band(p)?;
+            Interval {
+                lo: region.hi.map(|x| -x),
+                hi: region.lo.map(|x| -x),
+            }
+        }
+        _ => bail!("invalid band"),
+    })
+}
+pub(crate) fn norm(e: &V) -> Result<V> {
+    if e[0] == "square" {
+        Ok(value(int(&e[1])?.max(Z::zero()).sqrt()))
+    } else {
+        let b = band(e)?;
+        Ok(j!([optional(&b.lo), optional(&b.hi)]))
+    }
+}
+fn observe(x: Option<V>) -> V {
+    match x {
+        Some(v) => j!({"status":"inhabited","witness":v}),
+        None => j!({"status":"empty"}),
+    }
+}
+pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
+    let e = &p["where"];
+    Ok(observe(match m.kind {
+        Kind::System => Line::eliminate(p)?.support()?,
+        Kind::Finite => {
+            let mut witness = None;
+            for row in cartesian(&m.axes) {
+                if evaluate(e, &row)? == true {
+                    witness = Some(row);
+                    break;
+                }
+            }
+            witness
+        }
+        Kind::Scalar if e[0] == "square" => {
+            let k = int(&norm(e)?)?;
+            (&k * &k == int(&e[1])?).then(|| value(-k))
+        }
+        Kind::Scalar => band(e)?.first().map(value),
+    }))
+}
+
+struct Proposal(V);
+impl Proposal {
+    fn new(p: &V, x: Option<V>) -> Self {
+        Self(j!({"problem":p,"coverage":observe(x)}))
+    }
+    fn issue(mut self, answer: V, valid: V, coherent: V) -> V {
+        self.0["coherence"] = coherent;
+        self.0["answer"] = answer;
+        self.0["validity"] = valid;
+        self.0
+    }
+    fn total(self, a: V, valid: V) -> V {
+        self.issue(a, valid, j!(["total"]))
+    }
+    fn refute(mut self, reason: V) -> V {
+        self.0["refutation"] = reason;
+        self.0
+    }
+}
+
+fn finite(p: &V, m: &Model, q: &str) -> Result<V> {
+    let mut good = vec![];
+    for row in cartesian(&m.axes) {
+        if evaluate(&p["where"], &row)? == true {
+            good.push(row);
+        }
+    }
+    let out = Proposal::new(p, good.first().cloned());
+    let f = || good[0].clone();
+    Ok(match q {
+        "one" | "unique" | "min" | "max" if good.is_empty() => out.refute(j!(["empty"])),
+        "one" => out.issue(f(), j!(["member"]), j!(["exists", f()])),
+        "unique" if good.len() > 1 => out.refute(j!(["two", f(), good[1]])),
+        "unique" => out.issue(f(), j!(["member"]), j!(["unique"])),
+        "count" => out.total(j!(good.len()), j!(["count"])),
+        "all" => {
+            ensure!(good.len() <= limits::LIST, "too many assignments to list");
+            out.total(V::Array(good), j!(["extensional"]))
+        }
+        "classify" => match good.len() {
+            0 => out.total(j!("empty"), j!(["empty"])),
+            1 => out.total(j!("singleton"), j!(["unique"])),
+            _ => out.total(j!("boundedMany"), j!(["two", f(), good[1]])),
+        },
+        "min" | "max" => {
+            let mut best = &good[0];
+            let cost = |r| int(&evaluate(&p["cost"], r)?);
+            let mut current = cost(best)?;
+            for row in &good[1..] {
+                let next = cost(row)?;
+                if (q == "min" && next < current) || (q == "max" && next > current) {
+                    best = row;
+                    current = next;
+                }
+            }
+            out.issue(best.clone(), j!(["optimal"]), j!(["optimum", best]))
+        }
+        _ => {
+            for row in good {
+                if evaluate(&p["claim"], &row)? != true {
+                    return Ok(out.refute(j!(["counterexample", row])));
+                }
+            }
+            out.issue(j!(true), j!(["universal"]), j!(["universal"]))
+        }
+    })
+}
+
+pub(crate) fn propose(p: &V) -> Result<V> {
+    let m = Model::new(p, false)?;
+    let q = string(&p["ask"])?;
+    match m.kind {
+        Kind::System => {
+            let line = Line::eliminate(p)?;
+            let out = Proposal::new(p, line.support()?);
+            let Some(answer) = line.solve(p)? else {
+                return Ok(out.refute(j!(["reduce"])));
+            };
+            let code = match q {
+                "one" | "unique" => j!(["member"]),
+                "min" | "max" => j!(["optimal", answer]),
+                "all" => j!(["image"]),
+                _ => j!(["reduce"]),
+            };
+            return Ok(out.issue(answer, code, j!(["reduce"])));
+        }
+        Kind::Finite => return finite(p, &m, q),
+        Kind::Scalar => (),
+    }
+    let e = &p["where"];
+    let normal = norm(e)?;
+    let square = e[0] == "square";
+    let region = if square {
+        let k = int(&normal)?;
+        if &k * &k == int(&e[1])? {
+            Interval {
+                lo: Some(-&k),
+                hi: Some(k),
+            }
+        } else {
+            Interval {
+                lo: Some(Z::one()),
+                hi: Some(Z::zero()),
+            }
+        }
+    } else {
+        band(e)?
+    };
+    let mut out = Proposal::new(p, region.first().map(value));
+    out.0["normal"] = normal;
+    let shape = region.shape();
+    let first = region.first().unwrap_or_default();
+    let x = value(&first);
+    let direction = if region.hi.is_none() { 1 } else { -1 };
+    let (l, h) = (optional(&region.lo), optional(&region.hi));
+    Ok(match q {
+        "one" | "unique" | "min" | "max" if region.empty() => out.refute(j!(["empty"])),
+        "one" => out.issue(x.clone(), j!(["member"]), j!(["exists", x])),
+        "unique" if shape == "singleton" => out.issue(x.clone(), j!(["member"]), j!(["unique", x])),
+        "unique" => {
+            let other = if !h.is_null() && h != x {
+                h
+            } else {
+                value(first + direction)
+            };
+            out.refute(j!(["two", x, other]))
+        }
+        "min" | "max" => {
+            let v = if q == "min" { l } else { h };
+            if v.is_null() {
+                out.refute(j!(["improve"]))
+            } else {
+                out.issue(v.clone(), j!(["optimal"]), j!(["optimum", v]))
+            }
+        }
+        "all" => {
+            let ans = if shape == "empty" {
+                j!(["set"])
+            } else if !square {
+                j!(["span", l, h])
+            } else if l == h {
+                j!(["set", l])
+            } else {
+                j!(["set", l, h])
+            };
+            out.total(ans, j!(["extensional"]))
+        }
+        "classify" => out.total(
+            j!(shape),
+            match shape {
+                "unbounded" => j!(["escape", x, direction]),
+                "empty" => j!(["empty"]),
+                "singleton" => j!(["unique", l]),
+                _ => j!(["bounded", l, h]),
+            },
+        ),
+        "count" => match shape {
+            "unbounded" => out.total(j!("infinite"), j!(["ray", x, direction])),
+            "empty" => out.total(j!(0), j!(["enumerate", 0])),
+            "boundedMany" if square => out.total(j!(2), j!(["pair", l, h])),
+            _ => out.total(region.count(), j!(["enumerate", l])),
+        },
+        _ => {
+            let b = int(&p["bound"])?;
+            if region.hi.is_none() {
+                out.refute(j!(["counterexample", value(first.max(b + 1))]))
+            } else if !region.empty() && int(&h)? > b {
+                out.refute(j!(["counterexample", h]))
+            } else {
+                out.issue(j!(true), j!(["upper"]), j!(["upper"]))
+            }
+        }
+    })
+}

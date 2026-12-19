@@ -72,21 +72,21 @@ equality transports proofs of negation.
 
 The verifier enforces this contract per instance.
 
-1. [Controlled wording](language.py) must parse to the original typed data and
+1. [Controlled wording](src/language.rs) must parse to the original typed data and
    print back identically. An optional separately supplied statement fixes the
    exact wording expected by the reader.
-2. The [reference translation](fidelity.py) uses the parsed wording, directly
+2. The [reference translation](src/reference.rs) uses the parsed wording, directly
    interprets integer constraints and binds finite coordinates by pattern.
    The primary translation uses `Expr.holds` or tuple projections. Both use the
    public data grammar. The reference receives no answer or search result.
 3. Lean checks the four equalities by definitional equality with the assignment
    still arbitrary. Nanoda rechecks the exported terms. A mathematically
    equivalent rewrite can fail this conservative check.
-4. [Comparison](compare.py) searches the union of finite products or integer
+4. [Comparison](src/diagnostics.rs) searches the union of finite products or integer
    boundary points and their neighbors. It proves the exact observed difference.
    Rule differences require a point in both domains. Claims and costs require
    feasibility under both readings. Failure to find a point is inconclusive.
-5. [Mutation tests](tests/test_fidelity.py) replace the primary translation with
+5. [Mutation tests](src/tests.rs) replace the primary translation with
    plausible incorrect ones, including a different rule with the same count.
    These regression tests supply evidence about the checker, independent of the
    proof obligations on each release.
@@ -106,13 +106,13 @@ has cardinality zero. A nonempty set can also fail a promise of uniqueness
 or attainment of an optimum.
 
 For a finite guard $B$ under enclosing conditions $G_1,\ldots,G_k$, [the
-audit](cover.py) constructs two questions with feasible predicates
+audit](src/diagnostics.rs) constructs two questions with feasible predicates
 $F\land G_1\land\cdots\land G_k\land B$ and
 $F\land G_1\land\cdots\land G_k\land\neg B$. The consequent of an
 implication inherits the positive guard. The two arms of a conditional
 inherit the corresponding truth value. Named probes conjoin a user-specified
 test with $F$. Each derived specification undergoes the ordinary fidelity and
-coverage checks. The selection and labeling of probes are Python operations.
+coverage checks. The selection and labeling of probes are Rust operations.
 Reachability alone says nothing about whether a condition changes an answer.
 
 ### Universal families
@@ -124,7 +124,7 @@ Define `Resolved P (some a)` to mean `Certified P a`, and `Resolved P none`
 to mean $\neg P.\mathrm{coherent}$. An unchecked or timed-out result supplies
 neither proof.
 
-For each template question [the symbolic compiler](symbolic.py) emits a Lean
+For each template question [the symbolic compiler](src/family.rs) emits a Lean
 function `evaluate` and five general theorems universally quantified over $t$.
 
 | Theorem | Conclusion for arbitrary parameters |
@@ -315,7 +315,7 @@ $k$. The remaining inequalities give an integer interval. A fully determined
 row requires $k=0$. The proposed maps and interval predicate must satisfy both
 laws above against the public tuple predicate. The proof uses the existing
 integer normalizer for the interval. No correctness assumption about the
-Python elimination code enters the theorem.
+Rust elimination code enters the theorem.
 
 **Generation.** A design starts with a seed and composes affine definitions,
 translations and reflections. Translation of a coordinate also substitutes
@@ -477,5 +477,5 @@ the source to the reference, installed toolchain, export path and local executio
 environment. Both readers could share a mistake. Fidelity proves agreement of
 the formal meanings. It cannot establish the author's unstated intention.
 See [Lean's proof validation guidance](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
-The parser, printer and Python translations have no general correctness theorem.
+The parser, printer and Rust translations have no general correctness theorem.
 Each successful submission carries a checked proof for its own formal translation.

@@ -1,0 +1,23 @@
+[package]
+name = "problema"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+[dependencies]
+anyhow = "1"
+num-bigint = "0.4"
+num-integer = "0.1"
+num-traits = "0.2"
+serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
+unicode-ident = "1"
+tempfile = "3"
+wait-timeout = "0.2"
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+sha2 = "0.10"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

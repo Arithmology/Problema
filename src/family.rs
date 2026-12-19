@@ -1,0 +1,414 @@
+//! Parameterized generation. Concrete grids and symbolic proofs share only
+//! the grammar. An all-integer proof never enumerates the requested grid.
+use super::*;
+use model::{Kind, Model, Ty, expression};
+mod design;
+
+struct Template {
+    params: Vec<(String, Vec<V>)>,
+    binding: Map<String, V>,
+    questions: Vec<V>,
+}
+fn templates(f: &V, symbolic: bool) -> Result<Template> {
+    external(f)?;
+    let mut keys = vec!["parameters", "questions", "where"];
+    for k in ["domains", "integers"] {
+        if has(f, k) {
+            keys.push(k);
+        }
+    }
+    ensure!(keys.len() <= 4, "mixed domain languages");
+    if has(f, "steps") {
+        ensure!(
+            has(f, "integers") && !array(&f["steps"])?.is_empty(),
+            "invalid steps"
+        );
+        keys.push("steps");
+    }
+    fields(f, &keys)?;
+    let qs = array(&f["questions"])?;
+    ensure!(
+        !qs.is_empty() && (!symbolic || qs.len() <= 64),
+        "invalid question count"
+    );
+    let mut params = vec![];
+    let mut size = qs.len();
+    let names = sorted(&f["parameters"])?;
+    ensure!(names.len() <= 8, "too many parameters");
+    let binding = names
+        .into_iter()
+        .enumerate()
+        .map(|(i, name)| (name.to_owned(), param(i)))
+        .collect();
+    for (name, vs) in obj(&f["parameters"])? {
+        let vs = array(vs)?;
+        ensure!(identifier(name) && !vs.is_empty(), "invalid parameter");
+        for v in vs {
+            small(v)?;
+        }
+        size = size.saturating_mul(vs.len());
+        params.push((name.clone(), vs.to_vec()));
+    }
+    ensure!(
+        symbolic || size <= 512,
+        "at most 512 instantiations per grid"
+    );
+    let mut questions = vec![];
+    for q in qs {
+        let mut p = j!({});
+        for key in ["where", "domains", "integers"] {
+            ensure!(!has(q, key), "duplicate template field");
+            if let Some(v) = f.get(key) {
+                p[key] = v.clone();
+            }
+        }
+        for (k, v) in obj(q)? {
+            p[k] = v.clone();
+        }
+        questions.push(p);
+    }
+    Ok(Template {
+        params,
+        binding,
+        questions,
+    })
+}
+
+fn visit(v: &V, bind: &mut impl FnMut(&str) -> Result<V>) -> Result<V> {
+    Ok(match v {
+        V::Object(o) => {
+            let mut out = j!({});
+            for (k, x) in o {
+                out[k] = visit(x, bind)?;
+            }
+            out
+        }
+        V::Array(xs) => V::Array(collect(xs.iter().map(|x| visit(x, bind)))?),
+        V::String(s) if s.starts_with('$') => bind(&s[1..])?,
+        _ => v.clone(),
+    })
+}
+fn instantiate(v: &V, values: &Map<String, V>, used: &mut Set<String>) -> Result<V> {
+    visit(v, &mut |name| {
+        used.insert(name.to_owned());
+        values
+            .get(name)
+            .cloned()
+            .with_context(|| format!("unbound parameter {name}"))
+    })
+}
+
+/// Instantiate a bounded grid of questions. Use `certify` for verified results.
+pub fn expand(f: &V) -> Result<Vec<V>> {
+    let Template {
+        params,
+        binding,
+        mut questions,
+    } = templates(f, false)?;
+    if let Some(steps) = f.get("steps") {
+        for q in &mut questions {
+            *q = design::derive(q, steps, &binding)?.problem;
+        }
+    }
+    let mut used = Set::new();
+    let mut out = vec![];
+    for row in cartesian(&params) {
+        let values = obj(&row)?.clone().into_iter().collect();
+        for q in &questions {
+            let p = instantiate(q, &values, &mut used)?;
+            Model::new(&p, false)?;
+            out.push(p);
+        }
+    }
+    ensure!(used.len() == params.len(), "unused parameter");
+    Ok(out)
+}
+
+fn evaluator(p: &V, mut m: Model) -> Result<String> {
+    let q = string(&p["ask"])?;
+    let method = match (q, m.kind) {
+        ("one", _) => "choose",
+        ("unique", _) => "single",
+        ("all", _) => "enumerate",
+        ("count", _) => "cardinality",
+        ("min" | "max", Kind::Finite) => "optimum cost",
+        ("min", _) => "minimum",
+        ("max", _) => "maximum",
+        ("classify", _) => "shape",
+        ("prove", _) => "checkAll claim",
+        _ => "",
+    };
+    let (hit, answer) = match m.kind {
+        Kind::System => (
+            "(changeOfVars.one region.choose)".into(),
+            systems::decision(p, &mut m)?,
+        ),
+        Kind::Finite => ("solutions.choose".into(), format!("(solutions.{method})")),
+        Kind::Scalar => {
+            let e = &p["where"];
+            let (space, eq) = if e[0] == "square" {
+                let n = number(&e[1])?;
+                (
+                    format!("IntSpace.squares {n}"),
+                    format!("IntSpace.squares_exact {n}"),
+                )
+            } else {
+                let t = model::scalar(e)?;
+                (
+                    format!("IntSpace.band {t}.norm"),
+                    format!("IntSpace.band_exact {t}"),
+                )
+            };
+            m.defs += &format!("def region := {space}\n");
+            let hit = format!(
+                "(by change Decision (Ask.one {}); rw [{eq}]; exact region.choose)",
+                model::predicate(e)?
+            );
+            let method = if q == "prove-le" {
+                format!("IntSpace.upper {} region", number(&p["bound"])?)
+            } else {
+                format!("region.{method}")
+            };
+            (hit, format!("(by rw [{eq}]; exact {method})"))
+        }
+    };
+    let local = m
+        .defs
+        .lines()
+        .filter_map(|s| s.strip_prefix("def "))
+        .map(|d| format!("  let {d}\n"))
+        .collect::<String>();
+    Ok(format!(
+        "{local}  Evaluation.mk compiled {} {hit} {answer}\n",
+        m.stmt
+    ))
+}
+
+struct Binders {
+    args: String,
+    bind: String,
+}
+impl Binders {
+    fn new(n: usize) -> Self {
+        let args = (0..n)
+            .map(|i| format!("_p{i}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let bind = if n == 0 {
+            String::new()
+        } else {
+            format!(" ({args} : Int)")
+        };
+        Self { args, bind }
+    }
+    fn call(&self, name: &str) -> String {
+        if self.args.is_empty() {
+            name.into()
+        } else {
+            format!("({name} {})", self.args)
+        }
+    }
+}
+
+fn declarations(
+    seed: &V,
+    steps: Option<&V>,
+    binding: &Map<String, V>,
+    used: &mut Set<String>,
+    i: usize,
+) -> Result<(String, V, Vec<String>)> {
+    let recipe = steps
+        .map(|s| design::derive(seed, s, binding))
+        .transpose()?;
+    let raw = recipe.as_ref().map_or(seed, |r| &r.problem);
+    let p = instantiate(raw, binding, used)?;
+    let m = Model::new(&p, true)?;
+    let text = language::wording(raw)?;
+    let decoded = language::decode_wording(&text, true)?;
+    ensure!(&decoded == raw, "wording changes the family");
+    // Resolve decoded parameter names by sorted position, independently
+    // of the binding values used to construct the program.
+    let reference = visit(&decoded, &mut |name| {
+        Ok(param(
+            binding
+                .keys()
+                .position(|k| k == name)
+                .context("unbound reference parameter")?,
+        ))
+    })?;
+    Model::new(&reference, true)?;
+    let binders = Binders::new(binding.len());
+    let bind = &binders.bind;
+    let call = |s| binders.call(s);
+    let (eval, reading) = (call("evaluate"), call("reference"));
+    let ns = format!("Family{i}");
+    let mut code = format!("namespace {ns}\n");
+    if m.kind == Kind::System {
+        code += systems::OPTIONS;
+    }
+    code += &reference::meaning(&reference)?.replacen(
+        "def reference :=",
+        &format!("def reference{bind} :="),
+        1,
+    );
+    code += &format!("def evaluate{bind} :=\n{}", evaluator(&p, m)?);
+    let (faithful, coverage, resolved, verified) = (
+        call("faithful"),
+        call("coverage"),
+        call("resolved"),
+        call("verified"),
+    );
+    code += &format!(
+        "theorem faithful{bind} : Faithful {reading} {eval}.compiled {eval}.target :=
+  ⟨rfl, rfl, rfl, rfl⟩
+theorem coverage{bind} : Coverage {eval}.compiled.feasible {eval}.support.value :=
+  {eval}.support.coverage
+theorem resolved{bind} : Resolved {eval}.target {eval}.answer.value :=
+  {eval}.answer.checked
+theorem verified{bind} :
+    Coverage {reading}.feasible {eval}.support.value ∧
+    Resolved {reading}.problem {eval}.answer.value :=
+  family_checked {faithful} {coverage} {resolved}
+theorem covered{bind} :
+    ({eval}.support.value.isSome ∧ {eval}.answer.value.isSome) ↔
+    ((∃ x, {reading}.feasible x) ∧ {reading}.problem.coherent) :=
+  covered_iff {verified}
+"
+    );
+    let mut targets = vec!["faithful", "coverage", "resolved", "verified", "covered"];
+    let statement = if let Some(recipe) = recipe {
+        let (extra, original) = recipe.proof(seed, &p, binding, &binders)?;
+        code += &extra;
+        targets.push("designed");
+        j!({"seed":original,"generated":text})
+    } else {
+        j!(text)
+    };
+    if p["ask"] == "prove-le" {
+        let b = number(&p["bound"])?;
+        let e = &p["where"];
+        let (criterion, theorem) = if e[0] == "square" {
+            let n = number(&e[1])?;
+            (
+                format!("IntSpace.root {n} * IntSpace.root {n} = {n} ∧ IntSpace.root {n} ≤ {b}"),
+                format!("IntSpace.square_upper {n} {b}"),
+            )
+        } else {
+            let t = model::scalar(e)?;
+            (
+                format!("∃ h, {t}.norm.hi = some h ∧ {t}.norm.has h ∧ h ≤ {b}"),
+                format!("IntSpace.band_upper {t} {b}"),
+            )
+        };
+        code += &format!(
+            "theorem criterion{bind} :
+    ({eval}.support.value.isSome ∧ {eval}.answer.value.isSome) ↔
+    {criterion} := by
+  rw [{}, {faithful}.transfer, {faithful}.agree]
+  exact {theorem}
+",
+            call("covered")
+        );
+        targets.push("criterion");
+    }
+    code += &format!("end {ns}\n");
+    Ok((
+        code,
+        statement,
+        targets.into_iter().map(|k| format!("{ns}.{k}")).collect(),
+    ))
+}
+
+/// Prove every question for every integer parameter, even outside the grid.
+pub fn prove(f: &V, expected: Option<&V>, emit: Option<&Path>) -> Result<V> {
+    let Template {
+        binding, questions, ..
+    } = templates(f, true)?;
+    let mut source = replay::HEADER.to_owned();
+    let mut statements = vec![];
+    let mut targets = vec![];
+    let mut used = Set::new();
+    for (i, q) in questions.iter().enumerate() {
+        let (code, text, names) = declarations(q, f.get("steps"), &binding, &mut used, i)?;
+        source += &code;
+        statements.push(text);
+        targets.extend(names);
+    }
+    ensure!(used.len() == binding.len(), "unused parameter");
+    let actual = j!({"parameters":binding.keys().collect::<Vec<_>>(),"scope":"all integers","statements":statements,"provenance":replay::check(&source,&targets)?});
+    ensure!(
+        serde_json::to_vec(&actual)?.len() < limits::BYTES,
+        "family certificate too large"
+    );
+    if let Some(old) = expected {
+        ensure!(old == &actual, "family certificate mismatch");
+    }
+    replay::emit(emit, source, &targets)?;
+    Ok(actual)
+}
+
+/// The entire grid succeeds or no certificates are returned.
+pub fn certify(f: &V, expected: Option<&V>, require_coverage: bool) -> Result<Vec<V>> {
+    if expected.is_some() || has(f, "steps") {
+        prove(f, expected, None)?;
+    }
+    let mut work = 0;
+    let mut batch = vec![];
+    let mut results = vec![];
+    let mut finish = |batch| -> Result<()> {
+        results.extend(
+            verify::batch(
+                batch,
+                Check {
+                    require_coverage,
+                    ..Check::default()
+                },
+            )?
+            .into_iter()
+            .map(|x| x.certificate),
+        );
+        Ok(())
+    };
+    for p in expand(f)? {
+        let size = Model::new(&p, false)?.volume;
+        if limits::flush(batch.len(), work, size) {
+            finish(std::mem::take(&mut batch))?;
+            work = 0;
+        }
+        let candidate = generate::propose(&p)?;
+        batch.push((p, candidate));
+        work += size;
+    }
+    finish(batch)?;
+    Ok(results)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reversed_parameter_binding() -> Result<()> {
+        let f = j!({"parameters":{"a":[1],"b":[1]},"where":["le","$a","$b"],"questions":[{"ask":"count"}]});
+        let mut t = templates(&f, true)?;
+        t.binding.insert("a".into(), param(1));
+        t.binding.insert("b".into(), param(0));
+        let (code, _, names) = declarations(&t.questions[0], None, &t.binding, &mut Set::new(), 0)?;
+        crate::tests::reject_lean(&code, &names);
+        Ok(())
+    }
+    #[test]
+    fn altered_design_objective() -> Result<()> {
+        let f = read("examples/design.json")?;
+        let t = templates(&f, true)?;
+        let seed = &t.questions[1];
+        let (code, _, names) =
+            declarations(seed, Some(&f["steps"]), &t.binding, &mut Set::new(), 0)?;
+        let (evaluation, _) = code.split_once("def seed").unwrap();
+        let recipe = design::derive(seed, &f["steps"], &t.binding)?;
+        let mut p = instantiate(&recipe.problem, &t.binding, &mut Set::new())?;
+        p["cost"] = j!(["var", "z"]);
+        let (bad, _) = recipe.proof(seed, &p, &t.binding, &Binders::new(1))?;
+        crate::tests::reject_lean(&format!("{evaluation}{bad}end Family0\n"), &names);
+        Ok(())
+    }
+}

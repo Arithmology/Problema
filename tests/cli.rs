@@ -1,0 +1,116 @@
+use problema::{Value, read};
+use std::fs;
+use std::process::{Command, Output};
+
+fn cli(args: &[&str], code: i32) -> Output {
+    let output = Command::new(env!("CARGO_BIN_EXE_problema"))
+        .args(args)
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(code),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    if code == 1 {
+        assert!(output.stdout.is_empty());
+    }
+    output
+}
+
+#[test]
+fn old_certificate_and_exclusive_emission() {
+    let dir = tempfile::tempdir().unwrap();
+    let proof = dir.path().join("Proof.lean");
+    let path = proof.to_str().unwrap();
+    let result = cli(&["generate", "examples/roots.json"], 0);
+    let b: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(b, read("tests/roots-proof.json").unwrap());
+    let args = [
+        "verify",
+        "examples/roots.json",
+        "tests/roots-proof.json",
+        "--emit",
+        path,
+    ];
+    cli(&args, 0);
+    let text = fs::read_to_string(path).unwrap();
+    assert!(text.contains("theorem released"));
+    for k in b["provenance"]["axioms"].as_object().unwrap().keys() {
+        assert!(text.contains(&format!("#print axioms Case0.{k}")));
+    }
+    cli(&args, 1);
+    assert_eq!(text, fs::read_to_string(path).unwrap());
+    cli(
+        &["verify", "examples/roots.json", "examples/missing.json"],
+        2,
+    );
+}
+
+#[test]
+fn intent_and_atomic_failure() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("intent.txt");
+    let path = file.to_str().unwrap();
+    fs::write(&file, cli(&["language", "examples/sum.json"], 0).stdout).unwrap();
+    let p: Value = serde_json::from_slice(&cli(&["language", "--parse", path], 0).stdout).unwrap();
+    assert_eq!(p, read("examples/sum.json").unwrap());
+    cli(
+        &[
+            "verify",
+            "examples/sum.json",
+            "--only",
+            "fidelity",
+            "--intent",
+            path,
+        ],
+        0,
+    );
+    cli(
+        &[
+            "verify",
+            "examples/diagonal.json",
+            "--only",
+            "fidelity",
+            "--intent",
+            path,
+        ],
+        1,
+    );
+    cli(&["family", "examples/family.json", "--require-coverage"], 1);
+    cli(&["measure", "--check", "--write"], 1);
+    let broken = Command::new(env!("CARGO_BIN_EXE_problema"))
+        .env("PATH", dir.path())
+        .args(["generate", "examples/roots.json"])
+        .output()
+        .unwrap();
+    assert_eq!(broken.status.code(), Some(1));
+    assert!(broken.stdout.is_empty());
+}
+
+#[test]
+fn symbolic_replay_and_checked_grid() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("family.json");
+    let path = file.to_str().unwrap();
+    let output = cli(&["family", "examples/design.json", "--symbolic"], 0);
+    fs::write(&file, output.stdout).unwrap();
+    let mut report = read(path).unwrap();
+    assert_eq!(report["scope"], "all integers");
+    for i in 0..3 {
+        assert!(report["provenance"]["axioms"][format!("Family{i}.designed")].is_array());
+    }
+    let args = ["family", "examples/design.json", "--check", path];
+    let output = cli(&args, 0);
+    let rows: Vec<Value> = std::str::from_utf8(&output.stdout)
+        .unwrap()
+        .lines()
+        .map(|s| serde_json::from_str(s).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 6);
+    assert_eq!(rows[3]["answer"], 1000001);
+    report["provenance"]["axioms"]["Family0.covered"] = serde_json::json!(["invented"]);
+    fs::write(&file, report.to_string()).unwrap();
+    cli(&args, 1);
+}
