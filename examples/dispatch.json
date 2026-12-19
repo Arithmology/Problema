@@ -1,0 +1,17 @@
+{
+  "domains": {
+    "rush": [false, true],
+    "van": ["small", "large"],
+    "trips": {"range": [1, 4]}
+  },
+  "where": ["and",
+    ["table", [["var","van"], ["var","rush"]],
+      [["small",false], ["small",true], ["large",false]]],
+    ["ge", ["mul", ["var","trips"], ["if", ["eq", ["var","van"], "small"], 3, 5]], 9],
+    ["implies", ["var","rush"], ["le", ["var","trips"], 3]]
+  ],
+  "ask": "min",
+  "cost": ["sub",
+    ["mul", ["var","trips"], ["if", ["eq", ["var","van"], "small"], 4, 7]],
+    ["if", ["var","rush"], 1, 0]]
+}

@@ -28,7 +28,7 @@ python3 verify.py examples/roots.json roots-proof.json --emit Roots.lean
 lake env lean Roots.lean
 ```
 
-The certificate records a normal form, two proof rules and their witnesses.
+The roots certificate records a normal form, two proof rules and their witnesses.
 The verifier compiles them to theorems about the **original** problem. It checks
 the terms with Lean, exports the theorems and their dependencies, then invokes
 the independent [Nanoda](https://github.com/ammkrn/nanoda_lib) type checker.
@@ -96,7 +96,87 @@ No rows are written on a failed check. The first example produces 32 instances.
 This smaller grid produces 12 instances. A concrete problem has one `where` and
 one `ask`, as in `{"where":["square",9],"ask":"all"}`.
 
-### Constraint grammar
+## Finite domains
+
+Give each variable a set of possible values. Combine constraints on those
+variables and choose a question. For example, how many ways can we color a
+triangle using three colors if adjacent vertices must differ?
+
+```json
+{
+  "domains": {
+    "a": ["red", "green", "blue"],
+    "b": ["red", "green", "blue"],
+    "c": ["red", "green", "blue"]
+  },
+  "where": ["distinct", ["var","a"], ["var","b"], ["var","c"]],
+  "ask": "count"
+}
+```
+
+The answer is **6**. Change `count` to `all` to enumerate the six assignments,
+or to `unique` to get two distinct colorings that disprove uniqueness.
+
+```sh
+python3 generate.py examples/colors.json > colors-proof.json
+python3 verify.py examples/colors.json colors-proof.json --emit Colors.lean
+python3 generate.py examples/dispatch.json
+python3 family.py examples/split.json > splits.jsonl
+```
+
+[Dispatch](examples/dispatch.json) minimizes cost over a vehicle label, a rush
+flag and an integer trip count. [Splits](examples/split.json) uses the same
+parameter in two domain bounds and a constraint. For $x+y=10$ it yields 11
+ordered pairs of nonnegative integers. Minimizing the larger part gives $(5,5)$.
+
+### Compose a constraint
+
+Each named domain is an inclusive integer range such as `{"range":[-3,5]}`
+or a list of distinct values of one type (integers, Booleans or labels).
+An empty list denotes an empty integer domain. An inverted range is empty.
+With zero variables there is exactly one possible assignment, `{}`.
+
+Use JSON literals for constants and `["var","x"]` for a variable. Nest
+expressions freely where types agree. The outer `where` expression must be
+Boolean. Use `true` for an unconstrained product.
+
+| Operator | Arguments and result |
+|---|---|
+| `eq`, `ne` | Compare two same-type values |
+| `distinct` | Require two or more same-type values to differ pairwise |
+| `lt`, `le`, `gt`, `ge` | Compare two integers |
+| `and`, `or` | Combine two or more Booleans |
+| `not`, `implies` | Negate one Boolean or express implication between two |
+| `if` | Choose between two same-type values using a Boolean |
+| `add`, `mul` | Sum or multiply two or more integers |
+| `abs`, `sub`, `min`, `max` | Absolute value of one integer, or a binary integer operation |
+| `mod` | Remainder of an integer modulo a positive integer literal |
+| `table` | Require the values of a list of expressions to match an allowed row |
+
+For example, `["table",[["var","day"],["var","shift"]],[[1,"am"],[2,"pm"]]]`
+allows precisely the two listed combinations. Any finite relation can be
+specified by its allowed rows, subject to the interface limits.
+
+### Choose the question
+
+`one` and `unique` return an assignment. A false promise yields a checked
+refutation. `all` returns a list of assignments with set semantics. `count`
+returns the exact cardinality. `classify` distinguishes `empty`, `singleton`
+and `boundedMany`. For `min` or `max`, add an integer `cost` expression.
+Any tied optimum is valid. For `prove`, add a Boolean `claim` to prove on
+every feasible assignment. One failing assignment refutes it. A universal
+claim over no feasible assignments is true.
+
+The CLI searches exhaustively. It accepts up to 12 variables and 4,096
+candidate assignments, counting empty axes as size one for the work limit.
+Each explicit domain and each table has at most 64 entries. Tables have 1–12
+columns. Each expression has at most 127 nodes and depth 12. Labels contain
+1–32 printable ASCII characters. Variable names are identifiers up to 32
+characters. In templates `$name` denotes an integer parameter. Use `count`
+when a full listing would exceed 256 answers or the 64 KiB certificate limit.
+Resource limits and checker timeouts leave a case unverified.
+
+## Single-variable integer constraints
 
 | Form | Meaning at integer x |
 |---|---|
@@ -128,8 +208,8 @@ lake env leanchecker -v Problema
 python3 -m unittest discover -s tests -v
 ```
 
-The suite independently rechecks the library, exercises 192 parameterized cases,
-compares two interpretations at 131,000 points and attempts to pass invalid
-certificates. It includes a fixture that Lean accepts from an undeclared trust
+The suite independently rechecks the library, exercises 192 integer cases,
+checks every binary Boolean relation, compares two interpretations at 131,000
+points and attempts to pass invalid certificates. It includes a fixture that Lean accepts from an undeclared trust
 assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish
 why a general engine must be allowed to leave a question unresolved.

@@ -1,11 +1,13 @@
 """Reconstruct Lean goals from a public specification. Never import the generator."""
 
 import argparse
+import json
 from pathlib import Path
 import sys
 
+import finite
 from replay import check
-from syntax import answer, keys, number, problem, read, require
+from syntax import MAX_BYTES, answer, keys, number, problem, read, require
 
 HEADER = "import Problema\nopen Problema\nset_option autoImplicit false\n"
 
@@ -124,6 +126,26 @@ def derivation(replay, proof):
     return "by\n  " + "\n  ".join(steps)
 
 
+def integer_proofs(p, bundle, only):
+    pred, replay = predicate(p["where"], bundle["normal"])
+    stmt = contract(p, pred)
+    q = p["ask"]
+    if "refutation" in bundle:
+        proof = derivation(replay, refutation(q, bundle["refutation"]))
+        return "", stmt, None, proof, None
+    coh = None if only == "validity" else coherence(q, bundle["coherence"], replay)
+    if only == "coherence":
+        return "", stmt, None, coh, None
+    a = answer(q, bundle["answer"])
+    if "counterexample" in bundle:
+        require(q == "all", "only set comparisons take a counterexample")
+        x = number(bundle["counterexample"])
+        steps = f"intro h\nhave bad := h {x}"
+    else:
+        steps = validity(q, bundle["answer"], bundle["validity"])
+    return "", stmt, a, coh, derivation(replay, steps)
+
+
 def declarations(p, bundle, only="both", index=0):
     """No string from a submitted proof is evaluated or copied as source code."""
     problem(p)
@@ -132,6 +154,7 @@ def declarations(p, bundle, only="both", index=0):
     negative = "refutation" in bundle
     counter = "counterexample" in bundle
     if negative:
+        require(only != "validity", "no solution in a refutation")
         fields = ("refutation",)
     elif counter:
         fields = ("coherence", "answer", "counterexample")
@@ -139,38 +162,32 @@ def declarations(p, bundle, only="both", index=0):
         fields = ("coherence", "answer", "validity")
     if "provenance" in bundle:
         fields = (*fields, "provenance")
-    keys(bundle, "problem", "normal", *fields)
-    require(problem(bundle["problem"]) == p, "certificate bound to a different problem")
-    pred, replay = predicate(p["where"], bundle["normal"])
-    stmt = contract(p, pred)
-    q = p["ask"]
+    if "domains" not in p:
+        fields = (*fields, "normal")
+    keys(bundle, "problem", *fields)
+    # Python equality identifies True with 1. The public grammar distinguishes them.
+    require(
+        json.dumps(bundle["problem"], sort_keys=True) == json.dumps(p, sort_keys=True),
+        "certificate bound to a different problem",
+    )
+    translate = finite.proofs if "domains" in p else integer_proofs
+    definitions, stmt, a, coh, valid = translate(p, bundle, only)
     proofs = {}
 
     def add(name, goal, proof):
         proofs[name] = f"theorem {name} : {goal} := {proof}\n"
 
     if negative:
-        require(only != "validity", "no solution in a refutation")
-        add(
-            "refuted", f"¬ {stmt}.coherent", derivation(replay, refutation(q, bundle["refutation"]))
-        )
+        add("refuted", f"¬ {stmt}.coherent", coh)
         status = "REFUTED coherence"
     else:
         if only != "validity":
-            add("coherent", f"{stmt}.coherent", coherence(q, bundle["coherence"], replay))
+            add("coherent", f"{stmt}.coherent", coh)
         if only != "coherence":
-            a = answer(q, bundle["answer"])
             if counter:
-                require(q == "all", "only set comparisons take a counterexample")
-                x = number(bundle["counterexample"])
-                add(
-                    "incorrect",
-                    f"¬ {stmt}.valid {a}",
-                    derivation(replay, f"intro h\nhave bad := h {x}"),
-                )
+                add("incorrect", f"¬ {stmt}.valid {a}", valid)
             else:
-                steps = validity(q, bundle["answer"], bundle["validity"])
-                add("correct", f"{stmt}.valid {a}", derivation(replay, steps))
+                add("correct", f"{stmt}.valid {a}", valid)
         if only == "both" and not counter:
             add("released", f"Certified {stmt} {a}", "⟨coherent, correct⟩")
         status = "VERIFIED " + ("coherence + validity" if only == "both" else only)
@@ -181,7 +198,7 @@ def declarations(p, bundle, only="both", index=0):
                 else "VERIFIED coherence / REFUTED validity"
             )
     prefix = f"Case{index}"
-    body = "\n".join([f"namespace {prefix}", *proofs.values(), f"end {prefix}\n"])
+    body = f"namespace {prefix}\n" + definitions + "\n".join([*proofs.values(), f"end {prefix}\n"])
     return body, status, [f"{prefix}.{name}" for name in proofs]
 
 
@@ -214,7 +231,11 @@ def check_cases(pairs, only="both", emit=None):
                     "axioms": {k: v for k, v in claimed["axioms"].items() if k in actual["axioms"]},
                 }
             require(claimed == actual, "provenance does not match the checked proof")
-        checked.append(({**bundle, "provenance": actual}, status))
+        result = {**bundle, "provenance": actual}
+        require(
+            len(json.dumps(result, separators=(",", ":"))) <= MAX_BYTES, "certificate too large"
+        )
+        checked.append((result, status))
     if emit:
         with Path(emit).open("x", encoding="utf8") as file:
             file.write(source)
