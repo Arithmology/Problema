@@ -188,8 +188,8 @@ older annotated certificates whose provenance omits a required theorem.
 
 The [typed Lean API](Problema/Standard.lean) covers integer bands, square
 equations, finite products, affine integer systems with at most one free
-coordinate, Boolean predicates, finite sets and relations, and graph
-colorings. Each exposes a reference statement and a solver for all eight
+coordinate, Boolean predicates, finite sets and relations, graph colorings
+and arrangements. Each exposes a reference statement and a solver for all eight
 questions. A [design](Problema/Composition.lean) changes coordinates or adds
 derived values. Applying it to both sides gives the new problem and its
 certified answers.
@@ -213,7 +213,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all seven families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all eight families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -359,6 +359,57 @@ Each universe has a single type and may be empty. Limits include depth 20,
 8,192 circuit gates and the existing diagram and proof budgets. A design
 may use up to 12 steps. The [mathematical proof](SPECIFICATION.md#finite-sets-and-relations)
 allows arbitrary finite dimensions.
+
+## Permutations and arrangements
+
+How many ways can we arrange the letters of AAB?
+
+```json
+{
+  "sets": {
+    "universes": {"P":[0,1,2],"S":["A","B"]},
+    "variables": [["word","P","S"]]
+  },
+  "where": ["arrange",["var","word"],2,1],
+  "ask": "count"
+}
+```
+
+The answer is **three**. AAB, ABA and BAA each count once. A witness for
+ABA is `{"word":[[0,"A"],[1,"B"],[2,"A"]]}`.
+
+- `["arrange",R,2,1]` assigns one symbol to each position. Supply one
+  integer count per symbol in the declared order of the second universe.
+  Counts may be family parameters. Zero permits an unused symbol.
+  Negative counts and totals that differ from the number of positions
+  give no solutions. A missing or extra count is an input error.
+- `["permutation",R]` requires one of each symbol. This gives a bijection
+  between the two axes. Unequal sizes give no solutions. The empty
+  permutation is unique.
+- Both operators accept relation expressions. Combine them with
+  `member` for fixed positions, `disjoint` for forbidden pairs or
+  `coloring` to separate adjacent symbols. Weights charge position–symbol
+  pairs in row-major order. All eight question types are available.
+
+```sh
+problema family examples/arrangements.json --symbolic
+problema family examples/permutations.json
+problema family examples/arrangement-design.json
+problema generate examples/balanced.json
+```
+
+The [permutation family](examples/permutations.json) counts permutations
+of three symbols with 0, 1, 2 and 3 fixed points. The respective counts
+are 2, 3, 0 and 1. The [design](examples/arrangement-design.json) adds
+the inverse relation and the positions of A without changing multiplicity.
+
+The [balanced example](examples/balanced.json) has **1,832,624,140,942,590,534**
+solutions, the number of ways to choose 32 positions out of 64. Use an
+exact integer reader. The [proof](SPECIFICATION.md#permutations-and-arrangements)
+allows any finite dimensions. The CLI uses one membership bit per
+position–symbol pair and the existing [diagram limits](#propositional-logic).
+Seven distinct symbols pass the count benchmark. The eight-symbol probe
+exceeds the diagram application budget.
 
 ## Graph coloring
 
@@ -669,7 +720,8 @@ The suite independently rechecks the library, exercises 192 integer cases,
 checks every binary Boolean relation and every three-bit truth table with a
 free coordinate, compares seven set predicates on 2,048 assignments, checks
 three-color counts against direct function enumeration on all 512 directed
-graphs on three vertices (loops included), compares two interpretations at 131,000
+graphs on three vertices (loops included), counts all words of length zero
+through five over three symbols, compares two interpretations at 131,000
 points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
@@ -677,13 +729,14 @@ assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establis
 why a general engine must be allowed to leave a question unresolved.
 
 CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [six Rust rules](src/limits.rs). It checks the product and batch limits
+on [seven Rust rules](src/limits.rs). It checks the product and batch limits
 over machine-sized integers and objective direction over signed 8-bit
 coefficients and endpoints. It also checks branch selection over optional
 signed 16-bit costs and distinct, in-bounds indices for relation cells on
 axes of up to 128 elements. The coloring harness checks the update for
 zero or one selected color against each possible 8-bit suffix count.
-These checks cover those functions only.
+The diagram harness checks the ordering of both branches before a
+direct split. These checks cover those functions only.
 Kani is optional for local use of the engine.
 
 ```sh

@@ -72,6 +72,21 @@ impl Diagram {
             (a, format!("Logic.same d{p} d{a}"))
         } else if a == 1 && b == 0 {
             (p, format!("Logic.identity d{p}"))
+        } else if let Some(Node {
+            bit,
+            low: 0,
+            high: 1,
+        }) = self.node(p)
+            && limits::ordered_split(
+                bit,
+                self.node(b).map(|n| n.bit),
+                self.node(a).map(|n| n.bit),
+            )
+        {
+            (
+                self.fork(bit, b, a)?,
+                format!("Logic.selectBit {bit} d{a} d{b}"),
+            )
         } else {
             let i = args
                 .iter()

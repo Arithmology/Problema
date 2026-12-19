@@ -256,6 +256,30 @@ when $f$ itself is a many-to-one projection. The original variables remain
 in the assignment. The question-specific proof checks the objective or
 claim after decoding and removing the defined fields.
 
+### Permutations and arrangements
+
+An [arrangement](Problema/Arrangement.lean) maps $n$ positions to $k$
+symbols. Its independent meaning counts each symbol in the sequence
+of outputs. For a requested vector $q$, `Matches` requires each of
+those counts to equal the corresponding integer in $q$. The theorem
+`word_iff` proves equivalence to Lean's `List.Perm` for the multiplicities
+of any source word. `permutation_iff` identifies the all-ones case with
+injectivity and surjectivity.
+
+Each position contributes one occurrence. The `balance` theorem proves
+that checking the sum of all requested counts and checking every column
+after the first suffices. This argument also covers an empty alphabet and
+signed counts. The compiler checks the sum symbolically for parameters and
+directly for constants. It restricts the total-function diagram one column
+at a time. When a decision tests a single bit before both children,
+`Logic.selectBit` proves that one ordered node implements that conditional.
+
+The independent reading evaluates `Arrangement.check` on decoded grids.
+`check_iff` proves that the accepted grids are exactly the encodings of
+matching words. Applying the graph coloring count theorem to a graph
+without edges proves `Arrangement.count_iff` under arbitrary extra
+table constraints. Equal copies have no additional coordinates to permute.
+
 ### Graph coloring
 
 A graph has $v$ vertices and an adjacency relation $G$. A proper coloring
@@ -426,14 +450,15 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [seven typed procedures](Problema/Standard.lean) separate the direct
+The [eight typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
 squares to at most two candidates, finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
 Boolean predicates to a tree of binary decisions. The set solver decodes
 a complete duplicate-free Boolean domain into a product of grids and
-filters it by the input predicate. The coloring solver checks the
-table encoding of each function against the adjacency relation.
+filters it by the input predicate. Coloring and arrangement solvers share a
+duplicate-free domain of functions. Their tests check the table encoding
+against the adjacency relation or the requested symbol counts.
 Each solver returns a decision for each question. Its type requires a
 certificate on success and a refutation of coherence on failure. The
 support decision independently settles existence. Equality of the reference

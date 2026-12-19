@@ -1,0 +1,17 @@
+{
+  "parameters": {"n":[-1,0,1]},
+  "sets": {"universes":{"P":[0,1,2],"S":["A","B"]},"variables":[["word","P","S"]]},
+  "where": ["and",
+    ["arrange",["var","word"],2,1],
+    ["atmost",["intersection",["row",["inverse",["var","word"]],"B"],["set","P",0,1]],"$n"]],
+  "questions": [
+    {"ask":"one"},
+    {"ask":"unique"},
+    {"ask":"all"},
+    {"ask":"count"},
+    {"ask":"min","cost":["weights",["cells",0,-3,0,"$n",0,4]]},
+    {"ask":"max","cost":["weights",["cells",0,-3,0,"$n",0,4]]},
+    {"ask":"classify"},
+    {"ask":"prove","claim":["member",["var","word"],2,"B"]}
+  ]
+}

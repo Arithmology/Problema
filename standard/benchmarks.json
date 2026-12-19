@@ -784,5 +784,181 @@
       "steps": [["define","classes",["inverse",["var","color"]]],["define","used",["project",["var","classes"]]]]
     },
     "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "repeated-word",
+    "family": "finite-permutations",
+    "tier": "core",
+    "scope": "Arrange AAB with at most n copies of B in the first two positions, signed costs and a claim about the last position",
+    "template": {
+      "parameters": {"n":[-1,0,1]},
+      "sets": {"universes":{"P":[0,1,2],"S":["A","B"]},"variables":[["word","P","S"]]},
+      "where": ["and",
+        ["arrange",["var","word"],2,1],
+        ["atmost",["intersection",["row",["inverse",["var","word"]],"B"],["set","P",0,1]],"$n"]],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"unique"},
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"min","cost":["weights",["cells",0,-3,0,"$n",0,4]]},
+        {"ask":"max","cost":["weights",["cells",0,-3,0,"$n",0,4]]},
+        {"ask":"classify"},
+        {"ask":"prove","claim":["member",["var","word"],2,"B"]}
+      ]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "fixed-points",
+    "family": "finite-permutations",
+    "tier": "boundary",
+    "scope": "Permutations of three symbols with exactly n fixed points and an inverse claim",
+    "template": {
+      "parameters": {"n":[0,1,2,3]},
+      "sets": {"universes":{"P":[0,1,2],"S":[0,1,2]},"variables":[["word","P","S"]]},
+      "where": ["and",
+        ["permutation",["var","word"]],
+        ["exactly",["intersection",["var","word"],["relation","P","S",["pair",0,0],["pair",1,1],["pair",2,2]]],"$n"]],
+      "questions": [
+        {"ask":"unique"},
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"prove","claim":["permutation",["inverse",["var","word"]]]}
+      ]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":3,"refute":["unique"]},{"count":0,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "empty-permutation",
+    "family": "finite-permutations",
+    "tier": "boundary",
+    "scope": "The empty permutation on an empty alphabet",
+    "template": {
+      "parameters": {"n":[0]},
+      "sets": {"universes":{"P":[],"S":[]},"variables":[["word","P","S"]]},
+      "where": ["and",
+        ["permutation",["var","word"]],
+        ["exactly",["var","word"],"$n"]],
+      "questions": [
+        {"ask":"unique"},
+        {"ask":"all"},
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "empty-word",
+    "family": "finite-permutations",
+    "tier": "boundary",
+    "scope": "No positions and one symbol requested n times",
+    "template": {
+      "parameters": {"n":[0,1]},
+      "sets": {"universes":{"P":[],"S":["A"]},"variables":[["word","P","S"]]},
+      "where": ["arrange",["var","word"],"$n"],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "signed-counts",
+    "family": "finite-permutations",
+    "tier": "boundary",
+    "scope": "Request n copies of A and four of B in three positions, including a balanced negative count",
+    "template": {
+      "parameters": {"n":[-1,0]},
+      "sets": {"universes":{"P":[0,1,2],"S":["A","B"]},"variables":[["word","P","S"]]},
+      "where": ["arrange",["var","word"],"$n",4],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":0,"refute":[]}]
+  },
+  {
+    "id": "balanced-word",
+    "family": "finite-permutations",
+    "tier": "scale",
+    "scope": "Arrange 32 indistinguishable copies of each of two symbols in 64 positions",
+    "template": {
+      "parameters": {"n":[32]},
+      "sets": {"universes":{"P":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63],"S":["A","B"]},"variables":[["word","P","S"]]},
+      "where": ["arrange",["var","word"],"$n","$n"],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":1832624140942590534,"refute":[]}]
+  },
+  {
+    "id": "seven-symbols",
+    "family": "finite-permutations",
+    "tier": "scale",
+    "scope": "Arrange 7 distinct symbols once each",
+    "template": {
+      "parameters": {"n":[1]},
+      "sets": {"universes":{"P":[0,1,2,3,4,5,6],"S":[0,1,2,3,4,5,6]},"variables":[["word","P","S"]]},
+      "where": ["arrange",["var","word"],"$n","$n","$n","$n","$n","$n","$n"],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":5040,"refute":[]}]
+  },
+  {
+    "id": "eight-symbols",
+    "family": "finite-permutations",
+    "tier": "probe",
+    "scope": "Arrange 8 distinct symbols once each",
+    "template": {
+      "parameters": {"n":[1]},
+      "sets": {"universes":{"P":[0,1,2,3,4,5,6,7],"S":[0,1,2,3,4,5,6,7]},"variables":[["word","P","S"]]},
+      "where": ["arrange",["var","word"],"$n","$n","$n","$n","$n","$n","$n","$n"],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":40320,"refute":[]}]
+  },
+  {
+    "id": "alternating",
+    "family": "finite-permutations",
+    "tier": "composition",
+    "scope": "Balanced arrangements constrained by proper coloring of a path",
+    "template": {
+      "parameters": {"n":[2]},
+      "sets": {"universes":{"P":[0,1,2,3],"S":["A","B"]},"variables":[["word","P","S"]]},
+      "where": ["and",
+        ["arrange",["var","word"],"$n","$n"],
+        ["coloring",["var","word"],["relation","P","P",["pair",0,1],["pair",1,2],["pair",2,3]]]],
+      "questions": [
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"prove","claim":["eq",["row",["var","word"],0],["row",["var","word"],2]]}
+      ]
+    },
+    "expect": [{"count":2,"refute":[]}]
+  },
+  {
+    "id": "symbol-positions",
+    "family": "finite-permutations",
+    "tier": "composition",
+    "scope": "Derive inverse positions and the set of A positions while preserving counts and claims",
+    "target": {"sets":{"universes":{"P":[0,1,2],"S":["A","B"]},"variables":[["first","P"],["positions","S","P"],["word","P","S"]]},"where":["and",["and",["arrange",["var","word"],2,"$n"],["eq",["var","positions"],["inverse",["var","word"]]]],["eq",["var","first"],["row",["var","positions"],"A"]]]},
+    "template": {
+      "parameters": {"n":[-1,1,2]},
+      "sets": {"universes":{"P":[0,1,2],"S":["A","B"]},"variables":[["word","P","S"]]},
+      "where": ["arrange",["var","word"],2,"$n"],
+      "questions": [
+        {"ask":"count"},
+        {"ask":"prove","claim":["member",["var","word"],2,"B"]}
+      ],
+      "steps": [["define","positions",["inverse",["var","word"]]],["define","first",["row",["var","positions"],"A"]]]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":3,"refute":["prove"]},{"count":0,"refute":[]}]
   }
 ]

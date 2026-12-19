@@ -36,7 +36,7 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 284);
+    assert_eq!(count, 345);
     original["edition"] = j!(2);
     assert_eq!(
         (digest(&original), digest(&j!(&suites[..27]))),
@@ -53,11 +53,19 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
             "f3e03f3f19eb4d4eee307416654362c52dd12bee08c88c21384fd3cc6ccdc93c".into()
         )
     );
+    original["edition"] = j!(4);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..41]))),
         (
             "0938e9004f09a81164ecd1f237ca400b8ae910de86748b64c2f78cabbf6d4748".into(),
             "1a9c17ebeeebda5d90bcf69e1a6f8b3d2447f2e8317df5885dcf4f2c691b7da3".into()
+        )
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "7a51af996ed19ab32bf9c4e1efbecb6e01e0ecb82b60c6e5e2f2570cd2a5f14d".into(),
+            "dffa1ed3e37d0ed761424b5f5fa5d2e87355bb49e0ae6827d2c81d8f67e9d8c8".into()
         )
     );
     let s = &suites[0];
@@ -147,14 +155,15 @@ fn require_exact_evidence_and_expected_count() {
 
 #[test]
 fn only_measured_families_advance() -> Result<()> {
-    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":null});
+    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 14);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 16);
     assert_eq!(levels["finite-sets"], 5);
     assert_eq!(levels["logic-entailment"], 5);
     assert_eq!(levels["integer-bands"], 5);
     assert_eq!(levels["integer-lines"], 2);
     assert_eq!(levels["graph-colorings"], 5);
-    assert!(levels["finite-permutations"].is_null());
+    assert_eq!(levels["finite-permutations"], 5);
+    assert!(levels["graph-paths"].is_null());
     Ok(())
 }

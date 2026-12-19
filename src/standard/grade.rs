@@ -130,6 +130,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "∀ v k : Nat, ",
             "(Colorings.reference (v := v) (k := k))",
         ),
+        (
+            "finite-permutations",
+            "Arrangements",
+            "∀ n k : Nat, ",
+            "(Arrangements.reference (n := n) (k := k))",
+        ),
         ("integer-squares", "Squares", "", "Squares.reference"),
         (
             "finite-products",

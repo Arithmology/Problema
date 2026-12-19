@@ -50,6 +50,13 @@ theorem distribute {p₀ p₁ a₀ a₁ b₀ b₁ : Test}
 theorem selectFalse (a b : Test) : mux (const false) a b = b := rfl
 theorem selectTrue (a b : Test) : mux (const true) a b = a := rfl
 
+/-- An ordered bit test already is a single decision node. -/
+theorem selectBit (i : Nat) (a b : Test) :
+    mux (fork i (const false) (const true)) a b = fork i b a := by
+  funext e
+  unfold mux fork const
+  cases e i <;> rfl
+
 theorem same (p a : Test) : mux p a a = a := by
   funext e
   unfold mux

@@ -240,6 +240,8 @@ fn parse_expr(text: &str) -> Result<V> {
                         | "disjoint"
                         | "function"
                         | "coloring"
+                        | "permutation"
+                        | "arrange"
                         | "subset"
                         | "atleast"
                         | "atmost"

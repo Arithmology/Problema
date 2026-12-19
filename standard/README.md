@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 4
+# Mathematical coverage standard · Edition 5
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -28,6 +28,12 @@ triangle probe. It adds 51 checks for proper graph coloring. The core
 varies a color quota across empty, unique and multiple solutions.
 Other cases cover empty axes, loops, an isolated vertex, a 30-cycle
 using every color, variable edges and two derived tables.
+
+Edition 5 retains the 284 earlier checks and adds 61 for permutations
+and multiset arrangements. Cases include repeated symbols, fixed points,
+inconsistent counts, an empty permutation, 64 positions, a coloring
+constraint and chained definitions. The eight-symbol probe measures
+the diagram limit separately from the required seven-symbol count.
 
 ## Units and denominators
 
@@ -92,6 +98,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
+| `finite-permutations` | Any finite position and symbol universes, integer multiplicities and a Boolean condition on the arrangement | Any integer cost and Boolean claim on the position-to-symbol function |
 | `graph-colorings` | Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function | Any integer cost and Boolean claim on that function |
 | `logic-entailment` | Every finite number of bits and Boolean predicate on them | Additive integer weights and any Boolean claim |
 

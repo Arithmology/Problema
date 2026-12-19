@@ -1,4 +1,4 @@
-import Problema.Coloring
+import Problema.Arrangement
 import Problema.Composition
 import Problema.Systems
 
@@ -220,6 +220,17 @@ theorem complete (s : Schema) : Complete (reference (s := s)) run := (composable
 
 end Sets
 
+/-- A structural constraint on a finite function, followed by any additional
+    filter. The domain contains each function exactly once. -/
+def functionEngine {n k : Nat} (valid rule : (Fin n → Fin k) → Bool)
+    (cost : (Fin n → Fin k) → Int) (claim : (Fin n → Fin k) → Bool) :
+    Engine (Fin n → Fin k) :=
+  let d := ((Coloring.functions k n).val.restrict valid).restrict rule
+  let count := d.cardinality
+  ⟨⟨none, d.holds, cost, fun f => claim f = true, .size⟩,
+    d.choose, d.single, d.enumerate, count, d.optimum cost,
+    d.optimum (fun x => -cost x), d.checkAll claim, count.shape⟩
+
 namespace Colorings
 open Coloring
 
@@ -236,19 +247,44 @@ def reference (i : Input v k) : Spec (Fin v → Fin k) :=
     i.cost, fun f => i.claim f = true, .size⟩
 
 def run (i : Input v k) : Engine (Fin v → Fin k) :=
-  let d := ((functions k v).val.restrict (fun f => check (paint f) i.edges)).restrict i.rule
-  let count := d.cardinality
-  ⟨⟨none, d.holds, i.cost, fun f => i.claim f = true, .size⟩,
-    d.choose, d.single, d.enumerate, count, d.optimum i.cost,
-    d.optimum (fun x => -i.cost x), d.checkAll i.claim, count.shape⟩
+  functionEngine (fun f => check (paint f) i.edges) i.rule i.cost i.claim
 
 theorem composable (v k : Nat) : Composable (reference (v := v) (k := k)) run := by
   apply certify
   intro i
-  simp only [reference, run, Domain.restrict, check_paint, (functions k v).property, true_and]
+  simp only [reference, run, functionEngine, Domain.restrict, check_paint, (functions k v).property, true_and]
 
 theorem complete (v k : Nat) : Complete (reference (v := v) (k := k)) run :=
   (composable v k).1
 
 end Colorings
+
+namespace Arrangements
+open Arrangement
+
+structure Input (n k : Nat) where
+  counts : Fin k → Int
+  rule : (Fin n → Fin k) → Bool
+  cost : (Fin n → Fin k) → Int
+  claim : (Fin n → Fin k) → Bool
+
+variable {n k : Nat}
+
+def reference (i : Input n k) : Spec (Fin n → Fin k) :=
+  ⟨none, fun f => Matches i.counts f ∧ i.rule f = true,
+    i.cost, fun f => i.claim f = true, .size⟩
+
+def run (i : Input n k) : Engine (Fin n → Fin k) :=
+  functionEngine (fun f => check (Coloring.paint f) i.counts) i.rule i.cost i.claim
+
+theorem composable (n k : Nat) : Composable (reference (n := n) (k := k)) run := by
+  apply certify
+  intro i
+  simp only [reference, run, functionEngine, Domain.restrict, check_paint,
+    (Coloring.functions k n).property, true_and]
+
+theorem complete (n k : Nat) : Complete (reference (n := n) (k := k)) run :=
+  (composable n k).1
+
+end Arrangements
 end Problema.Standard
