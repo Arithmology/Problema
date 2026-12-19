@@ -109,6 +109,10 @@ impl Layout {
                 };
                 (format!("(Sets.{f} {a})"), shape)
             }
+            ("paths", [x]) => {
+                let (g, shape) = self.term(x)?;
+                (format!("(Graph.paths {g})"), shape)
+            }
             ("row", [x, key]) => {
                 let (a, t) = self.term(x)?;
                 (
@@ -126,6 +130,12 @@ impl Layout {
         }
         let (op, args) = op(e)?;
         Ok(match (op, args) {
+            ("path", [a, g]) => {
+                format!("(Graph.path {} {})", self.term(a)?.0, self.term(g)?.0)
+            }
+            ("connected" | "acyclic" | "tree", [g]) => {
+                format!("(Graph.{op} {})", self.term(g)?.0)
+            }
             ("permutation", [x]) => format!("(Arrangement.check {} (fun _ => 1))", self.term(x)?.0),
             ("arrange", [x, counts @ ..]) => {
                 let q = collect(counts.iter().map(reference::atom))?.join(",");

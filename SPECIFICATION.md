@@ -280,6 +280,39 @@ matching words. Applying the graph coloring count theorem to a graph
 without edges proves `Arrangement.count_iff` under arbitrary extra
 table constraints. Equal copies have no additional coordinates to permute.
 
+### Graph paths, connectivity and trees
+
+[Graph.Walk](Problema/Graph.lean) starts with an edge and permits
+concatenation. Its length is unbounded. For a pivot $k$, Warshall's
+algorithm replaces $R(i,j)$ with
+$R(i,j) \lor (R(i,k) \land R(k,j))$ using only the preceding round.
+The invariant preserves all edges, supplies a walk for every accepted pair
+and closes the relation under concatenation at every processed pivot.
+Once every vertex has been processed, induction on walks gives the converse.
+`paths_iff` therefore covers all nonempty walks, including returns to the
+source. No identity edges are inserted.
+
+Strong connectivity requires all off-diagonal pairs. Directed acyclicity
+requires an empty diagonal in the closure. For trees the reference uses
+the finite edge-count characterization directly. A nonempty symmetric
+loop-free connected relation on $n$ vertices must have exactly $2(n-1)$
+true cells to qualify. A symmetric edge represents one undirected edge.
+
+A simple path is an injective function from a nonempty ordered set of
+positions to vertices, with an edge at each consecutive pair. The compiler
+enforces distinctness by coloring the complete graph on the positions.
+`path_iff` proves the grid check equivalent to that definition.
+`Simple.walk` proves reachability between positions in increasing order.
+`count_iff` transports exact path counts through the encoding under any
+additional table predicate.
+
+Graph tests may be combined with conjunction, negation and arbitrary
+decidable side conditions on the same assignment. `Test.correct` checks
+both constraints and claims against the direct definitions. The Rust
+compiler and the grid reading build their conditions separately.
+Reachability introduces no witness variables. The [design](examples/graph-design.json)
+adds the whole closure and one row as uniquely determined fields.
+
 ### Graph coloring
 
 A graph has $v$ vertices and an adjacency relation $G$. A proper coloring
@@ -450,7 +483,7 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [eight typed procedures](Problema/Standard.lean) separate the direct
+The [nine typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
 squares to at most two candidates, finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
@@ -459,6 +492,7 @@ a complete duplicate-free Boolean domain into a product of grids and
 filters it by the input predicate. Coloring and arrangement solvers share a
 duplicate-free domain of functions. Their tests check the table encoding
 against the adjacency relation or the requested symbol counts.
+Graph tests compile to predicates on the same finite grids as the set solver.
 Each solver returns a decision for each question. Its type requires a
 certificate on success and a refutation of coherence on failure. The
 support decision independently settles existence. Equality of the reference

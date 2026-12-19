@@ -136,6 +136,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "∀ n k : Nat, ",
             "(Arrangements.reference (n := n) (k := k))",
         ),
+        (
+            "graph-paths",
+            "Graphs",
+            "∀ s : Problema.Sets.Schema, ",
+            "(Graphs.reference (s := s))",
+        ),
         ("integer-squares", "Squares", "", "Squares.reference"),
         (
             "finite-products",

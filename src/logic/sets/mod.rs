@@ -265,4 +265,6 @@ impl Layout {
 #[cfg(test)]
 mod arrangement_tests;
 #[cfg(test)]
+mod graph_tests;
+#[cfg(test)]
 mod tests;

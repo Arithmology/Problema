@@ -35,6 +35,32 @@ pub fn prepend_choice<T: Copy, E>(
     Ok((mux(bit, zero, empty)?, mux(bit, empty, one)?))
 }
 
+/// Positive transitive closure. Each pivot reads the previous round only.
+/// The caller has checked that the relation is square and charged n³ work.
+pub fn paths<T: Copy, E>(
+    r: &mut [T],
+    n: usize,
+    no: T,
+    yes: T,
+    mut mux: impl FnMut(T, T, T) -> Result<T, E>,
+) -> Result<(), E> {
+    let mut previous = Vec::with_capacity(n * n);
+    for k in (0..n).rev() {
+        previous.clear();
+        for &edge in r.iter() {
+            previous.push(edge);
+        }
+        for i in 0..n {
+            for j in 0..n {
+                let p = cell(i, j, n);
+                let via = mux(previous[cell(i, k, n)], previous[cell(k, j, n)], no)?;
+                r[p] = mux(previous[p], yes, via)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 /// A direct split is ordered if both children are terminals or test
 /// strictly smaller bits. None is a terminal and sorts before every bit.
 pub fn ordered_split(bit: usize, low: Option<usize>, high: Option<usize>) -> bool {
@@ -49,6 +75,32 @@ pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+    // On three vertices a shortest nonempty walk has at most three edges,
+    // including the shortest cycle back to the source.
+    #[kani::proof]
+    #[kani::unwind(12)]
+    fn paths_on_three_vertices() {
+        let edges: [bool; 9] = kani::any();
+        let mut result = edges;
+        paths(&mut result, 3, false, true, |x, y, z| {
+            Ok::<_, ()>(if x { y } else { z })
+        })
+        .unwrap();
+        let edge = |i: usize, j: usize| edges[3 * i + j];
+        for i in 0..3 {
+            for j in 0..3 {
+                let mut expected = edge(i, j);
+                for k in 0..3 {
+                    expected |= edge(i, k) && edge(k, j);
+                    for l in 0..3 {
+                        expected |= edge(i, k) && edge(k, l) && edge(l, j);
+                    }
+                }
+                assert_eq!(result[3 * i + j], expected);
+            }
+        }
+    }
+
     #[kani::proof]
     fn direct_split() {
         let (bit, low, high): (usize, Option<usize>, Option<usize>) = kani::any();

@@ -1,0 +1,18 @@
+{
+  "parameters": {"n":[0,1,2]},
+  "sets": {"universes":{"V":[0,1,2]},"variables":[["g","V","V"]]},
+  "where": ["and",
+    ["subset",["var","g"],["relation","V","V",["pair",0,1],["pair",0,2],["pair",1,2]]],
+    ["member",["paths",["intersection",["relation","V","V",["pair",0,1],["pair",0,2],["pair",1,2]],["var","g"]]],0,2],
+    ["atmost",["var","g"],"$n"]],
+  "questions": [
+    {"ask":"one"},
+    {"ask":"unique"},
+    {"ask":"all"},
+    {"ask":"count"},
+    {"ask":"min","cost":["weights",["cells",0,-2,"$n",0,0,3,0,0,0]]},
+    {"ask":"max","cost":["weights",["cells",0,-2,"$n",0,0,3,0,0,0]]},
+    {"ask":"classify"},
+    {"ask":"prove","claim":["member",["var","g"],0,2]}
+  ]
+}

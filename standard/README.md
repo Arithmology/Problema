@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 5
+# Mathematical coverage standard · Edition 6
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -34,6 +34,12 @@ and multiset arrangements. Cases include repeated symbols, fixed points,
 inconsistent counts, an empty permutation, 64 positions, a coloring
 constraint and chained definitions. The eight-symbol probe measures
 the diagram limit separately from the required seven-symbol count.
+
+Edition 6 retains all 345 earlier checks and adds 58 for graph paths,
+connectivity and trees. Cases include indirect reachability, loops, an
+empty graph, simple paths, labeled trees by degree, acyclic graphs,
+an ordered network with 28 possible edges and two derived relations.
+The five-vertex acyclicity probe measures a diagram limit.
 
 ## Units and denominators
 
@@ -100,6 +106,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
 | `finite-permutations` | Any finite position and symbol universes, integer multiplicities and a Boolean condition on the arrangement | Any integer cost and Boolean claim on the position-to-symbol function |
 | `graph-colorings` | Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function | Any integer cost and Boolean claim on that function |
+| `graph-paths` | Any finite grid schema with graph tests on fixed or variable relations, Boolean combinations and side conditions | Any integer cost on assignments and any graph test as a claim |
 | `logic-entailment` | Every finite number of bits and Boolean predicate on them | Additive integer weights and any Boolean claim |
 
 [Level 5](../Problema/Composition.lean) covers each input followed by any finite
