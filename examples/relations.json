@@ -1,0 +1,9 @@
+{
+  "parameters": {"n":[0,1,2]},
+  "sets": {"universes":{"V":[0,1],"W":["a","b"]},"variables":[["R","V","W"]]},
+  "where": ["exactly",["project",["compose",["var","R"],["inverse",["var","R"]]]],"$n"],
+  "questions": [
+    {"ask":"count"},
+    {"ask":"prove","claim":["eq",["project",["var","R"]],["project",["compose",["var","R"],["inverse",["var","R"]]]]]}
+  ]
+}

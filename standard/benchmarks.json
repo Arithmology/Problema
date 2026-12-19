@@ -450,5 +450,186 @@
       "questions": [{"ask":"count"}]
     },
     "expect": [{"count":0,"refute":[]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "subsets",
+    "family": "finite-sets",
+    "tier": "core",
+    "scope": "Subsets of at most n labels with signed weights and an inclusion claim",
+    "template": {
+      "parameters": {"n":[-1,0,2]},
+      "sets": {"universes":{"V":["red","green","blue"]},"variables":[["A","V"]]},
+      "where": ["atmost",["var","A"],"$n"],
+      "questions": [
+        {"ask":"one"},
+        {"ask":"unique"},
+        {"ask":"all"},
+        {"ask":"count"},
+        {"ask":"min","cost":["weights",["cells",-3,1,"$n"]]},
+        {"ask":"max","cost":["size",["var","A"]]},
+        {"ask":"classify"},
+        {"ask":"prove","claim":["subset",["var","A"],["set","V","green","blue"]]}
+      ]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":7,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-axis",
+    "family": "finite-sets",
+    "tier": "boundary",
+    "scope": "Projection across an empty universe and an empty set",
+    "template": {
+      "parameters": {"n":[-1,0]},
+      "sets": {"universes":{"V":[0,1],"E":[]},"variables":[["R","V","E"],["A","E"]]},
+      "where": ["atmost",["project",["var","R"]],"$n"],
+      "questions": [
+        {"ask":"count"},
+        {"ask":"all"},
+        {"ask":"prove","claim":["eq",["var","A"],["empty","E"]]}
+      ]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "color-classes",
+    "family": "finite-sets",
+    "tier": "scale",
+    "scope": "Partition 40 consecutive vertices among three colors with disjoint neighboring rows",
+    "template": {
+      "parameters": {"n":[1]},
+      "sets": {"universes":{"V":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],"C":["red","green","blue"]},"variables":[["color","V","C"]]},
+      "where": ["and",
+        ["exactly",["row",["var","color"],1],"$n"],
+        ["exactly",["row",["var","color"],2],"$n"],
+        ["disjoint",["row",["var","color"],1],["row",["var","color"],2]],
+        ["exactly",["row",["var","color"],3],"$n"],
+        ["disjoint",["row",["var","color"],2],["row",["var","color"],3]],
+        ["exactly",["row",["var","color"],4],"$n"],
+        ["disjoint",["row",["var","color"],3],["row",["var","color"],4]],
+        ["exactly",["row",["var","color"],5],"$n"],
+        ["disjoint",["row",["var","color"],4],["row",["var","color"],5]],
+        ["exactly",["row",["var","color"],6],"$n"],
+        ["disjoint",["row",["var","color"],5],["row",["var","color"],6]],
+        ["exactly",["row",["var","color"],7],"$n"],
+        ["disjoint",["row",["var","color"],6],["row",["var","color"],7]],
+        ["exactly",["row",["var","color"],8],"$n"],
+        ["disjoint",["row",["var","color"],7],["row",["var","color"],8]],
+        ["exactly",["row",["var","color"],9],"$n"],
+        ["disjoint",["row",["var","color"],8],["row",["var","color"],9]],
+        ["exactly",["row",["var","color"],10],"$n"],
+        ["disjoint",["row",["var","color"],9],["row",["var","color"],10]],
+        ["exactly",["row",["var","color"],11],"$n"],
+        ["disjoint",["row",["var","color"],10],["row",["var","color"],11]],
+        ["exactly",["row",["var","color"],12],"$n"],
+        ["disjoint",["row",["var","color"],11],["row",["var","color"],12]],
+        ["exactly",["row",["var","color"],13],"$n"],
+        ["disjoint",["row",["var","color"],12],["row",["var","color"],13]],
+        ["exactly",["row",["var","color"],14],"$n"],
+        ["disjoint",["row",["var","color"],13],["row",["var","color"],14]],
+        ["exactly",["row",["var","color"],15],"$n"],
+        ["disjoint",["row",["var","color"],14],["row",["var","color"],15]],
+        ["exactly",["row",["var","color"],16],"$n"],
+        ["disjoint",["row",["var","color"],15],["row",["var","color"],16]],
+        ["exactly",["row",["var","color"],17],"$n"],
+        ["disjoint",["row",["var","color"],16],["row",["var","color"],17]],
+        ["exactly",["row",["var","color"],18],"$n"],
+        ["disjoint",["row",["var","color"],17],["row",["var","color"],18]],
+        ["exactly",["row",["var","color"],19],"$n"],
+        ["disjoint",["row",["var","color"],18],["row",["var","color"],19]],
+        ["exactly",["row",["var","color"],20],"$n"],
+        ["disjoint",["row",["var","color"],19],["row",["var","color"],20]],
+        ["exactly",["row",["var","color"],21],"$n"],
+        ["disjoint",["row",["var","color"],20],["row",["var","color"],21]],
+        ["exactly",["row",["var","color"],22],"$n"],
+        ["disjoint",["row",["var","color"],21],["row",["var","color"],22]],
+        ["exactly",["row",["var","color"],23],"$n"],
+        ["disjoint",["row",["var","color"],22],["row",["var","color"],23]],
+        ["exactly",["row",["var","color"],24],"$n"],
+        ["disjoint",["row",["var","color"],23],["row",["var","color"],24]],
+        ["exactly",["row",["var","color"],25],"$n"],
+        ["disjoint",["row",["var","color"],24],["row",["var","color"],25]],
+        ["exactly",["row",["var","color"],26],"$n"],
+        ["disjoint",["row",["var","color"],25],["row",["var","color"],26]],
+        ["exactly",["row",["var","color"],27],"$n"],
+        ["disjoint",["row",["var","color"],26],["row",["var","color"],27]],
+        ["exactly",["row",["var","color"],28],"$n"],
+        ["disjoint",["row",["var","color"],27],["row",["var","color"],28]],
+        ["exactly",["row",["var","color"],29],"$n"],
+        ["disjoint",["row",["var","color"],28],["row",["var","color"],29]],
+        ["exactly",["row",["var","color"],30],"$n"],
+        ["disjoint",["row",["var","color"],29],["row",["var","color"],30]],
+        ["exactly",["row",["var","color"],31],"$n"],
+        ["disjoint",["row",["var","color"],30],["row",["var","color"],31]],
+        ["exactly",["row",["var","color"],32],"$n"],
+        ["disjoint",["row",["var","color"],31],["row",["var","color"],32]],
+        ["exactly",["row",["var","color"],33],"$n"],
+        ["disjoint",["row",["var","color"],32],["row",["var","color"],33]],
+        ["exactly",["row",["var","color"],34],"$n"],
+        ["disjoint",["row",["var","color"],33],["row",["var","color"],34]],
+        ["exactly",["row",["var","color"],35],"$n"],
+        ["disjoint",["row",["var","color"],34],["row",["var","color"],35]],
+        ["exactly",["row",["var","color"],36],"$n"],
+        ["disjoint",["row",["var","color"],35],["row",["var","color"],36]],
+        ["exactly",["row",["var","color"],37],"$n"],
+        ["disjoint",["row",["var","color"],36],["row",["var","color"],37]],
+        ["exactly",["row",["var","color"],38],"$n"],
+        ["disjoint",["row",["var","color"],37],["row",["var","color"],38]],
+        ["exactly",["row",["var","color"],39],"$n"],
+        ["disjoint",["row",["var","color"],38],["row",["var","color"],39]],
+        ["exactly",["row",["var","color"],40],"$n"],
+        ["disjoint",["row",["var","color"],39],["row",["var","color"],40]]],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":1649267441664,"refute":[]}]
+  },
+  {
+    "id": "choose-members",
+    "family": "finite-sets",
+    "tier": "scale",
+    "scope": "Choose exactly eight members of a sixteen-element set",
+    "template": {
+      "parameters": {"n":[8]},
+      "sets": {"universes":{"V":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]},"variables":[["A","V"]]},
+      "where": ["exactly",["var","A"],"$n"],
+      "questions": [
+        {"ask":"count"}
+      ]
+    },
+    "expect": [{"count":12870,"refute":[]}]
+  },
+  {
+    "id": "shared-witnesses",
+    "family": "finite-sets",
+    "tier": "composition",
+    "scope": "Count relations by domain size after inverse, composition and projection",
+    "template": {
+      "parameters": {"n":[0,1,2]},
+      "sets": {"universes":{"V":[0,1],"W":["a","b"]},"variables":[["R","V","W"]]},
+      "where": ["exactly",["project",["compose",["var","R"],["inverse",["var","R"]]]],"$n"],
+      "questions": [
+        {"ask":"count"},
+        {"ask":"prove","claim":["eq",["project",["var","R"]],["project",["compose",["var","R"],["inverse",["var","R"]]]]]}
+      ]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":6,"refute":[]},{"count":9,"refute":[]}]
+  },
+  {
+    "id": "derived-tables",
+    "family": "finite-sets",
+    "tier": "composition",
+    "scope": "Extend each set with its complement and their Cartesian product",
+    "target": {"sets":{"universes":{"V":["red","green","blue"]},"variables":[["R","V","V"],["B","V"],["A","V"]]},"where":["and",["and",["atmost",["var","A"],"$n"],["eq",["var","B"],["complement",["var","A"]]]],["eq",["var","R"],["product",["var","A"],["var","B"]]]]},
+    "template": {
+      "parameters": {"n":[-1,0,2]},
+      "sets": {"universes":{"V":["red","green","blue"]},"variables":[["A","V"]]},
+      "where": ["atmost",["var","A"],"$n"],
+      "questions": [
+        {"ask":"count"}
+      ],
+      "steps": [["define","B",["complement",["var","A"]]],["define","R",["product",["var","A"],["var","B"]]]]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]},{"count":7,"refute":[]}]
   }
 ]

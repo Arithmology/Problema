@@ -334,9 +334,12 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
     for s in suites {
         let id = string(&s["id"])?;
         let mut p = public_questions(s, &indices(s)?[0])?.remove(0);
-        p.as_object_mut()
-            .unwrap()
-            .retain(|k, _| matches!(k.as_str(), "where" | "domains" | "integers" | "booleans"));
+        p.as_object_mut().unwrap().retain(|k, _| {
+            matches!(
+                k.as_str(),
+                "where" | "domains" | "integers" | "booleans" | "sets"
+            )
+        });
         replace(&mut p, &V::is_number, &j!("#"));
         let form = forms
             .entry((string(&s["family"])?, canonical(p)))

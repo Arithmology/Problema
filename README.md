@@ -212,7 +212,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all five families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all six families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -284,6 +284,80 @@ No rows are written on a failed check. The first example produces 32 instances.
 
 This smaller grid produces 12 instances. A concrete problem has one `where` and
 one `ask`, as in `{"where":["square",9],"ask":"all"}`.
+
+## Finite sets and relations
+
+Which subsets of three labels have at most two members?
+
+```json
+{
+  "sets": {
+    "universes": {"V":["red","green","blue"]},
+    "variables": [["A","V"]]
+  },
+  "where": ["atmost",["var","A"],2],
+  "ask": "count"
+}
+```
+
+The seven solutions include the empty set. Declare `["R","V","W"]` to
+choose a binary relation from `V` to `W`. A witness lists the members of
+each set and the ordered pairs of each relation. The order of members in
+a witness is immaterial. Duplicate members are rejected.
+
+```sh
+problema family examples/sets.json --symbolic
+problema family examples/set-design.json
+problema family examples/relations.json
+problema generate examples/path-colors.json > colors-proof.json
+problema verify examples/path-colors.json colors-proof.json
+```
+
+[The path example](examples/path-colors.json) assigns one color per vertex
+by choosing a relation from 40 vertices to three colors. Consecutive rows
+must be disjoint. The exact count is $3 \cdot 2^{39}=1,649,267,441,664$.
+
+| Operation | Prefix expression |
+|---|---|
+| Variable or literal | `["var","A"]`, `["set","V","red","blue"]`, `["relation","V","W",["pair","red",1]]` |
+| Empty or full table | `["empty","V"]`, `["full","V","W"]` |
+| Pointwise operations | `union`, `intersection`, `difference` on two like shapes, `complement` on one |
+| Membership | `["member",A,x]` or `["member",R,x,y]` |
+| Comparisons | `eq`, `ne`, `subset`, `disjoint` on two like shapes |
+| Cardinality | `["exactly",A,k]`, `["atleast",A,k]`, `["atmost",A,k]` on a set or relation |
+| Cartesian product | `["product",A,B]` gives the pairs from two sets |
+| Inverse and composition | `["inverse",R]` swaps axes. `["compose",R,S]` follows `R` then `S` |
+| Projection and rows | `["project",R]` gives the first coordinates. Apply it to the inverse for second coordinates. `["row",R,x]` gives the neighbors of `x` |
+
+In the table, `A`, `B`, `R` and `S` stand for nested expressions. Operations
+match universes **by name**, even when two universes have the same size.
+Combine tests with `and`, `or`, `not`, `implies`, `if`, `iff` or `xor`.
+Integer guards and cardinality bounds can use family parameters.
+Projection and composition are existential. Multiple witnesses for the
+same pair contribute one member. Counting solutions counts assignments
+to all declared variables, including any relation being projected.
+
+All [eight questions](examples/sets.json) are supported. Optimize with
+`"cost":["size",["var","A"]]` or `"cost":["weights",2,["cells",1,-3]]`
+for two declared variables. Here each member of the first costs two and
+the two possible members of the second have individual weights. Weights can
+be parameters. For `all`, the [decision diagram](#propositional-logic) uses
+`[name,x]` or `[name,x,y]` as the variable. Decisions follow declaration
+order, then universe order, with the right axis changing fastest.
+
+A [design](examples/set-design.json) can prepend a fresh set or relation
+using `["define","B",["complement",["var","A"]]]`. Later definitions may
+use earlier ones. Each original assignment extends uniquely. Drop the
+new fields to recover it. The symbolic proof checks the inverse maps,
+the question and any cost or claim.
+
+The interface allows 32 fixed universes of up to 128 distinct integers,
+Booleans or labels each, 32 variables and 128 membership bits in total.
+Each universe has a single type and may be empty. Limits include depth 20,
+4,096 cells per explicit table literal, 65,536 units of expression work,
+8,192 circuit gates and the existing diagram and proof budgets. A design
+may use up to 12 steps. The [mathematical proof](SPECIFICATION.md#finite-sets-and-relations)
+allows arbitrary finite dimensions.
 
 ## Propositional logic
 
@@ -541,7 +615,9 @@ cargo run --locked -- measure --check
 ```
 
 The suite independently rechecks the library, exercises 192 integer cases,
-checks every binary Boolean relation and every three-bit truth table with a free coordinate, compares two interpretations at 131,000
+checks every binary Boolean relation and every three-bit truth table with a
+free coordinate, compares seven set predicates on 2,048 assignments,
+compares two interpretations at 131,000
 points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
@@ -549,10 +625,11 @@ assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establis
 why a general engine must be allowed to leave a question unresolved.
 
 CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [four Rust rules](src/limits.rs). It checks the product and batch limits
+on [five Rust rules](src/limits.rs). It checks the product and batch limits
 over machine-sized integers and objective direction over signed 8-bit
 coefficients and endpoints. It also checks branch selection over optional
-signed 16-bit costs. These checks cover those functions only.
+signed 16-bit costs and distinct, in-bounds indices for relation cells on
+axes of up to 128 elements. These checks cover those functions only.
 Kani is optional for local use of the engine.
 
 ```sh

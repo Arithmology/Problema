@@ -13,7 +13,7 @@ struct Template {
 fn templates(f: &V, symbolic: bool) -> Result<Template> {
     external(f)?;
     let mut keys = vec!["parameters", "questions", "where"];
-    for k in ["domains", "integers", "booleans"] {
+    for k in ["domains", "integers", "booleans", "sets"] {
         if has(f, k) {
             keys.push(k);
         }
@@ -57,7 +57,7 @@ fn templates(f: &V, symbolic: bool) -> Result<Template> {
     let mut questions = vec![];
     for q in qs {
         let mut p = j!({});
-        for key in ["where", "domains", "integers", "booleans"] {
+        for key in ["where", "domains", "integers", "booleans", "sets"] {
             ensure!(!has(q, key), "duplicate template field");
             if let Some(v) = f.get(key) {
                 p[key] = v.clone();
@@ -263,6 +263,14 @@ fn declarations(
     let binders = Binders::new(binding.len());
     let bind = &binders.bind;
     let call = |s| binders.call(s);
+    // Prevent elaboration of the decision theorems from executing
+    // the whole truth table. The definition remains available for #eval.
+    let seal = if m.kind == Kind::Logic {
+        "attribute [local irreducible] evaluate\n"
+    } else {
+        ""
+    };
+    let fidelity = verify::fidelity_proof(&m);
     let (eval, reading) = (call("evaluate"), call("reference"));
     let ns = format!("Family{i}");
     let mut code = format!("namespace {ns}\n");
@@ -286,8 +294,8 @@ fn declarations(
     );
     code += &format!(
         "theorem faithful{bind} : Faithful {reading} {eval}.compiled {eval}.target :=
-  ⟨rfl, rfl, rfl, rfl⟩
-theorem coverage{bind} : Coverage {eval}.compiled.feasible {eval}.support.value :=
+  {fidelity}
+{seal}theorem coverage{bind} : Coverage {eval}.compiled.feasible {eval}.support.value :=
   {eval}.support.coverage
 theorem resolved{bind} : Resolved {eval}.target {eval}.answer.value :=
   {eval}.answer.checked

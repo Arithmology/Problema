@@ -1,10 +1,10 @@
-# Mathematical coverage · Edition 2
+# Mathematical coverage · Edition 3
 
-**5 of 66 target families meet the measured standard.** 9 have been assessed across the roadmap of 22 areas. 57 remain unassessed.
+**6 of 66 target families meet the measured standard.** 10 have been assessed across the roadmap of 22 areas. 56 remain unassessed.
 
-**5 complete · 5 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**6 complete · 6 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 187/192 checks matched expectations, including 47 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 228/233 checks matched expectations, including 53 certified refutations. Each check is one question at one parameter value.
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -19,6 +19,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | integer-squares | 5 · Composable | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
 | integer-quadratics | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | finite-products | 5 · Composable | 4/4 | 29/30 | 28/30 | 28/30 | 28/30 | 1/1 | 2/2 |
+| finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
 | integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
 | integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | graph-colorings | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
@@ -39,6 +40,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | integer-squares | 3/3 | 3/3 | 3/3 | 7/7 | 3/3 | 3/3 | 3/3 | 3/3 |
 | integer-quadratics | — | — | — | 0/1 | — | — | — | — |
 | finite-products | 3/3 | 3/3 | 4/5 | 6/7 | 3/3 | 3/3 | 3/3 | 3/3 |
+| finite-sets | 3/3 | 3/3 | 5/5 | 13/13 | 3/3 | 3/3 | 3/3 | 8/8 |
 | integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
 | integer-regions | — | — | — | 0/1 | — | — | — | — |
 | graph-colorings | — | — | — | 1/1 | — | — | — | — |
@@ -52,7 +54,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 |---|---:|---|
 | Linear integer arithmetic | 1/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**0** Finite unions and exclusions of integer intervals (`integer-unions`) |
 | Nonlinear integer arithmetic | 1/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**0** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
-| Finite discrete mathematics | 1/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**—** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**—** Permutations and arrangements with repeated elements (`finite-permutations`) |
+| Finite discrete mathematics | 2/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**—** Permutations and arrangements with repeated elements (`finite-permutations`) |
 | Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**0** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
 | General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
 | Rational arithmetic | 0/3 | **—** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**—** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
@@ -106,5 +108,11 @@ Probes count toward operational results. Declined probes expose limits outside t
 | logic-entailment | scale | 100 bits with no consecutive true values | 1/1 | — |
 | logic-entailment | composition | Two dependent definitions preserve the model count | 3/3 | — |
 | logic-entailment | composition | A two-choice label and a two-choice integer become independent bits | 2/2 | — |
+| finite-sets | core | Subsets of at most n labels with signed weights and an inclusion claim | 24/24 | — |
+| finite-sets | boundary | Projection across an empty universe and an empty set | 6/6 | — |
+| finite-sets | scale | Partition 40 consecutive vertices among three colors with disjoint neighboring rows | 1/1 | — |
+| finite-sets | scale | Choose exactly eight members of a sixteen-element set | 1/1 | — |
+| finite-sets | composition | Count relations by domain size after inverse, composition and projection | 6/6 | — |
+| finite-sets | composition | Extend each set with its complement and their Cartesian product | 3/3 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

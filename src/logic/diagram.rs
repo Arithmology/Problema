@@ -18,6 +18,7 @@ struct Stats {
 
 pub(super) struct Diagram {
     pub names: Vec<String>,
+    layout: Option<sets::Layout>,
     nodes: Vec<Node>,
     unique: Map<Node, Id>,
     applications: Map<[Id; 3], (Id, usize)>,
@@ -106,6 +107,7 @@ impl Diagram {
         };
         let mut d = Self {
             names: prog.names,
+            layout: layout(p)?,
             nodes: vec![],
             unique: Map::new(),
             applications: Map::new(),
@@ -261,7 +263,11 @@ impl Diagram {
             row[name] = j!(b);
             id = if b { h } else { l };
         }
-        Some(row)
+        Some(if let Some(l) = &self.layout {
+            l.decode(&row)
+        } else {
+            row
+        })
     }
 
     // Serialize only reachable nodes in low-before-high postorder.
@@ -274,7 +280,12 @@ impl Diagram {
             let l = visit(d, node.low, ids, nodes);
             let h = visit(d, node.high, ids, nodes);
             let k = nodes.len() + 2;
-            nodes.push(j!([d.names[d.names.len() - 1 - node.bit], l, h]));
+            let i = d.names.len() - 1 - node.bit;
+            let name = d
+                .layout
+                .as_ref()
+                .map_or_else(|| j!(d.names[i]), |s| s.labels[i].clone());
+            nodes.push(j!([name, l, h]));
             ids.insert(id, k);
             k
         }

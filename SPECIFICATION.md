@@ -220,6 +220,42 @@ when it decodes to a correct answer. Reindexing alone makes no surjectivity guar
 
 ## 4. Executable fragments
 
+### Finite sets and relations
+
+For each pair of finite dimensions $(m,n)$ a [grid](Problema/Sets.lean)
+is a function $\mathrm{Fin}(m)\to\mathrm{Fin}(n)\to\mathrm{Bool}$.
+A set uses one column. An assignment is a product of grids. The codec
+for an empty product has exactly one value. Prepending one Boolean
+preserves both inverse laws. Induction over columns, rows and variables
+therefore gives both inverse laws for the entire layout. In particular
+`Sets.count_iff` equates the counts of assignments and encoded bit vectors
+for any constraint. Empty axes require no dummy bits.
+
+The [independent reading](src/logic/sets/reading.rs) applies grid operations
+to decoded assignments. A literal lookup includes a proof that the index
+names the requested member. Union, intersection, difference, complement,
+subset and equality are pointwise. Projection is existential quantification
+over the second axis. Composition of $R$ and $S$ accepts $(x,z)$ exactly
+when some $y$ satisfies $R(x,y)\land S(y,z)$. Repeated witnesses give a
+single true result. `checkSize_eq` relates the cardinality recursion to
+counting true cells. A weighted sum with unit coefficients gives that
+same count.
+
+The [compiler](src/logic/sets/circuit.rs) builds conditional gates in
+row-major order. Cardinality states share the same suffix and accumulated
+count. The [equality tactic](Problema/SetProof.lean) asks the Lean kernel
+to check definitional equality of the independent reading and the circuit.
+It emits an ordinary reflexivity proof that Lean and Nanoda check again.
+The symbolic proof keeps the evaluator folded during elaboration so that
+proving a general decision contract does not run the entire search.
+
+A definition maps $x$ to $(f(x),x)$ and enforces equality of every cell
+of the added table with the expression $f(x)$. Dropping that table inverts
+the extension on feasible rows. This bijection preserves assignments even
+when $f$ itself is a many-to-one projection. The original variables remain
+in the assignment. The question-specific proof checks the objective or
+claim after decoding and removing the defined fields.
+
 ### Propositional logic
 
 For $n$ ordered bits, [the typed procedure](Problema/Logic.lean) reads a
@@ -364,11 +400,13 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [five typed procedures](Problema/Standard.lean) separate the direct
+The [six typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
 squares to at most two candidates, finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
-Boolean predicates to a tree of binary decisions.
+Boolean predicates to a tree of binary decisions. The set solver decodes
+a complete duplicate-free Boolean domain into a product of grids and
+filters it by the input predicate.
 Each solver returns a decision for each question. Its type requires a
 certificate on success and a refutation of coherence on failure. The
 support decision independently settles existence. Equality of the reference

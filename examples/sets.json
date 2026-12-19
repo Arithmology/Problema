@@ -1,0 +1,15 @@
+{
+  "parameters": {"n":[-1,0,2]},
+  "sets": {"universes":{"V":["red","green","blue"]},"variables":[["A","V"]]},
+  "where": ["atmost",["var","A"],"$n"],
+  "questions": [
+    {"ask":"one"},
+    {"ask":"unique"},
+    {"ask":"all"},
+    {"ask":"count"},
+    {"ask":"min","cost":["weights",["cells",-3,1,"$n"]]},
+    {"ask":"max","cost":["size",["var","A"]]},
+    {"ask":"classify"},
+    {"ask":"prove","claim":["subset",["var","A"],["set","V","green","blue"]]}
+  ]
+}

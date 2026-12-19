@@ -51,7 +51,11 @@ pub(crate) fn propose(p: &V) -> Result<V> {
 // may be referenced. A row is accepted exactly when its path ends at 1.
 fn submitted(p: &V, m: &mut Model, a: &V) -> Result<String> {
     fields(a, &["root", "nodes"])?;
-    let vars = array(&p["booleans"])?;
+    let vars = if let Some(l) = &m.sets {
+        &l.labels[..]
+    } else {
+        array(&p["booleans"])?
+    };
     let nodes = array(&a["nodes"])?;
     let id = |v: &V, limit: usize| {
         v.as_u64()
