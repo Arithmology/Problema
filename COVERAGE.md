@@ -1,6 +1,8 @@
 # Mathematical coverage · Edition 1
 
-**4 of 66 target families meet the measured standard.** 8 have been assessed across the roadmap of 22 areas. 58 remain unassessed. No family has a proof covering every input in its scope.
+**4 of 66 target families meet the measured standard.** 8 have been assessed across the roadmap of 22 areas. 58 remain unassessed.
+
+**4 complete · 4 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
 **Operational results** · 151/156 checks matched expectations, including 41 certified refutations. Each check is one question at one parameter value.
 
@@ -10,20 +12,22 @@ These counts describe the [project roadmap](standard/catalog.json) and the [fixe
 
 Each stage shows successes over all planned checks, including probes beyond the qualification suite. A proposal can be an answer or a refutation. Only results replayed by Lean and Nanoda count as certified.
 
-| Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition |
+| Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| integer-bands | 3 · Measured | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
+| integer-bands | 5 · Composable | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
 | integer-unions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
-| integer-squares | 3 · Measured | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
+| integer-squares | 5 · Composable | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
 | integer-quadratics | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
-| finite-products | 3 · Measured | 4/4 | 29/30 | 28/30 | 28/30 | 28/30 | 1/1 | 2/2 |
-| integer-lines | 3 · Measured | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
+| finite-products | 5 · Composable | 4/4 | 29/30 | 28/30 | 28/30 | 28/30 | 1/1 | 2/2 |
+| integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
 | integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | graph-colorings | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
 
 ¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
 
 ² Each universal check covers all integer parameters of one template. A dash means no check was specified. The two single-variable families test upper bounds in the Prove column.
+
+Levels 4 and 5 require separate [proof replays](standard/proofs.py). The last two columns count individual template proofs and concrete composition checks only.
 
 ### Matched by question
 
@@ -44,10 +48,10 @@ The number beside each family is its cumulative level. **—** means unassessed.
 
 | Area | Measured | Target families and levels |
 |---|---:|---|
-| Linear integer arithmetic | 1/2 | **3** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**0** Finite unions and exclusions of integer intervals (`integer-unions`) |
-| Nonlinear integer arithmetic | 1/3 | **3** All integer roots of x² = n (`integer-squares`)<br>**0** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
-| Finite discrete mathematics | 1/3 | **3** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**—** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**—** Permutations and arrangements with repeated elements (`finite-permutations`) |
-| Multivariable linear integer arithmetic | 1/3 | **3** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**0** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
+| Linear integer arithmetic | 1/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**0** Finite unions and exclusions of integer intervals (`integer-unions`) |
+| Nonlinear integer arithmetic | 1/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**0** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
+| Finite discrete mathematics | 1/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**—** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**—** Permutations and arrangements with repeated elements (`finite-permutations`) |
+| Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**0** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
 | General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
 | Rational arithmetic | 0/3 | **—** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**—** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
 | Real arithmetic | 0/3 | **—** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**—** Real polynomial and rational inequalities (`real-inequalities`)<br>**—** Piecewise and absolute-value equations (`real-absolute`) |

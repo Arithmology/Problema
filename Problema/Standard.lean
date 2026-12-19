@@ -1,0 +1,145 @@
+import Problema.Composition
+import Problema.Systems
+
+namespace Problema.Standard
+
+/- Single integers. The source predicates are direct, while the engine
+   computes endpoints or tests the two possible roots. -/
+def scalar (p : Int → Prop) (b : Int) : Spec Int :=
+  ⟨none, p, id, (· ≤ b), .integer⟩
+
+def integer (s : IntSpace) (b : Int) : Engine Int :=
+  ⟨scalar s.holds b, s.choose, s.single, s.enumerate, s.cardinality,
+    s.minimum, s.maximum, s.upper b, s.shape⟩
+
+namespace Bands
+
+def reference (i : Expr × Int) := scalar i.1.holds i.2
+def run (i : Expr × Int) := integer (IntSpace.band i.1.norm) i.2
+
+theorem composable : Composable reference run :=
+  certify fun i => congrArg (fun p => scalar p i.2) (IntSpace.band_exact i.1)
+
+theorem complete : Complete reference run := composable.1
+
+end Bands
+
+namespace Squares
+
+def reference (i : Int × Int) := scalar (square i.1) i.2
+def run (i : Int × Int) := integer (IntSpace.squares i.1) i.2
+
+theorem composable : Composable reference run :=
+  certify fun i => congrArg (fun p => scalar p i.2) (IntSpace.squares_exact i.1)
+
+theorem complete : Complete reference run := composable.1
+
+end Squares
+
+namespace Products
+
+/-- Finite input syntax. No enumeration of the product or its solutions is
+    required from the caller. A leaf listing names distinct labels. -/
+inductive Pool : Type → Type 1 where
+  | items {X : Type} (xs : List X) (distinct : xs.Nodup) : Pool X
+  | range (lo hi : Int) : Pool Int
+  | product {X Y : Type} (l : Pool X) (r : Pool Y) : Pool (X × Y)
+  | filter {X : Type} (d : Pool X) (test : X → Bool) : Pool X
+
+namespace Pool
+
+def contains : {X : Type} → Pool X → X → Prop
+  | _, .items xs _, x => x ∈ xs
+  | _, .range l h, x => l ≤ x ∧ x ≤ h
+  | _, .product l r, x => l.contains x.1 ∧ r.contains x.2
+  | _, .filter d f, x => d.contains x ∧ f x = true
+
+def compile : {X : Type} → Pool X → Domain X
+  | _, .items xs h => .ofList xs h
+  | _, .range l h => .interval l h
+  | _, .product l r => l.compile.product r.compile
+  | _, .filter d f => d.compile.restrict f
+
+theorem exact {X : Type} (d : Pool X) : d.contains = d.compile.holds := by
+  induction d with
+  | items xs h => rfl
+  | range l h => rfl
+  | product l r hl hr =>
+    funext x
+    simp only [contains, compile, Domain.product, hl, hr]
+  | filter d f hd =>
+    funext x
+    simp only [contains, compile, Domain.restrict, hd]
+
+end Pool
+
+structure Input (X : Type) where
+  pool : Pool X
+  test : X → Bool
+  cost : X → Int
+  claim : X → Bool
+
+variable {X : Type}
+
+def reference (i : Input X) : Spec X :=
+  ⟨some i.pool.contains, fun x => i.test x = true, i.cost, fun x => i.claim x = true, .finite⟩
+
+def run (i : Input X) : Engine X :=
+  let d := i.pool.compile
+  let sol := d.restrict i.test
+  ⟨⟨some d.holds, fun x => i.test x = true, i.cost, fun x => i.claim x = true, .finite⟩,
+    sol.choose, sol.single, sol.enumerate, sol.cardinality, sol.optimum i.cost,
+    sol.optimum (fun x => -i.cost x), sol.checkAll i.claim, sol.shape⟩
+
+theorem composable (X : Type) : Composable (reference (X := X)) run :=
+  certify fun i => by unfold reference; rw [i.pool.exact]; rfl
+
+theorem complete (X : Type) : Complete (reference (X := X)) run := (composable X).1
+
+end Products
+
+namespace Lines
+open Lattice
+
+/-- Admissibility is geometric and decidable from the equations. No
+    elimination certificate, parameterization or answer is an input. -/
+structure Input (n m : Nat) where
+  system : System n m
+  cost : Form n
+  claim : List (Form n)
+  thin : Thin (equations system.equalities)
+
+variable {n m : Nat}
+
+def spec (p : Row n → Prop) (i : Input n m) : Spec (Row n) :=
+  ⟨none, p, i.cost, bounds i.claim, .size⟩
+
+def reference (i : Input n m) := spec i.system.holds i
+
+def engine (i : Input n m) (l : Line i.system.holds) : Engine (Row n) :=
+  let b := l.link
+  let e := l.region
+  let p := Reduction.image e.holds b.forward
+  have eq : i.system.holds = p := (funext fun x => propext (b.image_exact x)).symm
+  let mapped : Reduction e.holds p :=
+    ⟨b.forward, b.inverse, fun k => by rw [← eq]; exact b.exact k,
+      fun y hy => b.right y (eq.symm ▸ hy)⟩
+  let line : Line p := ⟨l.a, l.b, e, mapped, l.points⟩
+  let count := mapped.count e.count
+  ⟨spec p i, mapped.one e.choose, mapped.unique e.single, mapped.all, count,
+    line.optimum i.cost, Decision.relabel (by
+      change Ask.optimize p (i.cost.scale (-1)) = Ask.optimize p (fun x => -i.cost x)
+      simp [Form.scale]) (line.optimum (i.cost.scale (-1))),
+    line.universal i.claim, count.shape⟩
+
+def run (i : Input n m) := engine i (i.system.solve i.thin)
+
+theorem composable (n m : Nat) : Composable (reference (n := n) (m := m)) run :=
+  certify fun i => congrArg (fun p => spec p i)
+    (funext fun x => propext ((i.system.solve i.thin).link.image_exact x).symm)
+
+theorem complete (n m : Nat) : Complete (reference (n := n) (m := m)) run :=
+  (composable n m).1
+
+end Lines
+end Problema.Standard

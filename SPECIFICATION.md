@@ -325,6 +325,75 @@ for all parameter values. It checks the question role and, where applicable,
 equality of costs or equivalence of claims on mapped rows. This obligation is
 separate from solving the generated family.
 
+### Typed completeness and composition
+
+The [four typed procedures](Problema/Standard.lean) separate the direct
+reading of an input from its evaluation. Bands compile to endpoints,
+squares to at most two candidates, finite syntax to a duplicate-free
+enumeration and integer systems to the image of an integer interval.
+Each solver returns a decision for each question. Its type requires a
+certificate on success and a refutation of coherence on failure. The
+support decision independently settles existence. Equality of the reference
+and compiled specifications gives fidelity for every question, including
+the original objective or claim. Applying `family_checked` and `covered_iff`
+yields the [complete contract](Problema/Composition.lean), including the
+criterion for a nonvacuous success.
+
+**A total integer procedure.** The [typed solver](Problema/Lattice.lean)
+starts from equations instead of a proposed change of variables. Maintain an
+affine map $P$ onto their integer solutions that fixes every solution.
+Initially $P$ is the identity. To add $e=0$, let $f=e\circ P$ and
+$\Delta(x)=f(x)-f(0)$. Combining unit vectors by Bézout's identity produces
+a vector $w$ with $g=\Delta(w)$ dividing every $\Delta(x)$. The proof
+proceeds by removing one coordinate at a time.
+
+If $g$ does not divide $f(0)$ there is no solution. Otherwise $g$ divides
+every $f(x)$ and the new map is
+
+$$P'(x)=P\big(x-w(f(x)/g)\big).$$
+
+Affinity and exact division give $e(P'(x))=0$. Every prior solution of the
+new equation is fixed. For $g=0$ the divisibility test forces $f$ to vanish
+everywhere and the correction is zero. Intermediate rows are stored as vectors.
+
+For a nonempty affine solution set, a varying coordinate $j$ determines the
+whole row exactly when no two distinct solutions share its value. Requiring
+this for every varying coordinate defines `Thin` independently of the algorithm.
+If all coordinates are constant, only the index zero is admitted. Otherwise
+apply the same direction construction to $f(x)=P(x)_j$. The maps
+
+$$k\mapsto P(kw),\qquad y\mapsto (y_j-P(0)_j)/g$$
+
+recover the index by exact division. The solver tests the opposite composite
+on the image of $P$. The difference from the original row is affine, so the
+same unit-vector test detects any nonzero displacement. Failure provides
+distinct solutions agreeing at $j$, a proof that the equations are outside
+scope. Success gives a bijection. Any such line is thin because a varying
+coordinate has nonzero slope. Inconsistent equations give an empty interval.
+
+The [system compiler](Problema/Systems.lean) introduces exactly one quotient
+for each modular equality and checks the remainder range with inequalities.
+Division proves the quotient unique. The dimension test applies to these
+expanded equations before inequalities. Restricting the index by every
+remaining bound and hiding the quotients preserves the bijection. Slope
+sign determines the optimal endpoint, including constant objectives. The
+universal question checks each comparison for a violating index.
+
+**Closure.** A design step has maps $u:X\to Y$, $v:Y\to X$ satisfying
+$v(u(x))=x$. Its new feasible predicate is $P(v(y))\land u(v(y))=y$.
+The image equation prevents a derived field from introducing extra
+solutions. Pull back the cost and claim along $v$. Substitution proves the
+reduction laws and preserves both observations pointwise. Thus all costs,
+ties, counterexamples and exact counts are transported. The new shape
+uses the transported count. Induction on the second sequence proves that
+appending programs agrees with applying them successively for both the
+specification and the solver. These results cover finite sequences of
+arbitrary length and intermediate types.
+
+The typed theorems do not establish termination within a client budget or
+formalize the external JSON and text decoders. The [operational register](COVERAGE.md)
+continues to measure those paths separately.
+
 ## 5. Why the verifier may return unknown
 
 Fix any indexed step relation $D(e,x,t)$ and write $K(e,x)=\exists t,D(e,x,t)$.

@@ -52,7 +52,7 @@ class Contract(unittest.TestCase):
                 elif line.startswith("theorem "):
                     names.append(".".join([*stack, line.split()[1]]))
             self.assertFalse(stack)
-        self.assertEqual(len(names), 82)
+        self.assertEqual(len(names), 111)
         report = independent("Problema", names)
         self.assertEqual(set(report["axioms"]), set(names))
         prefix = "Problema.Foundation."

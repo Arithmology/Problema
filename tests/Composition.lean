@@ -1,0 +1,72 @@
+import Problema.Standard
+open Problema Problema.Standard Problema.Lattice
+
+-- Resource limits in the JSON client do not restrict the formal domain.
+def larger : Products.Input Int := ⟨.range 0 4096, fun _ => true, id, fun _ => true⟩
+#guard (Products.run larger).answers.count.value == some (some 4097)
+#guard (Products.run {larger with pool := .range 1 0}).answers.one.value.isNone
+
+-- Every stage must preserve ties, false promises, infinity and empty sets.
+def nested : Steps Int (Int × Int) :=
+  .thenDo (.thenDo (.thenDo .start (.shift 5)) (.reflect 7)) (.define fun x => x * 2)
+def whole := nested.solve (Bands.run (.free, 123))
+#guard whole.answers.min.value.isNone
+#guard whole.answers.max.value.isNone
+#guard whole.answers.count.value == some none
+#guard whole.answers.prove.value.isNone
+#guard whole.answers.unique.value.isNone
+#guard whole.answers.one.value.isSome
+#guard whole.answers.all.value.isSome
+#guard (match whole.answers.classify.value with | some .unbounded => true | _ => false)
+
+-- Verify the constructive dimension test. The scope test ignores cuts.
+def x : Form 2 := .var 0
+def y : Form 2 := .var 1
+def system (es : List (Form 2)) : System 2 0 := ⟨es, [], Fin.elim0⟩
+def count {m : Nat} (s : System 2 m) : Option (Option Nat) :=
+  if h : Thin (equations s.equalities) then
+    (Lines.run ⟨s,x,[],h⟩).answers.count.value
+  else none
+
+-- Nested projections must remain practical at the public column limit.
+#guard decide (Thin (equations ((List.finRange 12).map Form.var)))
+
+#guard count (system []) == none
+#guard count (system [.const 0]) == none
+#guard count (system [x,y,x.add y]) == some (some 1)
+#guard count (system [x,y,x.sub (.const 2)]) == some (some 0)
+#guard count (system [(x.scale 4).sub ((y.scale 6).add (.const 3))]) == some (some 0)
+#guard count (system [(x.scale (-4)).sub ((y.scale 6).add (.const 8))]) == some none
+
+-- Test noncanonical remainders, signed values, and two quotients for
+-- the same congruence. Neither hidden coordinate contributes a new answer.
+def congruence (r : Int) : System 2 2 :=
+  ⟨[x.sub y], [x.sub (.const 5), (x.scale (-1)).sub (.const 5)],
+   fun _ => ⟨x, 3, by decide, .const r⟩⟩
+
+#guard count (congruence 1) == some (some 4)
+#guard count (congruence (-1)) == some (some 0)
+#guard count (congruence 3) == some (some 0)
+
+def testGoals (s : System 2 0) (f : Form 2) : Bool :=
+  if h : Thin (equations s.equalities) then
+    let a := (Lines.run ⟨s,f,[x],h⟩).answers
+    a.min.value.isSome && a.max.value.isSome && a.prove.value.isNone
+  else false
+
+#guard testGoals (system [x.add y]) (x.add y)
+#guard !(testGoals (system [x.add y]) x)
+
+-- Exercise independent ground truth across signed and degenerate cases.
+def grid (a b c : Int) : Bool :=
+  let s : System 2 0 :=
+    ⟨[((x.scale a).add (y.scale b)).sub (.const c)],
+     [x.sub (.const 3), (x.scale (-1)).sub (.const 3),
+      y.sub (.const 3), (y.scale (-1)).sub (.const 3)], Fin.elim0⟩
+  let axis := [-3,-2,-1,0,1,2,3]
+  let correct := axis.flatMap fun i => axis.filter fun j => a*i + b*j == c
+  if a == 0 && b == 0 && c == 0 then count s == none
+  else count s == some (some correct.length)
+
+#guard ([-4,0,2] : List Int).all (fun a =>
+  [-2,0,3].all fun b => [-5,0,1,8].all fun c => grid a b c)

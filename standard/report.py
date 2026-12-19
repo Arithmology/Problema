@@ -4,6 +4,7 @@ from collections import Counter
 import json
 
 from standard.assess import DECLINED, MATCHED, ROLES, indices, public_questions, roles
+from standard.proofs import discharge
 
 LEVELS = {
     None: "Unassessed",
@@ -128,10 +129,11 @@ def build(catalog, suites, runs):
             raise ValueError("missing parameter proof")
         records[s["id"]] = record
         groups[s["family"]].append(record)
-    levels = {k: maturity(v) for k, v in groups.items()}
+    levels, proofs = discharge({k: maturity(v) for k, v in groups.items()})
     return {
         "edition": catalog["edition"],
         "levels": levels,
+        "proofs": proofs,
         "operational": tally(records.values()),
         "benchmarks": records,
     }
@@ -155,6 +157,7 @@ def render(catalog, suites, report):
     assessed = sum(n is not None for n in levels.values())
     supported = sum((n or 0) >= 3 for n in levels.values())
     complete = sum((n or 0) >= 4 for n in levels.values())
+    composable = sum(n == 5 for n in levels.values())
     size = len(levels)
     domains = catalog["domains"]
     out = [
@@ -162,12 +165,12 @@ def render(catalog, suites, report):
         "",
         f"**{supported} of {size} target families meet the measured standard.** "
         f"{assessed} have been assessed across the roadmap of {len(domains)} areas. "
-        f"{size - assessed} remain unassessed. "
-        + (
-            "No family has a proof covering every input in its scope."
-            if complete == 0
-            else f"{complete} have a completeness proof for the entire target."
-        ),
+        f"{size - assessed} remain unassessed.",
+        "",
+        f"**{complete} complete · {composable} composable.** Lean and Nanoda check all eight question types "
+        "for every input of the [typed families](Problema/Standard.lean) and every finite sequence of "
+        "[reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. "
+        "The JSON tools retain their resource limits.",
         "",
         f"**Operational results** · {totals['matched']}/{totals['attempts']} checks matched expectations, "
         f"including {totals['refutations']} certified refutations. "
@@ -182,7 +185,7 @@ def render(catalog, suites, report):
         "Each stage shows successes over all planned checks, including probes beyond the qualification suite. "
         "A proposal can be an answer or a refutation. Only results replayed by Lean and Nanoda count as certified.",
         "",
-        "| Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition |",
+        "| Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     tested = {}
@@ -209,6 +212,9 @@ def render(catalog, suites, report):
         "",
         "² Each universal check covers all integer parameters of one template. "
         "A dash means no check was specified. The two single-variable families test upper bounds in the Prove column.",
+        "",
+        "Levels 4 and 5 require separate [proof replays](standard/proofs.py). "
+        "The last two columns count individual template proofs and concrete composition checks only.",
         "",
         "### Matched by question",
         "",
