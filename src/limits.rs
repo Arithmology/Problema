@@ -35,6 +35,16 @@ pub fn prepend_choice<T: Copy, E>(
     Ok((mux(bit, zero, empty)?, mux(bit, empty, one)?))
 }
 
+/// Update the empty and initial-segment tests for an ordered row of units.
+pub fn prepend_unit<T: Copy, E>(
+    bit: T,
+    (empty, initial): (T, T),
+    zero: T,
+    mut mux: impl FnMut(T, T, T) -> Result<T, E>,
+) -> Result<(T, T), E> {
+    Ok((mux(bit, zero, empty)?, mux(bit, initial, empty)?))
+}
+
 /// Positive transitive closure. Each pivot reads the previous round only.
 /// The caller has checked that the relation is square and charged n³ work.
 pub fn paths<T: Copy, E>(
@@ -75,6 +85,22 @@ pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+    #[kani::proof]
+    #[kani::unwind(9)]
+    fn canonical_units() {
+        let row: [bool; 8] = kani::any();
+        let mut state = (true, true);
+        for i in (0..8).rev() {
+            state = prepend_unit(row[i], state, false, |b, x, y| {
+                Ok::<_, ()>(if b { x } else { y })
+            })
+            .unwrap();
+        }
+        let count = row.iter().filter(|&&b| b).count();
+        assert_eq!(state.0, count == 0);
+        assert_eq!(state.1, (0..8).all(|i| row[i] == (i < count)));
+    }
+
     // On three vertices a shortest nonempty walk has at most three edges,
     // including the shortest cycle back to the source.
     #[kani::proof]

@@ -54,5 +54,5 @@ jobs:
         run: |
           cargo install --locked --version 0.68.0 kani-verifier
           cargo kani setup
-      - name: Check limits, optimization, membership, coloring, diagram ordering and paths
+      - name: Check limits, optimization, membership, coloring, diagram ordering, paths and flow units
         run: kani src/limits.rs --output-format terse

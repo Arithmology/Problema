@@ -45,6 +45,26 @@ impl Layout {
             },
         ))
     }
+    fn arcs(&self, a: &V) -> Result<(String, String, String)> {
+        let ("arcs", [es, vs, pairs @ ..]) = op(a)? else {
+            bail!("expected arcs")
+        };
+        let (e, v) = (string(es)?, string(vs)?);
+        let edges = collect(pairs.iter().map(|p| {
+            let ("pair", [s, t]) = op(p)? else {
+                bail!("expected pair")
+            };
+            Ok(format!("({},{})", self.locate(v, s)?, self.locate(v, t)?))
+        }))?
+        .join(",");
+        let n = self.universes[v].len();
+        Ok((
+            format!("(([{edges}] : List (Fin {n} × Fin {n})).get)"),
+            e.to_owned(),
+            v.to_owned(),
+        ))
+    }
+
     fn term(&self, e: &V) -> Result<(String, Shape)> {
         let (op, args) = op(e)?;
         Ok(match (op, args) {
@@ -109,6 +129,13 @@ impl Layout {
                 };
                 (format!("(Sets.{f} {a})"), shape)
             }
+            ("crossing", [side, arcs]) => {
+                let (a, e, _) = self.arcs(arcs)?;
+                (
+                    format!("(Network.crossing {} {a})", self.term(side)?.0),
+                    Shape(e, None),
+                )
+            }
             ("paths", [x]) => {
                 let (g, shape) = self.term(x)?;
                 (format!("(Graph.paths {g})"), shape)
@@ -130,6 +157,28 @@ impl Layout {
         }
         let (op, args) = op(e)?;
         Ok(match (op, args) {
+            ("flow", [f, a, s, t] | [f, a, s, t, _]) => {
+                let (a, _, v) = self.arcs(a)?;
+                let q = match args.get(4) {
+                    Some(q) => format!("(some {})", reference::atom(q)?),
+                    None => "none".into(),
+                };
+                format!(
+                    "(Network.flow {} {a} {} {} {q})",
+                    self.term(f)?.0,
+                    self.locate(&v, s)?,
+                    self.locate(&v, t)?
+                )
+            }
+            ("cut", [side, s, t]) => {
+                let (side, v) = self.term(side)?;
+                format!(
+                    "(Network.cut {side} {} {})",
+                    self.locate(&v.0, s)?,
+                    self.locate(&v.0, t)?
+                )
+            }
+            ("matching", [r]) => format!("(Network.matching {})", self.term(r)?.0),
             ("path", [a, g]) => {
                 format!("(Graph.path {} {})", self.term(a)?.0, self.term(g)?.0)
             }

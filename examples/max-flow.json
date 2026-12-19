@@ -1,0 +1,8 @@
+{
+  "sets": {"universes":{"V":["S","A","B","T"],"Link":["SA","SB","AB","AT","BT"],"Unit":[1,2,3]},"variables":[["load","Link","Unit"]]},
+  "where": ["and",
+    ["subset",["var","load"],["relation","Link","Unit",["pair","SA",1],["pair","SA",2],["pair","SA",3],["pair","SB",1],["pair","AB",1],["pair","AT",1],["pair","BT",1],["pair","BT",2],["pair","BT",3]]],
+    ["flow",["var","load"],["arcs","Link","V",["pair","S","A"],["pair","S","B"],["pair","A","B"],["pair","A","T"],["pair","B","T"]],"S","T"]],
+  "ask": "max",
+  "cost": ["weights",["cells",1,1,1,1,1,1,0,0,0,0,0,0,0,0,0]]
+}

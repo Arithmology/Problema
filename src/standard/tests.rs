@@ -36,7 +36,7 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 403);
+    assert_eq!(count, 457);
     original["edition"] = j!(2);
     assert_eq!(
         (digest(&original), digest(&j!(&suites[..27]))),
@@ -69,11 +69,19 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
             "dffa1ed3e37d0ed761424b5f5fa5d2e87355bb49e0ae6827d2c81d8f67e9d8c8".into()
         )
     );
+    original["edition"] = j!(6);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..62]))),
         (
             "f593b77079023a5d16b19ade6513a8acb72e98e22f76783df95f1efb2ff1ce62".into(),
             "e54712a12910c490761e811c37e97234294203c81de3223bb8885d4f2e8a450d".into()
+        )
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "3c5a08f92a0384b61c633cf41df668b7af9c90620a821c5164df09424d38d3f4".into(),
+            "e36130a8c1b8e08fe7467bab1994d19027640df579db52984f2d7173942c6aa2".into()
         )
     );
     let s = &suites[0];
@@ -163,9 +171,9 @@ fn require_exact_evidence_and_expected_count() {
 
 #[test]
 fn only_measured_families_advance() -> Result<()> {
-    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":null});
+    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 18);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 20);
     assert_eq!(levels["finite-sets"], 5);
     assert_eq!(levels["logic-entailment"], 5);
     assert_eq!(levels["integer-bands"], 5);
@@ -173,6 +181,7 @@ fn only_measured_families_advance() -> Result<()> {
     assert_eq!(levels["graph-colorings"], 5);
     assert_eq!(levels["finite-permutations"], 5);
     assert_eq!(levels["graph-paths"], 5);
-    assert!(levels["graph-flows"].is_null());
+    assert_eq!(levels["graph-flows"], 5);
+    assert!(levels["integer-quantifiers"].is_null());
     Ok(())
 }
