@@ -45,7 +45,11 @@ Edition 7 preserves all 403 earlier checks and adds 54 for flows,
 cuts and matchings. The workload covers integer capacities, reverse
 arcs, loops, parallel links, a bottleneck with matching primal and dual
 values, partial assignments and derived cut boundaries. The seven-by-seven
-matching probe records the search limit.
+matching probe tests the search limit.
+
+The eight-symbol, five-vertex and seven-by-seven probes all exceed the
+original diagram budget. They now require certified answers in the
+[regression tests](../src/standard/tests.rs). The workloads are unchanged.
 
 ## Units and denominators
 
@@ -175,6 +179,13 @@ Core and reverse-generation templates also run the [symbolic verifier](../src/fa
 All questions require the fidelity, coverage, resolution, verification and
 joint coverage theorems. Reverse generation additionally requires the
 `designed` theorem. These universal checks have their own denominator.
+
+The `reformulation` totals count matched cells whose actual certificate uses
+the `reformulate` rule and replays the additional `counted` theorem. The
+`cross_family` subset uses the positions map from arrangements to subsets.
+A product contributes once per question, regardless of the number of factors.
+These measurements do not affect maturity grades. Compare elapsed times
+and proof sizes separately with [reformulate](../examples/reformulation/README.md).
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined

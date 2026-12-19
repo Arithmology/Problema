@@ -26,6 +26,16 @@ enum Action {
         #[arg(long)]
         require_coverage: bool,
     },
+    /// Construct and certify a problem from a counting formula.
+    Synthesize { formula: PathBuf },
+    /// Compare certified counting strategies. Include diagram search with --baseline.
+    Reformulate {
+        problem: PathBuf,
+        #[arg(long, default_value_t = 1)]
+        runs: usize,
+        #[arg(long)]
+        baseline: bool,
+    },
     /// Check a submission against an independently supplied problem.
     Verify {
         problem: PathBuf,
@@ -90,6 +100,21 @@ enum Action {
 }
 fn run(cmd: Action) -> Result<bool> {
     match cmd {
+        Action::Synthesize { formula } => {
+            let result = problema::reformulation::synthesize(&read(formula)?)?;
+            println!("{}", result.certificate);
+            eprintln!("{}", result.status);
+        }
+        Action::Reformulate {
+            problem,
+            runs,
+            baseline,
+        } => {
+            println!(
+                "{}",
+                problema::reformulation::compare(&read(problem)?, runs, baseline)?
+            );
+        }
         Action::Generate {
             problem,
             require_coverage,

@@ -1,0 +1,1 @@
+{"sets":{"universes":{"W":[0,1,2,3,4,5,6],"J":[0,1,2,3,4,5,6]},"variables":[["r","W","J"]]},"where":["and",["matching",["var","r"]],["atmost",["row",["var","r"],0],1]],"ask":"count"}

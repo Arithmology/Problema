@@ -3,10 +3,19 @@ use diagram::Diagram;
 use verify::Proofs;
 
 pub(crate) fn support(p: &V) -> Result<Option<V>> {
+    if let Some(w) = sets::reform::support(p)? {
+        return Ok(Some(w));
+    }
     let d = Diagram::build(p)?;
     Ok(d.row(d.root, false))
 }
 pub(crate) fn propose(p: &V) -> Result<V> {
+    if let Some(b) = sets::reform::propose(p)? {
+        return Ok(b);
+    }
+    propose_diagram(p)
+}
+pub(crate) fn propose_diagram(p: &V) -> Result<V> {
     let mut d = Diagram::build(p)?;
     let count = d.solve()?;
     let hit = d.row(d.root, false);
@@ -100,6 +109,11 @@ pub(crate) fn proofs(p: &V, b: &V, m: &mut Model, only: Judgment) -> Result<Proo
     let mut result = Proofs::default();
     if only == Judgment::Coverage && b["coverage"]["status"] == "inhabited" {
         return Ok(result);
+    }
+    if only != Judgment::Coverage
+        && let Some(proof) = sets::reform::proofs(p, b, m, only)?
+    {
+        return Ok(proof);
     }
     let mut diagram = Diagram::build(p)?;
     diagram.solve()?;

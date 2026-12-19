@@ -5,7 +5,8 @@ use model::{Kind, Model, Ty};
 mod diagram;
 mod evidence;
 pub(crate) mod sets;
-pub(crate) use evidence::{proofs, propose, support};
+pub(crate) use diagram::DiagramLimit;
+pub(crate) use evidence::{proofs, propose, propose_diagram, support};
 
 type Id = usize;
 enum Gate {

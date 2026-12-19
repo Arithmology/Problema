@@ -4,6 +4,8 @@
 
 ### 2026-12-19
 
+- Added [certified counting reformulations](examples/reformulation/README.md),
+  inverse generation and comparison against decision diagrams.
 - Added integer flows, cuts and bipartite matchings. [#16](https://github.com/Arithmology/Problema/pull/16)
 - Added reachability, connectivity, acyclicity, trees and simple paths to the
   graph language. [#14](https://github.com/Arithmology/Problema/pull/14)

@@ -95,6 +95,8 @@ or `prove`. For a single integer, use `prove-le` with a `bound` for the proof qu
 | Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |
 | Check every sample in a grid | `problema family examples/split.json` |
 | Prove the same family for every integer parameter | `problema family examples/split.json --symbolic` |
+| Compare [certified counting methods](examples/reformulation/README.md) | `problema reformulate examples/balanced.json --baseline` |
+| Generate a problem and proof from a formula | `problema synthesize examples/reformulation/product.json` |
 | Replay the coverage register | `problema measure --check` |
 
 [Full user guide](GUIDE.md) · [Rust API](src/lib.rs) · [Mathematical specification](SPECIFICATION.md) · [Examples](examples/)

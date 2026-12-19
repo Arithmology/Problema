@@ -1,4 +1,5 @@
 import Problema.Standard
+import Problema.Reformulation
 open Problema Problema.Standard Problema.Lattice
 
 -- Resource limits in the JSON client do not restrict the formal domain.
@@ -70,3 +71,21 @@ def grid (a b c : Int) : Bool :=
 
 #guard ([-4,0,2] : List Int).all (fun a =>
   [-2,0,3].all fun b => [-5,0,1,8].all fun c => grid a b c)
+
+-- A two-symbol schedule solved in subset coordinates. The cost distinguishes
+-- the two symbols at position zero, leaving a tie for the minimum. The
+-- universal claim is false. Both use the restored symbol, not the subset bit.
+namespace Rewritten
+open Problema.Counting
+def schedules := Counting.last (Counting.binary 3 1 (by decide))
+def result := schedules.run (Problema.Sets.layout [(3,1)])
+  (fun r => if r.1 0 1 then 0 else 1, fun r => r.1 0 1)
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard (result.answers.min.value.map result.model.cost) == some 0
+#guard (result.answers.max.value.map result.model.cost) == some 1
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+end Rewritten
