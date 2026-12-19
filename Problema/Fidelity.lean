@@ -4,6 +4,16 @@ import Problema.Finite
    two predicates of equal cardinality do not make the same counting problem. -/
 namespace Problema
 
+/-- Classify arbitrary integer tuples by exact cardinality, including infinity. -/
+def cardinalShape : Option Nat → Ask.Shape
+  | none => .unbounded
+  | some 0 => .empty
+  | some 1 => .singleton
+  | some _ => .boundedMany
+
+def classifySize {X : Type} (p : X → Prop) : Problem Ask.Shape :=
+  ⟨True, fun s => ∃ c, (Ask.count p).valid c ∧ cardinalShape c = s⟩
+
 /-- Keep question roles explicit, including the direction and original objective. -/
 inductive Question : Type → Type → Type 1 where
   | one {X : Type} : Question X X
@@ -14,6 +24,7 @@ inductive Question : Type → Type → Type 1 where
   | max {X : Type} (cost : X → Int) : Question X X
   | prove {X : Type} (claim : X → Prop) : Question X Unit
   | classify {X : Type} : Question X Ask.Shape
+  | classifySize {X : Type} : Question X Ask.Shape
   | classifyInt : Question Int Ask.Shape
 
 variable {X A : Type}
@@ -27,6 +38,7 @@ def Question.apply : Question X A → (X → Prop) → Problem A
   | .max f, p => Ask.optimize p (fun x => -(f x))
   | .prove test, p => Ask.prove (∀ x, p x → test x)
   | .classify, p => Domain.classify p
+  | .classifySize, p => Problema.classifySize p
   | .classifyInt, p => Ask.classify p
 
 structure Meaning (X A : Type) where

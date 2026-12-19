@@ -5,6 +5,7 @@ import json
 from itertools import product
 import sys
 
+import eliminate
 from finite import MAX_ANSWERS, dimensions
 from syntax import problem, read, require
 from search import evaluate, norm, observation
@@ -56,6 +57,20 @@ def finite_proposal(p):
 def propose(p):
     """Return a conjectured proof or a conjectured refutation of coherence."""
     problem(p)
+    if "integers" in p:
+        line = eliminate.eliminate(p)
+        result = {"problem": p, "coverage": observation(eliminate.support(line))}
+        value = eliminate.solve(p, line)
+        if value is None:
+            return {**result, "refutation": ["reduce"]}
+        code = ["reduce"]
+        if p["ask"] in ("one", "unique"):
+            code = ["member"]
+        elif p["ask"] in ("min", "max"):
+            code = ["optimal", value]
+        elif p["ask"] == "all":
+            code = ["image"]
+        return {**result, "coherence": ["reduce"], "answer": value, "validity": code}
     if "domains" in p:
         return finite_proposal(p)
     q, e = p["ask"], p["where"]
@@ -138,7 +153,7 @@ def main():
     [(checked, status)] = check_cases([(p, propose(p))], require_coverage=args.require_coverage)
     print(
         json.dumps(checked, separators=(",", ":"))
-        if "domains" in p
+        if "domains" in p or "integers" in p
         else json.dumps(checked, indent=2)
     )
     print(status, file=sys.stderr)

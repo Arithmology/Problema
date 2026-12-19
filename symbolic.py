@@ -3,9 +3,11 @@
 import json
 from pathlib import Path
 
+import design
 import fidelity
 import finite
 import language
+import systems
 from replay import check
 from syntax import MAX_BYTES, Parameter, number, problem, require
 from templates import instantiate, templates
@@ -14,7 +16,9 @@ from verify import HEADER, expression, integer_model
 
 def evaluator(p):
     q = p["ask"]
-    if "domains" in p:
+    if "integers" in p:
+        definitions, target, hit, response = systems.evaluator(p)
+    elif "domains" in p:
         _, definitions, target = finite.model(p, symbolic=True)
         methods = {
             "one": "choose",
@@ -71,7 +75,10 @@ def evaluator(p):
     return local + f"  Evaluation.mk compiled {target} {hit} {response}\n"
 
 
-def declarations(raw, binding, used, i):
+def declarations(raw, binding, used, i, *, steps=None):
+    if steps is not None:
+        seed = raw
+        raw, forward, inverse = design.derive(seed, steps, binding)
     p = problem(instantiate(raw, binding, used), symbolic=True)
     text = language.render(raw)
     decoded = language.parse(text, template=True)
@@ -103,6 +110,8 @@ def declarations(raw, binding, used, i):
     model = call("evaluate")
     reference = call("reference")
     code = f"namespace {ns}\n"
+    if "integers" in p:
+        code += systems.OPTIONS
     code += f"def reference{bind} := " + fidelity.reference(ref).removeprefix("def reference := ")
     code += f"def evaluate{bind} :=\n" + evaluator(p)
     code += f"""theorem faithful{bind} : Faithful {reference} {model}.compiled {model}.target :=
@@ -121,6 +130,11 @@ theorem covered{bind} :
   covered_iff {call("verified")}
 """
     names = ["faithful", "coverage", "resolved", "verified", "covered"]
+    if steps is not None:
+        extra, seed_text = design.proof(seed, p, (forward, inverse), binding, bind, call)
+        code += extra
+        names.append("designed")
+        text = {"seed": seed_text, "generated": text}
     if p["ask"] == "prove-le":
         bound = number(p["bound"])
         e = p["where"]
@@ -149,7 +163,7 @@ def prove(f, emit=None, expected=None):
     used = set()
     source, statements, targets = HEADER, [], []
     for i, raw in enumerate(queries):
-        code, text, names = declarations(raw, binding, used, i)
+        code, text, names = declarations(raw, binding, used, i, steps=f.get("steps"))
         source += code
         statements.append(text)
         targets.extend(names)

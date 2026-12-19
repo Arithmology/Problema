@@ -4,6 +4,7 @@ from itertools import product
 import math
 import operator
 
+import eliminate
 from finite import dimensions
 
 
@@ -82,6 +83,8 @@ def observation(x):
 def support(p):
     """Propose coverage without solving the question or using a submitted answer."""
     e = p["where"]
+    if "integers" in p:
+        return observation(eliminate.support(eliminate.eliminate(p)))
     if "domains" in p:
         axes = dimensions(p["domains"])
         for xs in product(*axes.values()):

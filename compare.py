@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+import eliminate
 from fidelity import literal, tuple_term
 from finite import dimensions, kind
 from generate import evaluate, norm
@@ -42,9 +43,26 @@ def integer_rows(left, right):
     )
 
 
+def system_rows(left, right):
+    """Probe attainable endpoints, adjacent indices and claim boundaries."""
+    require(set(left["integers"]) == set(right["integers"]), "different variable names")
+    for p in (left, right):
+        line = eliminate.eliminate(p)
+        lo, hi = line.interval()
+        cuts = {0, lo, hi} - {None}
+        if "claim" in p:
+            for form in eliminate.bounds(p["claim"]):
+                a, b = line.restrict(form)
+                if a:
+                    cuts.add(eliminate.constant(b) // a)
+        for k in sorted({i + d for i in cuts for d in (-1, 0, 1)}):
+            if (lo is None or lo <= k) and (hi is None or k <= hi):
+                yield line.point(k)
+
+
 def observe(p):
-    if "domains" in p:
-        axes = dimensions(p["domains"])
+    if "domains" in p or "integers" in p:
+        axes = dimensions(p["domains"]) if "domains" in p else {}
 
         def values(row):
             if not all(row[k] in d for k, d in axes.items()):
@@ -78,7 +96,8 @@ def distinguish(left, right):
     problem(right)
     require(left["ask"] == right["ask"], "different question types")
     require(("domains" in left) == ("domains" in right), "different domain languages")
-    rows = finite_rows if "domains" in left else integer_rows
+    require(("integers" in left) == ("integers" in right), "different domain languages")
+    rows = finite_rows if "domains" in left else system_rows if "integers" in left else integer_rows
     a, b = observe(left), observe(right)
     for row in rows(left, right):
         x, y = a(row), b(row)
@@ -91,7 +110,11 @@ def distinguish(left, right):
 def compare(left, right, emit=None):
     """Only publish a proposed difference after checking the exact row in both kernels."""
     key, row, a, b = distinguish(left, right)
-    axes = dimensions(left["domains"]) if "domains" in left else {"x": range(1)}
+    axes = (
+        dimensions(left["domains"])
+        if "domains" in left
+        else {x: range(1) for x in sorted(left.get("integers", ["x"]))}
+    )
     require(row.keys() == axes.keys() and all(type(row[k]) is kind(d) for k, d in axes.items()))
     point = tuple_term([literal(row[k]) for k in axes])
     source, targets = HEADER, []

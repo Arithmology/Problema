@@ -1,0 +1,16 @@
+{
+  "parameters": {"n": [5, 1000000]},
+  "integers": ["x"],
+  "where": ["and", ["ge", ["var","x"], 0], ["le", ["var","x"], "$n"]],
+  "steps": [
+    ["define", "y", ["add", ["mul", 2, ["var","x"]], 1]],
+    ["shift", "x", ["var","y"]],
+    ["define", "z", ["sub", "$n", ["var","x"]]],
+    ["reflect", "y", ["var","z"]]
+  ],
+  "questions": [
+    {"ask": "count"},
+    {"ask": "max", "cost": ["var","x"]},
+    {"ask": "prove", "claim": ["le", ["var","x"], "$n"]}
+  ]
+}

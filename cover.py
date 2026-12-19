@@ -37,8 +37,9 @@ def audit(p, probes=None, *, emit=None, require_all=False):
     if probes is None:
         probes = {}
     require(type(probes) is dict, "expected a map of Boolean probes")
-    require("domains" in p or not probes, "named probes require finite domains")
-    if "domains" in p:
+    named = "domains" in p or "integers" in p
+    require(named or not probes, "named probes require named variables")
+    if named:
         for key in ("where", "claim", "cost"):
             if key in p:
                 for name, guards in branches(p[key], "/" + key):
@@ -59,7 +60,7 @@ def audit(p, probes=None, *, emit=None, require_all=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("problem")
-    parser.add_argument("--probes", help="JSON map from names to finite Boolean conditions")
+    parser.add_argument("--probes", help="JSON map from names to Boolean conditions")
     parser.add_argument("--emit", help="write all checked Lean proofs to a new file")
     parser.add_argument(
         "--require-all", action="store_true", help="require a witness for every condition"

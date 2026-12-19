@@ -9,6 +9,7 @@ import fidelity
 import finite
 import language
 import search
+import systems
 from replay import check
 from syntax import MAX_BYTES, answer, keys, number, problem, read, require
 
@@ -178,7 +179,9 @@ def coverage_proof(p, report):
     else:
         keys(report, "status", "witness")
         x = report["witness"]
-        if "domains" in p:
+        if "integers" in p:
+            witness = systems.witness(p, x)
+        elif "domains" in p:
             row = finite.coordinates(finite.dimensions(p["domains"]), x)
             witness = finite.point(list(map(finite.literal, row)))
         else:
@@ -187,6 +190,8 @@ def coverage_proof(p, report):
     goal = f"Coverage reference.feasible {outcome}"
     if not empty:
         return goal, "by dsimp only [Coverage, Meaning.feasible, reference] <;> decide"
+    if "integers" in p:
+        return goal, "(changeOfVars.one region.choose).no rfl"
     if "domains" in p:
         return goal, "solutions.empty rfl"
     e = p["where"]
@@ -225,7 +230,7 @@ def declarations(p, bundle, only="all", index=0):
     if "fidelity" in bundle:
         require(type(bundle["fidelity"]) is str, "invalid fidelity wording")
         fields = (*fields, "fidelity")
-    if "domains" not in p and not standalone:
+    if "domains" not in p and "integers" not in p and not standalone:
         fields = (*fields, "normal")
     keys(bundle, "problem", *fields)
     # Python equality identifies True with 1. The public grammar distinguishes them.
@@ -234,10 +239,19 @@ def declarations(p, bundle, only="all", index=0):
         "certificate bound to a different problem",
     )
     if only in ("coverage", "fidelity"):
-        if "domains" in p:
+        if "integers" in p:
+            definitions, stmt = systems.model(p)
+            if only == "coverage":
+                report = bundle["coverage"] if "coverage" in bundle else search.support(p)
+                require(type(report) is dict, "invalid coverage")
+                if report.get("status") == "empty":
+                    definitions = systems.with_reduction(p)[0]
+        elif "domains" in p:
             _, definitions, stmt = finite.model(p)
         else:
             definitions, stmt = integer_model(p)
+    elif "integers" in p:
+        definitions, stmt, a, coh, valid = systems.proofs(p, bundle, only)
     else:
         translate = finite.proofs if "domains" in p else integer_proofs
         definitions, stmt, a, coh, valid = translate(p, bundle, only)

@@ -101,10 +101,13 @@ def integer_rule(e, x):
 def reference(p):
     """Pattern-bind named coordinates. The primary translation uses tuple projections."""
     q = p["ask"]
-    if "domains" in p:
+    if "domains" in p or "integers" in p:
         names, types, domains = {}, [], []
-        for i, name in enumerate(sorted(p["domains"])):
+        for i, name in enumerate(sorted(p.get("domains", p.get("integers")))):
             v = names[name] = f"_v{i}"
+            if "integers" in p:
+                types.append("Int")
+                continue
             d = p["domains"][name]
             if type(d) is list:
                 t = type(d[0]) if d else int
@@ -119,11 +122,15 @@ def reference(p):
             f"fun _r => let {tuple_term(list(names.values()))} := _r; " if names else "fun _r => "
         )
         scope = f"(some ({bind}{' ∧ '.join(domains) or '_r ∈ [()]'}))"
+        if "integers" in p:
+            scope = "none"
         rule = f"({bind}{term(p['where'], names)} = true)"
         if q in ("min", "max"):
             ask = f"(.{q} ({bind}{term(p['cost'], names)}))"
         elif q == "prove":
             ask = f"(.prove ({bind}{term(p['claim'], names)} = true))"
+        elif q == "classify" and "integers" in p:
+            ask = ".classifySize"
         else:
             ask = "." + q
     else:
