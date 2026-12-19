@@ -163,7 +163,11 @@ fn outcome(bundle: &V, p: &V, q: &str, e: &V) -> &'static str {
     } else {
         &["faithful", "coverage", "coherent", "correct", "released"]
     };
-    if fields(&bundle["provenance"]["axioms"], targets).is_err() || &bundle["problem"] != p {
+    let mut targets = targets.to_vec();
+    if bundle.get("refutation").unwrap_or(&bundle["validity"])[0] == "reformulate" {
+        targets.push("counted");
+    }
+    if fields(&bundle["provenance"]["axioms"], &targets).is_err() || &bundle["problem"] != p {
         return "unverified";
     }
     let count = &e["count"];
@@ -243,7 +247,30 @@ struct Entry {
     p: V,
     candidate: V,
 }
-fn measure(s: &V, form: &str) -> Result<V> {
+#[derive(Default)]
+struct Usage {
+    verified: usize,
+    cross_family: usize,
+}
+
+impl Usage {
+    fn record(&mut self, status: &str, certificate: &V) {
+        let rule = certificate
+            .get("refutation")
+            .unwrap_or(&certificate["validity"]);
+        if grade::matched(status) && rule[0] == "reformulate" {
+            self.verified += 1;
+            if rule[1]["steps"]
+                .as_array()
+                .is_some_and(|xs| xs.iter().any(|step| step == "positions"))
+            {
+                self.cross_family += 1;
+            }
+        }
+    }
+}
+
+fn measure(s: &V, form: &str, usage: &mut Usage) -> Result<V> {
     let f = &s["template"];
     let (ns, qs) = (indices(s)?, roles(s)?);
     let status = if s["tier"] == "core" || has(f, "steps") {
@@ -285,7 +312,7 @@ fn measure(s: &V, form: &str) -> Result<V> {
             };
             let size = model::Model::new(&p, false)?.volume;
             if limits::flush(pending.len(), used, size) {
-                verify_rows(std::mem::take(&mut pending), &mut rows, s, &qs);
+                verify_rows(std::mem::take(&mut pending), &mut rows, s, &qs, usage);
                 used = 0;
             }
             pending.push(Entry {
@@ -297,13 +324,19 @@ fn measure(s: &V, form: &str) -> Result<V> {
             used += size;
         }
     }
-    verify_rows(pending, &mut rows, s, &qs);
+    verify_rows(pending, &mut rows, s, &qs, usage);
     Ok(
         j!({"form":form,"family":s["family"],"tier":s["tier"],"roles":qs,"n":ns,"expect":s["expect"],"proof":status,"rows":rows}),
     )
 }
 
-fn verify_rows(entries: Vec<Entry>, rows: &mut [Vec<&'static str>], s: &V, qs: &[&str]) {
+fn verify_rows(
+    entries: Vec<Entry>,
+    rows: &mut [Vec<&'static str>],
+    s: &V,
+    qs: &[&str],
+    usage: &mut Usage,
+) {
     if entries.is_empty() {
         return;
     }
@@ -315,6 +348,7 @@ fn verify_rows(entries: Vec<Entry>, rows: &mut [Vec<&'static str>], s: &V, qs: &
         Ok(checked) if checked.len() == entries.len() => {
             for (e, o) in entries.iter().zip(checked) {
                 rows[e.row][e.col] = outcome(&o.certificate, &e.p, qs[e.col], &s["expect"][e.row]);
+                usage.record(rows[e.row][e.col], &o.certificate);
             }
         }
         Err(e) => {
@@ -330,6 +364,7 @@ fn verify_rows(entries: Vec<Entry>, rows: &mut [Vec<&'static str>], s: &V, qs: &
 fn build(catalog: &V, suites: &[V]) -> Result<V> {
     validate(catalog, suites)?;
     let mut forms = Map::new();
+    let mut usage = Usage::default();
     let mut records = j!({});
     for s in suites {
         let id = string(&s["id"])?;
@@ -344,7 +379,7 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
         let form = forms
             .entry((string(&s["family"])?, canonical(p)))
             .or_insert(id);
-        let r = measure(s, form)?;
+        let r = measure(s, form, &mut usage)?;
         eprintln!("{id} {} {}", r["proof"], r["rows"]);
         records[id] = r;
     }
@@ -362,7 +397,7 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
     }
     let proofs = discharge(&mut levels)?;
     Ok(
-        j!({"edition":catalog["edition"],"levels":levels,"operational":tally(&all),"proofs":proofs,"benchmarks":records}),
+        j!({"edition":catalog["edition"],"levels":levels,"operational":tally(&all),"reformulation":{"verified":usage.verified,"cross_family":usage.cross_family},"proofs":proofs,"benchmarks":records}),
     )
 }
 

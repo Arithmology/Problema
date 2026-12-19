@@ -33,6 +33,17 @@ pub(super) struct Diagram {
 
 const BUDGET: usize = 8192;
 
+#[derive(Debug)]
+pub(crate) struct DiagramLimit(&'static str);
+
+impl std::fmt::Display for DiagramLimit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "diagram {} limit exceeded", self.0)
+    }
+}
+
+impl std::error::Error for DiagramLimit {}
+
 impl Diagram {
     fn fork(&mut self, bit: usize, low: Id, high: Id) -> Result<Id> {
         if low == high {
@@ -42,7 +53,7 @@ impl Diagram {
         if let Some(id) = self.unique.get(&node) {
             return Ok(*id);
         }
-        ensure!(self.nodes.len() < BUDGET, "diagram node limit exceeded");
+        ensure!(self.nodes.len() < BUDGET, DiagramLimit("node"));
         let id = self.nodes.len() + 2;
         self.nodes.push(node);
         self.unique.insert(node, id);
@@ -106,7 +117,7 @@ impl Diagram {
             )
         };
         let idx = self.applications.len();
-        ensure!(idx < BUDGET, "diagram application limit exceeded");
+        ensure!(idx < BUDGET, DiagramLimit("application"));
         self.code += &format!("theorem a{idx} : Logic.mux d{p} d{a} d{b} = d{r} := {proof}\n");
         self.applications.insert(args, (r, idx));
         Ok((r, idx))
@@ -226,7 +237,7 @@ impl Diagram {
                 high: take,
             }
         };
-        ensure!(self.cache.len() < BUDGET, "diagram proof limit exceeded");
+        ensure!(self.cache.len() < BUDGET, DiagramLimit("proof"));
         self.cache.insert((n, id), result.clone());
         Ok(result)
     }

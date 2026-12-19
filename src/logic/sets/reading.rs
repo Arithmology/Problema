@@ -265,6 +265,10 @@ impl Layout {
 }
 
 pub(crate) fn meaning(p: &V) -> Result<String> {
+    named(p, "reference")
+}
+
+pub(super) fn named(p: &V, name: &str) -> Result<String> {
     let layout = Layout::new(p)?;
     let n = layout.labels.len();
     let bind = format!(
@@ -279,7 +283,7 @@ pub(crate) fn meaning(p: &V) -> Result<String> {
         _ => format!(".{q}"),
     };
     Ok(format!(
-        "def reference := Meaning.mk (X := Logic.Bits {n}) none ({bind}{} = true) {role}\n",
+        "def {name} := Meaning.mk (X := Logic.Bits {n}) none ({bind}{} = true) {role}\n",
         layout.predicate(&p["where"])?
     ))
 }

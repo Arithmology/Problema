@@ -4,7 +4,13 @@ use std::fmt::Write as _;
 
 pub(super) fn machine(r: &V) -> Result<String> {
     let mut out = String::from("{\n");
-    for key in ["edition", "levels", "operational", "proofs"] {
+    for key in [
+        "edition",
+        "levels",
+        "operational",
+        "reformulation",
+        "proofs",
+    ] {
         let text = serde_json::to_string_pretty(&r[key])?.replace('\n', "\n  ");
         writeln!(out, "  \"{key}\": {text},")?;
     }
@@ -36,6 +42,8 @@ pub(super) fn render(catalog: &V, suites: &[V], r: &V) -> Result<String> {
     let hits = &totals["matched"];
     let attempts = &totals["attempts"];
     let refuted = &totals["refutations"];
+    let reformulated = &r["reformulation"]["verified"];
+    let cross_family = &r["reformulation"]["cross_family"];
     let edition = &catalog["edition"];
     let areas = domains.len();
     let size = levels.len();
@@ -56,6 +64,8 @@ pub(super) fn render(catalog: &V, suites: &[V], r: &V) -> Result<String> {
 **{complete} complete · {composable} composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
 **Operational results** · {hits}/{attempts} checks matched expectations, including {refuted} certified refutations. Each check is one question at one parameter value.
+
+**Certified reformulations** · {reformulated}/{attempts} checks used a verified counting plan, including {cross_family} that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 

@@ -10,6 +10,7 @@ mod linear;
 mod logic;
 mod model;
 mod reference;
+pub mod reformulation;
 mod replay;
 pub mod standard;
 mod systems;

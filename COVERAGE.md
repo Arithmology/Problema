@@ -4,7 +4,9 @@
 
 **10 complete · 10 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 449/457 checks matched expectations, including 94 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 452/457 checks matched expectations, including 94 certified refutations. Each check is one question at one parameter value.
+
+**Certified reformulations** · 10/457 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -20,12 +22,12 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | integer-quadratics | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | finite-products | 5 · Composable | 4/4 | 29/30 | 28/30 | 28/30 | 28/30 | 1/1 | 2/2 |
 | finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
-| finite-permutations | 5 · Composable | 10/10 | 61/61 | 60/61 | 60/61 | 60/61 | 2/2 | 9/9 |
+| finite-permutations | 5 · Composable | 10/10 | 61/61 | 61/61 | 61/61 | 61/61 | 2/2 | 9/9 |
 | integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
 | integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
-| graph-paths | 5 · Composable | 11/11 | 58/58 | 57/58 | 57/58 | 57/58 | 2/2 | 10/10 |
-| graph-flows | 5 · Composable | 10/10 | 54/54 | 53/54 | 53/54 | 53/54 | 2/2 | 10/10 |
+| graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
+| graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
 | logic-entailment | 5 · Composable | 5/5 | 36/36 | 36/36 | 36/36 | 36/36 | 3/3 | 5/5 |
 
 ¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
@@ -44,12 +46,12 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | integer-quadratics | — | — | — | 0/1 | — | — | — | — |
 | finite-products | 3/3 | 3/3 | 4/5 | 6/7 | 3/3 | 3/3 | 3/3 | 3/3 |
 | finite-sets | 3/3 | 3/3 | 5/5 | 13/13 | 3/3 | 3/3 | 3/3 | 8/8 |
-| finite-permutations | 5/5 | 8/8 | 9/9 | 18/19 | 3/3 | 3/3 | 3/3 | 11/11 |
+| finite-permutations | 5/5 | 8/8 | 9/9 | 19/19 | 3/3 | 3/3 | 3/3 | 11/11 |
 | integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
 | integer-regions | — | — | — | 0/1 | — | — | — | — |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
-| graph-paths | 5/5 | 4/4 | 6/6 | 21/22 | 3/3 | 3/3 | 3/3 | 12/12 |
-| graph-flows | 3/3 | 9/9 | 3/3 | 21/22 | 4/4 | 4/4 | 3/3 | 6/6 |
+| graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
+| graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
 | logic-entailment | 3/3 | 3/3 | 5/5 | 11/11 | 3/3 | 3/3 | 3/3 | 5/5 |
 
 ## Canonical targets
@@ -135,7 +137,7 @@ Probes count toward operational results. Declined probes expose limits outside t
 | finite-permutations | boundary | Request n copies of A and four of B in three positions, including a balanced negative count | 2/2 | — |
 | finite-permutations | scale | Arrange 32 indistinguishable copies of each of two symbols in 64 positions | 1/1 | — |
 | finite-permutations | scale | Arrange 7 distinct symbols once each | 1/1 | — |
-| finite-permutations | probe | Arrange 8 distinct symbols once each | 0/1 | 1 × Search declined |
+| finite-permutations | probe | Arrange 8 distinct symbols once each | 1/1 | — |
 | finite-permutations | composition | Balanced arrangements constrained by proper coloring of a path | 3/3 | — |
 | finite-permutations | composition | Derive inverse positions and the set of A positions while preserving counts and claims | 6/6 | — |
 | graph-paths | core | Choose forward edges from 0 to 2 with budget n, signed costs and a claim that the direct edge is necessary | 24/24 | — |
@@ -146,7 +148,7 @@ Probes count toward operational results. Declined probes expose limits outside t
 | graph-paths | scale | Labeled undirected trees on four vertices by degree of vertex zero | 3/3 | — |
 | graph-paths | scale | Acyclic directed graphs on four vertices with outdegree of vertex zero at most three | 1/1 | — |
 | graph-paths | scale | Subgraphs of the 28 forward edges on eight vertices that connect vertex 0 to vertex 7 | 1/1 | — |
-| graph-paths | probe | Acyclic directed graphs on five vertices with outdegree of vertex zero at most four | 0/1 | 1 × Search declined |
+| graph-paths | probe | Acyclic directed graphs on five vertices with outdegree of vertex zero at most four | 1/1 | — |
 | graph-paths | composition | Combine simple paths and permutations with a prescribed starting vertex | 4/4 | — |
 | graph-paths | composition | Derive the reachability relation and the destinations of vertex zero while preserving counts and the acyclicity claim | 6/6 | — |
 | graph-flows | core | Send n units over a direct link and a two-hop alternative with signed costs and a bypass claim | 24/24 | — |
@@ -155,7 +157,7 @@ Probes count toward operational results. Declined probes expose limits outside t
 | graph-flows | boundary | An opposing arc and a self-loop preserve zero-net circulations | 3/3 | — |
 | graph-flows | scale | Choose 32 of 64 individually labeled parallel links | 1/1 | — |
 | graph-flows | scale | Partial bipartite matchings on 6 by 6 vertices with at most one assignment for the first worker | 1/1 | — |
-| graph-flows | probe | Partial bipartite matchings on 7 by 7 vertices with at most one assignment for the first worker | 0/1 | 1 × Search declined |
+| graph-flows | probe | Partial bipartite matchings on 7 by 7 vertices with at most one assignment for the first worker | 1/1 | — |
 | graph-flows | composition | Maximize source throughput on a capacitated network with a bottleneck | 2/2 | — |
 | graph-flows | composition | Minimize capacity across a directed cut in the same network | 2/2 | — |
 | graph-flows | composition | Add the outgoing arcs of a cut without duplicating assignments | 6/6 | — |

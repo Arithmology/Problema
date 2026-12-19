@@ -185,3 +185,24 @@ fn only_measured_families_advance() -> Result<()> {
     assert!(levels["integer-quantifiers"].is_null());
     Ok(())
 }
+
+#[test]
+fn former_search_limits_require_certified_counts() -> Result<()> {
+    let source = read("standard/benchmarks.json")?;
+    let snapshot = read("standard/results.json")?;
+    for id in ["eight-symbols", "larger-assignments", "larger-acyclic"] {
+        let suite = array(&source)?.iter().find(|s| s["id"] == id).unwrap();
+        let p = public_questions(suite, &indices(suite)?[0])?.remove(0);
+        assert_eq!(p, read(format!("examples/reformulation/{id}.json"))?);
+        assert!(
+            logic::propose_diagram(&p)
+                .unwrap_err()
+                .is::<logic::DiagramLimit>()
+        );
+        let b = generate::propose(&p)?;
+        assert_eq!(b["validity"][0], "reformulate");
+        assert_eq!(b["answer"], suite["expect"][0]["count"]);
+        assert_eq!(snapshot["benchmarks"][id]["rows"], j!([["answer"]]));
+    }
+    Ok(())
+}

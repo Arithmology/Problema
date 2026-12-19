@@ -185,6 +185,12 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
     let stmt = &m.stmt;
     let prefix = format!("Case{i}");
     let mut targets = vec![];
+    if !matches!(only, Fidelity | Coverage)
+        && m.kind == Kind::Logic
+        && b.get("refutation").unwrap_or(&b["validity"])[0] == "reformulate"
+    {
+        targets.push(format!("{prefix}.counted"));
+    }
     let mut proofs_code = vec![];
     let mut add = |name: &str, goal: String, proof: &str| {
         targets.push(format!("{prefix}.{name}"));

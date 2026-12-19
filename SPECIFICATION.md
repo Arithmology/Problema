@@ -256,6 +256,43 @@ when $f$ itself is a many-to-one projection. The original variables remain
 in the assignment. The question-specific proof checks the objective or
 claim after decoding and removing the defined fields.
 
+### Certified counting reformulations
+
+The [planner](src/logic/sets/reform.rs) proposes a closed recipe, a smaller
+predicate when available and a count. The proposed integer is untrusted.
+For predicates $p,q$, the [plan](Problema/Reformulation.lean) supplies a
+`Reduction p q` and a proof of `Size q n`. The latter requires a list
+without duplicates containing exactly the satisfying rows and having length
+$n$. It lives in Prop. Checking the resulting number evaluates the arithmetic
+recursion without constructing that list. A compiler error in a concrete
+plan must still pass two predicate equalities, one on the original bit
+layout and one on the independently read reduced layout. `counted` states
+the exact cardinality of **both** predicates. Its dependencies are reported
+even for a witness or a rejected uniqueness promise.
+
+The [counting laws](Problema/Counting.lean) require disjointness for sums,
+containment for subtraction, and independent factors for products. A
+coordinate change must recover every feasible row in both directions.
+For a two-symbol word, retain the first symbol's positions and fill every
+remaining position with the second. For other quotas, interleave identical
+copies of each symbol by [choosing positions](Problema/WordCount.lean).
+The [matching proof](Problema/MatchingCount.lean) splits on the first row.
+The [DAG proof](Problema/DagCount.lean) partitions by the first source,
+subtracting intersections with earlier sources. In particular it counts
+graphs, even if they admit several topological orders.
+
+`Plan.run` accepts a finite codec for the reduced type. It uses the inverse
+map for witnesses, the complete solution set, integer costs and Boolean
+claims. The objective order, including ties, and the truth of every claim
+are preserved by evaluating them on the restored row. `Plan.composable`
+covers the eight typed roles and arbitrary subsequent reversible steps.
+Counting and size classification use arithmetic directly. The full answer
+is the inverse image of the reduced solutions under the forward map.
+Other roles may search the reduced domain. The CLI has separate witness and
+uniqueness rules for the supported inhabited forms and keeps diagram proofs
+for listings, optimization, general claims and unrecognized constraints.
+A proposed solution always undergoes the original release checks.
+
 ### Permutations and arrangements
 
 An [arrangement](Problema/Arrangement.lean) maps $n$ positions to $k$

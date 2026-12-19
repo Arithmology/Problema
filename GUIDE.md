@@ -362,6 +362,31 @@ Each universe has a single type and may be empty. Limits include depth 20,
 may use up to 12 steps. The [mathematical proof](SPECIFICATION.md#finite-sets-and-relations)
 allows arbitrary finite dimensions.
 
+## Certified counting reformulations
+
+`generate` tries a proved counting rule before building a decision diagram
+for `count`, `classify`, `one` and `unique`. The rules cover exact subset
+sizes, feasible word quotas, permutations, unrestricted partial matchings
+and directed acyclic graphs. A conjunction with one independent factor per
+declared variable, in declaration order, multiplies the counts. A bound on
+one row may be removed when matching or acyclicity already implies it.
+See the [examples and formulas](examples/reformulation/README.md).
+
+```sh
+problema reformulate examples/balanced.json --runs 3 --baseline
+problema synthesize examples/reformulation/product.json
+```
+
+The first command compares verified routes for a fixed count. The second
+starts with arithmetic, constructs a problem and recovers the formula before
+releasing a verified answer. Both keep the ordinary input, circuit and
+verification limits. For example, choosing 64 of 128 members fits the bit
+budget but exceeds the circuit budget.
+
+For other constraints and for `all`, `min`, `max` and `prove`, the CLI
+retains diagram search. A count alone cannot identify the cheapest schedule
+or decide a claim about every schedule.
+
 ## Permutations and arrangements
 
 How many ways can we arrange the letters of AAB?
@@ -410,8 +435,8 @@ solutions, the number of ways to choose 32 positions out of 64. Use an
 exact integer reader. The [proof](SPECIFICATION.md#permutations-and-arrangements)
 allows any finite dimensions. The CLI uses one membership bit per
 position–symbol pair and the existing [diagram limits](#propositional-logic).
-Seven distinct symbols pass the count benchmark. The eight-symbol probe
-exceeds the diagram application budget.
+The eight-symbol probe now gives **40,320** by choosing positions for
+each symbol. Diagram search alone exceeds its application budget.
 
 ## Flows, cuts and matchings
 
@@ -460,8 +485,9 @@ the source, −1 per unit entering it and zero elsewhere.
 
 The [typed solver](Problema/Standard.lean) covers arbitrary finite
 dimensions. The CLI uses the [set limits](#finite-sets-and-relations).
-It counts all 13,327 partial matchings on six by six vertices. The
-seven-by-seven benchmark exceeds the diagram budget.
+It certifies **13,327** partial matchings on six by six vertices and
+**130,922** on seven by seven. A restriction on eligible pairs generally
+requires the diagram solver.
 
 ## Graph paths, connectivity and trees
 
@@ -519,8 +545,9 @@ the closure calculation.
 The [proof](SPECIFICATION.md#graph-paths-connectivity-and-trees) covers
 arbitrary finite dimensions. Closure costs $n^3$ work units in the CLI
 in addition to [relation and diagram budgets](#finite-sets-and-relations).
-The solver certifies the count of **543** acyclic directed graphs on four
-labeled vertices. The five-vertex count exceeds the diagram budget.
+The solver certifies **543** acyclic directed graphs on four labeled
+vertices and **29,281** on five. The proof counts each graph once even
+when several vertex orders respect all its edges.
 
 ## Graph coloring
 

@@ -3,6 +3,7 @@
 use super::*;
 mod circuit;
 mod reading;
+pub(crate) mod reform;
 use model::Ty;
 pub(crate) use reading::meaning;
 

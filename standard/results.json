@@ -71,10 +71,14 @@
   "operational": {
     "attempts": 457,
     "generated": 456,
-    "proposed": 449,
-    "certified": 449,
-    "matched": 449,
+    "proposed": 452,
+    "certified": 452,
+    "matched": 452,
     "refutations": 94
+  },
+  "reformulation": {
+    "verified": 10,
+    "cross_family": 1
   },
   "proofs": {
     "targets": {
@@ -275,7 +279,7 @@
     "signed-counts": {"form": "signed-counts", "family": "finite-permutations", "tier": "boundary", "roles": ["count"], "n": [-1, 0], "expect": [{"count": 0, "refute": []}, {"count": 0, "refute": []}], "proof": null, "rows": [["answer"], ["answer"]]},
     "balanced-word": {"form": "balanced-word", "family": "finite-permutations", "tier": "scale", "roles": ["count"], "n": [32], "expect": [{"count": 1832624140942590534, "refute": []}], "proof": null, "rows": [["answer"]]},
     "seven-symbols": {"form": "seven-symbols", "family": "finite-permutations", "tier": "scale", "roles": ["count"], "n": [1], "expect": [{"count": 5040, "refute": []}], "proof": null, "rows": [["answer"]]},
-    "eight-symbols": {"form": "eight-symbols", "family": "finite-permutations", "tier": "probe", "roles": ["count"], "n": [1], "expect": [{"count": 40320, "refute": []}], "proof": null, "rows": [["search"]]},
+    "eight-symbols": {"form": "eight-symbols", "family": "finite-permutations", "tier": "probe", "roles": ["count"], "n": [1], "expect": [{"count": 40320, "refute": []}], "proof": null, "rows": [["answer"]]},
     "alternating": {"form": "alternating", "family": "finite-permutations", "tier": "composition", "roles": ["all", "count", "prove"], "n": [2], "expect": [{"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"]]},
     "symbol-positions": {"form": "symbol-positions", "family": "finite-permutations", "tier": "composition", "roles": ["count", "prove"], "n": [-1, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 3, "refute": ["prove"]}, {"count": 0, "refute": []}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "refuted"], ["answer", "answer"]]},
     "route-budget": {"form": "route-budget", "family": "graph-paths", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 4, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
@@ -286,7 +290,7 @@
     "trees-by-degree": {"form": "trees-by-degree", "family": "graph-paths", "tier": "scale", "roles": ["count"], "n": [1, 2, 3], "expect": [{"count": 9, "refute": []}, {"count": 6, "refute": []}, {"count": 1, "refute": []}], "proof": null, "rows": [["answer"], ["answer"], ["answer"]]},
     "directed-acyclic": {"form": "directed-acyclic", "family": "graph-paths", "tier": "scale", "roles": ["count"], "n": [3], "expect": [{"count": 543, "refute": []}], "proof": null, "rows": [["answer"]]},
     "ordered-network": {"form": "ordered-network", "family": "graph-paths", "tier": "scale", "roles": ["count"], "n": [7], "expect": [{"count": 256913063, "refute": []}], "proof": null, "rows": [["answer"]]},
-    "larger-acyclic": {"form": "larger-acyclic", "family": "graph-paths", "tier": "probe", "roles": ["count"], "n": [4], "expect": [{"count": 29281, "refute": []}], "proof": null, "rows": [["search"]]},
+    "larger-acyclic": {"form": "larger-acyclic", "family": "graph-paths", "tier": "probe", "roles": ["count"], "n": [4], "expect": [{"count": 29281, "refute": []}], "proof": null, "rows": [["answer"]]},
     "spanning-routes": {"form": "spanning-routes", "family": "graph-paths", "tier": "composition", "roles": ["one", "count"], "n": [0, 1], "expect": [{"count": 2, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer"], ["refuted", "answer"]]},
     "derived-closure": {"form": "derived-closure", "family": "graph-paths", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 4, "refute": ["prove"]}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "refuted"]]},
     "shipment": {"form": "shipment", "family": "graph-flows", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 0, 1], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
@@ -295,7 +299,7 @@
     "return-flow": {"form": "return-flow", "family": "graph-flows", "tier": "boundary", "roles": ["count"], "n": [-1, 0, 1], "expect": [{"count": 0, "refute": []}, {"count": 4, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer"], ["answer"], ["answer"]]},
     "parallel-links": {"form": "parallel-links", "family": "graph-flows", "tier": "scale", "roles": ["count"], "n": [32], "expect": [{"count": 1832624140942590534, "refute": []}], "proof": null, "rows": [["answer"]]},
     "partial-assignments": {"form": "partial-assignments", "family": "graph-flows", "tier": "scale", "roles": ["count"], "n": [1], "expect": [{"count": 13327, "refute": []}], "proof": null, "rows": [["answer"]]},
-    "larger-assignments": {"form": "larger-assignments", "family": "graph-flows", "tier": "probe", "roles": ["count"], "n": [1], "expect": [{"count": 130922, "refute": []}], "proof": null, "rows": [["search"]]},
+    "larger-assignments": {"form": "larger-assignments", "family": "graph-flows", "tier": "probe", "roles": ["count"], "n": [1], "expect": [{"count": 130922, "refute": []}], "proof": null, "rows": [["answer"]]},
     "throughput": {"form": "throughput", "family": "graph-flows", "tier": "composition", "roles": ["max", "count"], "n": [1], "expect": [{"count": 8, "refute": []}], "proof": null, "rows": [["answer", "answer"]]},
     "bottleneck": {"form": "bottleneck", "family": "graph-flows", "tier": "composition", "roles": ["min", "count"], "n": [3], "expect": [{"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer"]]},
     "cut-boundary": {"form": "cut-boundary", "family": "graph-flows", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "refuted"]]}
