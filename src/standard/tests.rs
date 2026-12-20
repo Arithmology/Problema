@@ -44,8 +44,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 3648);
-    assert_eq!(suites.len(), 366);
+    assert_eq!(count, 4069);
+    assert_eq!(suites.len(), 408);
     let report = published_results()?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -287,11 +287,27 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         tally(&previous),
         j!({"attempts":3041,"generated":3041,"proposed":3041,"certified":3041,"matched":3041,"refutations":633})
     );
+    original["edition"] = j!(20);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..366]))),
         (
             "56d3820d8896ddfd3d4fbe3f2c6fe857a489f6aea061a87ed2c99454d0a3d213".into(),
             "5af0d9d7c8d04edbfcaf826e0f5bb840de8f56ee9bd26d655bdc1ff2152249d5".into()
+        )
+    );
+    let previous: Vec<_> = suites[..366]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&previous),
+        j!({"attempts":3648,"generated":3648,"proposed":3648,"certified":3648,"matched":3648,"refutations":764})
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "3ae68e5366357538b89a4f3237c4516841caa1f71e675d194738b88762ad15a6".into(),
+            "63e28e22c880f53fb86118933e3fa5700b56822e672e8be82ccccff5fc50eb79".into()
         )
     );
     let s = &suites[0];
@@ -332,6 +348,24 @@ fn published_table_matches_workload_and_results() -> Result<()> {
     let catalog = read("standard/catalog.json")?;
     let data = workload()?;
     let snapshot = published_results()?;
+    // Each catalog entry must retain both checked contracts. A matching
+    // operational tally alone cannot detect a lost family-level proof.
+    let proofs = &snapshot["proofs"];
+    let mut names = Set::new();
+    for group in obj(&catalog["domains"])?.values() {
+        for family in obj(group)?.keys() {
+            assert_eq!(snapshot["levels"][family], 5, "{family}");
+            let pair = array(&proofs["targets"][family])?;
+            assert_eq!(pair.len(), 2, "{family}");
+            for (name, role) in pair.iter().zip([".complete", ".composable"]) {
+                let name = string(name)?;
+                assert!(name.ends_with(role) && names.insert(name), "{name}");
+                array(&proofs["axioms"][name])?;
+            }
+        }
+    }
+    assert_eq!(names.len(), 132);
+    assert_eq!(obj(&proofs["axioms"])?.len(), names.len());
     let table = report::render(&catalog, array(&data)?, &snapshot)?;
     assert_eq!(
         table,
@@ -442,6 +476,13 @@ fn only_measured_families_advance() -> Result<()> {
         "groups",
         "rings",
         "fields",
+        "ode",
+        "pde",
+        "analysis-continuity",
+        "analysis-compactness",
+        "analysis-measure",
+        "logic-induction",
+        "logic-conjectures",
     ];
     for name in added {
         levels[name] = j!(3);
@@ -450,7 +491,7 @@ fn only_measured_families_advance() -> Result<()> {
     for name in added {
         assert_eq!(levels[name], 5, "{name}");
     }
-    assert_eq!(obj(&evidence["axioms"])?.len(), 118);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 132);
     assert_eq!(levels["integer-powers"], 5);
     assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);

@@ -294,7 +294,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all fifty-nine families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all sixty-six families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -2988,6 +2988,317 @@ Tables, maps and point lists use fixed labels. Point lists allow up to
 8 entries and ignore duplicates. The sum of cubed sizes across all field
 occurrences may reach 640. Value expressions allow 127 nodes in total and
 depth 12, including rational terms.
+
+## Ordinary differential equations
+
+Solve $y'''=6$ with $y(-1)=-1$, $y(1)=1$ and $y''(1/2)=3$.
+The unique polynomial is $y(t)=t^3$. Its value at 2, slope at 2 and
+integral from 2 back to 0 give `[[8,1],[12,1],[-4,1]]`.
+
+```json
+{
+  "where": ["ode", ["values",6],
+    ["conditions",["ends",-1,-1,1,1],["pin",["div",1,2],3]],
+    ["differentiate",0,2], ["differentiate",1,2], ["integral",2,0]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["ode",["values",c0,c1,…],["conditions",block,…],query,…]`.
+Read the blocks from left to right, starting with $f=y$.
+
+| Block | Required values | Next function |
+|---|---|---|
+| `["pin",a,u]` | $f(a)=u$ | $f'$ |
+| `["ends",a,u,b,v]` | $f(a)=u$ and $f(b)=v$ with $a\ne b$ | $f''$ |
+
+The final function must equal $c_0+c_1t+\cdots$, or zero for `["values"]`.
+Repeated pins at one point give ordinary initial data. Query
+`["differentiate",k,t]` for $y^{(k)}(t)$, including $k=0$, or
+`["integral",a,b]` for the signed integral of $y$.
+All eight [rational questions](#exact-rational-values) concern distinct
+defined observations. Undefined coefficients or conditions and coincident
+points within an `ends` block give no observations. An undefined query
+operand drops only its own result.
+
+The CLI permits differential order 1–12, up to 17 coefficients and 16
+queries. Only $k$ needs a fixed integer literal from 0 to 32. The other
+scalars accept rational expressions of depth at most 12 and 127 nodes
+in total. For each point, its node count times the sum of differential
+order and coefficient count must be at most 192. Reduced candidate
+calculations allow 8,192 bits per numerator and denominator.
+
+Run `problema family examples/ode.json --symbolic` to check the
+[endpoint example](examples/ode.json) for all integers.
+
+## Polynomial transport
+
+What are the value and both partial derivatives of the polynomial solution
+of $u_t+2t u_x=2$ with $u(x,0)=2x^2$ at $(3,1)$? Save this as
+`transport.json` and run `problema generate transport.json --require-coverage`.
+
+```json
+{
+  "where": ["pde",
+    ["transport",["values",0,2],["values",2]],
+    ["initial",0,["values",0,0,2]],
+    ["value",3,1], ["partialx",3,1], ["partialt",3,1]
+  ],
+  "ask": "all"
+}
+```
+
+The solution is $u(x,t)=2(x-t^2)^2+2t$. The answer is
+`[[10,1],[8,1],[-14,1]]`. The two slopes satisfy $-14+2\cdot8=2$.
+
+Write `["pde",["transport",v,q],["initial",a,p],query,...]` for
+$u_t+v(t)u_x=q(t)$ on $\mathbb Q^2$ with $u(x,a)=p(x)$. Each polynomial
+uses `["values",c0,c1,...]` in ascending powers. An empty list means zero.
+The queries `["value",x,t]`, `["partialx",x,t]` and `["partialt",x,t]`
+return $u$, $u_x$ and $u_t$ at $(x,t)$. Coefficients, trace time and
+coordinates accept rational terms. Undefined equation or initial data
+exclude all results. An undefined coordinate excludes only that query.
+
+All eight questions apply to distinct defined observations. Run
+`problema family examples/pde.json --symbolic` to certify the
+[parameterized example](examples/pde.json) for every integer $n$.
+The CLI accepts 17 coefficients per polynomial, 16 observations and
+127 rational term nodes at depth up to 12. Concrete arithmetic checks
+reduced numerators and denominators against an 8,192-bit limit.
+
+## Continuity and uniform convergence
+
+On $[0,1]$, $t^k$ converges pointwise. Its limit jumps at 1, so convergence
+is not uniform. Multiplication by $1-t$ removes the jump. The three
+tests give $1,0,1$ and the distinct answers are $0$ and $1$.
+
+```json
+{
+  "where": ["continuity",
+    ["pointwise",0,1,["values",1]],
+    ["uniformly",0,1,["values",1]],
+    ["uniformly",0,1,["values",1,-1]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["continuity",query,…]`. All points, coefficients and values use
+[rational expressions](#exact-rational-values). Polynomials use
+`["values",c0,c1,…]` in ascending powers, with an empty list for zero.
+
+| Query | Result |
+|---|---|
+| `["extendat",a,f]` | Unique assignment at $a$ making $f$ continuous there, if one exists |
+| `["continuousat",a,z,f]` | Test continuity after assigning $z$ at $a$ |
+| `["pointwise",a,b,p,q]` | Test pointwise convergence of $q(t)+p(t)t^k$ on $[a,b]\cap\mathbb Q$ |
+| `["uniformly",a,b,p,q]` | Test uniform convergence of the same sequence |
+| `["pointvalue",a,b,p,q,t]` | Limit at $t$ if pointwise convergence holds on the whole interval |
+| `["uniformvalue",a,b,p,q,t]` | Limit at $t$ if uniform convergence holds on the whole interval |
+
+Each $f$ is a polynomial or `["over",p,q]` for two polynomials. Replace
+$f$ with two formulas for separate left and right branches. In the two
+convergence tests, omitting $q$ means zero. Tests return 1 or 0.
+Undefined scalars, reversed intervals and evaluations outside the
+interval contribute no value. All eight questions use distinct defined
+results. See the [example family](examples/continuity.json).
+
+The CLI allows 32 queries, 17 coefficients per polynomial and 127
+scalar nodes of depth at most 12 across queries. For a list of length
+$m$, let $d=\max(0,m-1)$. Sum $md/2$ per branch polynomial and $d$
+per sequence polynomial, up to 512. Multiply $d$ by the scalar node
+count of $a$ for branches and $p$, or of $t$ for evaluated $q$.
+Each product is at most 48. Reduced results and sequence evaluation
+accumulators allow 8,192 bits per component.
+
+## Compactness on the rational line
+
+The sequence $1/k$ together with zero is compact. The open balls
+$(-1/2,1/2)$ and $(3/4,5/4)$ cover zero and every term except $1/2$.
+The unique gap is $1/2$.
+
+```json
+{
+  "where": ["compactness",
+    ["tails",["tail",0,1],["point",0]],
+    ["gaps",["ball",0,["div",1,2]],["ball",1,["div",1,4]]]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["compactness",["tails",component,…],query,…]`. The set is the
+union of all components in the usual metric on $\mathbb Q$.
+A `["point",x]` contributes $x$. A `["tail",a,b]` contributes
+$a+b/k$ for every positive integer $k$. Add `["point",a]` to include
+its limit explicitly. Another component can also supply that limit.
+
+| Query | Result |
+|---|---|
+| `["iscompact"]` | 1 if the union is compact, 0 otherwise |
+| `["missinglimits"]` | All points in the closure absent from the union |
+| `["covers",ball,…]` | 1 if every point of the union lies in at least one ball, 0 otherwise |
+| `["gaps",ball,…]` | Each uncovered point component and the first uncovered value of each tail in increasing $k$ |
+
+A `["ball",c,r]` contains $y$ when $|y-c|<r$. Nonpositive radii
+give empty balls. Undefined component data suppress the whole result.
+An undefined ball suppresses only its query. All eight
+[rational questions](#exact-rational-values) apply to the distinct
+defined results. [The example](examples/compactness.json) combines
+missing limits with first uncovered values.
+
+The CLI allows 12 components, 12 queries, 8 balls per query and
+64 rational expression nodes in total at depth at most 12.
+Let $t$ be the component count rounded up to at least one.
+The product of $t$ and the query count must be at most 64.
+Each compactness or missing-limit query costs $t^2$ units and
+each query with $m$ balls costs $t(m+1)^2$, with 256 units in total.
+Reduced gap coordinates allow 8,192 bits per numerator and denominator.
+
+## Finite measures and simple integrals
+
+The generators separate $0$ and $1$ but keep $2$ and $3$ in the same
+atom. The function takes the same value at both points, so it is
+measurable. Its integral is $-2(1/2)+(1/3)(1)+1(2+0)=4/3$.
+
+```json
+{
+  "where": ["measure",
+    ["space",4,["points",0,1],["points",1,2,3]],
+    ["weights",["div",1,2],1,2,0],
+    ["integrate",["values",-2,["div",1,3],1,1]]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["measure",["space",k,A,…],["weights",w,…],query,…]`. Each
+`A = ["points",i,…]` lists a set of zero-based point indices. The sets
+generate a sigma algebra. Two points belong to the same atom exactly
+when they occur in the same generators. Repetitions have no effect.
+With no generators the only events are the empty set and the whole space.
+
+Supply one rational term per point in each weight or function column
+`F = ["values",v,…]`. A negative or undefined weight invalidates all
+results. Weights can sum to zero and are never normalized. An undefined
+function value omits its query, even at a point of weight zero.
+
+| Query | Result |
+| --- | --- |
+| `["event",A]` | 1 if $A$ is a union of atoms, 0 otherwise |
+| `["mass",A]` | Sum of weights in $A$ if it is an event, otherwise omitted |
+| `["inner",A]`, `["outer",A]` | Largest mass of an event inside $A$, smallest mass of an event covering $A$ |
+| `["atom",i]` | Mass of the atom containing point $i$ |
+| `["measurable",F]` | 1 if $F$ is constant on each atom, 0 otherwise |
+| `["integrate",F]` | Signed integral of a measurable function, otherwise omitted |
+
+All eight [rational questions](#exact-rational-values) apply to the distinct
+defined results. Run `problema family examples/measure.json --symbolic`
+to verify the [two integrals](examples/measure.json) for every integer weight.
+
+The CLI accepts 0–32 points, at most 32 generators, 32 indices per set and
+16 queries. Counts and indices are fixed literals. Rational terms share
+127 nodes with depth at most 12. For $G=1+\sum_A(1+|A|)$ over the generator
+lists, the work limit is 131,072 units. An atom query costs $kG$. A set
+or function query with $m$ listed entries costs $k^2(G+m+1)$. Repetitions
+count toward these limits.
+
+## Inductive definitions and induction proofs
+
+Atom 0 is a fact. It proves 1, and together they prove 2. Atom 3 only
+depends on itself and has no finite proof. The answer is $1$.
+
+```json
+{
+  "where": ["induction",
+    ["rules",4,
+      ["rule",2,["premises",0,1]],
+      ["rule",1,["premises",0]],
+      ["rule",0,["premises"]],
+      ["rule",3,["premises",3]]],
+    ["proof",2,["steps",0,1,2]]],
+  "ask": "unique"
+}
+```
+
+Use `["induction",["rules",k,rule,…],query,…]`. Atoms $0,\ldots,k-1$
+can encode tuples of several mutually inductive predicates. Each
+`["rule",x,["premises",a,…],g]` derives $x$ once every listed premise
+holds. Omit the guard $g$ to enable the rule unconditionally. A supplied
+guard must be defined and positive to enable the rule. Empty premises give
+base cases. Start from no atoms and apply rules until no new atom follows.
+
+| Query | Result |
+| --- | --- |
+| `["members"]`, `["size"]` | Derived indices in ascending order, or their number |
+| `["project",V]` | Labels of the derived atoms |
+| `["derivable",x]` | Whether $x$ has a finite derivation |
+| `["proof",x,["steps",a,…]]` | Whether every step follows from earlier steps and $x$ occurs |
+| `["invariant",P]` | Whether every derived atom belongs to $P$ |
+| `["closed",P]` | Whether every rule enabled with premises in $P$ concludes in $P$ |
+| `["fixed",P]` | Whether the set of such conclusions equals $P$ |
+
+Use `["atoms",a,…]` or `["positive",V]` for $P$. Supply one rational
+expression per atom in `V = ["values",v,…]`. Positive selects indices with
+a defined positive value. Tests give 1 or 0. The eight
+[rational questions](#exact-rational-values) apply to the distinct
+defined results. Run `problema family examples/induction.json --symbolic`
+to check the [guarded chain](examples/induction.json) for all integers.
+
+The CLI uses fixed counts and indices. It accepts up to 64 atoms, 64
+rules, 64 entries per list, 16 queries and 128 potential results.
+Rational terms share 127 nodes with depth at most 12. For the work
+limit, count rules, premise occurrences and guard nodes together as $W$.
+Count one scan per atom, one per closed or invariant query, one per atom
+per fixed query and one per proof step as $S$. Let $L$ be the largest of
+1, the atom count and the lengths of atom sets and proof lists. Require
+$W\le384$ and $WSL\le524288$.
+
+## Generating and proving Horn implications
+
+Which assumptions suffice to prove atom 4? Atoms 0 and 1 together yield
+3, which implies 4. Atom 2 also implies 4 on its own. The two minimal
+sets have codes 3 and 4.
+
+```json
+{
+  "where": ["conjectures",5,
+    ["theory",["horn",1,3,0,1],["horn",1,4,3],["horn",1,4,2]],
+    ["explain",["given",0,1,2],4]],
+  "ask": "all"
+}
+```
+
+Use `["conjectures",k,["theory",clause,…],query,…]`. Atoms are fixed
+indices from 0 through $k-1$. A clause `["horn",w,a,b,…]` concludes $a$
+when all listed premises hold. An empty body gives a fact. The rational
+term $w$ enables the clause exactly when defined and positive.
+
+Write $H$ as `["given",i,…]`. Set codes sum $2^i$ over distinct members.
+The empty set has code 0.
+
+| Query | Results |
+|---|---|
+| `["explain",H,g]` | Codes of all inclusion-minimal subsets of $H$ implying $g$ |
+| `["theorems",H]` | All atoms implied by $H$, including the assumptions |
+| `["follows",H,g]` | 1 if $H$ implies $g$, otherwise 0 |
+| `["height",H,g]` | Least proof height if provable. Assumptions have height 0, facts 1, and other rules add 1 to the maximum premise height |
+| `["refute",H,g]` | Code of the least model containing $H$ and omitting $g$, if one exists |
+
+All eight questions use distinct defined results. The CLI allows 64 atoms,
+64 clauses, 16 queries, 256 premise and assumption entries combined, and
+seven entries per explanation pool. Guards allow 127 nodes in total and
+depth 12. The search and output budgets below apply even to symbolic
+input.
+
+For $c$ clauses and $b$ premise entries, the search budget is
+$(k+1)(1+c+b)S\le131072$. Compute $S$ by summing one per query, replacing that
+charge by $k+1$ for `height` and $(p+1)2^p$ for `explain` with $p$
+pool entries. Up to 128 result slots are available. Charge $k$ for
+`theorems`, $2^p$ for `explain` and one otherwise. Run
+`problema family examples/conjectures.json --symbolic` to verify the
+[parameterized example](examples/conjectures.json).
 
 ## Single-variable integer constraints
 

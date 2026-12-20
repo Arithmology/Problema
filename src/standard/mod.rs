@@ -471,9 +471,9 @@ pub fn run(mode: Mode, summary: Option<&Path>) -> Result<()> {
         Mode::Json => print!("{json}"),
         _ => (),
     }
-    // The first 306 suites are frozen by the edition-nineteen fingerprints.
+    // The first 366 suites are frozen by the edition-twenty fingerprints.
     // Once solved, even exploratory probes in this baseline must stay solved.
-    for suite in suites.iter().take(306) {
+    for suite in suites.iter().take(366) {
         let id = string(&suite["id"])?;
         ensure!(
             grade::cells(&result["benchmarks"][id]).all(grade::matched),
