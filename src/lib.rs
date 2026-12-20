@@ -31,6 +31,7 @@ mod approach;
 mod components;
 mod coordinate;
 mod counting;
+mod derivatives;
 mod distribution;
 mod divisors;
 mod equations;
