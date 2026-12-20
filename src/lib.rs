@@ -41,6 +41,7 @@ mod inference;
 mod linsolve;
 mod matrices;
 mod nonlinear;
+mod piecewise;
 mod plane;
 mod polynomial;
 mod polyroots;

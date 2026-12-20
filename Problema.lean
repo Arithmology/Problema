@@ -42,3 +42,4 @@ import Problema.Equation
 import Problema.PolySystem
 import Problema.Plane
 import Problema.Radical
+import Problema.Piecewise
