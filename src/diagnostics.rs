@@ -126,9 +126,16 @@ fn candidates(a: &V, b: &V, left: &Model, right: &Model) -> Result<Vec<V>> {
         Kind::Scalar => {
             let mut cuts = Set::from([Z::zero()]);
             for p in [a, b] {
-                let (_, r) = scalar_region(&p["where"])?;
-                cuts.extend(r.lo);
-                cuts.extend(r.hi);
+                let e = &p["where"];
+                let pieces = if unions::active(e) {
+                    unions::runs(e)?
+                } else {
+                    vec![scalar_region(e)?.1]
+                };
+                for r in pieces {
+                    cuts.extend(r.lo);
+                    cuts.extend(r.hi);
+                }
                 if has(p, "bound") {
                     cuts.insert(int(&p["bound"])?);
                 }
@@ -147,7 +154,9 @@ fn observe(p: &V, m: &Model, row: &V) -> Result<V> {
     }
     if m.kind == Kind::Scalar {
         let x = int(&row["x"])?;
-        let hit = if e[0] == "power" {
+        let hit = if unions::active(e) {
+            unions::runs(e)?.iter().any(|r| r.contains(&x))
+        } else if e[0] == "power" {
             generate::power_hit(e, &x)?
         } else if e[0] == "quadratic" {
             (int(&e[1])? * &x * &x + int(&e[2])? * &x + int(&e[3])?).is_zero()

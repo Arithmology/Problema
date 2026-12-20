@@ -174,6 +174,10 @@ pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
             }
             witness
         }
+        Kind::Scalar if unions::active(e) => unions::runs(e)?
+            .first()
+            .and_then(Interval::first)
+            .map(value),
         Kind::Scalar => scalar_region(e)?.1.first().map(value),
     }))
 }
@@ -277,20 +281,55 @@ pub(crate) fn propose(p: &V) -> Result<V> {
     }
     let e = &p["where"];
     let sparse = matches!(e[0].as_str(), Some("square" | "quadratic" | "power"));
-    let (normal, region) = scalar_region(e)?;
-    let mut out = Proposal::new(p, region.first().map(value));
+    // Use the outer endpoints only for shape and extrema. An interior
+    // value, including zero, may lie in a hole.
+    let segments = unions::active(e).then(|| unions::runs(e)).transpose()?;
+    let (normal, region) = if let Some(xs) = &segments {
+        let hull = match (xs.first(), xs.last()) {
+            (Some(a), Some(b)) => Interval {
+                lo: a.lo.clone(),
+                hi: b.hi.clone(),
+            },
+            _ => Interval {
+                lo: Some(Z::one()),
+                hi: Some(Z::zero()),
+            },
+        };
+        (unions::normal(xs), hull)
+    } else {
+        scalar_region(e)?
+    };
+    let first = segments
+        .as_ref()
+        .and_then(|xs| xs.first())
+        .unwrap_or(&region)
+        .first();
+    let last = segments
+        .as_ref()
+        .and_then(|xs| xs.last())
+        .unwrap_or(&region)
+        .first();
+    let mut out = Proposal::new(p, first.as_ref().map(value));
     out.0["normal"] = normal;
     let shape = region.shape();
-    let first = region.first().unwrap_or_default();
+    let first = first.unwrap_or_default();
+    let last = last.unwrap_or_default();
     let x = value(&first);
     let direction = if region.hi.is_none() { 1 } else { -1 };
+    let anchor = if direction == 1 {
+        value(&last)
+    } else {
+        x.clone()
+    };
     let (l, h) = (optional(&region.lo), optional(&region.hi));
     Ok(match q {
         "one" | "unique" | "min" | "max" if region.empty() => out.refute(j!(["empty"])),
         "one" => out.issue(x.clone(), j!(["member"]), j!(["exists", x])),
         "unique" if shape == "singleton" => out.issue(x.clone(), j!(["member"]), j!(["unique", x])),
         "unique" => {
-            let other = if !h.is_null() && h != x {
+            let other = if first != last {
+                value(last)
+            } else if !h.is_null() && h != x {
                 h
             } else {
                 value(first + direction)
@@ -300,13 +339,20 @@ pub(crate) fn propose(p: &V) -> Result<V> {
         "min" | "max" => {
             let v = if q == "min" { l } else { h };
             if v.is_null() {
-                out.refute(j!(["improve"]))
+                if segments.is_some() {
+                    let end = if q == "min" { x } else { value(last) };
+                    out.refute(j!(["improve", end]))
+                } else {
+                    out.refute(j!(["improve"]))
+                }
             } else {
                 out.issue(v.clone(), j!(["optimal"]), j!(["optimum", v]))
             }
         }
         "all" => {
-            let ans = if shape == "empty" {
+            let ans = if let Some(xs) = &segments {
+                unions::all(xs)
+            } else if shape == "empty" {
                 j!(["set"])
             } else if !sparse || shape == "unbounded" {
                 j!(["span", l, h])
@@ -320,14 +366,15 @@ pub(crate) fn propose(p: &V) -> Result<V> {
         "classify" => out.total(
             j!(shape),
             match shape {
-                "unbounded" => j!(["escape", x, direction]),
+                "unbounded" => j!(["escape", anchor, direction]),
                 "empty" => j!(["empty"]),
                 "singleton" => j!(["unique", l]),
                 _ => j!(["bounded", l, h]),
             },
         ),
         "count" => match shape {
-            "unbounded" => out.total(j!("infinite"), j!(["ray", x, direction])),
+            "unbounded" => out.total(j!("infinite"), j!(["ray", anchor, direction])),
+            _ if let Some(xs) = &segments => out.total(unions::count(xs), j!(["segments"])),
             "empty" => out.total(j!(0), j!(["enumerate", 0])),
             "boundedMany" if sparse => out.total(j!(2), j!(["pair", l, h])),
             _ => out.total(region.count(), j!(["enumerate", l])),
@@ -335,7 +382,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
         _ => {
             let b = int(&p["bound"])?;
             if region.hi.is_none() {
-                out.refute(j!(["counterexample", value(first.max(b + 1))]))
+                out.refute(j!(["counterexample", value(last.max(b + 1))]))
             } else if !region.empty() && int(&h)? > b {
                 out.refute(j!(["counterexample", h]))
             } else {

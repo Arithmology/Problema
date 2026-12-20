@@ -36,8 +36,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 645);
-    assert_eq!(suites.len(), 85);
+    assert_eq!(count, 723);
+    assert_eq!(suites.len(), 90);
     let report = read("standard/results.json")?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -103,11 +103,27 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
             "fb13844bd1cc9fdefcf498e5fc336e4a02e46545f7127a765cb7f5d131121b6d".into()
         )
     );
+    original["edition"] = j!(9);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..85]))),
         (
             "0d8d920414df0aab5871b6f7627c42fa9ffd3eb235bf5fa6dbb4f882804fb2bb".into(),
             "3c375078c6d82766bf2fd6952a93cb8393a5aae9aceb743cf4ba8df687e6decc".into()
+        )
+    );
+    let previous: Vec<_> = suites[..85]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&previous),
+        j!({"attempts":645,"generated":645,"proposed":645,"certified":645,"matched":645,"refutations":137})
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "c473a02345b37fde1cdb0b81822c149e16fff60bf437b345a042bdc5bdc64c4a".into(),
+            "f1a57217eee8f02617a7961978e91f1318d0bfeb555348e651f5d45368b2fd2c".into()
         )
     );
     let s = &suites[0];
@@ -203,14 +219,15 @@ fn require_exact_evidence_and_expected_count() {
 
 #[test]
 fn only_measured_families_advance() -> Result<()> {
-    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"integer-powers":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
+    let mut levels = j!({"integer-bands":3,"integer-unions":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"integer-powers":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 24);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 26);
     assert_eq!(levels["integer-powers"], 5);
     assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);
     assert_eq!(levels["logic-entailment"], 5);
     assert_eq!(levels["integer-bands"], 5);
+    assert_eq!(levels["integer-unions"], 5);
     assert_eq!(levels["integer-lines"], 2);
     assert_eq!(levels["graph-colorings"], 5);
     assert_eq!(levels["finite-permutations"], 5);

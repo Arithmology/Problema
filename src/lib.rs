@@ -15,6 +15,7 @@ pub mod reformulation;
 mod replay;
 pub mod standard;
 mod systems;
+mod unions;
 mod verify;
 mod wire;
 

@@ -5,6 +5,7 @@ import Problema.Composition
 import Problema.Systems
 import Problema.Quadratic
 import Problema.Power
+import Problema.Unions
 
 namespace Problema.Standard
 
@@ -28,6 +29,21 @@ theorem composable : Composable reference run :=
 theorem complete : Complete reference run := composable.1
 
 end Bands
+
+namespace Unions
+
+def reference (i : Region × Int) := scalar i.1.holds i.2
+def run (i : Region × Int) : Engine Int :=
+  let s := i.1.space
+  ⟨scalar s.holds i.2, s.choose, s.single, s.enumerate, s.cardinality,
+    s.minimum, s.maximum, s.upper i.2, s.shape⟩
+
+theorem composable : Composable reference run :=
+  certify fun i => congrArg (fun p => scalar p i.2) i.1.exact
+
+theorem complete : Complete reference run := composable.1
+
+end Unions
 
 namespace Squares
 

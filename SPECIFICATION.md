@@ -150,6 +150,8 @@ $k=\lfloor\sqrt{\max(n,0)}\rfloor$. The condition is $k^2=n\land k\le b$,
 since $k$ is then the greatest root. For linear constraints the normalized
 band must have a finite upper endpoint $h$ satisfying the band and $h\le b$.
 The proofs are `IntSpace.square_upper` and `IntSpace.band_upper`.
+For unions, `Region.upper` requires an attained maximum at most $b$.
+This also excludes the empty set even though its upper bound holds vacuously.
 For general quadratics, `Quadratic.upper` excludes the zero polynomial
 and requires a nonempty filtered root list with every value below or equal
 to the bound. The analogous `Power.upper` test excludes the identity
@@ -511,6 +513,24 @@ reduces the atom to Euclidean division and the constructors to the corresponding
 endpoint operations. [`Expr.exact`](Problema/Linear.lean) proves both directions.
 The verifier recomputes normalization in Lean before replacing the predicate.
 
+**Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
+adjacent or overlapping intervals and forms complements by taking gaps.
+The [Lean checker](Problema/Unions.lean) works from the source predicate.
+A boundary $t$ separates $t-1$ and $t$. A lower endpoint $l$ contributes
+$l$ and an upper endpoint $h$ contributes $h+1$. A shift by $k$ sends
+$t$ to $t+k$. Reflection sends it to $1-t$. Structural induction shows
+membership cannot change elsewhere, even under negation and disjunction.
+
+Lean tests both sides of each candidate boundary, sorts actual changes
+and scans the resulting constant pieces. `Region.normalized` proves
+pointwise equivalence with the source, nonemptiness of each reported
+piece and strict separation between pieces. The concrete certificate
+must reproduce the computed list, including any infinite tails.
+`Region.counted` adds finite lengths using disjointness. An infinite
+tail supplies an injection from the naturals. Extrema must be attained
+or the procedure constructs improvements beyond every bound. Neither
+procedure iterates over the length of a span.
+
 **Square equations.** For $x^2=n$ over the integers, a certificate presents zero
 for negative $n$, or a nonnegative $k$ with $k^2\le n<(k+1)^2$. If a root exists,
 strict increase of squaring on nonnegative integers forces $|x|=k$. Conversely either
@@ -597,7 +617,7 @@ separate from solving the generated family.
 ### Typed completeness and composition
 
 The [typed procedures](Problema/Standard.lean) separate the direct
-reading of an input from its evaluation. Bands compile to endpoints,
+reading of an input from its evaluation. Bands compile to endpoints, unions to disjoint intervals,
 nonconstant power equations and quadratics to at most two candidates,
 finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and

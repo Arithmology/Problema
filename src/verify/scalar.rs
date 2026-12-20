@@ -1,6 +1,45 @@
 use super::*;
 
+fn endpoint(v: &V) -> Result<String> {
+    if v.is_null() {
+        Ok("none".into())
+    } else {
+        Ok(format!("some {}", number(v)?))
+    }
+}
+fn bands(xs: &[V], spans: bool) -> Result<String> {
+    ensure!(xs.len() <= 32, "too many intervals");
+    let terms = collect(xs.iter().map(|x| {
+        let pair = if spans {
+            let ("span", pair) = op(x)? else {
+                bail!("expected span")
+            };
+            pair
+        } else {
+            array(x)?
+        };
+        let [l, h] = pair else {
+            bail!("invalid endpoints")
+        };
+        Ok(format!("⟨{}, {}⟩", endpoint(l)?, endpoint(h)?))
+    }))?;
+    Ok(format!("([{}] : List Band)", terms.join(", ")))
+}
+fn normal_form(e: &V) -> Result<V> {
+    if unions::active(e) {
+        Ok(unions::normal(&unions::runs(e)?))
+    } else {
+        Ok(generate::scalar_region(e)?.0)
+    }
+}
 fn reduction(e: &V, normal: &V) -> Result<String> {
+    if unions::active(e) {
+        return Ok(format!(
+            "Region.replay {} {} (by decide)",
+            model::scalar(e)?,
+            bands(array(normal)?, false)?
+        ));
+    }
     if e[0] == "power" {
         let [k, plus, minus] = array(normal)? else {
             bail!("invalid power certificate")
@@ -35,13 +74,6 @@ fn reduction(e: &V, normal: &V) -> Result<String> {
     let [l, h] = array(normal)? else {
         bail!("invalid band")
     };
-    let endpoint = |v: &V| -> Result<String> {
-        if v.is_null() {
-            Ok("none".into())
-        } else {
-            Ok(format!("some {}", number(v)?))
-        }
-    };
     Ok(format!(
         "Expr.replay {} ⟨{}, {}⟩ (by decide)",
         model::scalar(e)?,
@@ -50,7 +82,13 @@ fn reduction(e: &V, normal: &V) -> Result<String> {
     ))
 }
 fn derive(r: &str, steps: &str, change: &str) -> String {
-    let simp = if r.starts_with("Expr") {
+    let simp = if r.starts_with("Region") {
+        if r.contains("([] : List Band)") {
+            "Region.inside"
+        } else {
+            "Region.inside, Band.has"
+        }
+    } else if r.starts_with("Expr") {
         "Band.has"
     } else if r.starts_with("Power") {
         "Power.reduced"
@@ -76,7 +114,7 @@ pub(super) fn power_member(e: &V, w: &str) -> Result<String> {
 }
 pub(super) fn empty(e: &V) -> Result<String> {
     Ok(derive(
-        &reduction(e, &generate::scalar_region(e)?.0)?,
+        &reduction(e, &normal_form(e)?)?,
         "rintro ⟨x, hx⟩",
         &format!("change ¬ ∃ x, {} x\n  ", model::predicate(e)?),
     ))
@@ -85,6 +123,7 @@ fn answer(q: &str, a: &V) -> Result<String> {
     Ok(match q {
         "one" | "unique" | "min" | "max" => number(a)?,
         "all" => match op(a)? {
+            ("union", xs) => format!("(Region.inside {})", bands(xs, true)?),
             ("span", [l, h]) => {
                 let lo = if l.is_null() {
                     "True".into()
@@ -126,6 +165,17 @@ pub(super) fn proofs(p: &V, b: &V, only: Judgment) -> Result<Proofs> {
             ("min" | "max" | "unique", ("empty", [])) => "rintro ⟨x,hx,_⟩".into(),
             ("unique", ("two", [x, y])) => {
                 format!("apply Evidence.two {} {}", number(x)?, number(y)?)
+            }
+            ("min" | "max", ("improve", [a])) => {
+                let (op, sign) = if q == "min" {
+                    ("min", "-")
+                } else {
+                    ("max", "+")
+                };
+                format!(
+                    "apply Evidence.no_optimum\nintro x hx\nrefine ⟨{op} {} (x {sign} 1), ?_⟩",
+                    number(a)?
+                )
             }
             ("min" | "max", ("improve", [])) => format!(
                 "apply Evidence.no_optimum\nintro x hx\nrefine ⟨x {} 1, ?_⟩",
@@ -179,6 +229,15 @@ pub(super) fn proofs(p: &V, b: &V, only: Judgment) -> Result<Proofs> {
             }
             ("classify", ("escape", [x, d])) if a == "unbounded" => {
                 unbounded(x, d, "escape", "reverseEscape")?
+            }
+            ("count", ("segments", [])) if unions::active(&p["where"]) => {
+                let t = model::scalar(&p["where"])?;
+                let xs = bands(array(&b["normal"])?, false)?;
+                proofs.validity = format!(
+                    "by\n  rw [{r}]\n  exact Region.counted {xs} (Region.ordered_replay {t} {xs} (by decide)) {} (by decide)",
+                    proofs.answer
+                );
+                return Ok(proofs);
             }
             ("count", ("ray", [x, d])) if a == "infinite" => unbounded(x, d, "ray", "reverseRay")?,
             ("count", ("enumerate", [x])) if a.is_number() => format!(

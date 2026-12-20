@@ -163,7 +163,10 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
         Kind::Finite => ("solutions.choose".into(), format!("(solutions.{method})")),
         Kind::Scalar => {
             let e = &p["where"];
-            let (space, eq) = if e[0] == "power" {
+            let (space, eq) = if unions::active(e) {
+                let t = model::scalar(e)?;
+                (format!("{t}.space"), format!("Region.exact {t}"))
+            } else if e[0] == "power" {
                 let args = model::power_args(e)?;
                 (format!("Power.space {args}"), format!("Power.exact {args}"))
             } else if e[0] == "quadratic" {
@@ -191,7 +194,12 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
                 model::predicate(e)?
             );
             let method = if q == "prove-le" {
-                format!("IntSpace.upper {} region", number(&p["bound"])?)
+                let b = number(&p["bound"])?;
+                if unions::active(e) {
+                    format!("region.upper {b}")
+                } else {
+                    format!("IntSpace.upper {b} region")
+                }
             } else {
                 format!("region.{method}")
             };
@@ -334,7 +342,13 @@ theorem covered{bind} :
     if p["ask"] == "prove-le" {
         let b = number(&p["bound"])?;
         let e = &p["where"];
-        let (criterion, theorem) = if e[0] == "power" {
+        let (criterion, theorem) = if unions::active(e) {
+            let t = model::scalar(e)?;
+            (
+                format!("∃ h, {t}.space.maximum.value = some h ∧ h ≤ {b}"),
+                format!("Region.upper {t} {b}"),
+            )
+        } else if e[0] == "power" {
             let args = model::power_args(e)?;
             let xs = format!("(Power.finite {args}).values");
             (
