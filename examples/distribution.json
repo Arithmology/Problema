@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [-1,0,3]},
+  "where": ["distribution",
+    ["mixture",["atom",1,0],["uniform","$n",0,2]],
+    ["mass",1],["open",0,1],["quantile",["div",1,2]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div",1,2]}
+  ]
+}

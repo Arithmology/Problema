@@ -55,6 +55,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(recurrence, Recurrence, Some(recurrence::check_size)),
     family!(counting, Counting, None),
     family!(generating, Generating, Some(generating::check_size)),
+    family!(distribution, Distribution, None),
     family!(topology, Topology, None),
 ];
 

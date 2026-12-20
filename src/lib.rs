@@ -5,6 +5,7 @@ mod arithmetic;
 mod coordinate;
 mod counting;
 mod diagnostics;
+mod distribution;
 mod estimation;
 pub mod family;
 mod fractions;
