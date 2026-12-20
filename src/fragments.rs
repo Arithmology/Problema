@@ -48,6 +48,7 @@ macro_rules! family {
 pub(crate) const FAMILIES: &[Family] = &[
     family!(estimation, Estimation, Some(estimation::check_size)),
     family!(recurrence, Recurrence, Some(recurrence::check_size)),
+    family!(counting, Counting, None),
 ];
 
 pub(crate) fn find(e: &V) -> Option<&'static Family> {
