@@ -280,3 +280,15 @@ example (w : Rat) :
 #guard (errorsAt 2).answers.min.value == some (16, Rat.mk' 9 16)
 #guard (errorsAt 2).answers.max.value == some (2, Rat.mk' 9 2)
 #guard (errorsAt 2).answers.prove.value.isNone
+
+-- Carry the denominator of each reachable sample mean into the answer.
+def twoDraws (w : Rat) : Estimators.Input :=
+  ⟨.average 2 (.sample [some 1,some w] [some 0,some 1]), [.support], some (1/2)⟩
+def meansAt (w : Rat) := withDenominator.solve (Estimators.run (twoDraws w))
+example (w : Rat) :
+    Verified (withDenominator.design (Estimators.reference (twoDraws w))) (meansAt w) :=
+  (Estimators.composable.2 (twoDraws w) _ withDenominator).1
+#guard (meansAt (-1)).answers.one.value.isNone
+#guard (meansAt 0).answers.unique.value == some (1,0)
+#guard (meansAt 3).answers.count.value == some (some 3)
+#guard (meansAt 3).answers.prove.value.isNone

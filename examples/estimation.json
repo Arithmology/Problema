@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [-1,0,3]},
+  "where": ["estimation",
+    ["average",2,["sample",["weights",1,"$n"],["values",0,1]]],
+    ["support"]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div",1,2]}
+  ]
+}

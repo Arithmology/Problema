@@ -312,6 +312,9 @@ fn declarations(
     if m.kind == Kind::System {
         code += systems::OPTIONS;
     }
+    if p["where"][0] == "estimation" {
+        code += estimation::OPTIONS;
+    }
     code += &reference::meaning(&reference)?.replacen(
         "def reference :=",
         &format!("def reference{bind} :="),

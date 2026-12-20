@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all eighteen families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all nineteen families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -1112,6 +1112,73 @@ or argument, 256 in total and depth 12 per term. The bound has its own
 budget. The model has one predictor and an intercept. Multiple regression,
 nonlinear models and statistical inference remain outside this scope.
 
+## Estimators and sampling distributions
+
+How often does the sample mean exactly equal the true proportion? For 32
+independent fair binary observations, save this as `mean.json` and run
+`problema generate mean.json --require-coverage`.
+
+```json
+{
+  "where": ["estimation",
+    ["average",32,["sample",["weights",1,1],["values",0,1]]],
+    ["mass",["div",1,2]]
+  ],
+  "ask": "unique"
+}
+```
+
+The answer is $300540195/2147483648$ (about 14%). Exactly 16 of the 32
+observations must be ones. There are 601,080,390 such samples out of
+4,294,967,296 ordered samples. The solver accumulates the weights of equal
+sums after each draw and ends with just 33 possible means. A proof connects
+that calculation to the complete ordered sample space.
+
+Use `["estimation",design,query,…]`. The eight question types from
+[exact rational values](#exact-rational-values) apply to the distinct
+defined results. For a single probability or error use `unique`. Use
+`count` with `support` alone to count different estimates, regardless
+of how many samples produce each one.
+
+| Design | Result |
+| --- | --- |
+| `["sample",["weights",…],["values",…]]` | One rational estimate per weighted outcome |
+| `["point",x]` | A constant estimate |
+| `[op,left,right]` | Combine independent draws using `add`, `sub`, `mul`, `min` or `max` |
+| `[op,k,design]` | Reduce $k$ independent copies using `sum`, `average`, `product`, `minimum` or `maximum` |
+
+For paired observations, tabulate the resulting estimate on the joint
+outcomes in one sample. Using the same design twice draws independently.
+Each weight must be defined and nonnegative, with a positive total.
+Only positive weights require a defined estimate. Invalid samples and
+zero draws yield no results. Undefined query arguments omit that query.
+
+| Query | Result for estimate $T$ |
+| --- | --- |
+| `["support"]` | Reachable estimates in increasing order |
+| `["mass",x]`, `["cdf",x]` | $P(T=x)$ and $P(T\le x)$ |
+| `["expectation"]`, `["variance"]` | Mean and population variance |
+| `["bias",t]` | $E[T]-t$ |
+| `["mse",t]`, `["mae",t]` | $E[(T-t)^2]$ and $E[\lvert T-t\rvert]$ |
+
+[The example](examples/estimation.json) covers all eight questions for
+a two-draw mean with weights $1,n$. Run it on the grid or prove the family
+for every integer $n$.
+
+```sh
+problema family examples/estimation.json
+problema family examples/estimation.json --symbolic
+```
+
+The CLI accepts fixed draw counts from 0 through 64, at most 64 outcomes
+per sample and 64 queries. Design depth and rational term depth each have
+a limit of 12. Each column or query argument allows 127 term nodes, with
+256 nodes shared across designs and terms. Concrete evaluation allows
+64 distinct estimates per stage, 4,096 pair combinations across the design
+and bounded exact arithmetic. Verification can still exhaust its budget.
+The [typed interface](Problema/Estimation.lean) also accepts arbitrary total
+rational transformations and binary functions.
+
 ## Single-variable integer constraints
 
 | Form | Meaning at integer x |
@@ -1243,8 +1310,9 @@ cycles, trees and simple path counts on the same graphs, counts words of length 
 through five over three symbols, compares two interpretations at 131,000
 points, checks all 512 triples of events on a three-outcome space against
 six equiprobable tickets, compares 729 pairs of columns against directly centered
-observations, tests the regression normal equations on the same 729 pairs
-and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
+observations, tests the regression normal equations on the same 729 pairs,
+compares five estimators with exhaustive sampling at four sample sizes
+and six targets, and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
 assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish

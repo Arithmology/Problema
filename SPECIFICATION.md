@@ -647,6 +647,33 @@ integer determinants after clearing denominators in each column.
 The [second reading](src/reference.rs) preserves the pairing of the
 predictor, response and weight columns and each requested evaluation point.
 
+**Estimators and sampling distributions.** A design represents a finite
+weighted law on rational estimates. A leaf pairs weights with estimates
+under the same validity conditions as population moments. A map applies a
+total rational function. A binary operation acts on the independent product,
+multiplying the weights. Repetition takes a left fold over independent copies,
+with zero copies defined to yield no estimates. The sample mean divides a
+nonempty sum by the number of copies.
+
+The [reference](Problema/Estimation.lean) enumerates ordered samples.
+For support it removes duplicates with `Fraction.domain` and sorts the
+result. A point probability sums weights where the estimate equals the
+target, divided by total weight. The cumulative probability uses an
+inclusive upper bound. Bias is the mean minus the target. Squared and
+absolute error are expectations of the corresponding losses.
+`Estimation.bias_variance` proves that mean squared error equals variance
+plus squared bias for every nonempty law and every target.
+
+The checker combines equal estimates after each step. For every statistic
+$f$ on rational estimates, `Estimation.Design.preserve` proves that the
+sum of $w f(x)$ is unchanged. Taking $f=1$ gives total mass and taking an
+indicator gives each point mass. Strict ordering and equality of reachable
+values give `Design.outcomes_eq`. Theorems `Estimation.exact` and
+`Estimation.identified` establish equality of the query results and
+membership on the original samples. The [Rust solver](src/estimation.rs)
+clears weight denominators and accumulates integer multiplicities in an
+ordered map. Its output still requires replay against the rational law.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
@@ -756,6 +783,7 @@ rational expressions to distinct defined values, proportions to finite sets or t
 weighted events to probabilities and independence indicators,
 population moments to expectations and products of expectations,
 weighted regression to the quantities shared by all minimizing lines,
+sampling designs to grouped distributions of estimates,
 nonconstant power equations and quadratics to at most two candidates,
 finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and

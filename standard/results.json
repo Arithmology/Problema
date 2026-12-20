@@ -1,5 +1,5 @@
 {
-  "edition": 15,
+  "edition": 16,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 5,
@@ -43,7 +43,7 @@
     "probability-events": 5,
     "probability-distributions": null,
     "probability-moments": 5,
-    "statistics-estimation": null,
+    "statistics-estimation": 5,
     "statistics-inference": null,
     "statistics-regression": 5,
     "combinatorics-counting": null,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 1144,
-    "generated": 1144,
-    "proposed": 1144,
-    "certified": 1144,
-    "matched": 1144,
-    "refutations": 251
+    "attempts": 1213,
+    "generated": 1213,
+    "proposed": 1213,
+    "certified": 1213,
+    "matched": 1213,
+    "refutations": 266
   },
   "reformulation": {
     "verified": 17,
@@ -105,6 +105,10 @@
       "probability-moments": [
         "Register.Moments.complete",
         "Register.Moments.composable"
+      ],
+      "statistics-estimation": [
+        "Register.Estimators.complete",
+        "Register.Estimators.composable"
       ],
       "statistics-regression": [
         "Register.Regressions.complete",
@@ -192,6 +196,16 @@
         "propext"
       ],
       "Register.Colorings.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Estimators.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Estimators.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -462,6 +476,12 @@
     "rescaled-fit": {"form": "rescaled-fit", "family": "statistics-regression", "tier": "composition", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [1, 3], "expect": [{"count": 6, "refute": ["unique"]}, {"count": 6, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "refuted"]]},
     "constant-response": {"form": "constant-response", "family": "statistics-regression", "tier": "boundary", "roles": ["one", "all", "count", "classify"], "n": [-1, 0, 1], "expect": [{"count": 0, "refute": ["one"]}, {"count": 2, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"]]},
     "rational-fit": {"form": "rational-fit", "family": "statistics-regression", "tier": "boundary", "roles": ["all", "count", "min", "max", "prove"], "n": [0, 2], "expect": [{"count": 0, "refute": ["min", "max"]}, {"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer", "refuted", "refuted", "answer"], ["answer", "answer", "answer", "answer", "answer"]]},
-    "translated-fit": {"form": "translated-fit", "family": "statistics-regression", "tier": "scale", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [-1000000000000000000000000000000, 1000000000000000000000000000000], "expect": [{"count": 5, "refute": ["unique", "prove"]}, {"count": 5, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "refuted"], ["refuted", "answer", "answer", "answer", "answer", "answer"]]}
+    "translated-fit": {"form": "translated-fit", "family": "statistics-regression", "tier": "scale", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [-1000000000000000000000000000000, 1000000000000000000000000000000], "expect": [{"count": 5, "refute": ["unique", "prove"]}, {"count": 5, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "refuted"], ["refuted", "answer", "answer", "answer", "answer", "answer"]]},
+    "sample-means": {"form": "sample-means", "family": "statistics-estimation", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 0, 3], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "tied-estimates": {"form": "tied-estimates", "family": "statistics-estimation", "tier": "boundary", "roles": ["one", "unique", "all", "count", "prove"], "n": [0, 1], "expect": [{"count": 3, "refute": ["unique", "prove"]}, {"count": 0, "refute": ["one", "unique"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "refuted"], ["refuted", "refuted", "answer", "answer", "answer"]]},
+    "sample-normalization": {"form": "sample-normalization", "family": "statistics-estimation", "tier": "boundary", "roles": ["unique", "all", "count", "classify"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 0, "refute": ["unique"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "mean-risk": {"form": "mean-risk", "family": "statistics-estimation", "tier": "composition", "roles": ["all", "count", "min", "max", "prove"], "n": [1, 0], "expect": [{"count": 3, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "refuted"]]},
+    "sample-maximum": {"form": "sample-maximum", "family": "statistics-estimation", "tier": "composition", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [0, 1], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "refuted"]]},
+    "central-mass": {"form": "central-mass", "family": "statistics-estimation", "tier": "scale", "roles": ["unique"], "n": [1], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]}
   }
 }

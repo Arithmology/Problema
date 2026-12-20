@@ -220,3 +220,26 @@ fn regression_residual_roundtrip() {
     fs::write(b, bundle.to_string()).unwrap();
     cli(&["verify", p, b], 1);
 }
+
+#[test]
+fn estimation_point_probability_roundtrip() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("mean.json");
+    let proof = dir.path().join("mass.json");
+    let (p, b) = (input.to_str().unwrap(), proof.to_str().unwrap());
+    fs::write(
+        p,
+        r#"{"where":["estimation",["average",2,["sample",["weights",1,1],
+        ["values",0,1]]],["mass",["div",1,2]]],"ask":"unique"}"#,
+    )
+    .unwrap();
+    let mut bundle: Value =
+        serde_json::from_slice(&cli(&["generate", p, "--require-coverage"], 0).stdout).unwrap();
+    assert_eq!(bundle["answer"], serde_json::json!([1, 2]));
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b, "--require-coverage"], 0);
+    // Treating the three reachable means as equally likely is incorrect.
+    bundle["answer"] = serde_json::json!([1, 3]);
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 1);
+}

@@ -339,3 +339,37 @@ example : Verified (decorate.design (Regressions.reference tied)) result :=
     List.replicate 129 (some 4), [.predict (some 7)], some 4⟩).answers.unique.value == some 4
 
 end LeastSquares
+
+namespace Sampling
+
+def fair : Estimation.Design := .sample [some 1,some 1] [some 0,some 1]
+def means : Estimators.Input := ⟨.average 2 fair, [.support], some (1/2)⟩
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := decorate.solve (Estimators.run means)
+example : Verified (decorate.design (Estimators.reference means)) result :=
+  (Estimators.composable.2 means _ decorate).1
+#guard result.answers.one.value == some (1,0)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (1,0)
+#guard result.answers.max.value == some (1,1)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+def statistics : List Estimation.Query :=
+  [.support,.mass (some (1/2)),.cdf (some (1/2)),.expectation,.variance,
+    .bias (some 1),.mse (some 1),.mae (some 1),.mass none]
+#guard Estimation.reading means.design statistics ==
+  [some 0,some (1/2),some 1,some (1/2),some (3/4),some (1/2),some (1/8),
+   some (-1/2),some (3/8),some (1/2),none]
+#guard Estimation.solve means.design statistics == Estimation.reading means.design statistics
+#guard Estimation.solve (.map (fun x => x * x) (.join (· - ·) fair fair)) [.mass (some 1)] ==
+  [some (1/2)]
+#guard Estimation.solve (.sample [some 1] [none,some 3]) [.expectation] == []
+#guard Estimation.solve (.average 0 fair) [.support,.mass (some 0)] == []
+#guard (Estimation.Design.average 32 fair).run.length == 33
+#guard Estimation.solve (.average 32 fair) [.mass (some (1/2))] == [some (300540195/2147483648)]
+
+end Sampling

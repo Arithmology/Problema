@@ -11,6 +11,7 @@ import Problema.Ratios
 import Problema.Probability
 import Problema.Moments
 import Problema.Regression
+import Problema.Estimation
 
 namespace Problema.Standard
 
@@ -165,6 +166,32 @@ theorem composable : Composable reference run :=
 theorem complete : Complete reference run := composable.1
 
 end Regressions
+
+namespace Estimators
+
+structure Input where
+  design : Estimation.Design
+  queries : List Estimation.Query
+  bound : Option Rat
+
+def reference (i : Input) : Spec Rat :=
+  let xs := Estimation.reading i.design i.queries
+  { Rationals.values xs i.bound with rule := Estimation.denotes i.design i.queries }
+
+def run (i : Input) :=
+  Rationals.solve (Fraction.domain (Estimation.solve i.design i.queries)) i.bound
+
+theorem composable : Composable reference run :=
+  certify fun i => by
+    unfold reference
+    rw [show Estimation.denotes i.design i.queries =
+      (fun z => some z ∈ Estimation.reading i.design i.queries) from
+        funext fun z => propext (Estimation.identified _ _ z).symm]
+    exact Rationals.agree _ _ i.bound (Estimation.exact i.design i.queries)
+
+theorem complete : Complete reference run := composable.1
+
+end Estimators
 
 namespace Ratios
 
