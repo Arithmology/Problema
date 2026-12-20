@@ -124,6 +124,16 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | [Compare quadratic radicals exactly](GUIDE.md#exact-quadratic-radicals) | `problema family examples/radicals.json` |
 | [Solve factored real inequalities](GUIDE.md#real-polynomial-and-rational-inequalities) | `problema family examples/signs.json` |
 | [Find roots of piecewise affine functions](GUIDE.md#piecewise-and-absolute-value-equations) | `problema family examples/piecewise.json` |
+| [Recover triangle lengths and angle ratios](GUIDE.md#triangle-lengths-and-angles) | `problema family examples/triangles.json` |
+| [Check a trigonometric identity](GUIDE.md#trigonometric-identities-on-the-rational-unit-circle) | `problema family examples/trigpoly.json` |
+| [Solve periodic sine and cosine equations](GUIDE.md#periodic-sine-and-cosine-equations) | `problema family examples/rotations.json` |
+| [Compare one-sided function limits](GUIDE.md#function-limits) | `problema family examples/approach.json` |
+| [Differentiate polynomials and find strict extrema](GUIDE.md#polynomial-derivatives-and-strict-local-extrema) | `problema family examples/derivatives.json` |
+| [Integrate polynomials exactly](GUIDE.md#polynomial-integrals) | `problema family examples/integrals.json` |
+| [Test convergence and sum series](GUIDE.md#sequence-limits-and-infinite-sums) | `problema family examples/convergence.json` |
+| [Find generated subgroups and test maps](GUIDE.md#finite-groups) | `problema family examples/finitegroups.json` |
+| [Compute in finite quotient rings](GUIDE.md#finite-rings-and-quotients) | `problema family examples/rings.json` |
+| [Check finite fields and embeddings](GUIDE.md#finite-fields-and-extensions) | `problema family examples/extensions.json` |
 | Compute [sampling probabilities and estimation error](GUIDE.md#estimators-and-sampling-distributions) | `problema family examples/estimation.json` |
 | Fit [weighted lines and certify residuals](GUIDE.md#weighted-linear-regression) | `problema family examples/regression.json` |
 | Compute [expectation, variance and covariance](GUIDE.md#population-moments) | `problema family examples/moments.json` |

@@ -1409,3 +1409,333 @@ example : Verified (decorate.design (PiecewiseFunctions.reference sample)) resul
 #guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
 
 end PiecewiseTests
+
+namespace TriangleTests
+open Problema Problema.Standard
+
+def sample : Triangles.Input :=
+  ⟨some ⟨(0,0),(3,0),(0,4)⟩,
+    [⟨0,.side⟩,⟨0,.altitude⟩,⟨0,.circumradius⟩,⟨0,.tangent⟩,
+     ⟨1,.sine⟩,⟨2,.cosine⟩,⟨1,.spread⟩,⟨2,.cosinesquared⟩],some 4⟩
+#guard Triangle.solve sample.figure sample.queries ==
+    [some 5,some (12/5),some (5/2),none,some (4/5),some (4/5),some (16/25),some (16/25)]
+#guard Triangle.solve (some ⟨(0,0),(1,1),(-1,7)⟩)
+    [⟨1,.side⟩,⟨2,.side⟩,⟨0,.sine⟩,⟨0,.cosine⟩] == [none,none,some (4/5),some (3/5)]
+#guard Triangle.solve (some ⟨(0,0),(1,0),(1,0)⟩)
+    [⟨0,.altitude⟩,⟨0,.cotangent⟩,⟨0,.tangent⟩,⟨0,.cosine⟩,⟨0,.circumradiussquared⟩,
+     ⟨1,.sine⟩] == [none,none,some 0,some 1,none,none]
+#guard Triangle.solve none [⟨0,.signedarea⟩] == [none]
+
+def decorate : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => x*x)) .swap
+def result := decorate.solve (Triangles.run sample)
+example : Verified (decorate.design (Triangles.reference sample)) result :=
+  (Triangles.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (256/625,16/25)
+#guard result.answers.max.value == some (25,5)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end TriangleTests
+
+namespace TrigIdentityChecks
+open Problema Problema.Standard
+
+def s : TrigIdentity.Expr 1 := .sin ⟨[1], by decide⟩
+def c : TrigIdentity.Expr 1 := .cos ⟨[1], by decide⟩
+def input : TrigIdentities.Input :=
+  ⟨1, some (s.pow 2),
+    [.identity (some ((TrigIdentity.Expr.const 1).sub (c.pow 2))),
+     .offset (some ((c.pow 2).neg.add (.const (3/2)))),
+     .offset (some c), .identity (some s), .evaluate [[some 0,some 0]]], some 1⟩
+def attach : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := attach.solve (TrigIdentities.run input)
+example : Verified (attach.design (TrigIdentities.reference input)) result :=
+  (TrigIdentities.composable.2 input _ attach).1
+#guard TrigIdentity.solve 1 (some (s.pow 2)) input.queries ==
+  [some 1,some (-1/2),none,some 0,none]
+#guard result.answers.one.value == some (1,1)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (-1,-1/2)
+#guard result.answers.max.value == some (1,1)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (TrigIdentities.run {input with source := none}).answers.one.value.isNone
+
+-- The typed theorem needs no bound on frequencies.
+def high : TrigIdentity.Expr 1 := .sin ⟨[10^80], by decide⟩
+#guard high.agrees (.neg (.sin ⟨[-(10^80)], by decide⟩))
+example : ∃ x, s.eval x ≠ c.eval x :=
+  (s.counterexample c).mp (by decide +kernel)
+
+end TrigIdentityChecks
+
+namespace RotationTests
+
+open Problema Problema.Standard
+
+def first : Rotation.Equation := ⟨⟨.sin,2,0⟩,⟨.sin,1,0⟩⟩
+def second : Rotation.Equation := ⟨⟨.cos,1,0⟩,⟨.cos,0,1/6⟩⟩
+def sample : Rotations.Input :=
+  ⟨Rotation.problem true false (some 0) (some 1) (some first) [some second],some (5/6)⟩
+
+#guard Rotation.solve sample.system == [some (1/6),some (5/6)]
+#guard Rotation.solve (Rotation.problem true false (some 0) (some 1) (some first) []) ==
+  [some 0,some (1/6),some (1/2),some (5/6)]
+#guard Rotation.solve (Rotation.problem true true (some 0) (some 0) (some first) []) == [some 0]
+#guard Rotation.solve (Rotation.problem false true (some 0) (some 0) (some first) []) == []
+#guard Rotation.solve (Rotation.problem true true (some 0) (some 1) (some first) [none]) == []
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Rotations.run sample)
+example : Verified (decorate.design (Rotations.reference sample)) result :=
+  (Rotations.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 2)
+#guard result.answers.min.value == some (1,1/6)
+#guard result.answers.max.value == some (5,5/6)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RotationTests
+
+namespace FunctionLimitTests
+
+open Problema Problema.Standard
+
+-- At 1/2 the left branch has a removable singularity and the two limits differ.
+def hole : FunctionLimit.Branch :=
+  ⟨[some 1,some (-3),some 0,some 4],[some 3,some (-12),some 12]⟩
+def line : FunctionLimit.Branch := ⟨[some (-3),some 1],[some 1]⟩
+def pole : FunctionLimit.Branch := ⟨[some 1],[some (-1),some 2]⟩
+def sample : FunctionLimits.Input :=
+  let a := some (1/2 : Rat)
+  ⟨[⟨.left,a,.split hole line⟩,⟨.right,a,.split hole line⟩,
+    ⟨.both,a,.split hole line⟩,⟨.both,a,.split hole ⟨[some 0,some 1],[some 1]⟩⟩,
+    ⟨.left,a,.single pole⟩,⟨.both,a,.single ⟨[],pole.denominator⟩⟩,
+    ⟨.right,a,.single ⟨[some 1],[]⟩⟩,⟨.left,none,.single line⟩],some 0⟩
+
+#guard FunctionLimit.solve sample.queries ==
+  [some (1/2),some (-5/2),none,some (1/2),none,some 0,none,none]
+def swap : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => -x)) .swap
+def result := swap.solve (FunctionLimits.run sample)
+example : Verified (swap.design (FunctionLimits.reference sample)) result :=
+  (FunctionLimits.composable.2 sample _ swap).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (5/2,-5/2)
+#guard result.answers.max.value == some (-1/2,1/2)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FunctionLimitTests
+
+namespace DerivativeTests
+open Problema Problema.Standard
+
+-- (2t − 1)⁴ has a strict minimum despite the vanishing second derivative.
+def sample : Derivatives.Input :=
+  ⟨[some 1,some (-8),some 24,some (-32),some 16],
+    [.extrema true false,.extrema false false,.extrema true true,
+     .differentiate 2 (some (1/2)),.differentiate 4 (some 0),.tangent (some 0) (some 1)],
+    some 384⟩
+
+#guard Derivative.solve sample.coefficients sample.queries ==
+  [some (1/2),some 0,some 0,some 384,some (-7)]
+#guard Derivative.solve [some 0,some 0,some 0,some 1]
+  [.stationary,.extrema true false,.extrema false false] == [some 0]
+#guard Derivative.solve [some 2,some 0] [.stationary,.differentiate 8 (some 0)] == [some 0]
+#guard Derivative.solve [none] [.differentiate 1 (some 0)] == []
+#guard Derivative.solve [] [.differentiate 0 none,.tangent (some 0) none] == [none,none]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Derivatives.run sample)
+example : Verified (decorate.design (Derivatives.reference sample)) result :=
+  (Derivatives.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (-7,-7)
+#guard result.answers.max.value == some (384,384)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end DerivativeTests
+
+namespace IntegralTest
+open Problema Problema.Standard
+
+def sample : Integrals.Input :=
+  let p := [some 0,some 0,some 1]
+  let area := fun a b => Integral.Query.interval (some a) (some b) p
+  ⟨[area 1 0, .anchored (some 0) (some 1) p, .add (area 0 1) (area 1 0),
+    .sub (area 0 2) (area 1 2), .interval (some 1) (some 1) [none]], some 0⟩
+def attach : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := attach.solve (Integrals.run sample)
+example : Verified (attach.design (Integrals.reference sample)) result :=
+  (Integrals.composable.2 sample _ attach).1
+example : Integral.reading sample.queries = Integral.solve sample.queries :=
+  Integral.exact _
+#guard Integral.solve sample.queries == [some (-1/3),some (1/3),some 0,some (1/3),none]
+#guard result.answers.one.value == some (3,-1/3)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (3,-1/3)
+#guard result.answers.max.value == some (3,1/3)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard Integral.evaluate (List.replicate 63 0 ++ [64]) (-1) 2 == (2 : Rat)^64 - 1
+
+end IntegralTest
+
+namespace ConvergenceTests
+
+open Problema Problema.Standard
+
+-- Equal growing modes cancel before a geometric series and a telescope are summed.
+def sample : ConvergentSeries.Input :=
+  ⟨[Convergence.query .series false [some ⟨2,3⟩,some ⟨3,-1/2⟩,some ⟨-2,3⟩]
+      [Convergence.reciprocalTail (some (-1)) (some (2/3)) 2],
+    Convergence.query .series false [some ⟨1,1⟩] [],
+    Convergence.query .series true [some ⟨1,1⟩] [],
+    Convergence.query .limit false [some ⟨2,1⟩] [],
+    Convergence.query .limit true [some ⟨1,-1⟩] [],
+    Convergence.query .limit true [] [Convergence.reciprocalTail (some 1) (some 0) 1]],
+    some 1⟩
+#guard Convergence.solve sample.queries == [some (-1/4),none,some 0,some 2,some 0,none]
+#guard Convergence.solve [
+  Convergence.query .limit false [some ⟨1,-2⟩,some ⟨1,2⟩] [],
+  Convergence.query .series false [some ⟨1,1-1/(10 : Rat)^30⟩] [],
+  Convergence.query .series true [some ⟨0,3⟩] [],
+  Convergence.query .limit true [none] []] == [none,some ((10 : Rat)^30),some 1,none]
+
+def square : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => x*x)) .swap
+def result := square.solve (ConvergentSeries.run sample)
+example : Verified (square.design (ConvergentSeries.reference sample)) result :=
+  (ConvergentSeries.composable.2 sample _ square).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (1/16,-1/4)
+#guard result.answers.max.value == some (4,2)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ConvergenceTests
+
+namespace FiniteGroupTests
+
+open Problema Problema.Standard
+
+def parity : Fin 4 → Fin 2 := [0,1,0,1].get
+def sample : Groups.Input :=
+  ⟨4,(· + ·),[.morphism .kernel 2 (· + ·) (some parity),
+    .morphism .image 2 (· + ·) (some parity), .generatedsize (some [1]),
+    .subgroup (some [0,2]), .subgroup (some [2]), .subgroup none], some 4⟩
+#guard Group.solve sample.n sample.table sample.queries ==
+  [some 0,some 2,some 0,some 1,some 4,some 1,some 0,none]
+#guard Group.solve 2 (fun x y => x+y+1) [.unit,.generated (some [])] == [some 1,some 1]
+#guard Group.solve 2 (fun _ y => y) [.isgroup,.unit,.center] == [some 0]
+#guard Group.solve 0 Fin.elim0 [.isgroup,.abelian] == [some 0]
+#guard Group.solve 3 (· + ·) [.generated (Group.elements [some (Rat.mk' 1 2)])] == []
+#guard Group.solve 4 (· + ·) [.morphism .kernel 2 (· + ·) (some [0,0,0,1].get)] == []
+
+def pair : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := pair.solve (Groups.run sample)
+example : Verified (pair.design (Groups.reference sample)) result :=
+  (Groups.composable.2 sample _ pair).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (4,4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FiniteGroupTests
+
+namespace RingTests
+open Problema Problema.Standard
+
+-- The two-class quotient has a single unit. The coset of 3 contains 1 and 3.
+def four : Ring.Ops (Fin 4) := ⟨0,1,(· + ·),(· * ·)⟩
+def evens (x : Fin 4) := decide (x.val % 2 = 0)
+def input : Rings.Input := ⟨4,four,evens,[.order,.units,.coset (some 3)],some 2⟩
+
+#guard Ring.solve 4 four evens input.queries == [some 2,some 1,some 1,some 3]
+#guard Ring.solve 4 four evens [.roots (.plus .indeterminate (.label (some 2)))
+    (.times .indeterminate .indeterminate)] == [some 0,some 1]
+#guard Ring.solve 4 four evens [.roots (.label none) (.label none),.coset (some (1/2))] == []
+#guard Ring.solve 4 four (fun _ => true) [.order,.units] == [some 1,some 0]
+#guard Ring.solve 4 four (fun x => decide (x < 2)) [.isRing,.ideal,.order] == [some 1,some 0]
+#guard Ring.solve 4 {four with one := 2} evens [.isRing,.ideal,.order] == [some 0,some 0]
+
+def decorate : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => x-1)) .swap
+def result := decorate.solve (Rings.run input)
+example : Verified (decorate.design (Rings.reference input)) result :=
+  (Rings.composable.2 input _ decorate).1
+
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (0,1)
+#guard result.answers.max.value == some (2,3)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RingTests
+
+namespace FieldTests
+open Problema Problema.Standard
+
+def two : Field.Table 2 :=
+  ⟨0,1,List.get [List.get [0,1],List.get [1,0]],
+    List.get [List.get [0,0],List.get [0,1]]⟩
+def four : Field.Table 4 :=
+  ⟨0,1,List.get [List.get [0,1,2,3],List.get [1,0,3,2],List.get [2,3,0,1],List.get [3,2,1,0]],
+    List.get [List.get [0,0,0,0],List.get [0,1,2,3],List.get [0,2,3,1],List.get [0,3,1,2]]⟩
+
+-- The prime field embeds into the quadratic extension. Conjugation
+-- swaps labels 2 and 3. Sending 1 to 2 invalidates a proposed lift.
+def sample : Fields.Input :=
+  let a := Field.Expr.label (n := 4) (some 2)
+  let b := Field.Expr.lift 2 two (List.get [0,1]) (.label (some 1)) (n := 4)
+  ⟨4,four,[.field,.embedding 2 two (List.get [0,1]),.embedding 2 two (List.get [0,2]),
+    .subfield (fun i => decide (i.val < 2)),.subfield (fun i => decide (i.val < 3)),
+    .value (.apply .add a b),.value (.lift 4 four (List.get [0,1,3,2]) a),
+    .value (.apply .div b a),.value (.lift 2 two (List.get [0,2]) (.label (some 1)))],some 2⟩
+#guard Field.solve 4 four sample.queries ==
+  [some 1,some 1,some 0,some 1,some 0,some 3,some 3,some 3,none]
+#guard Field.solve 2 {two with mul := two.add} [.field,.value (.label (some 1))] == [some 0,none]
+#guard Field.solve 2 two [.value (.label (some (1/2))),.value (.label (some 2)),
+  .value (.apply .div (.label (some 0)) (.label (some 0)))] == [none,none,none]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Fields.run sample)
+example : Verified (decorate.design (Fields.reference sample)) result :=
+  (Fields.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (3,3)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FieldTests
