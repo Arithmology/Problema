@@ -4,6 +4,10 @@
 
 ### 2026-12-20
 
+- Added [ratios, proportions and rates](GUIDE.md#ratios-proportions-and-rates)
+  over one rational unknown, including identities with excluded points.
+  Edition 12 adds 91 checks and retains all 800 previous results.
+
 - Added [exact rational arithmetic](GUIDE.md#exact-rational-values) across all
   eight questions. Edition 11 adds 77 checks and retains all 723 earlier results.
 

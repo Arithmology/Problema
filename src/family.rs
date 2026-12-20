@@ -164,6 +164,18 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
         Kind::Finite | Kind::Rational => {
             ("solutions.choose".into(), format!("(solutions.{method})"))
         }
+        Kind::Ratio => {
+            let action = if q == "prove-le" {
+                "upper bound"
+            } else {
+                method
+            };
+            (
+                "(by change Decision (Ask.one expr.holds); rw [expr.exact]; exact region.choose)"
+                    .into(),
+                format!("(by rw [expr.exact]; exact region.{action})"),
+            )
+        }
         Kind::Scalar => {
             let e = &p["where"];
             let (space, eq) = if unions::active(e) {
@@ -344,13 +356,15 @@ theorem covered{bind} :
     };
     if p["ask"] == "prove-le" {
         let e = &p["where"];
-        let rational = e[0] == "values";
+        let rational = e[0] == "values" || e[0] == "ratios";
         let b = if rational {
             fractions::bound(&p)?
         } else {
             number(&p["bound"])?
         };
-        let (criterion, theorem) = if rational {
+        let (criterion, theorem) = if e[0] == "ratios" {
+            ratios::criterion(e, &b)?
+        } else if rational {
             fractions::criterion(e, &b)?
         } else if unions::active(e) {
             let t = model::scalar(e)?;

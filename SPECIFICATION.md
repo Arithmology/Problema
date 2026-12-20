@@ -538,6 +538,32 @@ preserves strict order on the solution set. `Fraction.minimum` and
 `Fraction.maximum` prove equivalence in both directions between optimal
 rank and the corresponding rational extremum.
 
+**Ratios, proportions and rates.** A proportion has the form
+$(ax+b)/(cx+d)=r$ over the rationals. A missing coefficient or rate
+makes the atom false. For defined inputs, [the reduction](Problema/Ratios.lean)
+keeps the original denominator restriction and proves equivalence to
+
+$$cx\ne -d \quad\land\quad (a-rc)x=rd-b.$$
+
+An affine equality can change from its default truth value only at its
+single root when its slope is nonzero. A zero slope gives a constant
+test. Conjunction and disjunction preserve this property on the union of
+the candidate points. Lean filters that list to the points at which the
+formula differs from its default and removes duplicates.
+`Ratio.Formula.exact` proves that this finite set or its complement is
+exactly the solution set. The [Rust solver](src/ratios.rs) independently
+combines finite sets and complements by union and intersection.
+
+A finite answer uses rational rank for its integer objective. For a finite
+exclusion list the floor objective suffices. Beyond the absolute floors of
+the exclusions, arbitrarily large positive and negative integers are
+feasible. They witness both failure of the extrema and an injection of the
+naturals. `Ratio.Space.min_exact` and `Ratio.Space.max_exact` prove the two
+objective encodings agree with actual rational extrema on these sets.
+`Ratio.Formula.criterion` characterizes a nonempty solution set satisfying
+the upper bound. Listings are checked by mutual inclusion and the correct
+choice between included and excluded points.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
@@ -643,7 +669,7 @@ separate from solving the generated family.
 
 The [typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints, unions to disjoint intervals,
-rational expressions to distinct defined values,
+rational expressions to distinct defined values, proportions to finite sets or their complements,
 nonconstant power equations and quadratics to at most two candidates,
 finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and

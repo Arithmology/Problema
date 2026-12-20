@@ -174,6 +174,7 @@ pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
             }
             witness
         }
+        Kind::Ratio => ratios::solve(e)?.first().map(|x| x.pair()),
         Kind::Rational => fractions::values(e)?.first().map(fractions::Fraction::pair),
         Kind::Scalar if unions::active(e) => unions::runs(e)?
             .first()
@@ -201,6 +202,53 @@ impl Proposal {
         self.0["refutation"] = reason;
         self.0
     }
+}
+
+fn ratio(p: &V, q: &str) -> Result<V> {
+    let s = ratios::solve(&p["where"])?;
+    let first = s.first().map(|x| x.pair());
+    let out = Proposal::new(p, first.clone());
+    let count = s.count();
+    Ok(match q {
+        "all" => out.total(s.listing(), j!(["extensional"])),
+        "count" => out.total(count, j!(["reduce"])),
+        "classify" => {
+            let shape = if s.outside {
+                "unbounded"
+            } else if count == 0 {
+                "empty"
+            } else if count == 1 {
+                "singleton"
+            } else {
+                "boundedMany"
+            };
+            out.total(j!(shape), j!(["size", count]))
+        }
+        "prove-le" => match s.violates(fractions::eval(&p["bound"])?.as_ref()) {
+            Some(x) => out.refute(j!(["counterexample", x.pair()])),
+            None => out.issue(j!(true), j!(["reduce"]), j!(["reduce"])),
+        },
+        _ if first.is_none()
+            || q == "unique" && count != 1
+            || matches!(q, "min" | "max") && s.outside =>
+        {
+            out.refute(j!(["reduce"]))
+        }
+        "one" | "unique" => out.issue(first.context("no witness")?, j!(["member"]), j!(["reduce"])),
+        "min" | "max" => {
+            let best = if q == "min" {
+                s.points.first()
+            } else {
+                s.points.last()
+            };
+            out.issue(
+                best.context("no optimum")?.pair(),
+                j!(["optimal"]),
+                j!(["reduce"]),
+            )
+        }
+        _ => bail!("invalid ratio question"),
+    })
 }
 
 fn finite(p: &V, m: &Model, q: &str) -> Result<V> {
@@ -301,6 +349,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
             };
             return Ok(out.issue(answer, code, j!(["reduce"])));
         }
+        Kind::Ratio => return ratio(p, q),
         Kind::Finite | Kind::Rational => return finite(p, &m, q),
         Kind::Scalar => (),
     }

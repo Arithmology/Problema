@@ -11,6 +11,7 @@ mod limits;
 mod linear;
 mod logic;
 mod model;
+mod ratios;
 mod reference;
 pub mod reformulation;
 mod replay;

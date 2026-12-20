@@ -93,6 +93,7 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | Check whether the givens have a solution | `problema cover examples/roots.json` |
 | Export a proof to a new file | `problema verify examples/roots.json roots-proof.json --emit Roots.lean` |
 | Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |
+| Recover an unknown quantity from [ratios and rates](GUIDE.md#ratios-proportions-and-rates) | `problema family examples/ratios.json` |
 | Compare and simplify [exact rational values](GUIDE.md#exact-rational-values) | `problema family examples/fractions.json` |
 | Count ranges with exclusions and prove every parameter case | [Integer unions](GUIDE.md#integer-unions-and-exclusions) · `problema family examples/unions.json --symbolic` |
 | Prove [exact powers](GUIDE.md#exact-integer-powers) across a parameter family | `problema family examples/powers.json --symbolic` |

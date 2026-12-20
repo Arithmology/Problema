@@ -218,3 +218,17 @@ example (n : Int) :
 #guard (fractionsAt (-2)).answers.min.value == some (2, Rat.mk' (-1) 2)
 #guard (fractionsAt (-2)).answers.max.value == some (1,1)
 #guard (fractionsAt (-2)).answers.prove.value.isNone
+
+-- An amount of 180 delivered over x hours has rate n/2. Keep the
+-- denominator of the recovered duration as a derived coordinate.
+def duration (n : Int) : Ratios.Input :=
+  ⟨.ratio (some 0) (some 180) (some 1) (some 0) (some (Rat.ofInt n / 2)), some (5/2)⟩
+def durationAt (n : Int) := withDenominator.solve (Ratios.run (duration n))
+example (n : Int) :
+    Verified (withDenominator.design (Ratios.reference (duration n))) (durationAt n) :=
+  (Ratios.composable.2 (duration n) _ withDenominator).1
+#guard (durationAt 135).answers.unique.value == some (3, Rat.mk' 8 3)
+#guard (durationAt 135).answers.prove.value.isNone
+#guard (durationAt 160).answers.unique.value == some (4, Rat.mk' 9 4)
+#guard (durationAt 160).answers.prove.value.isSome
+#guard (durationAt 0).answers.count.value == some (some 0)

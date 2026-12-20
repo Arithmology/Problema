@@ -1616,5 +1616,77 @@
       "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":1}]
     },
     "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "alternative-rates",
+    "family": "rational-ratios",
+    "tier": "core",
+    "scope": "A quantity x has rate x/n equal to 2 or n, including undefined rates and coincident answers",
+    "template": {
+      "parameters": {"n": [0,2,3]},
+      "where": ["ratios",["or",["eq",["div",["var","x"],"$n"],2],["eq",["div",["var","x"],"$n"],"$n"]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":5}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "zero-rate",
+    "family": "rational-ratios",
+    "tier": "boundary",
+    "scope": "The ratio 0/x equals zero off the pole and never equals one",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["ratios",["eq",["div",0,["var","x"]],"$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":"infinite","refute":["unique","min","max","prove"]},{"count":0,"refute":["one","unique","min","max"]}]
+  },
+  {
+    "id": "shared-poles",
+    "family": "rational-ratios",
+    "tier": "composition",
+    "scope": "Intersect two identities, retaining both excluded denominators when their zeros differ",
+    "template": {
+      "parameters": {"n": [3,0,-2]},
+      "where": ["ratios",["and",["eq",["div",["add",["mul",2,["var","x"]],6],["add",["var","x"],3]],2],["eq",["div",["add",["var","x"],"$n"],["add",["var","x"],"$n"]],1]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"max"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":"infinite","refute":["max","prove"]},{"count":"infinite","refute":["max","prove"]},{"count":"infinite","refute":["max","prove"]}]
+  },
+  {
+    "id": "recover-denominator",
+    "family": "rational-ratios",
+    "tier": "boundary",
+    "scope": "Recover the denominator in 180/x = n/2 with zero, negative and fractional rates",
+    "template": {
+      "parameters": {"n": [0,135,-120,160]},
+      "where": ["ratios",["eq",["div",180,["var","x"]],["div","$n",2]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":["div",5,2]}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":["prove"]},{"count":1,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "large-proportion",
+    "family": "rational-ratios",
+    "tier": "scale",
+    "scope": "Solve (nx+2)/(x+n) = 1/n for both signs of 10³⁰",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000,1000000000000000000000000000000]},
+      "where": ["ratios",["eq",["div",["add",["mul","$n",["var","x"]],2],["add",["var","x"],"$n"]],["div",1,"$n"]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":["prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "fill-pole",
+    "family": "rational-ratios",
+    "tier": "composition",
+    "scope": "The second alternative can restore the missing point of x/x = 1",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["ratios",["or",["eq",["div",["var","x"],["var","x"]],1],["eq",["div",["var","x"],1],"$n"]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":"infinite","refute":[]},{"count":"infinite","refute":[]}]
   }
 ]

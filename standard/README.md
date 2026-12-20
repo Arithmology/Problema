@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 11
+# Mathematical coverage standard · Edition 12
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -70,6 +70,11 @@ values. The five suites cover signed denominators, equivalent expressions,
 zero divisors, partial bounds, guarded values, nested extrema and two
 fractions separated by $1/(n(n-1))$ at $n=10^{30}$.
 
+Edition 12 retains all 800 previous checks and adds 91 for ratios,
+proportions and rates. The six suites cover alternative rates, recovery
+of an unknown denominator, zero divisors, intersecting identities,
+restoring an excluded value and a solution with a 60-digit denominator.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -134,6 +139,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `integer-powers` | Every integer exponent and target in $x^m=n$, with $x^0=1$ and exact reciprocals | Identity and an integer upper bound |
 | `integer-quadratics` | Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients | Identity and an integer upper bound |
 | `rational-values` | Every finite list of exact rational expressions with arithmetic, order tests, guards, extrema and partial division | Order of the rational values and an upper bound given by another expression |
+| `rational-ratios` | Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates | Rational order and an exact or undefined upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |

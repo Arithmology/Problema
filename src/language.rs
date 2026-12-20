@@ -18,6 +18,8 @@ const INFIX: [(&str, &str); 14] = [
     ("or", "or"),
     ("implies", "implies"),
 ];
+const RATIOS: &str =
+    "Let $x be any rational number. An equation with an undefined quotient is false.";
 const RATIONAL: &str =
     "Choose $x from the distinct defined rational values. Division by zero gives no value.";
 const QUESTIONS: [(&str, &str); 5] = [
@@ -124,6 +126,9 @@ pub(crate) fn wording(p: &V) -> Result<String> {
             lines.push(format!("Let {}{name} range over {values}.", "$"));
         }
         p["where"].clone()
+    } else if p["where"][0] == "ratios" {
+        lines.push(RATIOS.into());
+        p["where"][1].clone()
     } else if p["where"][0] == "values" {
         lines.push(RATIONAL.into());
         p["where"].clone()
@@ -414,12 +419,14 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
                 };
             }
         }
-        "Let $x be any integer." | RATIONAL if domains.is_empty() => (),
+        "Let $x be any integer." | RATIONAL | RATIOS if domains.is_empty() => (),
         _ => bail!("unknown problem language"),
     }
     let named = has(&p, "sets") || has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
     let e = parse_expr(between(rule, "Require ", ".")?)?;
-    p["where"] = if named || *start == RATIONAL {
+    p["where"] = if *start == RATIOS {
+        j!(["ratios", e])
+    } else if named || *start == RATIONAL {
         e
     } else {
         integer(&e)?

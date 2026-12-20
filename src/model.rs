@@ -34,6 +34,7 @@ pub(crate) enum Kind {
     Logic,
     Scalar,
     Rational,
+    Ratio,
     Finite,
     System,
 }
@@ -215,6 +216,9 @@ impl Model {
         if has(p, "booleans") || has(p, "sets") {
             return logic::model(p);
         }
+        if p["where"][0] == "ratios" {
+            return ratios::model(p);
+        }
         if p["where"][0] == "values" {
             return fractions::model(p);
         }
@@ -228,7 +232,7 @@ impl Model {
         };
         let mut keys = vec!["ask", "where"];
         match kind {
-            Logic | Rational => unreachable!(),
+            Logic | Rational | Ratio => unreachable!(),
             System => keys.push("integers"),
             Finite => keys.push("domains"),
             Scalar => (),
@@ -437,7 +441,7 @@ impl Model {
             }
             return logic::witness(self, row);
         }
-        if self.kind == Rational {
+        if matches!(self.kind, Rational | Ratio) {
             return fractions::witness(row);
         }
         if self.kind == Scalar {

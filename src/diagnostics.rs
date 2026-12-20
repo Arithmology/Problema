@@ -45,7 +45,7 @@ pub fn audit(p: &V, probes: Option<&V>, require_all: bool, emit: Option<&Path>) 
     external(p)?;
     let m = Model::new(p, false)?;
     let mut cases = vec![("feasible".to_owned(), vec![])];
-    if !matches!(m.kind, Kind::Scalar | Kind::Rational) {
+    if !matches!(m.kind, Kind::Scalar | Kind::Rational | Kind::Ratio) {
         for k in ["where", "claim", "cost"] {
             branches(&p[k], &format!("/{k}"), &mut vec![], &mut cases)?;
         }
@@ -54,7 +54,7 @@ pub fn audit(p: &V, probes: Option<&V>, require_all: bool, emit: Option<&Path>) 
         external(probes)?;
         for (name, e) in obj(probes)? {
             ensure!(
-                !matches!(m.kind, Kind::Scalar | Kind::Rational),
+                !matches!(m.kind, Kind::Scalar | Kind::Rational | Kind::Ratio),
                 "probes require named variables"
             );
             variable(name)?;
@@ -100,6 +100,7 @@ fn candidates(a: &V, b: &V, left: &Model, right: &Model) -> Result<Vec<V>> {
     let mut rows = vec![];
     match left.kind {
         Kind::Logic => return logic::distinguish(a, b),
+        Kind::Ratio => return ratios::candidates(a, b),
         Kind::Rational => {
             for p in [a, b] {
                 rows.extend(
@@ -164,9 +165,13 @@ fn observe(p: &V, m: &Model, row: &V) -> Result<V> {
     if let Some(sets) = &m.sets {
         return sets.observe(p, row);
     }
-    if m.kind == Kind::Rational {
+    if matches!(m.kind, Kind::Rational | Kind::Ratio) {
         let x = fractions::Fraction::read(row)?;
-        let hit = fractions::values(e)?.contains(&x);
+        let hit = if m.kind == Kind::Ratio {
+            ratios::solve(e)?.contains(&x)
+        } else {
+            fractions::values(e)?.contains(&x)
+        };
         let mut result = j!({"rule":hit});
         if hit && has(p, "bound") {
             result["claim"] = j!(fractions::eval(&p["bound"])?.is_some_and(|b| x <= b));
@@ -245,7 +250,7 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 }
                 let a = &x[key];
                 let b = &y[key];
-                let point = if matches!(l.kind, Kind::Logic | Kind::Rational) {
+                let point = if matches!(l.kind, Kind::Logic | Kind::Rational | Kind::Ratio) {
                     l.witness(&row)?
                 } else {
                     reference::tuple(&collect(
@@ -310,7 +315,7 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 if !reductions.is_empty() {
                     unfold.push("Power.reduced");
                 }
-                let decide = if l.kind == Kind::Rational {
+                let decide = if matches!(l.kind, Kind::Rational | Kind::Ratio) {
                     "decide +kernel"
                 } else {
                     "decide"

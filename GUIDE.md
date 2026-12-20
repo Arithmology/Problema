@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all fourteen families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all fifteen families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -876,6 +876,62 @@ search for unknown rational roots. The CLI allows 64 candidate expressions
 with 127 nodes in total, including literals, and depth 12. The bound has
 its own 127-node budget. Integer inputs retain the ±10³⁰ limit. Results
 can be much larger, subject to the certificate size and replay limits.
+
+## Ratios, proportions and rates
+
+A delivery service moves 180 units at a rate of 135 units every two hours.
+How many hours does the delivery take?
+
+```json
+{
+  "where": ["ratios", ["eq", ["div",180,["var","x"]], ["div",135,2]]],
+  "ask": "unique"
+}
+```
+
+The equation is $180/x=135/2$. The unique answer `[8,3]` means exactly
+2 hours and 40 minutes. Zero cannot be a duration in this equation because
+it would make the left side undefined. The mathematical domain includes
+all rationals, including negative values. Physical units and sign
+restrictions remain the modeler's responsibility.
+
+```sh
+problema family examples/ratios.json
+problema family examples/ratios.json --symbolic
+```
+
+[The example](examples/ratios.json) asks all eight questions about
+$x/n=2$ or $x/n=n$. For $n=0$, neither equation is defined. For $n=2$,
+both give the same answer 4. For $n=3$, the answers are 6 and 9.
+The symbolic command proves the decisions for every integer $n$.
+
+Use `["ratios",formula]`. A formula is an equation
+`["eq",["div",numerator,denominator],rate]`, or a binary `and` or `or`
+of formulas. Place the unknown on the left of the equality. The numerator
+and denominator may each be a known value or one of these forms.
+
+| Quantity | Expression |
+|---|---|
+| $x$ | `["var","x"]` |
+| $ax$ | `["mul",a,["var","x"]]` |
+| $x+b$ | `["add",["var","x"],b]` |
+| $ax+b$ | `["add",["mul",a,["var","x"]],b]` |
+
+Use [exact rational expressions](#exact-rational-values) for the coefficients,
+known values, rate and `prove-le` bound. An equation fails wherever a value
+is undefined. Another branch may still succeed. The eight questions use
+the same names and bounds as for rational values.
+
+For `all`, a finite answer lists reduced pairs. The equation $x/x=1$
+returns `["rationals-except",[0,1]]`. This means every rational except
+zero. An empty exclusion list means the entire rational line. Such answers
+have infinite count and neither extremum exists.
+
+The CLI supports one unknown and a limit of 127 nodes with depth 12
+after expanding the quantities into coefficients. The bound has a separate
+budget. Comparisons between two ratios that both contain the unknown,
+nonlinear terms in the unknown and systems with multiple unknowns are
+outside this family.
 
 ## Single-variable integer constraints
 
