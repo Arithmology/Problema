@@ -56,6 +56,7 @@ mod quantified;
 mod radicals;
 mod recurrence;
 mod regions;
+mod rotations;
 mod signs;
 mod solids;
 mod spectrum;

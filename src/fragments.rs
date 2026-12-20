@@ -58,6 +58,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(distribution, Distribution, None),
     family!(topology, Topology, None),
     family!(triangles, Triangle, None),
+    family!(rotations, Rotation, Some(rotations::check_size)),
     family!(approach, FunctionLimit, None),
     family!(derivatives, Derivative, Some(derivatives::check_size)),
     family!(integrals, Integral, None),
