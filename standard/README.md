@@ -132,9 +132,9 @@ covered by the finite input theorem.
 
 The proof boundary is the typed mathematical input. The Rust JSON parser,
 text interpretation, search heuristics, available memory and runtime remain
-separate concerns. The finite theorem allows any finite size, though the
-JSON tools still decline the 257-row listing and 4,097-state probes.
-The original probes still measure these limits. The [Boolean](../GUIDE.md#propositional-logic) and [set](../GUIDE.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
+separate concerns. The finite theorem allows any finite size. The CLI
+checks the 257-row listing in blocks and certifies the 4,097-element range
+by its length. Explicit search remains bounded. The [Boolean](../GUIDE.md#propositional-logic) and [set](../GUIDE.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
 and [runnable examples](../examples/Compositions.lean).
 
 ### Adding a family
