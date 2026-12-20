@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 20
+# Mathematical coverage · Edition 21
 
-**59 of 66 target families meet the measured standard.** 59 have been assessed across the roadmap of 22 areas. 7 remain unassessed.
+**66 of 66 target families meet the measured standard.** 66 have been assessed across the roadmap of 22 areas. 0 remain unassessed.
 
-**59 complete · 59 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**66 complete · 66 composable.** Lean and Nanoda check all eight question types for every input of the [declared family scopes](standard/README.md#typed-proofs) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 3648/3648 checks matched expectations, including 764 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 4069/4069 checks matched expectations, including 858 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/3648 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/4069 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -67,14 +67,21 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
+| ode | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 10/10 |
+| pde | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
 | groups | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
 | rings | 5 · Composable | 6/6 | 60/60 | 60/60 | 60/60 | 60/60 | 1/1 | 21/21 |
 | fields | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 17/17 |
+| analysis-continuity | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
+| analysis-compactness | 5 · Composable | 6/6 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 16/16 |
+| analysis-measure | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 20/20 |
 | topology-spaces | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 14/14 |
 | topology-connectedness | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 14/14 |
 | topology-equivalence | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
 | logic-entailment | 5 · Composable | 5/5 | 36/36 | 36/36 | 36/36 | 36/36 | 3/3 | 5/5 |
 | logic-quantifiers | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 16/16 |
+| logic-induction | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 24/24 |
+| logic-conjectures | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 16/16 |
 
 ¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
 
@@ -137,14 +144,21 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
+| ode | 3/3 | 10/10 | 11/11 | 7/7 | 5/5 | 8/8 | 3/3 | 8/8 |
+| pde | 3/3 | 10/10 | 12/12 | 6/6 | 9/9 | 6/6 | 6/6 | 9/9 |
 | groups | 3/3 | 6/6 | 10/10 | 11/11 | 3/3 | 7/7 | 3/3 | 10/10 |
 | rings | 4/4 | 10/10 | 14/14 | 10/10 | 6/6 | 6/6 | 3/3 | 7/7 |
 | fields | 7/7 | 8/8 | 13/13 | 13/13 | 3/3 | 5/5 | 3/3 | 6/6 |
+| analysis-continuity | 6/6 | 14/14 | 13/13 | 10/10 | 3/3 | 3/3 | 3/3 | 13/13 |
+| analysis-compactness | 3/3 | 14/14 | 8/8 | 13/13 | 6/6 | 5/5 | 3/3 | 10/10 |
+| analysis-measure | 3/3 | 11/11 | 11/11 | 11/11 | 3/3 | 3/3 | 3/3 | 12/12 |
 | topology-spaces | 3/3 | 5/5 | 11/11 | 11/11 | 5/5 | 7/7 | 5/5 | 8/8 |
 | topology-connectedness | 4/4 | 6/6 | 12/12 | 12/12 | 6/6 | 6/6 | 6/6 | 11/11 |
 | topology-equivalence | 3/3 | 7/7 | 11/11 | 11/11 | 5/5 | 5/5 | 3/3 | 12/12 |
 | logic-entailment | 3/3 | 3/3 | 5/5 | 11/11 | 3/3 | 3/3 | 3/3 | 5/5 |
 | logic-quantifiers | 5/5 | 6/6 | 11/11 | 11/11 | 5/5 | 7/7 | 3/3 | 9/9 |
+| logic-induction | 5/5 | 9/9 | 13/13 | 13/13 | 6/6 | 6/6 | 3/3 | 8/8 |
+| logic-conjectures | 3/3 | 9/9 | 9/9 | 12/12 | 5/5 | 5/5 | 3/3 | 12/12 |
 
 ## Canonical targets
 
@@ -169,11 +183,11 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Statistics | 3/3 | **5** Estimators and sampling distributions (`statistics-estimation`)<br>**5** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**5** Regression and residuals (`statistics-regression`) |
 | Advanced combinatorics | 3/3 | **5** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**5** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**5** Counting up to symmetry (`combinatorics-symmetry`) |
 | Graph theory | 3/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**5** Flows, cuts and matchings (`graph-flows`) |
-| Differential equations | 0/2 | **—** Ordinary differential equations with initial or boundary data (`ode`)<br>**—** Partial differential equations with domains and boundary data (`pde`) |
+| Differential equations | 2/2 | **5** Ordinary differential equations with initial or boundary data (`ode`)<br>**5** Partial differential equations with domains and boundary data (`pde`) |
 | Abstract algebra | 3/3 | **5** Group operations, subgroups and homomorphisms (`groups`)<br>**5** Rings, ideals and quotient structures (`rings`)<br>**5** Field operations and extensions (`fields`) |
-| Mathematical analysis | 0/3 | **—** Continuity and uniform convergence (`analysis-continuity`)<br>**—** Compactness in metric spaces (`analysis-compactness`)<br>**—** Measurability and integration (`analysis-measure`) |
+| Mathematical analysis | 3/3 | **5** Continuity and uniform convergence (`analysis-continuity`)<br>**5** Compactness in metric spaces (`analysis-compactness`)<br>**5** Measurability and integration (`analysis-measure`) |
 | Topology | 3/3 | **5** Open sets, bases and continuous maps (`topology-spaces`)<br>**5** Components and connectedness (`topology-connectedness`)<br>**5** Homeomorphisms and topological invariants (`topology-equivalence`) |
-| Mathematical logic | 2/4 | **5** Propositional validity, equivalence and countermodels (`logic-entailment`)<br>**5** First-order reasoning with explicit theories (`logic-quantifiers`)<br>**—** Inductive definitions and induction proofs (`logic-induction`)<br>**—** Theorem generation and proof search in declared theories (`logic-conjectures`) |
+| Mathematical logic | 4/4 | **5** Propositional validity, equivalence and countermodels (`logic-entailment`)<br>**5** First-order reasoning with explicit theories (`logic-quantifiers`)<br>**5** Inductive definitions and induction proofs (`logic-induction`)<br>**5** Theorem generation and proof search in declared theories (`logic-conjectures`) |
 
 ## Workload
 
@@ -547,5 +561,47 @@ Probes count toward operational results. Declined probes expose limits outside t
 | fields | composition | Test the two-element subfield and its inclusion, add a lifted element to label 2, and reject a lift sending 1 to 3 | 8/8 | — |
 | fields | composition | Conjugation exchanges labels 2 and 3. Combine each element with its conjugate by subtraction and multiplication | 9/9 | — |
 | fields | scale | Check both tables over eight elements and evaluate (n+1)/n with labels given by polynomial coefficients modulo t³+t+1 | 1/1 | — |
+| ode | core | For y″ = −2 with both endpoints zero at 0 and n, compare y(2) with y′(1). The endpoints must be distinct | 24/24 | — |
+| ode | boundary | Solve y′ = 0 with y(1/2) = 1/n. A unit interval integral repeats the constant and a derivative at 0/0 contributes nothing | 12/12 | — |
+| ode | boundary | The initial values at 1 for y‴ = 6t select y = t⁴/4. Sample the value, slope and integral from zero at a negative argument and at zero | 8/8 | — |
+| ode | composition | Combine endpoint values at −1 and 1 with a second derivative value at 1/2 for y‴ = 6. Observe t³, its second derivative and its integral back to zero | 6/6 | — |
+| ode | composition | Use two pairs of endpoint values for y and y″ to recover t⁴ from y⁽⁴⁾ = 24. Compare the slope with the signed integral from zero | 4/4 | — |
+| ode | scale | Recover t¹² from the constant 12! and twelve vanishing initial values at zero, then evaluate at 10³⁰ | 1/1 | — |
+| pde | core | Transport n x² at speed 2t with source n. Exclude a negative trace coefficient and compare u, u_x and u_t at (3,1) | 24/24 | — |
+| pde | boundary | An undefined initial time removes every result. An undefined observation time removes only that observation | 9/9 | — |
+| pde | boundary | With zero speed, source 2t and trace 1 at time 1, the observations n², 0 and 2n coincide at n = 0 | 9/9 | — |
+| pde | composition | At x = 1 + n² and t = n the characteristic meets the trace x² − x at x = 2 and t = 1. Combine its value with the integrated source and both partials | 9/9 | — |
+| pde | composition | Sample the transported cubic 2x³ at four points on x = n + t/2. Deduplicate equal values and compare the spatial and temporal slopes | 9/9 | — |
+| pde | scale | Speed 17t¹⁶ and trace x¹⁶ at time zero give u(0,n) = n²⁷². Recover the exact 1,633-digit integer at n = 10⁶ | 1/1 | — |
+| analysis-continuity | core | Test uniform convergence of t^k on [0,1/n] and fill the hole of (n−1)t/(nt) at zero | 24/24 | — |
+| analysis-continuity | boundary | Compare pointwise and uniform convergence of (1+t)t^k on [−1,n] as the interval reaches and passes one | 16/16 | — |
+| analysis-continuity | boundary | At the single point 2, the uniform limit of 3+t+(t−n)t^k exists exactly when n is 2 | 6/6 | — |
+| analysis-continuity | composition | Join (t²−1)/(t−1) to t+n at one, find the continuous assignment and test the value two | 9/9 | — |
+| analysis-continuity | composition | Evaluate at n/2 the uniform limit of 1+2t²+(1−t²)t^k on [−1,1] and the pointwise limit of 1+2t²+t^k on [0,1] | 9/9 | — |
+| analysis-continuity | scale | Certify uniform convergence of t^k on [0,1−10⁻³⁰] by its exact rational endpoint | 1/1 | — |
+| analysis-compactness | core | Missing limits and first points outside (−3,3) for the union of n/k and n+1/k, with k positive | 24/24 | — |
+| analysis-compactness | boundary | Compare compactness of n/k with coverage by (0,2) as n changes sign or the sequence collapses to zero | 12/12 | — |
+| analysis-compactness | boundary | An undefined point suppresses the union, an undefined radius suppresses one query and a negative radius gives an empty ball | 9/9 | — |
+| analysis-compactness | composition | Test whether the sequences 3/k and 1+n/(2k) supply each other’s missing limits inside a common open ball | 8/8 | — |
+| analysis-compactness | composition | Cover zero and both tails ±6/k by five open balls, detecting the uncovered endpoints ±2 before the central radius increases | 8/8 | — |
+| analysis-compactness | scale | Find the first uncovered value of 1/k when the open ball centered at one excludes its lower endpoint 10⁻³⁰ | 1/1 | — |
+| analysis-measure | core | A negative weight invalidates the space, zero merges two integrals and a positive weight separates them | 24/24 | — |
+| analysis-measure | boundary | On the empty space the empty function is measurable and its integral is zero | 4/4 | — |
+| analysis-measure | boundary | Changing a value on a point of zero weight can split the only atom and invalidate the integral | 8/8 | — |
+| analysis-measure | composition | Overlapping generators isolate a singleton while the tested set splits a two-point atom. Compare its inner and outer masses with both atom masses | 8/8 | — |
+| analysis-measure | composition | Equal rational values on an atom give integral 2/n minus 1. At a zero divisor only the complementary event mass remains | 12/12 | — |
+| analysis-measure | scale | Certify the integral of the point index under counting measure with 32 singleton generators and 4,294,967,296 measurable sets | 1/1 | — |
+| logic-induction | core | Enable a base fact and then the first step of a chain with a two-premise final rule | 24/24 | — |
+| logic-induction | boundary | Distinguish a fixed point supported by cycles from the least fixed point before and after seeding one cycle | 6/6 | — |
+| logic-induction | boundary | Replay a proof with shared premises and reject a premature conclusion or an unjustified final step | 8/8 | — |
+| logic-induction | composition | Vary a predicate across a missing reachable atom, the least fixed point and an invariant that fails closure | 9/9 | — |
+| logic-induction | composition | Project partial rational labels through a conjunction and merge three equal labels at n = 4 | 15/15 | — |
+| logic-induction | scale | Derive all 64 atoms along a reversed chain from the last listed fact | 1/1 | — |
+| logic-conjectures | core | Generate all minimal implications to atom 4. A conjunction proves it via 3, and a later alternative needs only atom 2 | 24/24 | — |
+| logic-conjectures | boundary | Only a positive reciprocal enables the unconditional fact. An undefined or negative guard leaves atom 0 necessary | 9/9 | — |
+| logic-conjectures | boundary | Mutual implication alone has the empty countermodel. Adding fact 1 gives atom 2 a proof of height two | 8/8 | — |
+| logic-conjectures | composition | Compose two branches of different lengths. A direct rule lowers the shortest proof height from three to one | 8/8 | — |
+| logic-conjectures | composition | Combine two independent pairs of sufficient hypotheses. A shortcut through atom 1 replaces exactly two of four minimal conjunctions | 8/8 | — |
+| logic-conjectures | scale | Recover the least countermodel on 64 atoms after a chain of sixteen rule applications. Bits 0 through 14 and bit 63 hold | 1/1 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.
