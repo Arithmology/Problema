@@ -30,6 +30,7 @@ mod wire;
 mod approach;
 mod compactness;
 mod components;
+mod conjectures;
 mod continuity;
 mod convergence;
 mod coordinate;

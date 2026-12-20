@@ -62,3 +62,4 @@ import Problema.Continuous
 import Problema.Compact
 import Problema.Measure
 import Problema.Induction
+import Problema.Conjecture
