@@ -20,6 +20,16 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Export a mathematical declaration without solving or certifying it.
+    Manifest {
+        file: PathBuf,
+        /// Expand a family into one standalone JSON document per line.
+        #[arg(long)]
+        family: bool,
+        /// Declare the problem constructed from a counting formula.
+        #[arg(long, conflicts_with = "family")]
+        formula: bool,
+    },
     /// Produce a verified answer or a checked refutation.
     Generate {
         problem: PathBuf,
@@ -100,6 +110,22 @@ enum Action {
 }
 fn run(cmd: Action) -> Result<bool> {
     match cmd {
+        Action::Manifest {
+            file,
+            family,
+            formula,
+        } => {
+            let input = read(file)?;
+            if family {
+                for document in family::manifests(&input)? {
+                    println!("{document}");
+                }
+            } else if formula {
+                println!("{}", problema::reformulation::manifest(&input)?);
+            } else {
+                println!("{}", problema::manifest(&input)?);
+            }
+        }
         Action::Synthesize { formula } => {
             let result = problema::reformulation::synthesize(&read(formula)?)?;
             println!("{}", result.certificate);
@@ -257,6 +283,7 @@ fn main() -> ExitCode {
         }
     };
     let label = match &cli.command {
+        Action::Manifest { .. } => "manifest export failed",
         Action::Compare { .. } => "inconclusive",
         Action::Measure { .. } => "coverage check failed",
         _ => "unverified",
