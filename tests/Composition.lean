@@ -719,3 +719,344 @@ example : Verified (decorate.design (Topologies.reference sample)) result :=
 #guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
 
 end TopologyTests
+
+namespace FieldSystemTests
+open Problema Problema.Standard
+
+-- Two free coordinates. The second row is redundant at b = 8.
+def rows (b : Rat) : List LinearSystem.Column :=
+  [[some 4,some 0,some 2,some 1],[some b,some 0,some 4,some 2]]
+def sample (b : Rat) : FieldSystems.Input :=
+  ⟨3,rows b,[.rank,.nullity,.consistent,.determined,.isFree 0,.isFree 1,.solution 1,
+    .particular 1,.kernel 1 0,.kernel 2 1,.specified 1 [some 0,some 7,some 5]],some 2⟩
+#guard LinearSystem.solve 3 (rows 8) (sample 8).queries ==
+  [some 1,some 2,some 1,some 0,some 1,some 0,none,some 2,none,some (-1/2),some (-1/2)]
+#guard LinearSystem.solve 3 (rows 7) (sample 7).queries ==
+  [some 1,some 2,some 0,some 0,some 1,some 0,none,none,none,some (-1/2),none]
+#guard LinearSystem.solve 0 [] [.rank,.nullity,.consistent,.determined] ==
+  [some 0,some 0,some 1,some 1]
+#guard LinearSystem.solve 20 [] [.nullity,.kernel 19 19,.particular 12] ==
+  [some 20,some 1,some 0]
+
+#guard (LinearSystem.compile 3 [⟨[0,2,1],4⟩]).expand 1 [3,0,5] [0,1,2] == [3,-1/2,5]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (FieldSystems.run (sample 8))
+example : Verified (decorate.design (FieldSystems.reference (sample 8))) result :=
+  (FieldSystems.composable.2 (sample 8) _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (-1,-1/2)
+#guard result.answers.max.value == some (2,2)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FieldSystemTests
+
+namespace SubspaceTests
+open Problema Problema.Standard
+
+def point : Subspace.Column := [some 1,some 1,some 1]
+def plane : Subspaces.Input :=
+  ⟨3, [[some 1,some 1,some 0],[some 1,some 0,some 1],[some 2,some 1,some 1]],
+    [.dimension, .independent, .basis 1 1, .basis 2 0, .contains point,
+     .perpendicular [some 1,some (-1),some (-1)], .project point 0, .residual point 0,
+     .distancesq point, .contains [none, some 0,some 0]], some 2⟩
+#guard Subspace.solve plane.n plane.generators plane.queries ==
+  [some 2,some 0,some (-1/2),none,some 0,some 1,some (4/3),some (-1/3),some (1/3),none]
+#guard Subspace.solve 0 [] [.dimension,.independent,.contains [],.distancesq []] ==
+  [some 0,some 1,some 1,some 0]
+#guard Subspace.solve 1 [[none]] [.dimension] == []
+#guard Subspace.solve 2 [[some 1]] [.dimension] == []
+
+def mark : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := mark.solve (Subspaces.run plane)
+example : Verified (mark.design (Subspaces.reference plane)) result :=
+  (Subspaces.composable.2 plane _ mark).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 7)
+#guard result.answers.min.value == some (-1, Rat.mk' (-1) 2)
+#guard result.answers.max.value == some (2,2)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end SubspaceTests
+
+namespace SpectralChecks
+
+open Problema Problema.Standard
+
+def rows := [[some (0 : Rat),some (1/2)],[some 2,some 0]]
+def system : Spectra.Input :=
+  ⟨rows, [.projector (some (-1)) 0 1, .projector (some 1) 0 1], some (1/4)⟩
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := decorate.solve (Spectra.run system)
+example : Verified (decorate.design (Spectra.reference system)) result :=
+  (Spectra.composable.2 system _ decorate).1
+#guard result.answers.one.value == some (4,-1/4)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 2)
+#guard result.answers.min.value == some (4,-1/4)
+#guard result.answers.max.value == some (4,1/4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+#guard Spectrum.solve rows [.eigenvalues,.eigenpair (some 1) (some 1) (some 2),
+  .eigenvector (some (-1)) 0,.diagonal 1,.basis 1 0,.projector (some 0) 0 0] ==
+  [some (-1),some 1,some 1,some (1/2),some 1,some (-1),none]
+#guard Spectrum.solve [[some 0,some 1],[some 0,some 0]]
+  [.diagonalizable,.eigenvector (some 0) 0,.basis 0 0,.projector (some 0) 0 0] ==
+  [some 0,some 1,none,none]
+#guard Spectrum.solve [[some 0,some 0],[some 0,some 0]]
+  [.diagonalizable,.eigenpair (some 0) (some 0) (some 0),.basis 1 1,.projector (some 0) 0 0] ==
+  [some 1,some 0,some 1,some 1]
+#guard Spectrum.solve [[some 1,none],[some 2,some 3]] [.diagonalizable] == []
+#guard Spectrum.solve [[some 1,some 0],[some 2]] [.diagonalizable] == []
+
+end SpectralChecks
+
+namespace FactorTests
+
+open Problema Problema.Standard
+
+def squared : Factors.Column := [some 2,some (-4),some 2,some 0]
+def sample : Factorizations.Input :=
+  ⟨[some 2,some (-3),some 0,some 1],
+    [.multiplicity (some 1), .quotient squared 1, .remainder squared 0, .divisible squared,
+     .residue (some 2), .reconstruct [squared,[some 1,some (1/2)]], .reconstruct [squared],
+     .quotient [some 0] 1, .reconstruct [[none]], .multiplicity none], some 2⟩
+def expected : List (Option Rat) :=
+  [some 2,some (1/2),some 0,some 1,some 4,some 1,some 0,none,none,none]
+#guard Factors.solve sample.polynomial sample.queries == expected
+example : Factors.reading sample.polynomial sample.queries = expected := by
+  rw [Factors.exact]
+  decide +kernel
+
+def annotate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := annotate.solve (Factorizations.run sample)
+example : Verified (annotate.design (Factorizations.reference sample)) result :=
+  (Factorizations.composable.2 sample _ annotate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (1,0)
+#guard result.answers.max.value == some (1,4)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+#guard Factors.solve [] [.multiplicity (some 0),.divisible squared,.residue (some 1)] ==
+  [none,some 1,some 0]
+#guard Factors.solve [some 1] [.reconstruct [], .remainder [some 1] 0] == [some 1,some 0]
+#guard Factors.solve [none] sample.queries == []
+#guard Factors.solve (List.replicate 40 (some 0) ++ [some 1]) [.multiplicity (some 0)] ==
+  [some 40]
+
+end FactorTests
+
+namespace PolynomialRootChecks
+open Problema Problema.Standard
+
+def quartic : List (Option Rat) := [some 1,some 0,some (-5),some 0,some 4]
+def sample : PolynomialRoots.Input :=
+  ⟨[(.rational,quartic),(.integral,quartic),(.rational,[some 0,some 0,some 1])],some (1/2)⟩
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := decorate.solve (PolynomialRoots.run sample)
+example : Verified (decorate.design (PolynomialRoots.reference sample)) result :=
+  (PolynomialRoots.composable.2 sample _ decorate).1
+#guard PolynomialRoot.reading sample.queries == PolynomialRoot.solve sample.queries
+#guard PolynomialRoot.solve [(.integral,quartic)] == [some 1,some (-1)]
+#guard PolynomialRoot.solve [(.rational,quartic)] ==
+  [some 1,some (-1),some (1/2),some (-1/2)]
+#guard PolynomialRoot.solve [(.infinite,[]),(.infinite,[some 0]),(.infinite,[some 3]),
+    (.infinite,[none]),(.rational,[some 0])] == [some 1,some 1,some 0]
+#guard result.answers.one.value == some (2,1/2)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (1,-1)
+#guard result.answers.max.value == some (1,1)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PolynomialRootChecks
+
+namespace OrbitTests
+open Problema Problema.Standard
+
+def necklace : Symmetry.Query := .ring .necklaces 3 (some 3)
+def bracelet : Symmetry.Query := .ring .bracelets 3 (some 3)
+def sample : Orbits.Input :=
+  ⟨[necklace,bracelet,.add necklace bracelet,.mul necklace bracelet,
+    .mul (.ring .necklaces 0 none) bracelet,.ring .bracelets 2 (some (1/2))], some 110⟩
+def expected : List (Option Rat) := [some 11,some 10,some 21,some 110,none,none]
+#guard Symmetry.reading sample.queries == expected
+#guard Symmetry.solve sample.queries == expected
+#guard Symmetry.solve [.ring .bracelets 0 (some 0),.ring .necklaces 1 (some 0)] ==
+  [some 1,some 0]
+#guard Symmetry.count .necklaces 256 2 > 2^248
+
+def shift : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 110))
+def result := shift.solve (Orbits.run sample)
+example : Verified (shift.design (Orbits.reference sample)) result :=
+  (Orbits.composable.2 sample _ shift).1
+#guard result.answers.one.value == some (99,11)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (100,10)
+#guard result.answers.max.value == some (0,110)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end OrbitTests
+
+namespace ComponentTests
+
+open Problema Problema.Standard
+
+def generators : Topology.Family 3 := [Topology.points [0,1],Topology.points [1,2]]
+def endpoints : Connectivity.Input :=
+  ⟨3,generators,some (Topology.points [0,2]),
+    [.connected,.same 0 2,.same 1 1,.component 1,.component 2,.representatives,
+     .sizes,.count,.clopen (Topology.points [0]),.clopen (Topology.points [1]),.clopencount],some 4⟩
+def answers : List (Option Rat) :=
+  [some 0,some 0,some 0,some 2,some 0,some 2,some 1,some 1,some 2,some 1,some 0,some 4]
+#guard Connected.reading 3 generators endpoints.subspace endpoints.queries == answers
+#guard Connected.solve 3 generators endpoints.subspace endpoints.queries == answers
+#guard Connected.solve 3 generators (some (fun _ => true))
+  [.same 0 2,.sizes,.count,.clopencount] == [some 1,some 3,some 1,some 2]
+#guard Connected.solve 0 [] (some Fin.elim0) [.connected,.count,.clopencount] ==
+  [some 1,some 0,some 1]
+#guard Connected.solve 0 [] none [.connected,.count,.clopencount] == []
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Connectivity.run endpoints)
+example : Verified (decorate.design (Connectivity.reference endpoints)) result :=
+  (Connectivity.composable.2 endpoints _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (4,4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ComponentTests
+
+namespace HomeomorphismTests
+
+open Problema Problema.Standard
+
+def s : Topology.Family 3 := [Topology.points [0,1], Topology.points [1,2]]
+def t : Topology.Family 3 := [Topology.points [0,2], Topology.points [0,1]]
+def sample : Homeomorphisms.Input :=
+  ⟨3, some s, [.homeomorphic 3 (some t), .images 3 (some t) 0,
+    .check 3 (some t) [1,0,2].get, .check 3 (some []) [1,0,2].get,
+    .check 3 (some t) [1,0,1].get, .kolmogorov, .profile, .frequency (some 2),
+    .homeomorphic 0 (some []), .frequency none, .homeomorphic 3 none], some 2⟩
+
+#guard Homeomorphism.solve sample.n sample.generators sample.queries ==
+  [some 1, some 1, some 2, some 1, some 0, some 0, some 1, some 2,
+   some 1, some 2, some 2, some 0, none, none]
+#guard Homeomorphism.solve 0 (some [])
+  [.homeomorphic 0 (some []), .check 0 (some []) Fin.elim0, .kolmogorov] ==
+  [some 1, some 1, some 1]
+#guard Homeomorphism.solve 2 (some []) [.kolmogorov, .images 2 (some []) 1] ==
+  [some 0, some 0, some 1]
+#guard Homeomorphism.solve 2 none [.frequency (some 1), .kolmogorov] == []
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Homeomorphisms.run sample)
+example : Verified (decorate.design (Homeomorphisms.reference sample)) result :=
+  (Homeomorphisms.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (2,2)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end HomeomorphismTests
+
+namespace FirstOrderTests
+
+open Problema Problema.Standard
+
+-- In a serial relation every point has a successor. Only some serial
+-- relations have a common successor, and no particular one is forced.
+def serial : Quantified.Formula 2 [2] 0 := .univ (.ex (.atom ⟨0,of_decide_eq_true rfl⟩ [.bound 1,.bound 0] rfl))
+def common : Quantified.Formula 2 [2] 1 := .univ (.atom ⟨0,of_decide_eq_true rfl⟩ [.bound 0,.bound 1] rfl)
+def sample : FirstOrder.Input :=
+  ⟨2,[⟨2,[.hole,.hole,.hole,.hole],rfl⟩],[serial],
+    [.models (.neg (.ex common)), .number (.literal true), .entails (.ex common),
+     .possible (.ex common), .witnesses common, .forced common],some 9⟩
+
+#guard Quantified.solve sample.n sample.tables sample.theory sample.queries ==
+  [some 6,some 9,some 9,some 0,some 1,some 0,some 1]
+#guard Quantified.solve 0 [] [] [.possible (.ex (.literal true)),
+  .entails (.univ (.literal false))] == [some 0,some 1]
+#guard Quantified.solve 1 [] [.literal false] [.forced (.literal false),
+  .witnesses (.literal true),.number (.literal true)] == [some 0,some 0]
+#guard Quantified.solve 0 [⟨0,[.fixed none],rfl⟩] [] [.entails (.literal true)] == []
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (FirstOrder.run sample)
+example : Verified (decorate.design (FirstOrder.reference sample)) result :=
+  (FirstOrder.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (9,9)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FirstOrderTests
+
+namespace SolidTests
+open Problema Problema.Standard
+
+def cube (a b : Rat) : Solid.Expr := .box ⟨⟨a,b⟩,⟨a,b⟩,⟨a,b⟩⟩
+def shell (n : Rat) : Solid.Expr := .combine .difference (cube 0 n) (cube 1 (n-1))
+def sample : Solids.Input :=
+  let s := some (shell 4)
+  ⟨[.volume s,.surface s,.contains s (some (1,1,1)),.contains s (some (3,1,1)),
+    .volume none,.contains s none],some 100⟩
+def decorate : Steps Rat (Rat × Rat) :=
+  .thenDo (.thenDo .start (.define fun x => 100 - x)) .swap
+def result := decorate.solve (Solids.run sample)
+example : Verified (decorate.design (Solids.reference sample)) result :=
+  (Solids.composable.2 sample _ decorate).1
+
+#guard Solid.reading sample.queries == [some 56,some 120,some 0,some 1,none,none]
+#guard Solid.solve sample.queries == Solid.reading sample.queries
+#guard result.answers.one.value == some (44,56)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (100,0)
+#guard result.answers.max.value == some (-20,120)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (shell 2).surface == 24
+#guard (shell (10^30)).volume == 6*(10^30)^2 - 12*10^30 + 8
+#guard (Solid.Expr.combine .intersection (cube 1 4) (cube 4 5)).surface == 0
+#guard (Solid.Expr.combine .union (cube 1 2) (cube 2 3)).surface == 12
+#guard (Solid.Expr.combine .difference (cube 0 1) (cube 0 1)).volume == 0
+#guard (cube 1 0).surface == 0
+
+end SolidTests

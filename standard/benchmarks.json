@@ -2708,5 +2708,725 @@
       "questions": [{"ask":"prove-le","bound":"$n"}]
     },
     "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "coupled-coordinates",
+    "family": "linear-systems",
+    "tier": "core",
+    "scope": "A parameter moves two lines from parallel to a common point with equal or distinct coordinates",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["linsolve",2,["equations",["equation",2,1,1],["equation",3,1,["add",1,"$n"]]],["solution",0],["solution",1]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-coordinates",
+    "family": "linear-systems",
+    "tier": "boundary",
+    "scope": "With no unknowns, consistency distinguishes the empty tuple from no solution",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["linsolve",0,["equations",["equation","$n"]],["rank"],["nullity"],["consistent"],["determined"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "singular-equations",
+    "family": "linear-systems",
+    "tier": "boundary",
+    "scope": "A dependent row can destroy consistency while preserving the kernel",
+    "template": {
+      "parameters": {"n": [4,5]},
+      "where": ["linsolve",2,["equations",["equation",2,1,1],["equation","$n",2,2]],["rank"],["nullity"],["consistent"],["determined"],["particular",0],["kernel",1,0],["solution",1]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":4,"refute":["unique","prove"]},{"count":3,"refute":["unique"]}]
+  },
+  {
+    "id": "partial-right-side",
+    "family": "linear-systems",
+    "tier": "boundary",
+    "scope": "An undefined right-hand side removes every observation, including the free-column test",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["linsolve",2,["equations",["equation",["div",1,"$n"],0,1]],["solution",0],["particular",1],["kernel",0,1],["isfree",1]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "prescribed-coordinates",
+    "family": "linear-systems",
+    "tier": "composition",
+    "scope": "Combine a rational assignment of two free coordinates with a particular solution and a null vector",
+    "template": {
+      "parameters": {"n": [0,1,3]},
+      "where": ["linsolve",3,["equations",["equation",4,0,2,1],["equation",8,0,4,2]],["specified",1,["values",0,0,["mul",2,"$n"]]],["kernel",2,1],["particular",1],["specified",0,["values",["div",1,"$n"],1,2]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":[]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "doubling-system",
+    "family": "linear-systems",
+    "tier": "scale",
+    "scope": "Twelve equations determine the first coordinate as 2048 times a 31-digit endpoint",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["linsolve",12,["equations",["equation",0,1,-2,0,0,0,0,0,0,0,0,0,0],["equation",0,0,1,-2,0,0,0,0,0,0,0,0,0],["equation",0,0,0,1,-2,0,0,0,0,0,0,0,0],["equation",0,0,0,0,1,-2,0,0,0,0,0,0,0],["equation",0,0,0,0,0,1,-2,0,0,0,0,0,0],["equation",0,0,0,0,0,0,1,-2,0,0,0,0,0],["equation",0,0,0,0,0,0,0,1,-2,0,0,0,0],["equation",0,0,0,0,0,0,0,0,1,-2,0,0,0],["equation",0,0,0,0,0,0,0,0,0,1,-2,0,0],["equation",0,0,0,0,0,0,0,0,0,0,1,-2,0],["equation",0,0,0,0,0,0,0,0,0,0,0,1,-2],["equation","$n",0,0,0,0,0,0,0,0,0,0,0,1]],["solution",0]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "orthogonal-remainders",
+    "family": "linear-spaces",
+    "tier": "core",
+    "scope": "A line, plane and full three-space give zero, one and two defined entries of an ordered orthogonal basis",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["subspaces",["span",3,["vector",1,1,0],["vector",0,"$n",0],["vector",0,0,["mul","$n",["sub","$n",1]]]],["basis",1,1],["basis",2,2]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-generators",
+    "family": "linear-spaces",
+    "tier": "boundary",
+    "scope": "The empty list is independent and spans the only vector in dimension zero",
+    "template": {
+      "parameters": {"n": [0]},
+      "where": ["subspaces",["span",0],["dimension"],["independent"],["contains",["vector"]],["distancesq",["vector"]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "partial-generators",
+    "family": "linear-spaces",
+    "tier": "boundary",
+    "scope": "An undefined generator invalidates the span while an undefined test vector affects only its own query",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["subspaces",["span",2,["vector",1,0],["vector",["div",1,"$n"],0]],["dimension"],["independent"],["basis",1,0],["contains",["vector",["div",1,["sub",1,"$n"]],1]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "projection-onto-plane",
+    "family": "linear-spaces",
+    "tier": "composition",
+    "scope": "Combine membership, projection, residual and squared distance for a plane with a redundant generator",
+    "template": {
+      "parameters": {"n": [-1,2]},
+      "where": ["subspaces",["span",3,["vector",1,1,0],["vector",1,0,1],["vector",2,1,1]],["project",["vector","$n",1,1],0],["residual",["vector","$n",1,1],1],["distancesq",["vector","$n",1,1]],["contains",["vector","$n",1,1]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":3,"refute":["prove"]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "skipped-vector",
+    "family": "linear-spaces",
+    "tier": "composition",
+    "scope": "Retain the sign and scale of a fractional generator, skip zero and test perpendicularity after adjoining a direction",
+    "template": {
+      "parameters": {"n": [-1,1]},
+      "where": ["subspaces",["span",2,["vector",["div",1,2],["div",-1,2]],["vector",0,0],["vector",1,"$n"]],["dimension"],["basis",0,1],["basis",1,0],["perpendicular",["vector",1,1]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "nearly-parallel",
+    "family": "linear-spaces",
+    "tier": "scale",
+    "scope": "Compute squared distance 1/(1+2n²) from a unit vector to the plane of two nearly parallel directions at n = 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["subspaces",["span",3,["vector","$n",1,0],["vector",["add","$n",1],1,["div",1,"$n"]]],["distancesq",["vector",1,0,0]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "spectrum-roots",
+    "family": "linear-spectra",
+    "tier": "core",
+    "scope": "Rational eigenvalues of the companion matrix for t² − n, with irrational, repeated and distinct roots",
+    "template": {
+      "parameters": {"n": [2,0,9]},
+      "where": ["spectrum",["matrix",["row",0,1],["row","$n",0]],["eigenvalues"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "spectrum-partial",
+    "family": "linear-spectra",
+    "tier": "boundary",
+    "scope": "A missing entry suppresses the diagonalizability test while a negative discriminant returns zero",
+    "template": {
+      "parameters": {"n": [0,-1]},
+      "where": ["spectrum",["matrix",["row",0,1],["row",["div",1,"$n"],0]],["eigenvalues"],["diagonalizable"],["basis",0,0]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"all"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "spectrum-repeated",
+    "family": "linear-spectra",
+    "tier": "boundary",
+    "scope": "A scalar matrix has the identity projection while a nontrivial Jordan block has only one eigenline",
+    "template": {
+      "parameters": {"n": [0,3]},
+      "where": ["spectrum",["matrix",["row",2,"$n"],["row",0,2]],["eigenvector",2,0],["diagonalizable"],["basis",1,1],["projector",2,0,0]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "spectrum-singular",
+    "family": "linear-spectra",
+    "tier": "boundary",
+    "scope": "A singular family with a nonzero kernel vector, the zero vector and an ordered eigenbasis when the roots differ",
+    "template": {
+      "parameters": {"n": [-2,0,3]},
+      "where": ["spectrum",["matrix",["row","$n",1],["row",["mul","$n","$n"],"$n"]],["eigenpair",0,1,["neg","$n"]],["eigenpair",0,0,0],["diagonal",0],["basis",1,0]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":2,"refute":[]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "spectrum-projection",
+    "family": "linear-spectra",
+    "tier": "composition",
+    "scope": "Recover an oblique projector and compare its entry with the larger eigenvalue, its eigenvector and an eigenpair test",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["spectrum",["matrix",["row",["div",1,2],["div",1,3]],["row",["div",["mul","$n","$n"],3],["div",1,2]]],["basis",1,1],["diagonal",1],["projector",["add",["div",1,2],["div","$n",3]],0,1],["eigenpair",["add",["div",1,2],["div","$n",3]],1,"$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":4,"refute":["prove"]}]
+  },
+  {
+    "id": "spectrum-large",
+    "family": "linear-spectra",
+    "tier": "scale",
+    "scope": "Separate roots ±10³⁰ and recover the positive root’s projection entry 1/(2 × 10³⁰)",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["spectrum",["matrix",["row",0,1],["row",["mul","$n","$n"],0]],["projector","$n",0,1]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "root-orders",
+    "family": "polynomial-factors",
+    "tier": "core",
+    "scope": "The polynomial n(X−1)² has no finite multiplicity at n=0. At n=1 both queries find the double root.",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["factors",["values","$n",["mul",-2,"$n"],"$n"],["multiplicity",1],["multiplicity","$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["sub",3,"$n"]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "vanishing-divisor",
+    "family": "polynomial-factors",
+    "tier": "boundary",
+    "scope": "Divide 1+X+X² by nX. A zero divisor contributes no coefficient or test result.",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["factors",["values",1,1,1],["quotient",["values",0,"$n"],1],["remainder",["values",0,"$n"],0],["divisible",["values",0,"$n"]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":2,"refute":["unique"]},{"count":3,"refute":["unique"]}]
+  },
+  {
+    "id": "constant-dividend",
+    "family": "polynomial-factors",
+    "tier": "boundary",
+    "scope": "A higher degree divisor leaves the constant unchanged. Compare with the empty product and omit an undefined evaluation.",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["factors",["values","$n",0,0],["quotient",["values",1,0,1],0],["remainder",["values",1,0,1],0],["multiplicity",0],["reconstruct"],["residue",["div",1,0]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "repeated-factor",
+    "family": "polynomial-factors",
+    "tier": "composition",
+    "scope": "Reconstruct X³−3X+2 with two rescaled copies of X−1. Check divisibility and read the cofactor.",
+    "template": {
+      "parameters": {"n": [2,-2]},
+      "where": ["factors",["values",2,-3,0,1],["reconstruct",["values",["div",-1,2],["div",1,2]],["values",-2,2],["values","$n",1]],["multiplicity",1],["divisible",["values",1,-2,1]],["quotient",["values",1,-2,1],0]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "linear-remainder",
+    "family": "polynomial-factors",
+    "tier": "composition",
+    "scope": "Evaluate X²−1/4 at n/2 and compare with its remainder modulo 2X−n.",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["factors",["values",["div",-1,4],0,1],["residue",["div","$n",2]],["remainder",["values",["neg","$n"],2],0]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "high-multiplicity",
+    "family": "polynomial-factors",
+    "tier": "scale",
+    "scope": "Extract the exact multiplicity of the repeated root in the expanded form of (X−1)^32.",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["factors",["values",1,-32,496,-4960,35960,-201376,906192,-3365856,10518300,-28048800,64512240,-129024480,225792840,-347373600,471435600,-565722720,601080390,-565722720,471435600,-347373600,225792840,-129024480,64512240,-28048800,10518300,-3365856,906192,-201376,35960,-4960,496,-32,1],["multiplicity","$n"]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "polyroots",
+    "family": "polynomial-roots",
+    "tier": "core",
+    "scope": "All rational roots of 2x³ − 3nx² + n, including a triple root and a repeated root beside a negative fraction",
+    "template": {
+      "parameters": {"n": [2,0,1]},
+      "where": ["polyroots",["rational",["values","$n",0,["mul",-3,"$n"],2]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "infinite-roots",
+    "family": "polynomial-roots",
+    "tier": "boundary",
+    "scope": "Separate an absent coefficient, the zero polynomial and a nonzero constant",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["polyroots",["infinite",["values",["when",["ge","$n",0],"$n"],0,0,0]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":["prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "integer-quartic",
+    "family": "polynomial-roots",
+    "tier": "boundary",
+    "scope": "Keep integer roots of (4x² − 1)(x² − n) while excluding the two half-integers",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["polyroots",["integral",["values","$n",0,["sub",-1,["mul",4,"$n"]],0,4]]],
+      "questions": [{"ask":"all"},{"ask":"unique"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]},{"count":0,"refute":["unique"]}]
+  },
+  {
+    "id": "shared-rational-roots",
+    "family": "polynomial-roots",
+    "tier": "composition",
+    "scope": "Combine roots of x(x − 1)² and (4x² − 1)(x² − n), counting a common root once",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["polyroots",["rational",["values",0,1,-2,1]],["rational",["values","$n",0,["sub",-1,["mul",4,"$n"]],0,4]]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"count"}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":5,"refute":[]}]
+  },
+  {
+    "id": "padded-roots",
+    "family": "polynomial-roots",
+    "tier": "composition",
+    "scope": "Combine integer roots of x² − 1 with a padded cubic with a double zero and a partial rational coefficient",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["polyroots",["integral",["values",-1,0,1]],["rational",["values",0,0,["div",-1,"$n"],1,0,0]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":2,"refute":["prove"]},{"count":3,"refute":[]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "degree-thirty-two",
+    "family": "polynomial-roots",
+    "tier": "scale",
+    "scope": "Find both rational roots of x³² + n(x¹⁷ − x¹⁵) − 1 at n = 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["polyroots",["rational",["values",-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,["neg","$n"],0,"$n",0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]]],
+      "questions": [{"ask":"count"}]
+    },
+    "expect": [{"count":2,"refute":[]}]
+  },
+  {
+    "id": "ring-reflections",
+    "family": "combinatorics-symmetry",
+    "tier": "core",
+    "scope": "Compare six-bead necklaces and bracelets as the palette becomes valid and reflection starts identifying distinct necklaces",
+    "template": {
+      "parameters": {"n": [-1,1,2]},
+      "where": ["symmetry",["necklaces",6,"$n"],["bracelets",6,"$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "short-rings",
+    "family": "combinatorics-symmetry",
+    "tier": "boundary",
+    "scope": "Include the empty ring, zero colors and lengths one and two where some symmetries act identically",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["symmetry",["necklaces",0,"$n"],["bracelets",1,"$n"],["necklaces",2,"$n"],["bracelets",2,"$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "partial-palettes",
+    "family": "combinatorics-symmetry",
+    "tier": "boundary",
+    "scope": "A fractional or undefined number of colors invalidates its own query even at length zero",
+    "template": {
+      "parameters": {"n": [0,3,2]},
+      "where": ["symmetry",["necklaces",3,["div",2,"$n"]],["bracelets",0,["div",1,"$n"]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":0,"refute":["one"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "odd-ring-pairs",
+    "family": "combinatorics-symmetry",
+    "tier": "composition",
+    "scope": "Count pairs of independent three-bead necklaces and five-bead bracelets, then compare with choosing one ring of either type",
+    "template": {
+      "parameters": {"n": [1,3]},
+      "where": ["symmetry",["mul",["necklaces",3,"$n"],["bracelets",5,"$n"]],["add",["necklaces",3,"$n"],["bracelets",5,"$n"]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "zero-ring-product",
+    "family": "combinatorics-symmetry",
+    "tier": "composition",
+    "scope": "Multiplying by a zero count still requires a valid second palette",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["symmetry",["necklaces",4,2],["mul",["necklaces",1,0],["bracelets",5,["div",4,"$n"]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "large-bracelets",
+    "family": "combinatorics-symmetry",
+    "tier": "scale",
+    "scope": "Count bracelets with 64 beads and 10³⁰ colors among 10¹⁹²⁰ labeled colorings",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["symmetry",["bracelets",64,"$n"]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "sublevel-components",
+    "family": "topology-connectedness",
+    "tier": "core",
+    "scope": "Least indices of components before either endpoint appears, with one or both endpoints, and after the middle point joins them",
+    "template": {
+      "parameters": {"n": [-1,0,1,2]},
+      "where": ["components",["space",3,["points",0,1],["points",1,2]],["sublevel","$n",["values",0,2,1]],["representatives"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "empty-subspace",
+    "family": "topology-connectedness",
+    "tier": "boundary",
+    "scope": "An undefined threshold omits the subspace while a defined empty subspace has zero components and one clopen",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["components",["space",0],["sublevel",["div",1,"$n"],["values"]],["connected"],["clopen",["points"]],["sizes"],["componentcount"],["clopencount"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "indiscrete-components",
+    "family": "topology-connectedness",
+    "tier": "boundary",
+    "scope": "A pair of indistinguishable points ceases to be clopen when a third enters the subspace",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["components",["space",3],["sublevel","$n",["values",0,0,1]],["clopen",["points",0,1,1]],["same",0,2],["component",2],["sizes"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "unions-of-components",
+    "family": "topology-connectedness",
+    "tier": "composition",
+    "scope": "Joining two singletons leaves a separate pair and halves the number of clopens from eight to four",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["components",["space",5,["points",0,1],["points",1,2],["points",3,4]],["sublevel","$n",["values",0,1,0,0,0]],["sizes"],["componentcount"],["clopencount"],["connected"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":4}]
+    },
+    "expect": [{"count":5,"refute":["prove"]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "fence-components",
+    "family": "topology-connectedness",
+    "tier": "composition",
+    "scope": "A rational threshold includes the middle point at equality and connects opposite ends through four alternating comparisons",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["components",["space",5,["points",0,1],["points",1,2,3],["points",3,4]],["sublevel",["div","$n",2],["values",0,0,["div",1,2],0,0]],["same",0,4],["component",0],["clopen",["points",0,1]],["connected"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":5,"refute":["prove"]}]
+  },
+  {
+    "id": "discrete-clopens",
+    "family": "topology-connectedness",
+    "tier": "scale",
+    "scope": "Count all 4,294,967,296 clopens of a discrete 32-point space from singleton components",
+    "template": {
+      "parameters": {"n": [4294967296]},
+      "where": ["components",["space",32,["points",0],["points",1],["points",2],["points",3],["points",4],["points",5],["points",6],["points",7],["points",8],["points",9],["points",10],["points",11],["points",12],["points",13],["points",14],["points",15],["points",16],["points",17],["points",18],["points",19],["points",20],["points",21],["points",22],["points",23],["points",24],["points",25],["points",26],["points",27],["points",28],["points",29],["points",30],["points",31]],["whole"],["clopencount"]],
+      "questions": [{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "possible-images",
+    "family": "topology-equivalence",
+    "tier": "core",
+    "scope": "Track a point through every relabeling as its sublevel changes from a pair to either singleton",
+    "template": {
+      "parameters": {"n": [0,-1,1]},
+      "where": ["homeomorphism",["space",3,["sublevel",0,["values","$n",["neg","$n"],1]]],["images",["space",3,["points",0]],0]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-bijection",
+    "family": "topology-equivalence",
+    "tier": "boundary",
+    "scope": "The empty map is a homeomorphism while the frequency query can have an undefined argument",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["homeomorphism",["space",0],["homeomorphic",["space",0]],["check",["space",0],["map"]],["frequency",["div",1,"$n"]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":["prove"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "partial-subbasis",
+    "family": "topology-equivalence",
+    "tier": "boundary",
+    "scope": "An undefined height suppresses every source query and two points in the defined space are indistinguishable",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["homeomorphism",["space",3,["sublevel",1,["values",0,["div",1,"$n"],2]]],["profile"],["kolmogorov"],["frequency",2]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"count"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":0,"refute":["min","max"]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "equal-neighborhood-sizes",
+    "family": "topology-equivalence",
+    "tier": "composition",
+    "scope": "Two T0 spaces have the same neighborhood size multiset but only one has disjoint two-point minimal neighborhoods",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["homeomorphism",["space",4,["points",0],["points",1],["points",1,2],["points",0,3]],["homeomorphic",["space",4,["points",0],["points",1],["points",1,2],["points",1,3]]],["profile"],["frequency","$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":3,"refute":["prove"]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "inverse-continuity",
+    "family": "topology-equivalence",
+    "tier": "composition",
+    "scope": "Compare a continuous bijection with discontinuous inverse to a relabeling and collect all possible images",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["homeomorphism",["space",3,["points",0,1],["points",1,2]],["check",["space",3],["map",1,0,2]],["check",["space",3,["points",0,1],["sublevel","$n",["values",0,2,1]]],["map",1,0,2]],["images",["space",3,["points",0,1],["sublevel","$n",["values",0,2,1]]],0]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "discrete-reversal",
+    "family": "topology-equivalence",
+    "tier": "scale",
+    "scope": "Verify a specified reversal on a discrete space with 32 points and over four billion opens",
+    "template": {
+      "parameters": {"n": [0]},
+      "where": ["homeomorphism",["space",32,["points",0],["points",1],["points",2],["points",3],["points",4],["points",5],["points",6],["points",7],["points",8],["points",9],["points",10],["points",11],["points",12],["points",13],["points",14],["points",15],["points",16],["points",17],["points",18],["points",19],["points",20],["points",21],["points",22],["points",23],["points",24],["points",25],["points",26],["points",27],["points",28],["points",29],["points",30],["points",31]],["check",["space",32,["points",0],["points",1],["points",2],["points",3],["points",4],["points",5],["points",6],["points",7],["points",8],["points",9],["points",10],["points",11],["points",12],["points",13],["points",14],["points",15],["points",16],["points",17],["points",18],["points",19],["points",20],["points",21],["points",22],["points",23],["points",24],["points",25],["points",26],["points",27],["points",28],["points",29],["points",30],["points",31]],["map",31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0]]],
+      "questions": [{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "possible-members",
+    "family": "logic-quantifiers",
+    "tier": "core",
+    "scope": "A unary predicate may select only eligible individuals. Find every individual selected in some model",
+    "template": {
+      "parameters": {"n": [0,1,3]},
+      "where": ["quantified",3,["tables",["relation",1,"$n",["sub","$n",1],["sub","$n",2]],["relation",1,["hole"],["hole"],["hole"]]],["theory",["forall",["implies",["atom",1,["bound",0]],["atom",0,["bound",0]]]]],["witnesses",["atom",1,["bound",0]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-quantification",
+    "family": "logic-quantifiers",
+    "tier": "boundary",
+    "scope": "Universal and existential sentences on the empty domain with a partial nullary relation",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["quantified",0,["tables",["relation",0,["div",1,"$n"]],["relation",1]],["theory",["atom",0]],["entails",["forall",["atom",1,["bound",0]]]],["possible",["exists",true]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "inconsistent-theory",
+    "family": "logic-quantifiers",
+    "tier": "boundary",
+    "scope": "Compare vacuous entailment and forced witnesses with a theory requiring a nonempty unary predicate",
+    "template": {
+      "parameters": {"n": [-1,1]},
+      "where": ["quantified",2,["tables",["relation",0,"$n"],["relation",1,["hole"],["hole"]]],["theory",["atom",0],["exists",["atom",1,["bound",0]]]],["forced",["atom",1,["bound",0]]],["entails",false],["possible",true],["number",true]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "common-witness",
+    "family": "logic-quantifiers",
+    "tier": "composition",
+    "scope": "Compare a separate successor for every point with one common successor for the whole domain",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["quantified",2,["tables",["relation",2,1,"$n",0,1]],["theory"],["entails",["forall",["exists",["atom",0,["bound",1],["bound",0]]]]],["entails",["exists",["forall",["atom",0,["bound",0],["bound",1]]]]],["forced",["forall",["atom",0,["bound",0],["bound",1]]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "symmetric-completions",
+    "family": "logic-quantifiers",
+    "tier": "composition",
+    "scope": "Constrain a symmetric relation by its diagonal, count models and recover codes witnessing an off-diagonal edge",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["quantified",2,["tables",["relation",2,["hole"],["hole"],["hole"],["hole"]],["relation",1,0,"$n"]],["theory",["forall",["forall",["iff",["atom",0,["bound",0],["bound",1]],["atom",0,["bound",1],["bound",0]]]]],["forall",["iff",["atom",0,["bound",0],["bound",0]],["atom",1,["bound",0]]]]],["number",true],["models",["exists",["exists",["and",["not",["eq",["bound",0],["bound",1]]],["atom",0,["bound",1],["bound",0]]]]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":6}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "serial-relations",
+    "family": "logic-quantifiers",
+    "tier": "scale",
+    "scope": "Count the 196 serial relations among 256 completions of a three-point relation with one prescribed loop",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["quantified",3,["tables",["relation",2,["hole"],["hole"],["hole"],["hole"],["hole"],["hole"],["hole"],["hole"],"$n"]],["theory"],["number",["forall",["exists",["atom",0,["bound",1],["bound",0]]]]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "solid-cube",
+    "family": "geometry-solid",
+    "tier": "core",
+    "scope": "The volume and surface area of a box of dimensions 12/n by 6 by 6 agree at n = 2",
+    "template": {
+      "parameters": {"n": [0,2,1]},
+      "where": ["solids",["volume",["box",0,0,0,["div",12,"$n"],6,6]],["surface",["box",0,0,0,["div",12,"$n"],6,6]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":216}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "solid-thickness",
+    "family": "geometry-solid",
+    "tier": "boundary",
+    "scope": "Reversed and zero widths give the empty solid. Positive width includes the lower face and excludes the upper face",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["solids",["volume",["box",0,0,0,"$n",2,3]],["surface",["box",0,0,0,"$n",2,3]],["contains",["box",0,0,0,"$n",2,3],0,1,1],["contains",["box",0,0,0,"$n",2,3],"$n",1,1]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":6}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":[]},{"count":4,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "solid-overlap",
+    "family": "geometry-solid",
+    "tier": "boundary",
+    "scope": "Two cubes overlap in a slab, meet at a cut or have a gap",
+    "template": {
+      "parameters": {"n": [1,2,3]},
+      "where": ["solids",["volume",["intersection",["box",0,0,0,2,2,2],["box","$n",0,0,["add","$n",2],2,2]]],["surface",["intersection",["box",0,0,0,2,2,2],["box","$n",0,0,["add","$n",2],2,2]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":4}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "solid-seam",
+    "family": "geometry-solid",
+    "tier": "composition",
+    "scope": "The shared face disappears from the union at contact and two walls appear across a gap",
+    "template": {
+      "parameters": {"n": [1,2,3]},
+      "where": ["solids",["volume",["union",["box",0,0,0,2,2,2],["box","$n",0,0,["add","$n",2],2,2]]],["surface",["union",["box",0,0,0,2,2,2],["box","$n",0,0,["add","$n",2],2,2]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":40}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "solid-cavity",
+    "family": "geometry-solid",
+    "tier": "composition",
+    "scope": "Removing an interior unit cube adds six units of surface area. Cutting out a corner preserves the area",
+    "template": {
+      "parameters": {"n": [1,3]},
+      "where": ["solids",["volume",["difference",["box",0,0,0,4,4,4],["box",1,1,1,["add","$n",1],["add","$n",1],["add","$n",1]]]],["surface",["difference",["box",0,0,0,4,4,4],["box",1,1,1,["add","$n",1],["add","$n",1],["add","$n",1]]]]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":96}]
+    },
+    "expect": [{"count":2,"refute":["prove"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "solid-shell",
+    "family": "geometry-solid",
+    "tier": "scale",
+    "scope": "Unit-thick walls enclose a cubic cavity in a cube of side 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["solids",["volume",["difference",["box",0,0,0,"$n","$n","$n"],["box",1,1,1,["sub","$n",1],["sub","$n",1],["sub","$n",1]]]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
   }
 ]

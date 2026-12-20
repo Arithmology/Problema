@@ -44,8 +44,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 1833);
-    assert_eq!(suites.len(), 186);
+    assert_eq!(count, 2418);
+    assert_eq!(suites.len(), 246);
     let report = published_results()?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -239,11 +239,27 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         tally(&previous),
         j!({"attempts":1213,"generated":1213,"proposed":1213,"certified":1213,"matched":1213,"refutations":266})
     );
+    original["edition"] = j!(17);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..186]))),
         (
             "de9124d8fde77a6a6d1eb6e82542fb7618da8256c5fa5ff6c0ee1ebc866d78ec".into(),
             "e0d272489973d9cc339d6bb37aad7effc9d77431f332eca3fe3b4128052c9949".into()
+        )
+    );
+    let previous: Vec<_> = suites[..186]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&previous),
+        j!({"attempts":1833,"generated":1833,"proposed":1833,"certified":1833,"matched":1833,"refutations":385})
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "e8b92a3452326e35aa42d0b820d77291ec6485a38f39216f440343959d67c6a2".into(),
+            "c991609f8329a97187cd46542c9d4740950d93a749d1188cf3dd2f0089371b94".into()
         )
     );
     let s = &suites[0];
@@ -364,6 +380,16 @@ fn only_measured_families_advance() -> Result<()> {
         "combinatorics-generating",
         "probability-distributions",
         "topology-spaces",
+        "linear-systems",
+        "linear-spaces",
+        "linear-spectra",
+        "polynomial-factors",
+        "polynomial-roots",
+        "combinatorics-symmetry",
+        "topology-connectedness",
+        "topology-equivalence",
+        "logic-quantifiers",
+        "geometry-solid",
     ];
     for name in added {
         levels[name] = j!(3);
@@ -372,7 +398,7 @@ fn only_measured_families_advance() -> Result<()> {
     for name in added {
         assert_eq!(levels[name], 5, "{name}");
     }
-    assert_eq!(obj(&evidence["axioms"])?.len(), 58);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 78);
     assert_eq!(levels["integer-powers"], 5);
     assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);

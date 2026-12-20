@@ -276,7 +276,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all twenty-nine families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all thirty-nine families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -1734,6 +1734,440 @@ Rational terms share 127 nodes with depth at most 12. Subbases and
 proposed bases share 4,096 entries, counting each family, set and listed
 index. Both concrete and symbolic requests allow at most 128 potential
 results and 131,072 estimated operations across nested point tests.
+
+## Rational linear systems
+
+The [example](examples/linsolve.json) solves $x+y=2$ and $x+(1+n)y=3$.
+At $n=0$ the equations conflict. At $n=1$ the two coordinates coincide,
+so the answer set is $\{1\}$. At $n=2$ the request below gives $3/2$ and $1/2$.
+
+```json
+{
+  "where": ["linsolve",2,
+    ["equations",["equation",2,1,1],["equation",3,1,3]],
+    ["solution",0],["solution",1]],
+  "ask": "all"
+}
+```
+
+Use `["linsolve",d,["equations",row,…],query,…]`. Each row
+`["equation",b,a,…]` gives the right-hand side followed by $d$ coefficients.
+All are rational terms. An undefined row entry removes every result.
+Columns start at zero. A column is free if it depends on earlier columns.
+Indicators return 1 for true and 0 for false.
+
+| Query | Result |
+| --- | --- |
+| `["rank"]`, `["nullity"]` | Rank and nullity of the coefficient matrix |
+| `["consistent"]`, `["determined"]` | Whether the system has a solution or exactly one solution, respectively |
+| `["isfree",j]` | Whether column $j$ is free |
+| `["solution",i]` | Coordinate $i$ of the unique solution, if one exists |
+| `["particular",i]` | Coordinate $i$ with all free coordinates zero |
+| `["specified",i,["values",u,…]]` | Coordinate $i$ with each free coordinate set to its corresponding value |
+| `["kernel",j,i]` | Coordinate $i$ of the null vector with free coordinate $j$ set to one and the other free coordinates zero |
+
+An inconsistent system has no particular or specified solution. A specified
+assignment needs $d$ defined rational terms. A kernel query needs a free
+column $j$ and works even for inconsistent equations.
+
+All eight [rational questions](#exact-rational-values) apply to distinct
+defined results. Run `problema family examples/linsolve.json --symbolic`
+to certify the example for every integer $n$. The CLI accepts 0–12 unknowns,
+0–16 equations, up to 64 queries and 256 rational term nodes in total.
+Use fixed integer dimensions and indices. Each term allows 127 nodes and depth 12.
+Reduced numerators and denominators in concrete elimination and substitution
+are limited to 8,192 bits each.
+
+## Rational subspaces
+
+The vectors below span the plane $x=y+z$. The orthogonal projection of
+$(1,1,1)$ is $(4/3,2/3,2/3)$. This query returns $4/3$.
+
+```json
+{
+  "where": ["subspaces",
+    ["span",3,["vector",1,1,0],["vector",1,0,1]],
+    ["project",["vector",1,1,1],0]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["subspaces",["span",d,G,…],query,…]`. Each generator $G$ or test
+vector $v$ is `["vector",a,…]` with exactly $d$ rational terms.
+The empty list spans zero and is independent. Undefined generators
+invalidate the whole span. An undefined test vector omits that query.
+
+| Query | Result |
+| --- | --- |
+| `["dimension"]`, `["independent"]` | Dimension of the span, or independence of the full generator list |
+| `["contains",v]`, `["perpendicular",v]` | Membership in the span or its orthogonal complement |
+| `["basis",k,i]` | Coordinate $i$ of orthogonal basis vector $k$ |
+| `["project",v,i]`, `["residual",v,i]` | Coordinate $i$ of the orthogonal projection or of $v$ minus that projection |
+| `["distancesq",v]` | Squared Euclidean distance to the span |
+
+Gram–Schmidt processes generators in order, discarding zero remainders
+and keeping the others without normalization. Indices start at zero.
+Choose $k$ below the generator count and $i<d$. A missing basis vector
+gives no result. Tests give 1 for true and 0 for false.
+All eight [rational questions](#exact-rational-values) apply to distinct
+defined results. Run `problema family examples/subspaces.json --symbolic`
+to verify [the example](examples/subspaces.json) for every integer parameter.
+
+Dimensions and indices are fixed literals. The CLI allows $0\le d\le12$,
+16 generators, 32 queries and 256 scalar nodes in total, with at most
+127 nodes and depth 12 per term. The candidate solver limits vector
+numerators, common denominators and reduced result parts to 8,192 bits.
+
+## Rational eigenvalues and diagonalization
+
+The [spectrum example](examples/spectrum.json) asks for the rational
+eigenvalues of $A=\begin{pmatrix}0&1\\ n&0\end{pmatrix}$.
+The characteristic equation is $t^2=n$. At $n=2$ the set is empty,
+at $n=0$ it contains only zero and at $n=9$ it contains $-3$ and $3$.
+Run `problema family examples/spectrum.json --symbolic` to certify all
+eight questions for every integer $n$.
+
+```json
+{
+  "where": ["spectrum",
+    ["matrix",["row",0,1],["row",9,0]],
+    ["projector",3,0,1]
+  ],
+  "ask": "unique"
+}
+```
+
+The upper-right entry of the projection onto the $3$-eigenline along the
+$-3$-eigenline is $1/6$. Use `["spectrum",["matrix",["row",a,b],["row",c,d]],query,…]`.
+All [rational questions](#exact-rational-values) apply to the distinct
+defined results. The four entries, $t$, $x$ and $y$ are rational terms.
+Indices $i,j$ are fixed integers 0 or 1.
+
+| Query | Result |
+| --- | --- |
+| `["eigenvalues"]` | All rational eigenvalues |
+| `["eigenpair",t,x,y]` | 1 if $(x,y)$ is a nonzero eigenvector for $t$, otherwise 0 |
+| `["eigenvector",t,i]` | Coordinate $i$ of the chosen eigenvector for $t$ |
+| `["diagonalizable"]` | 1 if a rational eigenbasis exists, otherwise 0 |
+| `["diagonal",i]` | Entry $D_{ii}$ in $A=PDP^{-1}$ |
+| `["basis",i,j]` | Entry $P_{ij}$ |
+| `["projector",t,i,j]` | Entry $(i,j)$ of the spectral projection for $t$ |
+
+For an eigenvalue $t$, take the first nonzero vector among
+$(b,t-a)$, $(t-d,c)$ and $(1,0)$. For distinct roots, $P$ has those
+vectors as columns in increasing eigenvalue order. A scalar matrix uses
+$P=I$ and its sole spectral projection is $I$. A defective repeated
+root still has an eigenvector. The last three queries require a rational
+diagonalization. The vector and projector queries also require $t$ to
+be an eigenvalue.
+
+An undefined matrix entry eliminates every result. An undefined
+rational argument in a query affects only that query. The CLI allows 127 rational nodes in the
+matrix and queries combined, depth 12 per term and 64 results before
+deduplication, counting two slots per `eigenvalues` query.
+
+## Polynomial factors
+
+The identity $X^3-3X+2=(X-1)^2(X+2)$ gives a double root at $1$.
+This request checks the factorization, measures the multiplicity and
+reads the constant coefficient of the quotient by $(X-1)^2$.
+The three results are $1,2,2$, giving two distinct answers.
+
+```json
+{
+  "where": ["factors",["values",2,-3,0,1],
+    ["reconstruct",["values",1,-2,1],["values",2,1]],
+    ["multiplicity",1],
+    ["quotient",["values",1,-2,1],0]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["factors",P,query,…]` with `["values",c0,c1,…]` for every
+polynomial, constant first. The empty list `["values"]` represents
+zero. Trailing zeros have no effect. All eight [rational questions](#exact-rational-values)
+apply to distinct defined results. Coefficients and points accept
+rational expressions. An undefined coefficient in $P$ excludes every
+result. An undefined query operand excludes only its query.
+
+| Query | Result |
+|---|---|
+| `["quotient",D,j]` | Coefficient of $X^j$ in $Q$ for $P=DQ+R$ |
+| `["remainder",D,j]` | Coefficient of $X^j$ in $R$ |
+| `["divisible",D]` | 1 if $R=0$, otherwise 0 |
+| `["residue",a]` | Remainder $P(a)$ modulo $X-a$ |
+| `["multiplicity",a]` | Greatest $m$ such that $(X-a)^m$ divides $P$, undefined for $P=0$ |
+| `["reconstruct",F,…]` | 1 if the product equals $P$, otherwise 0. The empty product is 1. |
+
+Division requires $D\ne0$ and gives $R=0$ or $\deg R<\deg D$.
+Absent coefficients are zero. Reconstruction checks supplied factors
+without asserting irreducibility. [The example](examples/factors.json)
+compares the orders of $n(X-1)^2$ at $1$ and $n$. The result sets at
+$n=0,1,2$ are respectively $\varnothing$, $\{2\}$ and $\{0,2\}$.
+
+```sh
+problema family examples/factors.json
+problema family examples/factors.json --symbolic
+```
+
+The CLI permits 32 queries, 33 coefficients per polynomial, fixed
+indices from 0 to 32, scalar depth 12 and 127 scalar nodes in total.
+Each reconstruction takes up to 16 factors of combined degree at most
+32 before trimming. With $n$ input coefficients, the 1,152-unit work
+budget charges $n$ times the divisor length for each division query,
+$n$ for a residue and $n(n+1)/2$ for a multiplicity. For products,
+read factors right to left and charge each length times one plus the
+accumulated degree. Reduced arithmetic results allow 8,192 bits per
+numerator and denominator.
+
+## Rational and integer polynomial roots
+
+The cubic $2x^3-3x^2+1=(x-1)^2(2x+1)$ has two distinct rational
+roots, $1$ and $-1/2$. Switching `rational` to `integral` keeps only $1$.
+
+```json
+{
+  "where": ["polyroots",["rational",["values",1,0,-3,2]]],
+  "ask": "all"
+}
+```
+
+Use `["polyroots",query,…]`. Each query takes a polynomial
+`P = ["values",c0,c1,…]` in ascending powers with exact rational
+coefficients. The empty list represents the zero polynomial.
+
+| Query | Result |
+|---|---|
+| `["rational",P]` | All rational roots of a nonzero polynomial |
+| `["integral",P]` | All integer roots of a nonzero polynomial |
+| `["infinite",P]` | 1 for the zero polynomial, 0 otherwise |
+
+An undefined coefficient drops its query. The two list queries are
+undefined for the zero polynomial. Use `infinite` to distinguish that
+case from a polynomial with no roots. All eight [rational questions](#exact-rational-values)
+act on the union of distinct defined results. The [example](examples/polyroots.json)
+checks the cubic $2x^3-3nx^2+n$ as the root count changes from zero to one to two.
+
+```sh
+problema family examples/polyroots.json
+problema family examples/polyroots.json --symbolic
+```
+
+The CLI accepts 16 queries, 33 coefficients per polynomial, scalar depth
+12 and 127 scalar nodes in total. After clearing denominators, the
+concrete search tests divisors up to the square root of the absolute
+first nonzero coefficient and, for rational roots, the absolute last
+nonzero coefficient. Across queries it allows 256 divisor trials and
+1,024 coefficient visits, charging zero and both signs of every divisor
+pair before removing unreduced fractions.
+
+## Counting up to symmetry
+
+How many ways can we color six beads with two colors if we can turn the
+ring over? What changes if we can only rotate it?
+
+```json
+{
+  "where": ["symmetry",["bracelets",6,2],["necklaces",6,2]],
+  "ask": "all"
+}
+```
+
+The answer is `[[13,1],[14,1]]`. Reflection identifies one pair of the
+14 necklaces. `count` returns 2, the number of distinct results.
+
+Use `["symmetry",query,…]`. `["necklaces",m,k]` counts colorings of $m$
+positions with $k$ labeled colors up to rotation. `["bracelets",m,k]` also
+allows reflection. Colors may repeat or go unused. The empty ring has one
+coloring, even with no colors. Give $k$ as an [exact rational expression](#exact-rational-values)
+whose value is a nonnegative integer. A negative, fractional or undefined
+palette omits its query. Combine counts with `["add",a,b]` or `["mul",a,b]`.
+Both inputs must be defined. All eight questions apply to the distinct
+results in [the example](examples/symmetry.json).
+
+```sh
+problema family examples/symmetry.json
+problema family examples/symmetry.json --symbolic
+```
+
+The CLI accepts 32 queries, fixed lengths 0–128, query depth 8, palette
+term depth 12 and 127 nodes across queries and palette terms. The sum of
+length times palette term size is at most 256. Each concrete count, sum and
+product fits in 8,192 bits. The [proof](Problema/Symmetry.lean) covers
+arbitrary natural lengths and palette sizes.
+
+## Connected components of finite spaces
+
+In the [example](examples/components.json) the subbasic opens are
+$\{0,1\}$ and $\{1,2\}$. At threshold $1$ the subspace contains only
+the two endpoints. Each lies in its own component, so the answers are
+$0$ and $2$. At threshold $2$ the middle point joins them and the sole
+representative is $0$.
+
+```json
+{
+  "where": ["components",["space",3,["points",0,1],["points",1,2]],
+    ["sublevel",1,["values",0,2,1]],["representatives"]],
+  "ask": "all"
+}
+```
+
+Use `["components",space,A,query,…]` with the [finite space](#finite-topological-spaces)
+syntax. Select the whole space with `["whole"]`, a subset with
+`["points",i,…]`, or the points of height $h_i\le t$ with
+`["sublevel",t,["values",h,…]]`. An undefined threshold or height
+omits every result. Components use the topology induced on $A$.
+
+| Query | Result |
+| --- | --- |
+| `["connected"]` | Whether $A$ has at most one component, including the empty case |
+| `["same",i,j]` | Whether both points lie in the same component of $A$ |
+| `["component",i]` | Members of the component of $i$, empty if $i$ is outside $A$ |
+| `["representatives"]`, `["sizes"]` | Least index or size of each component |
+| `["componentcount"]` | Number of components |
+| `["clopen",P]` | Whether point list $P$ is a subset of $A$ both open and closed in $A$ |
+| `["clopencount"]` | Number of clopen subsets of $A$, including the empty set |
+
+Tests return $1$ or $0$. The eight rational questions use distinct results.
+For example, two equal-sized components give one distinct size. Run
+`problema family examples/components.json --symbolic` to check every integer threshold.
+
+Use fixed counts and indices. The CLI accepts 0–32 points, up to 32
+generators and 32 indices per list, 16 queries and 128 potential results.
+Rational terms share 127 nodes with depth at most 12. The work bound is
+$k^2(k+q+g+i+t)\le 131{,}072$ for $k$ points, $q$ queries, $g$ generators,
+$i$ listed point indices across generators, subset and clopen tests,
+and $t$ rational nodes in the sublevel.
+
+## Homeomorphisms of finite spaces
+
+```json
+{
+  "where": ["homeomorphism",
+    ["space",3,["points",1]],
+    ["images",["space",3,["points",0]],0]
+  ],
+  "ask": "all"
+}
+```
+
+The unique isolated point 1 must go to 0. Either remaining target can
+receive source point 0, so the answers are 1 and 2. In the
+[parameterized example](examples/homeomorphism.json), changing the
+source generator gives zero, one or two possible images. Verify it with
+`problema family examples/homeomorphism.json --symbolic`.
+
+Use `["homeomorphism",source,query,…]`. Each space `["space",k,G,…]`
+is generated by the listed sets on points $0,\ldots,k-1$. Each `G` is
+`["points",i,…]` or `["sublevel",t,["values",h,…]]` for the points with
+$h_i\le t$, with one height per point. Undefined thresholds or heights
+omit all results using that space. The eight rational questions apply
+to the distinct defined results. Tests return 1 for true and 0 for false.
+
+| Query | Result |
+| --- | --- |
+| `["homeomorphic",target]` | Whether any homeomorphism exists |
+| `["images",target,i]` | Every possible image of point $i$ under a homeomorphism |
+| `["check",target,["map",j,…]]` | Whether the supplied map is bijective and continuous in both directions. Give one target index per source point in order |
+| `["kolmogorov"]` | Whether each pair of distinct points can be distinguished by an open set ($T_0$) |
+| `["profile"]` | The sizes of the smallest open neighborhoods |
+| `["frequency",q]` | Number of points whose smallest open neighborhood has size $q$. Use 1 for isolated points. Undefined $q$ omits this result |
+
+Use fixed counts, indices and maps. The CLI allows 0–32 points, 32
+generators per space, 32 indices per set and 16 queries. Automatic search
+on equal-sized spaces allows up to five points. Unequal sizes rule out a
+bijection immediately. Rational terms share 127 nodes with depth at most
+12. Concrete and symbolic inputs allow 128 potential results, 4,096
+entries across spaces and 262,144 estimated operations. The estimate
+charges every permutation and each possible target of an image query.
+
+## First-order logic on finite domains
+
+Which points can belong to a selected set if every selected point must
+be eligible? Here only points 0 and 2 have positive eligibility scores.
+Each can be selected in some model, so `all` returns 0 and 2.
+
+```json
+{
+  "where": ["quantified",3,
+    ["tables",["relation",1,2,0,1],["relation",1,["hole"],["hole"],["hole"]]],
+    ["theory",["forall",["implies",["atom",1,["bound",0]],["atom",0,["bound",0]]]]],
+    ["witnesses",["atom",1,["bound",0]]]],
+  "ask": "all"
+}
+```
+
+Use `["quantified",k,["tables",R,…],["theory",P,…],query,…]`. The domain
+is $0,\ldots,k-1$. Each `["relation",a,c,…]` lists exactly $k^a$ cells in
+row-major order, with the last argument varying fastest. A nullary relation
+has one cell even on the empty domain. A positive rational term means true.
+Each `["hole"]` independently takes either truth value. An undefined term
+leaves the entire family without results.
+
+Terms are point indices or `["bound",i]`, counting binders outwards from
+zero. Formulas use `true`, `false`, `["eq",x,y]`, `["atom",r,x,…]` for
+relation $r$ indexed from zero, unary `not`, binary `and`, `or`, `implies`
+and `iff`, and `["forall",P]` or `["exists",P]`. For example,
+`["forall",["exists",["atom",0,["bound",1],["bound",0]]]]` asks whether
+every point has a successor in relation 0.
+
+A model is a completion satisfying every theory sentence. Query forms
+`[name,P]` contribute the following results.
+
+| Name | Results |
+|---|---|
+| `models` | Codes of models satisfying $P$, reading holes in table order as binary digits, first most significant |
+| `number` | Number of models satisfying $P$ |
+| `possible`, `entails` | 1 if $P$ holds in some model or every model respectively, otherwise 0 |
+| `witnesses`, `forced` | Points satisfying $P$ in some model or every model respectively. Each query introduces one outer binder |
+
+With no models, `entails` returns 1 and `forced` returns every point.
+Use `["models",["not",P]]` for counterexamples. All eight questions
+operate on distinct results across queries. Run
+`problema family examples/quantified.json --symbolic` for the
+[parameterized example](examples/quantified.json).
+
+Domain sizes, arities and indices must be fixed. The CLI allows 0–64
+points, arities 0–4, 16 tables, 128 cells including up to 8 holes,
+16 theory sentences and 16 queries. Formula trees have depth at most 12
+and 127 nodes in total. The same limits apply separately to scalar terms.
+The CLI caps potential results at 128 and estimated work at 65,536 units,
+charging all completions, quantifier expansions and table lookups.
+
+## Axis-aligned solids
+
+Two unit cubes share a face. Their union has volume 2 and surface area 10.
+
+```json
+{
+  "where": ["solids",
+    ["volume",["union",["box",0,0,0,1,1,1],["box",1,0,0,2,1,1]]],
+    ["surface",["union",["box",0,0,0,1,1,1],["box",1,0,0,2,1,1]]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["solids",query,…]`. The box `["box",x,y,z,u,v,w]` is
+$[x,u)\times[y,v)\times[z,w)$. A zero or reversed width makes it empty.
+Combine solids with `["union",A,B]`, `["intersection",A,B]` or
+`["difference",A,B]` (remove $B$ from $A$).
+
+Use `["volume",A]`, `["surface",A]` or `["contains",A,x,y,z]`.
+Surface includes cavity walls and omits shared interior faces. Membership
+gives 1 inside and 0 outside. An undefined rational coordinate omits its
+whole query. All eight [rational questions](#exact-rational-values) apply
+to the distinct defined results. Run
+`problema family examples/solids.json --symbolic` to check the
+[box example](examples/solids.json) for every integer parameter.
+
+The CLI permits 16 queries, eight boxes per query and 127 rational nodes
+in total, with scalar depth at most 12. A box contributes one signed term.
+For operands with $m,n$ terms, intersection uses $mn$, difference $m+mn$
+and union $m+n+mn$. The total budget is 128 terms, counting a surface
+query with $k$ terms as $k^2$.
 
 ## Single-variable integer constraints
 
