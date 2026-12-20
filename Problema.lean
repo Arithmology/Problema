@@ -36,6 +36,7 @@ import Problema.Connected
 import Problema.Homeomorphism
 import Problema.Quantified
 import Problema.Solid
+import Problema.IntegerRegion
 import Problema.Divisors
 import Problema.Nonlinear
 import Problema.Equation

@@ -49,6 +49,7 @@ mod polysys;
 mod quantified;
 mod radicals;
 mod recurrence;
+mod regions;
 mod signs;
 mod solids;
 mod spectrum;
