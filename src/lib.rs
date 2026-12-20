@@ -46,6 +46,7 @@ mod plane;
 mod polynomial;
 mod polyroots;
 mod polysys;
+mod projections;
 mod quantified;
 mod radicals;
 mod recurrence;
