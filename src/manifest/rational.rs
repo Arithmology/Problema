@@ -14,6 +14,14 @@ pub(super) fn image(e: &V) -> Result<V> {
         let terms = if e[0] == "values" {
             collect(op(e)?.1.iter().map(term))?
         } else {
+            ensure!(
+                matches!(
+                    e[0].as_str(),
+                    Some("estimation" | "regression" | "probabilities" | "moments")
+                ),
+                "no native manifest translation for {}",
+                e[0]
+            );
             statistics::observations(e)?
         };
         let mut factors = vec![];
