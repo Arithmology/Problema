@@ -214,9 +214,42 @@ fn probabilities(v: &V) -> Result<String> {
     ))
 }
 
+// Preserve the displayed order and partiality of every outcome. The
+// specification computes expectations of centered products directly.
+fn moments(e: &V) -> Result<String> {
+    fn column(v: &V, name: &str) -> Result<String> {
+        let (tag, xs) = op(v)?;
+        ensure!(tag == name, "unexpected moment column");
+        Ok(format!(
+            "[{}]",
+            collect(xs.iter().map(fraction))?.join(", ")
+        ))
+    }
+    let [space, queries @ ..] = op(e)?.1 else {
+        bail!("missing space")
+    };
+    let weights = column(space, "weights")?;
+    let mut readings = Vec::new();
+    for q in queries {
+        let values = |v| column(v, "values");
+        readings.push(match op(q)? {
+            ("expectation", [x]) => format!(".expectation {}", values(x)?),
+            ("variance", [x]) => format!(".variance {}", values(x)?),
+            ("covariance", [x, y]) => format!(".covariance {} {}", values(x)?, values(y)?),
+            _ => bail!("invalid moment query"),
+        });
+    }
+    Ok(format!(
+        "(Moment.reading {weights} [{}])",
+        readings.join(", ")
+    ))
+}
+
 fn rationals(p: &V) -> Result<String> {
     let values = if p["where"][0] == "probabilities" {
         probabilities(&p["where"])?
+    } else if p["where"][0] == "moments" {
+        moments(&p["where"])?
     } else {
         let xs = collect(op(&p["where"])?.1.iter().map(fraction))?.join(", ");
         format!("([{xs}] : List (Option Rat))")
@@ -312,7 +345,7 @@ pub(crate) fn meaning(p: &V) -> Result<String> {
     if p["where"][0] == "ratios" {
         return proportion(p);
     }
-    if p["where"][0] == "values" || p["where"][0] == "probabilities" {
+    if p["where"][0] == "values" || p["where"][0] == "probabilities" || p["where"][0] == "moments" {
         return rationals(p);
     }
     if has(p, "sets") {

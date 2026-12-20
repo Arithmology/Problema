@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all sixteen families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all seventeen families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -995,6 +995,62 @@ of 127 nodes with depth 12 per weight or event. The bound has its own
 budget. The typed proof allows arbitrary finite lists. Continuous spaces
 and inference from observations are outside this family.
 
+## Population moments
+
+A machine produces either 0 or 4 units in a cycle, with relative weights
+1 and 3. The expected output is 3. The population variance is
+$(1/4)(0-3)^2+(3/4)(4-3)^2=3$. For a second machine producing 4 and 0
+on the same two outcomes, the covariance is $-3$. Their combined output
+is exactly 4 on either outcome.
+
+```json
+{
+  "where": ["moments", ["weights",1,3],
+    ["covariance", ["values",0,4], ["values",4,0]]],
+  "ask": "unique"
+}
+```
+
+The answer is `[-3,1]`. Columns share the outcome order. Swapping the
+second column's entries changes the answer to `[3,1]`.
+
+| Expression | Result |
+|---|---|
+| `["moments",["weights",w,…],q,…]` | Distinct defined rational results of the listed queries |
+| `["values",x,…]` | One measurement per outcome, retaining order and repeats |
+| `["expectation",x]` | Weighted mean of column $X$ |
+| `["variance",x]` | Mean squared deviation of $X$ from its weighted mean |
+| `["covariance",x,y]` | Mean product of the deviations of $X$ and $Y$ from their respective means |
+
+Use [exact rational expressions](#exact-rational-values) for weights,
+measurements and bounds. The weights must be defined and nonnegative
+with a positive total. Otherwise the result set is empty. A missing
+measurement at a positive weight makes only the queries using that
+column undefined. A zero weight removes the outcome from every
+calculation. This also lets you condition on a subset of outcomes.
+
+All eight rational questions apply. Equal results count once. To ask for
+the mean and variance separately even when they coincide, use one query
+per problem. Use `--require-coverage` when you need a defined value.
+
+```sh
+problema family examples/moments.json
+problema family examples/moments.json --symbolic
+```
+
+[The example](examples/moments.json) uses two equiprobable outcomes and
+compares $X=(0,2/n)$ with $Y=(0,2)$. For $n\ne 0$, the mean of $X$ and
+its covariance with $Y$ both equal $1/n$. The variance is $1/n^2$.
+At $n=0$ all three queries are undefined. At $n=-1$ the variance of 1
+refutes the bound of $-1$.
+
+The typed proof accepts arbitrarily many finite outcomes. The CLI
+accepts up to 64 outcomes and 64 queries, with 127 expression nodes per
+column, 256 across all columns including weights, and depth 12 per term.
+The bound has its own budget. This family covers exact population moments
+on finite weighted spaces. Sample corrections, inference and integration
+over continuous distributions remain outside this scope.
+
 ## Single-variable integer constraints
 
 | Form | Meaning at integer x |
@@ -1125,7 +1181,8 @@ graphs on three vertices (loops included), checks reachability, connectivity,
 cycles, trees and simple path counts on the same graphs, counts words of length zero
 through five over three symbols, compares two interpretations at 131,000
 points, checks all 512 triples of events on a three-outcome space against
-six equiprobable tickets and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
+six equiprobable tickets, compares 729 pairs of columns against directly centered
+observations and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
 assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish

@@ -116,6 +116,7 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
         ("rational-values", "Rationals", "", "Rationals.reference"),
         ("rational-ratios", "Ratios", "", "Ratios.reference"),
         ("probability-events", "Events", "", "Events.reference"),
+        ("probability-moments", "Moments", "", "Moments.reference"),
         (
             "logic-entailment",
             "Booleans",

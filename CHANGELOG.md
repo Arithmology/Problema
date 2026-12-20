@@ -4,6 +4,10 @@
 
 ### 2026-12-20
 
+- Added [population moments](GUIDE.md#population-moments) on finite weighted
+  spaces across all eight questions. Edition 14 adds 85 checks and retains
+  all 969 previous results. Coverage replay now uses two parallel workers.
+
 - Added [finite probability events](GUIDE.md#finite-probability-events),
   including conditioning and independence across all eight questions.
   Edition 13 adds 78 checks and retains all 891 previous results.

@@ -1,5 +1,5 @@
 {
-  "edition": 13,
+  "edition": 14,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 5,
@@ -42,7 +42,7 @@
     "sequence-convergence": null,
     "probability-events": 5,
     "probability-distributions": null,
-    "probability-moments": null,
+    "probability-moments": 5,
     "statistics-estimation": null,
     "statistics-inference": null,
     "statistics-regression": null,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 969,
-    "generated": 969,
-    "proposed": 969,
-    "certified": 969,
-    "matched": 969,
-    "refutations": 214
+    "attempts": 1054,
+    "generated": 1054,
+    "proposed": 1054,
+    "certified": 1054,
+    "matched": 1054,
+    "refutations": 233
   },
   "reformulation": {
     "verified": 17,
@@ -101,6 +101,10 @@
       "probability-events": [
         "Register.Events.complete",
         "Register.Events.composable"
+      ],
+      "probability-moments": [
+        "Register.Moments.complete",
+        "Register.Moments.composable"
       ],
       "logic-entailment": [
         "Register.Booleans.complete",
@@ -214,6 +218,16 @@
         "propext"
       ],
       "Register.Lines.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Moments.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Moments.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -421,6 +435,12 @@
     "null-space": {"form": "null-space", "family": "probability-events", "tier": "boundary", "roles": ["one", "all", "count", "min", "max"], "n": [0, 2], "expect": [{"count": 0, "refute": ["one", "min", "max"]}, {"count": 2, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "refuted", "refuted"], ["answer", "answer", "answer", "answer", "answer"]]},
     "conditional-independence": {"form": "conditional-independence", "family": "probability-events", "tier": "composition", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer", "answer"]]},
     "event-algebra": {"form": "event-algebra", "family": "probability-events", "tier": "composition", "roles": ["unique", "all", "count", "prove"], "n": [0, 2], "expect": [{"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
-    "close-probabilities": {"form": "close-probabilities", "family": "probability-events", "tier": "scale", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [1000000000000000000000000000000], "expect": [{"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "refuted"]]}
+    "close-probabilities": {"form": "close-probabilities", "family": "probability-events", "tier": "scale", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [1000000000000000000000000000000], "expect": [{"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "refuted"]]},
+    "scaled-payoff": {"form": "scaled-payoff", "family": "probability-moments", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 2, -1], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "missing-payoff": {"form": "missing-payoff", "family": "probability-moments", "tier": "boundary", "roles": ["unique", "all", "count", "classify", "prove"], "n": [-1, 0, 1], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer"]]},
+    "partial-mass": {"form": "partial-mass", "family": "probability-moments", "tier": "boundary", "roles": ["one", "count", "min", "max"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["one", "min", "max"]}, {"count": 0, "refute": ["one", "min", "max"]}, {"count": 2, "refute": []}], "proof": null, "rows": [["refuted", "answer", "refuted", "refuted"], ["refuted", "answer", "refuted", "refuted"], ["answer", "answer", "answer", "answer"]]},
+    "centered-pairs": {"form": "centered-pairs", "family": "probability-moments", "tier": "composition", "roles": ["all", "count", "min", "max", "prove"], "n": [-2, 3], "expect": [{"count": 2, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer"]]},
+    "fractional-observations": {"form": "fractional-observations", "family": "probability-moments", "tier": "composition", "roles": ["all", "count", "min", "max", "prove"], "n": [0, 2], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "refuted"]]},
+    "small-variance": {"form": "small-variance", "family": "probability-moments", "tier": "scale", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [1000000000000000000000000000000], "expect": [{"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "refuted"]]}
   }
 }

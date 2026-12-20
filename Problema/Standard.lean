@@ -9,6 +9,7 @@ import Problema.Unions
 import Problema.Fractions
 import Problema.Ratios
 import Problema.Probability
+import Problema.Moments
 
 namespace Problema.Standard
 
@@ -79,6 +80,18 @@ theorem composable : Composable reference run :=
 
 theorem complete : Complete reference run := composable.1
 
+def values (xs : List (Option Rat)) (b : Option Rat) : Spec Rat :=
+  ⟨none, fun x => some x ∈ xs, rank (domain xs).values,
+    fun x => ∃ y, b = some y ∧ x ≤ y, .finite⟩
+
+theorem agree (xs ys : List (Option Rat)) (b : Option Rat) (h : xs = ys) :
+    values xs b = (solve (domain ys) b).model := by
+  unfold values
+  rw [h, show (fun x => ∃ y, b = some y ∧ x ≤ y) =
+    (fun x => upper b x = true) from by
+      funext x; simp [upper,Option.any_eq_true]]
+  rfl
+
 end Rationals
 
 namespace Events
@@ -91,23 +104,36 @@ structure Input where
   bound : Option Rat
 
 def reference (i : Input) : Spec Rat :=
-  let xs := reading i.weights i.queries
-  ⟨none, fun x => some x ∈ xs, rank (domain xs).values,
-    fun x => ∃ y, i.bound = some y ∧ x ≤ y, .finite⟩
+  Rationals.values (reading i.weights i.queries) i.bound
 
 def run (i : Input) := Rationals.solve (domain (Probability.solve i.weights i.queries)) i.bound
 
 theorem composable : Composable reference run :=
-  certify fun i => by
-    unfold reference
-    rw [Probability.exact, show (fun x => ∃ y, i.bound = some y ∧ x ≤ y) =
-      (fun x => upper i.bound x = true) from by
-        funext x; simp [upper,Option.any_eq_true]]
-    rfl
+  certify fun i => Rationals.agree _ _ i.bound (Probability.exact i.weights i.queries)
 
 theorem complete : Complete reference run := composable.1
 
 end Events
+
+namespace Moments
+
+structure Input where
+  weights : Moment.Column
+  queries : List Moment.Query
+  bound : Option Rat
+
+def reference (i : Input) : Spec Rat :=
+  Rationals.values (Moment.reading i.weights i.queries) i.bound
+
+def run (i : Input) :=
+  Rationals.solve (Fraction.domain (Moment.solve i.weights i.queries)) i.bound
+
+theorem composable : Composable reference run :=
+  certify fun i => Rationals.agree _ _ i.bound (Moment.exact i.weights i.queries)
+
+theorem complete : Complete reference run := composable.1
+
+end Moments
 
 namespace Ratios
 

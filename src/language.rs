@@ -20,6 +20,7 @@ const INFIX: [(&str, &str); 14] = [
 ];
 const RATIOS: &str =
     "Let $x be any rational number. An equation with an undefined quotient is false.";
+const MOMENTS: &str = "Choose $x from distinct defined population moments. Weights must be defined and nonnegative with positive total. Values must be defined at every positive weight.";
 const PROBABILITY: &str = "Choose $x from distinct defined probabilities and independence indicators (1 if true, 0 if false). Weights must be defined and nonnegative. Conditioning requires positive mass.";
 const RATIONAL: &str =
     "Choose $x from the distinct defined rational values. Division by zero gives no value.";
@@ -130,6 +131,9 @@ pub(crate) fn wording(p: &V) -> Result<String> {
     } else if p["where"][0] == "ratios" {
         lines.push(RATIOS.into());
         p["where"][1].clone()
+    } else if p["where"][0] == "moments" {
+        lines.push(MOMENTS.into());
+        p["where"].clone()
     } else if p["where"][0] == "probabilities" {
         lines.push(PROBABILITY.into());
         p["where"].clone()
@@ -244,6 +248,10 @@ fn parse_expr(text: &str) -> Result<V> {
                     "allowed"
                         | "values"
                         | "probabilities"
+                        | "moments"
+                        | "expectation"
+                        | "variance"
+                        | "covariance"
                         | "chance"
                         | "independent"
                         | "event"
@@ -427,14 +435,15 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
                 };
             }
         }
-        "Let $x be any integer." | RATIONAL | RATIOS | PROBABILITY if domains.is_empty() => (),
+        "Let $x be any integer." | RATIONAL | RATIOS | PROBABILITY | MOMENTS
+            if domains.is_empty() => {}
         _ => bail!("unknown problem language"),
     }
     let named = has(&p, "sets") || has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
     let e = parse_expr(between(rule, "Require ", ".")?)?;
     p["where"] = if *start == RATIOS {
         j!(["ratios", e])
-    } else if named || *start == RATIONAL || *start == PROBABILITY {
+    } else if named || *start == RATIONAL || *start == PROBABILITY || *start == MOMENTS {
         e
     } else {
         integer(&e)?

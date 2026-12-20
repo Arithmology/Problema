@@ -219,7 +219,7 @@ impl Model {
         if p["where"][0] == "ratios" {
             return ratios::model(p);
         }
-        if p["where"][0] == "values" || p["where"][0] == "probabilities" {
+        if fractions::finite(&p["where"]) {
             return fractions::model(p);
         }
         let q = string(&p["ask"])?;

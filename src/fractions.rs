@@ -95,11 +95,17 @@ pub(crate) fn eval(e: &V) -> Result<Option<Fraction>> {
     })
 }
 
+pub(crate) fn finite(e: &V) -> bool {
+    matches!(e[0].as_str(), Some("values" | "probabilities" | "moments"))
+}
+
 pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
     let mut seen = Set::new();
     let mut xs = Vec::new();
     let raw = if e[0] == "probabilities" {
         probability::values(e)?
+    } else if e[0] == "moments" {
+        moments::values(e)?
     } else {
         collect(op(e)?.1.iter().map(eval))?
     };
@@ -143,6 +149,9 @@ pub(crate) fn term(e: &V, depth: usize, n: &mut usize) -> Result<String> {
 fn raw(e: &V) -> Result<String> {
     if e[0] == "probabilities" {
         return probability::raw(e);
+    }
+    if e[0] == "moments" {
+        return moments::raw(e);
     }
     let ("values", xs) = op(e)? else {
         bail!("expected rational values")

@@ -11,6 +11,7 @@ mod limits;
 mod linear;
 mod logic;
 mod model;
+mod moments;
 mod probability;
 mod ratios;
 mod reference;
