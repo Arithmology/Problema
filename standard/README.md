@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 9
+# Mathematical coverage standard · Edition 10
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -60,6 +60,11 @@ The cases cover negative, zero and positive exponents, neighboring targets,
 exponents of magnitude $10^{30}$ and a shared parameter for the exponent,
 target and bound.
 
+Edition 10 retains all 645 earlier checks and adds 78 for integer unions.
+The five suites cover removal of a singleton, overlapping and touching
+intervals, two infinite tails, a gap in a translated reflection and exact
+counting across $2\times10^{30}$ remaining integers.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -119,6 +124,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | Family | Input to the completeness theorem | Objective and universal claim |
 |---|---|---|
 | `integer-bands` | Every tree of affine bounds, intersection, translation, reflection and the unrestricted line | Identity and an integer upper bound |
+| `integer-unions` | Every finite Boolean combination of affine bounds on one integer, with translations and reflections | Identity and an integer upper bound |
 | `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
 | `integer-powers` | Every integer exponent and target in $x^m=n$, with $x^0=1$ and exact reciprocals | Identity and an integer upper bound |
 | `integer-quadratics` | Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients | Identity and an integer upper bound |

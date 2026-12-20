@@ -112,6 +112,7 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
     let mut names = vec![];
     for (family, module, binders, reference) in [
         ("integer-bands", "Bands", "", "Bands.reference"),
+        ("integer-unions", "Unions", "", "Unions.reference"),
         (
             "logic-entailment",
             "Booleans",

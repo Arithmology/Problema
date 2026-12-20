@@ -113,3 +113,43 @@ def result := schedules.run (Problema.Sets.layout [(3,1)])
 #guard result.answers.prove.value.isNone
 #guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
 end Rewritten
+
+namespace Disconnected
+
+def tails := nested.solve (Unions.run (.join (.le 1 (-2)) (.le (-1) (-2)), 100))
+#guard tails.answers.one.value.isSome
+#guard tails.answers.unique.value.isNone
+#guard tails.answers.all.value.isSome
+#guard tails.answers.count.value == some none
+#guard tails.answers.min.value.isNone
+#guard tails.answers.max.value.isNone
+#guard tails.answers.prove.value.isNone
+#guard (match tails.answers.classify.value with | some .unbounded => true | _ => false)
+
+def radius : Int := 10^30
+def shell : Region := .meet (.meet (.le 1 radius) (.le (-1) radius))
+  (.exclude (.meet (.le 1 0) (.le (-1) 0)))
+def translated := nested.solve (Unions.run (shell, radius))
+#guard translated.answers.count.value == some (some (2*10^30))
+#guard translated.answers.min.value == some (2+radius,4+2*radius)
+#guard translated.answers.max.value == some (2-radius,4-2*radius)
+#guard translated.answers.prove.value.isSome
+
+-- Compare all arithmetic against a literal grid, including degenerate
+-- coefficients, negation, overlap and reversed translated endpoints.
+def window : Region := .meet (.le (-1) 6) (.le 1 6)
+def agrees (a b k : Int) : Bool :=
+  let e := Region.meet window (.move k (.reflect
+    (.join (.le a b) (.exclude (.le b k)))))
+  let xs := (List.range 13).map fun i => Int.ofNat i - 6
+  let ys := xs.filter fun x => decide (a*(k-x) ≤ b ∨ k < b*(k-x))
+  let s := e.space
+  s.cardinality.value == some (some ys.length) &&
+  s.minimum.value == ys.head? && s.maximum.value == ys.getLast? &&
+  s.single.value == (if ys.length == 1 then ys.head? else none) &&
+  (s.upper 0).value.isSome == ys.all (· ≤ 0)
+
+def axis : List Int := [-3,-2,-1,0,1,2,3]
+#guard axis.all fun a => axis.all fun b => axis.all fun k => agrees a b k
+
+end Disconnected

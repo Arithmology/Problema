@@ -4,6 +4,9 @@
 
 ### 2026-12-20
 
+- Added [integer unions and exclusions](GUIDE.md#integer-unions-and-exclusions)
+  for all eight questions. Edition 10 adds 78 checks and retains all 645 prior results.
+
 - Added [exact signed integer powers](GUIDE.md#exact-integer-powers), including
   reciprocal equations. Edition 9 adds 101 checks.
 

@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 9
+# Mathematical coverage · Edition 10
 
-**12 of 66 target families meet the measured standard.** 14 have been assessed across the roadmap of 22 areas. 52 remain unassessed.
+**13 of 66 target families meet the measured standard.** 14 have been assessed across the roadmap of 22 areas. 52 remain unassessed.
 
-**12 complete · 12 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**13 complete · 13 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 645/645 checks matched expectations, including 137 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 723/723 checks matched expectations, including 159 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/645 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/723 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -17,7 +17,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | integer-bands | 5 · Composable | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
-| integer-unions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
+| integer-unions | 5 · Composable | 5/5 | 79/79 | 79/79 | 79/79 | 79/79 | 1/1 | 15/15 |
 | integer-squares | 5 · Composable | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
 | integer-quadratics | 5 · Composable | 3/3 | 88/88 | 88/88 | 88/88 | 88/88 | 1/1 | 3/3 |
 | integer-powers | 5 · Composable | 1/1 | 101/101 | 101/101 | 101/101 | 101/101 | 1/1 | 12/12 |
@@ -42,7 +42,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | Family | One | Unique | All | Count | Min | Max | Classify | Prove |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | integer-bands | 6/6 | 6/6 | 6/6 | 8/8 | 6/6 | 6/6 | 6/6 | 6/6 |
-| integer-unions | — | — | — | 1/1 | — | — | — | — |
+| integer-unions | 6/6 | 6/6 | 12/12 | 13/13 | 12/12 | 12/12 | 9/9 | 9/9 |
 | integer-squares | 3/3 | 3/3 | 3/3 | 7/7 | 3/3 | 3/3 | 3/3 | 3/3 |
 | integer-quadratics | 6/6 | 10/10 | 15/15 | 19/19 | 11/11 | 11/11 | 6/6 | 10/10 |
 | integer-powers | 11/11 | 10/10 | 19/19 | 23/23 | 9/9 | 9/9 | 9/9 | 11/11 |
@@ -62,7 +62,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 
 | Area | Measured | Target families and levels |
 |---|---:|---|
-| Linear integer arithmetic | 1/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**1** Finite unions and exclusions of integer intervals (`integer-unions`) |
+| Linear integer arithmetic | 2/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**5** Finite unions and exclusions of integer intervals (`integer-unions`) |
 | Nonlinear integer arithmetic | 3/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**5** General quadratic equations in one integer (`integer-quadratics`)<br>**5** Higher integer powers and exact roots (`integer-powers`) |
 | Finite discrete mathematics | 3/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**5** Permutations and arrangements with repeated elements (`finite-permutations`) |
 | Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**1** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
@@ -176,5 +176,10 @@ Probes count toward operational results. Declined probes expose limits outside t
 | integer-powers | scale | Large exponents in both directions, up to 10³⁰ | 8/8 | — |
 | integer-powers | scale | Integer roots immediately below, at and above 2⁹⁹ | 6/6 | — |
 | integer-powers | composition | One parameter fixes exponent, target and bound in xⁿ = n | 12/12 | — |
+| integer-unions | core | Remove 1 from [0,n], including empty, singleton and disconnected results | 24/24 | — |
+| integer-unions | boundary | Overlapping, touching and separated rays with neither extremum | 24/24 | — |
+| integer-unions | boundary | Union of [0,4] and [n,n+3] with shared endpoints and adjacency | 10/10 | — |
+| integer-unions | scale | Exclude zero from [−10³⁰,10³⁰] without expanding the remaining integers | 5/5 | — |
+| integer-unions | composition | Reflect and translate the nonnegative integers excluding 2 through 4 | 15/15 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all twelve families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all thirteen families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -837,6 +837,9 @@ Resource limits and checker timeouts leave a case unverified.
 | `["free"]` | Every x |
 | `["le",a,b]` | a times x is at most b |
 | `["and",p,q]` | Both constraints hold |
+| `["or",p,q]` | Either constraint holds, including both |
+| `["not",p]` | p fails at x |
+| `["except",p,q]` | p holds and q fails at x |
 | `["move",k,p]` | p holds at x − k |
 | `["reflect",p]` | p holds at −x |
 | `["square",n]` | x² equals n. This form stands alone. |
@@ -848,6 +851,29 @@ Use `one`, `unique`, `all`, `min`, `max`, `count`, `classify`, or
 at most b. The four classes are empty, singleton, bounded with several elements,
 and unbounded. For `all`, use a finite `["set", ...]` or an inclusive
 `["span",lo,hi]` with `null` for a missing endpoint. Duplicates have set semantics.
+
+### Integer unions and exclusions
+
+```sh
+problema family examples/unions.json
+problema family examples/unions.json --symbolic
+```
+
+[The example](examples/unions.json) asks all eight questions about the
+integers from 0 through $n$ except 1. At $n=3$ the complete answer is
+`["union",["span",0,0],["span",2,3]]`. There are three solutions. The minimum
+is 0 and the maximum is 3. The bound $x≤1$ fails at 3. At $n=1$ the only
+solution is 0. For every negative $n$ the set is empty and the bound holds
+vacuously. The symbolic command proves the decisions for every integer $n$.
+
+Nest `or`, `not` and `except` with `le`, `free`, `and`, `move` and `reflect`.
+For example, `["or",["le",1,-2],["le",-1,-2]]` describes the two rays
+$x≤-2$ and $x≥2$. Neither extremum exists. For an `all` answer, use
+`["union",["span",null,-2],["span",2,null]]`. A missing endpoint extends
+a span indefinitely. Overlapping and adjacent spans merge, so solutions
+count once. The proof checks endpoints and gaps without listing the
+integers between them. The JSON constraint limit remains 63 nodes and
+depth 12. The nonlinear equations in the table are separate forms.
 
 ### Integer quadratics
 

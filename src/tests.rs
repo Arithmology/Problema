@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 247);
+    assert_eq!(names.len(), 255);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -637,6 +637,17 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
             ],
         ),
         (
+            "unions",
+            [
+                (
+                    "Family3.evaluate 1000000000000",
+                    "(some 0, some (some 1000000000000))",
+                ),
+                ("Family1.evaluate 1", "(some 0, some 0)"),
+                ("Family7.evaluate 2", "(some 0, none)"),
+            ],
+        ),
+        (
             "powers",
             [
                 ("Family3.evaluate 81", "(some (-3), some (some 2))"),
@@ -896,5 +907,131 @@ fn signed_powers_across_the_interface() -> Result<()> {
     assert_eq!(diff["assignment"], j!({"x":2}));
     let claim = |z| j!({"where":["power",m,1],"ask":"prove-le","bound":z});
     assert_eq!(compare(&claim(0), &claim(1), None)?["field"], "claim");
+    Ok(())
+}
+
+#[test]
+fn interval_algebra_against_direct_integer_tests() -> Result<()> {
+    for a in -3..=3 {
+        for b in -3..=3 {
+            for k in -3..=3 {
+                let left = j!(["or", ["le", a, b], ["not", ["le", b, k]]]);
+                let right = j!(["and", ["le", -1, 1], ["le", 1, 1]]);
+                let e = j!(["move", k, ["reflect", ["except", left, right]]]);
+                let runs = unions::runs(&e)?;
+                for r in &runs {
+                    assert!(!r.empty());
+                }
+                for w in runs.windows(2) {
+                    assert!(w[0].hi.as_ref().unwrap() + 1 < *w[1].lo.as_ref().unwrap());
+                }
+                let mut expected = Vec::new();
+                for x in -12i32..=12 {
+                    let y = k - x;
+                    let hit = (a * y <= b || b * y > k) && y.abs() > 1;
+                    assert_eq!(
+                        runs.iter().any(|r| r.contains(&Z::from(x))),
+                        hit,
+                        "{e} at {x}"
+                    );
+                    if hit {
+                        expected.push(x);
+                    }
+                }
+                // Outside this window no atom can change truth value.
+                let infinite = expected.contains(&-12) || expected.contains(&12);
+                let count = if infinite {
+                    j!("infinite")
+                } else {
+                    j!(expected.len())
+                };
+                assert_eq!(propose(&j!({"ask":"count","where":e}))?["answer"], count);
+                let shape = if infinite {
+                    "unbounded"
+                } else {
+                    match expected.len() {
+                        0 => "empty",
+                        1 => "singleton",
+                        _ => "boundedMany",
+                    }
+                };
+                assert_eq!(propose(&j!({"ask":"classify","where":e}))?["answer"], shape);
+                for (q, z) in [("min", expected.first()), ("max", expected.last())] {
+                    let z = z.filter(|&&x| x.abs() < 12);
+                    let out = propose(&j!({"ask":q,"where":e}))?;
+                    assert_eq!(out["answer"], j!(z));
+                    assert_eq!(has(&out, "refutation"), z.is_none());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn interval_certificates_bind_gaps_and_tails() -> Result<()> {
+    let mut f = example("unions");
+    f["parameters"] = j!({"a":[-2],"b":[-2],"k":[3],"z":[5]});
+    f["where"] = j!([
+        "move",
+        "$k",
+        ["reflect", ["or", ["le", 1, "$a"], ["le", -1, "$b"]]]
+    ]);
+    f["questions"][7]["bound"] = j!("$z");
+    let report = family::prove(&f, None, None)?;
+    assert_eq!(report["parameters"], j!(["a", "b", "k", "z"]));
+    assert!(has(&report["provenance"]["axioms"], "Family7.criterion"));
+    let ps = family::expand(&f)?;
+    let bs = certify(ps.clone())?;
+    assert_eq!(
+        bs[2]["answer"],
+        j!(["union", ["span", null, 1], ["span", 5, null]])
+    );
+    assert_eq!(bs[3]["answer"], "infinite");
+    assert_eq!(bs[4]["refutation"], j!(["improve", 1]));
+    assert_eq!(bs[5]["refutation"], j!(["improve", 5]));
+    assert_eq!(bs[7]["refutation"], j!(["counterexample", 6]));
+    for (i, key, v, only) in [
+        (2, "answer", j!(["span", null, null]), Judgment::Validity),
+        (2, "normal", j!([[null, 2], [5, null]]), Judgment::Validity),
+        (4, "refutation", j!(["improve", 5]), Judgment::Coherence),
+        (
+            0,
+            "coverage",
+            j!({"status":"inhabited","witness":2}),
+            Judgment::Coverage,
+        ),
+    ] {
+        let mut b = bs[i].clone();
+        b[key] = v;
+        let c = verify::prepare(&ps[i], b, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let p = j!({"where":["except",["and",["le",-1,0],["le",1,8]],["and",["le",-1,-3],["le",1,5]]],"ask":"count"});
+    let correct = generate(&p, true)?.certificate;
+    assert_eq!(correct["answer"], 6);
+    for (key, v) in [("answer", j!(9)), ("normal", j!([[0, 2], [6, 8], [6, 8]]))] {
+        let mut b = correct.clone();
+        b[key] = v;
+        let c = verify::prepare(&p, b, Judgment::Validity, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let simpler = j!({"where":p["where"][1],"ask":"count"});
+    assert_eq!(compare(&p, &simpler, None)?["assignment"], j!({"x":3}));
+    let mut swapped = correct.clone();
+    swapped["fidelity"] = j!(language::render(&simpler)?);
+    assert!(verify::prepare(&p, swapped, Judgment::All, 0).is_err());
+    let c = verify::prepare(&p, correct, Judgment::Fidelity, 0)?;
+    reject_lean(
+        &c.code.replace("Region.exclude", "Region.reflect"),
+        &c.targets,
+    );
+    for invalid in [
+        j!(["except", ["free"]]),
+        j!(["or", ["square", 1], ["free"]]),
+        j!(["not", false]),
+    ] {
+        assert!(propose(&j!({"where":invalid,"ask":"all"})).is_err());
+    }
     Ok(())
 }

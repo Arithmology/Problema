@@ -36,7 +36,8 @@ fn integer_rule(e: &V) -> Result<V> {
         ("quadratic", [a, b, c]) => {
             j!(["eq", ["add", ["mul", a, x(), x()], ["mul", b, x()], c], 0])
         }
-        ("and", [a, b]) => j!(["and", integer_rule(a)?, integer_rule(b)?]),
+        (op @ ("and" | "or" | "except"), [a, b]) => j!([op, integer_rule(a)?, integer_rule(b)?]),
+        ("not", [a]) => j!(["not", integer_rule(a)?]),
         ("move", [k, a]) => j!(["shift", k, integer_rule(a)?]),
         ("reflect", [a]) => j!(["reflect", integer_rule(a)?]),
         _ => bail!("unknown integer rule"),
@@ -272,6 +273,7 @@ fn parse_expr(text: &str) -> Result<V> {
                         | "abs"
                         | "min"
                         | "max"
+                        | "except"
                         | "shift"
                         | "reflect"
                 ) && ts.pop() == Some("("),
@@ -323,7 +325,8 @@ fn integer(e: &V) -> Result<V> {
             ensure!(*var == x(), "wrong coordinate");
             j!(["le", a, b])
         }
-        ("and", [a, b]) => j!(["and", integer(a)?, integer(b)?]),
+        (op @ ("and" | "or" | "except"), [a, b]) => j!([op, integer(a)?, integer(b)?]),
+        ("not", [a]) => j!(["not", integer(a)?]),
         ("shift", [k, a]) => j!(["move", k, integer(a)?]),
         ("reflect", [a]) => j!(["reflect", integer(a)?]),
         _ => bail!("invalid single-variable constraint"),

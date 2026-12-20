@@ -1496,5 +1496,65 @@
       "questions": [{"ask":"one"},{"ask":"count"},{"ask":"prove-le","bound":"$n"}]
     },
     "expect": [{"count":1,"refute":[]},{"count":0,"refute":["one"]},{"count":1,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "punctured-interval",
+    "family": "integer-unions",
+    "tier": "core",
+    "scope": "Remove 1 from [0,n], including empty, singleton and disconnected results",
+    "template": {
+      "parameters": {"n": [-1,0,3]},
+      "where": ["except",["and",["le",-1,0],["le",1,"$n"]],["and",["le",-1,-1],["le",1,1]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "two-tails",
+    "family": "integer-unions",
+    "tier": "boundary",
+    "scope": "Overlapping, touching and separated rays with neither extremum",
+    "template": {
+      "parameters": {"n": [0,-1,-3]},
+      "where": ["or",["le",1,0],["le",-1,"$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":"infinite","refute":["unique","min","max","prove"]},{"count":"infinite","refute":["unique","min","max","prove"]},{"count":"infinite","refute":["unique","min","max","prove"]}]
+  },
+  {
+    "id": "overlap-count",
+    "family": "integer-unions",
+    "tier": "boundary",
+    "scope": "Union of [0,4] and [n,n+3] with shared endpoints and adjacency",
+    "template": {
+      "parameters": {"n": [4,5]},
+      "where": ["or",["and",["le",-1,0],["le",1,4]],["move","$n",["and",["le",-1,0],["le",1,3]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"}]
+    },
+    "expect": [{"count":8,"refute":[]},{"count":9,"refute":[]}]
+  },
+  {
+    "id": "large-punctured-range",
+    "family": "integer-unions",
+    "tier": "scale",
+    "scope": "Exclude zero from [−10³⁰,10³⁰] without expanding the remaining integers",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["except",["and",["le",-1,"$n"],["le",1,"$n"]],["and",["le",-1,0],["le",1,0]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"}]
+    },
+    "expect": [{"count":2000000000000000000000000000000,"refute":[]}]
+  },
+  {
+    "id": "reflected-gap",
+    "family": "integer-unions",
+    "tier": "composition",
+    "scope": "Reflect and translate the nonnegative integers excluding 2 through 4",
+    "template": {
+      "parameters": {"n": [-3,0,5]},
+      "where": ["move","$n",["reflect",["and",["le",-1,0],["not",["and",["le",-1,-2],["le",1,4]]]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":"infinite","refute":["min"]},{"count":"infinite","refute":["min"]},{"count":"infinite","refute":["min","prove"]}]
   }
 ]

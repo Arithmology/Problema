@@ -63,30 +63,40 @@ pub(crate) fn projections(names: &[String]) -> Vars {
 }
 
 pub(crate) fn scalar(e: &V) -> Result<String> {
-    fn visit(e: &V, depth: usize, n: &mut usize) -> Result<String> {
+    fn visit(e: &V, depth: usize, n: &mut usize, ty: &str) -> Result<String> {
         *n += 1;
         ensure!(*n <= 63 && depth <= 12, "constraint too large");
         Ok(match op(e)? {
-            ("free", []) => "Expr.free".into(),
+            ("free", []) => format!("{ty}.free"),
             ("le", [a, b]) => {
                 integer(a)?;
                 integer(b)?;
-                format!("(Expr.le {} {})", number(a)?, number(b)?)
+                format!("({ty}.le {} {})", number(a)?, number(b)?)
             }
-            ("and", [a, b]) => format!(
-                "(Expr.meet {} {})",
-                visit(a, depth + 1, n)?,
-                visit(b, depth + 1, n)?
-            ),
+            (op @ ("and" | "or" | "except"), [a, b]) => {
+                let left = visit(a, depth + 1, n, ty)?;
+                let right = visit(b, depth + 1, n, ty)?;
+                match op {
+                    "or" => format!("(Region.join {left} {right})"),
+                    "except" => format!("(Region.meet {left} (Region.exclude {right}))"),
+                    _ => format!("({ty}.meet {left} {right})"),
+                }
+            }
+            ("not", [a]) => format!("(Region.exclude {})", visit(a, depth + 1, n, ty)?),
             ("move", [k, a]) => {
                 integer(k)?;
-                format!("(Expr.move {} {})", number(k)?, visit(a, depth + 1, n)?)
+                format!("({ty}.move {} {})", number(k)?, visit(a, depth + 1, n, ty)?)
             }
-            ("reflect", [a]) => format!("(Expr.reflect {})", visit(a, depth + 1, n)?),
+            ("reflect", [a]) => format!("({ty}.reflect {})", visit(a, depth + 1, n, ty)?),
             _ => bail!("invalid integer expression"),
         })
     }
-    visit(e, 1, &mut 0)
+    visit(
+        e,
+        1,
+        &mut 0,
+        if unions::active(e) { "Region" } else { "Expr" },
+    )
 }
 pub(crate) fn quadratic_args(e: &V) -> Result<String> {
     let ("quadratic", [a, b, c]) = op(e)? else {

@@ -1,8 +1,8 @@
 {
-  "edition": 9,
+  "edition": 10,
   "levels": {
     "integer-bands": 5,
-    "integer-unions": 1,
+    "integer-unions": 5,
     "integer-squares": 5,
     "integer-quadratics": 5,
     "integer-powers": 5,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 645,
-    "generated": 645,
-    "proposed": 645,
-    "certified": 645,
-    "matched": 645,
-    "refutations": 137
+    "attempts": 723,
+    "generated": 723,
+    "proposed": 723,
+    "certified": 723,
+    "matched": 723,
+    "refutations": 159
   },
   "reformulation": {
     "verified": 17,
@@ -85,6 +85,10 @@
       "integer-bands": [
         "Register.Bands.complete",
         "Register.Bands.composable"
+      ],
+      "integer-unions": [
+        "Register.Unions.complete",
+        "Register.Unions.composable"
       ],
       "logic-entailment": [
         "Register.Booleans.complete",
@@ -251,6 +255,16 @@
         "Classical.choice",
         "Quot.sound",
         "propext"
+      ],
+      "Register.Unions.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Unions.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
       ]
     },
     "lean": {
@@ -343,6 +357,11 @@
     "reciprocal-powers": {"form": "fourth-roots", "family": "integer-powers", "tier": "boundary", "roles": ["one", "all", "count"], "n": [-1, 0, 2], "expect": [{"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["refuted", "answer", "answer"], ["refuted", "answer", "answer"]]},
     "large-exponents": {"form": "fourth-roots", "family": "integer-powers", "tier": "scale", "roles": ["all", "count"], "n": [-1000000000000000000000000000000, -4096, 4096, 1000000000000000000000000000000], "expect": [{"count": 0, "refute": []}, {"count": 0, "refute": []}, {"count": 0, "refute": []}, {"count": 0, "refute": []}], "proof": null, "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "answer"], ["answer", "answer"]]},
     "large-power-neighbors": {"form": "fourth-roots", "family": "integer-powers", "tier": "scale", "roles": ["unique", "count"], "n": [633825300114114700748351602687, 633825300114114700748351602688, 633825300114114700748351602689], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 0, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer"], ["answer", "answer"], ["refuted", "answer"]]},
-    "linked-powers": {"form": "fourth-roots", "family": "integer-powers", "tier": "composition", "roles": ["one", "count", "prove"], "n": [-1, 0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}, {"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["refuted", "answer", "answer"], ["answer", "answer", "answer"], ["refuted", "answer", "answer"]]}
+    "linked-powers": {"form": "fourth-roots", "family": "integer-powers", "tier": "composition", "roles": ["one", "count", "prove"], "n": [-1, 0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}, {"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["refuted", "answer", "answer"], ["answer", "answer", "answer"], ["refuted", "answer", "answer"]]},
+    "punctured-interval": {"form": "punctured-interval", "family": "integer-unions", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 0, 3], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "two-tails": {"form": "two-tails", "family": "integer-unions", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, -1, -3], "expect": [{"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": "infinite", "refute": ["unique", "min", "max", "prove"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"], ["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"], ["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"]]},
+    "overlap-count": {"form": "overlap-count", "family": "integer-unions", "tier": "boundary", "roles": ["all", "count", "min", "max", "classify"], "n": [4, 5], "expect": [{"count": 8, "refute": []}, {"count": 9, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer"]]},
+    "large-punctured-range": {"form": "punctured-interval", "family": "integer-unions", "tier": "scale", "roles": ["all", "count", "min", "max", "classify"], "n": [1000000000000000000000000000000], "expect": [{"count": 2000000000000000000000000000000, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"]]},
+    "reflected-gap": {"form": "reflected-gap", "family": "integer-unions", "tier": "composition", "roles": ["all", "count", "min", "max", "prove"], "n": [-3, 0, 5], "expect": [{"count": "infinite", "refute": ["min"]}, {"count": "infinite", "refute": ["min"]}, {"count": "infinite", "refute": ["min", "prove"]}], "proof": null, "rows": [["answer", "answer", "refuted", "answer", "answer"], ["answer", "answer", "refuted", "answer", "answer"], ["answer", "answer", "refuted", "answer", "refuted"]]}
   }
 }

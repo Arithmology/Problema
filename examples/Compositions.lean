@@ -30,6 +30,21 @@ def rootsAt (n : Int) := mirrorRoots.solve (Squares.run (n, 2))
 #guard (rootsAt (-1)).answers.one.value.isNone
 #guard (rootsAt (-1)).answers.prove.value.isSome
 
+-- Remove the closed interval [1,3] from [0,n]. Reflect the result
+-- about 5. The objective and upper bound still refer to the original x.
+def gap (n : Int) : Region :=
+  .meet (.meet (.le (-1) 0) (.le 1 n)) (.exclude (.meet (.le (-1) (-1)) (.le 1 3)))
+def reflectedGap (n : Int) := mirrorRoots.solve (Unions.run (gap n, 3))
+example (n : Int) :
+    Verified (mirrorRoots.design (Unions.reference (gap n, 3))) (reflectedGap n) :=
+  (Unions.composable.2 (gap n, 3) _ mirrorRoots).1
+#guard (reflectedGap 5).answers.count.value == some (some 3)
+#guard (reflectedGap 5).answers.min.value == some 10
+#guard (reflectedGap 5).answers.max.value == some 5
+#guard (reflectedGap 5).answers.prove.value.isNone
+#guard (reflectedGap 3).answers.unique.value == some 10
+#guard (reflectedGap (-1)).answers.one.value.isNone
+
 -- Translate the roots of 2x² − 4x + n = 0 and attach the square
 -- of the translated coordinate. The two roots coincide when n = 2.
 def translatedRoots (n : Int) := decorate.solve (Quadratics.run ⟨2,-4,n,1⟩)
