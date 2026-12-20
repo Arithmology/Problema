@@ -28,6 +28,7 @@ mod wire;
 
 // Finite rational families registered in fragments.rs.
 mod approach;
+mod compactness;
 mod components;
 mod continuity;
 mod convergence;

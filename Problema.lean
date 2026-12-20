@@ -59,3 +59,4 @@ import Problema.Field
 import Problema.ODE
 import Problema.PDE
 import Problema.Continuous
+import Problema.Compact
