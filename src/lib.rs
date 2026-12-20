@@ -4,6 +4,7 @@
 mod arithmetic;
 mod diagnostics;
 pub mod family;
+mod fractions;
 mod generate;
 pub mod language;
 mod limits;

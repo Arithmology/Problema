@@ -2,7 +2,7 @@
 use super::*;
 use model::Model;
 
-const INFIX: [(&str, &str); 13] = [
+const INFIX: [(&str, &str); 14] = [
     ("eq", "="),
     ("ne", "!="),
     ("lt", "<"),
@@ -12,11 +12,14 @@ const INFIX: [(&str, &str); 13] = [
     ("add", "+"),
     ("sub", "-"),
     ("mul", "*"),
+    ("div", "/"),
     ("mod", "mod"),
     ("and", "and"),
     ("or", "or"),
     ("implies", "implies"),
 ];
+const RATIONAL: &str =
+    "Choose $x from the distinct defined rational values. Division by zero gives no value.";
 const QUESTIONS: [(&str, &str); 5] = [
     ("one", "Find one solution."),
     ("unique", "Find the unique solution."),
@@ -121,6 +124,9 @@ pub(crate) fn wording(p: &V) -> Result<String> {
             lines.push(format!("Let {}{name} range over {values}.", "$"));
         }
         p["where"].clone()
+    } else if p["where"][0] == "values" {
+        lines.push(RATIONAL.into());
+        p["where"].clone()
     } else {
         lines.push("Let $x be any integer.".into());
         integer_rule(&p["where"])?
@@ -185,7 +191,7 @@ fn tokens(mut text: &str) -> Result<Vec<&str>> {
                 }
             }
             b'!' | b'=' | b'>' | b'<' if data.get(1) == Some(&b'=') => i += 1,
-            v => ensure!(b"=<>+*(),[]".contains(&v), "invalid expression token"),
+            v => ensure!(b"=<>+*/(),[]".contains(&v), "invalid expression token"),
         }
         out.push(&text[..i]);
         text = &text[i..];
@@ -227,6 +233,9 @@ fn parse_expr(text: &str) -> Result<V> {
                 matches!(
                     first,
                     "allowed"
+                        | "values"
+                        | "when"
+                        | "neg"
                         | "pow"
                         | "member"
                         | "set"
@@ -405,12 +414,16 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
                 };
             }
         }
-        "Let $x be any integer." if domains.is_empty() => (),
+        "Let $x be any integer." | RATIONAL if domains.is_empty() => (),
         _ => bail!("unknown problem language"),
     }
     let named = has(&p, "sets") || has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
     let e = parse_expr(between(rule, "Require ", ".")?)?;
-    p["where"] = if named { e } else { integer(&e)? };
+    p["where"] = if named || *start == RATIONAL {
+        e
+    } else {
+        integer(&e)?
+    };
     if question.starts_with("Minimize ") || question.starts_with("Maximize ") {
         let min = question.starts_with("Minimize ");
         p["ask"] = j!(if min { "min" } else { "max" });

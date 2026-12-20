@@ -513,6 +513,31 @@ reduces the atom to Euclidean division and the constructors to the corresponding
 endpoint operations. [`Expr.exact`](Problema/Linear.lean) proves both directions.
 The verifier recomputes normalization in Lean before replacing the predicate.
 
+**Exact rational values.** A list of [terms](Problema/Fractions.lean)
+defines the set of rational numbers denoted by at least one entry.
+Division requires a nonzero divisor $y$ and a result $z$ satisfying
+$zy=x$. A guard requires two defined operands in the specified order
+and a defined result. The theorem `Fraction.Term.correct` proves by
+structural induction that evaluation yields exactly this relation.
+`Fraction.exact` proves that discarding undefined results and repeated
+values preserves the set. Every `Rat` carries a positive denominator and
+a proof of coprimality with its numerator.
+
+The Rust proposer uses integer arithmetic and gcd reduction. The second
+reading of the decoded statement composes partial operations directly
+on Lean rationals. A concrete proof checks the submitted numerator and
+denominator as a reduced `Rat`. Both Lean and Nanoda check the proof.
+For an upper-bound claim, `Fraction.upper_exact` requires a defined
+bound for each feasible value. `Fraction.criterion` characterizes the
+joint success of the claim and the coverage test.
+
+For extrema the existing integer objective is the number of distinct
+values strictly below a candidate. If $x<y$ and $x$ occurs, every value
+below $x$ is below $y$ and $x$ contributes one more. Thus the rank
+preserves strict order on the solution set. `Fraction.minimum` and
+`Fraction.maximum` prove equivalence in both directions between optimal
+rank and the corresponding rational extremum.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
@@ -618,6 +643,7 @@ separate from solving the generated family.
 
 The [typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints, unions to disjoint intervals,
+rational expressions to distinct defined values,
 nonconstant power equations and quadratics to at most two candidates,
 finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and

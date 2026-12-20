@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all thirteen families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all fourteen families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -829,6 +829,53 @@ characters. In templates `$name` denotes an integer parameter. Listings above
 256 rows are checked in blocks using one equality for the entire result.
 Use `count` when a listing would exceed the 64 KiB certificate limit.
 Resource limits and checker timeouts leave a case unverified.
+
+## Exact rational values
+
+```sh
+problema family examples/fractions.json
+problema family examples/fractions.json --symbolic
+```
+
+[The example](examples/fractions.json) takes the distinct defined values of
+$1/n$, $2/(2n)$ and $n/n$. For $n=-2$, the three expressions reduce to
+$-1/2$, $-1/2$ and $1$. The complete answer is `[[-1,2],[1,1]]`. The count
+is two and the minimum is $-1/2$. For $n=1$ the only solution is 1.
+For $n=0$ all three expressions are undefined and the solution set is empty.
+The symbolic command proves all eight decisions for every integer $n$.
+
+```json
+{
+  "where": ["values", ["add", ["div",1,3], ["div",1,6]], ["div",-3,-6]],
+  "ask": "unique"
+}
+```
+
+Both expressions give the same answer `[1,2]`. Write inputs as integer
+literals or expressions. A pair `[numerator,denominator]` in a certificate
+must be in lowest terms with a positive denominator. Zero is `[0,1]`.
+
+| Input | Meaning |
+|---|---|
+| `["values", …]` | Distinct defined results of the listed expressions |
+| `["div",a,b]` | Exact quotient. Division by zero gives no value |
+| `["add",a,b]`, `["sub",a,b]`, `["mul",a,b]` | Sum, difference, product |
+| `["neg",a]`, `["abs",a]` | Negation, absolute value |
+| `["min",a,b]`, `["max",a,b]` | Lesser or greater value |
+| `["when",["lt",a,b],v]` | Include $v$ only when $a<b$. Also supports `le`, `gt`, `ge`, `eq`, `ne` |
+
+An undefined operand makes its enclosing operation undefined. Other entries
+in `values` survive. The questions are `one`, `unique`, `all`, `count`, `min`,
+`max`, `classify` and `prove-le`. The last asks whether every solution is
+at most the value of the `bound` expression. If that expression is
+undefined, any solution refutes the claim. An empty set satisfies every
+upper bound vacuously. Use `--require-coverage` to require a witness.
+
+This family evaluates expressions over integer parameters. It does not
+search for unknown rational roots. The CLI allows 64 candidate expressions
+with 127 nodes in total, including literals, and depth 12. The bound has
+its own 127-node budget. Integer inputs retain the ±10³⁰ limit. Results
+can be much larger, subject to the certificate size and replay limits.
 
 ## Single-variable integer constraints
 

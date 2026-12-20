@@ -114,3 +114,23 @@ fn symbolic_replay_and_checked_grid() {
     fs::write(&file, report.to_string()).unwrap();
     cli(&args, 1);
 }
+
+#[test]
+fn exact_fraction_roundtrip() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("fraction.json");
+    let proof = dir.path().join("answer.json");
+    let (p, b) = (input.to_str().unwrap(), proof.to_str().unwrap());
+    fs::write(
+        p,
+        r#"{"where":["values",["add",["div",1,3],["div",1,6]],["div",-3,-6]],"ask":"unique"}"#,
+    )
+    .unwrap();
+    let mut bundle: Value = serde_json::from_slice(&cli(&["generate", p], 0).stdout).unwrap();
+    assert_eq!(bundle["answer"], serde_json::json!([1, 2]));
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b, "--require-coverage"], 0);
+    bundle["answer"] = serde_json::json!([2, 4]);
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 1);
+}

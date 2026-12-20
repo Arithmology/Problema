@@ -153,3 +153,41 @@ def axis : List Int := [-3,-2,-1,0,1,2,3]
 #guard axis.all fun a => axis.all fun b => axis.all fun k => agrees a b k
 
 end Disconnected
+
+namespace ExactFractions
+
+def annotate : Steps Rat (Rat × Int) :=
+  .thenDo (.thenDo .start (.define Rat.num)) (.shear (fun q => q.den))
+def guarded : Rationals.Input :=
+  ⟨[.div (.int 1) (.int 0), .guard .lt (.int 0) (.int 1) (.div (.int 3) (.int (-6))),
+    .div (.int (-1)) (.int 2), .div (.int 1) (.int 3)], .div (.int 1) (.int 0)⟩
+def result := annotate.solve (Rationals.run guarded)
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 2)
+#guard result.answers.min.value == some (Rat.mk' (-1) 2,1)
+#guard result.answers.max.value == some (Rat.mk' 1 3,4)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (Rationals.run { guarded with terms := [] }).answers.prove.value.isSome
+
+-- Distinguish adjacent fractions by integer arithmetic even when both
+-- round to one in double precision.
+def close (n : Int) : Rationals.Input :=
+  ⟨[.div (.int n) (.int (n-1)), .div (.int (n+1)) (.int n)], .int 1⟩
+def large := (Rationals.run (close (10^30))).answers
+#guard large.count.value == some (some 2)
+#guard large.min.value.map Rat.den == some (10^30)
+#guard large.max.value.map Rat.den == some (10^30-1)
+
+def check (a b : Int) : Bool :=
+  let v := (Fraction.Term.div (.int a) (.int b)).eval
+  match v with
+  | none => b == 0
+  | some x => b != 0 && x.num*b == a*(x.den : Int) && x.num.natAbs.gcd x.den == 1
+
+def axis := (List.range 21).map (fun n => Int.ofNat n - 10)
+#guard axis.all fun a => axis.all fun b => check a b
+
+end ExactFractions

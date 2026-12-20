@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 10
+# Mathematical coverage standard · Edition 11
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -65,6 +65,11 @@ The five suites cover removal of a singleton, overlapping and touching
 intervals, two infinite tails, a gap in a translated reflection and exact
 counting across $2\times10^{30}$ remaining integers.
 
+Edition 11 preserves all 723 earlier checks and adds 77 for exact rational
+values. The five suites cover signed denominators, equivalent expressions,
+zero divisors, partial bounds, guarded values, nested extrema and two
+fractions separated by $1/(n(n-1))$ at $n=10^{30}$.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -128,6 +133,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
 | `integer-powers` | Every integer exponent and target in $x^m=n$, with $x^0=1$ and exact reciprocals | Identity and an integer upper bound |
 | `integer-quadratics` | Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients | Identity and an integer upper bound |
+| `rational-values` | Every finite list of exact rational expressions with arithmetic, order tests, guards, extrema and partial division | Order of the rational values and an upper bound given by another expression |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |

@@ -6,6 +6,7 @@ import Problema.Systems
 import Problema.Quadratic
 import Problema.Power
 import Problema.Unions
+import Problema.Fractions
 
 namespace Problema.Standard
 
@@ -44,6 +45,38 @@ theorem composable : Composable reference run :=
 theorem complete : Complete reference run := composable.1
 
 end Unions
+
+namespace Rationals
+
+open Fraction
+
+structure Input where
+  terms : List Term
+  bound : Term
+
+def reference (i : Input) : Spec Rat :=
+  let d := domain (i.terms.map Term.eval)
+  ⟨none, fun x => ∃ t ∈ i.terms, t.denotes x, rank d.values,
+    fun x => ∃ y, i.bound.denotes y ∧ x ≤ y, .finite⟩
+
+def run (i : Input) : Engine Rat :=
+  let d := domain (i.terms.map Term.eval)
+  let score := rank d.values
+  let claim := upper i.bound.eval
+  ⟨⟨none, d.holds, score, fun x => claim x = true, .finite⟩,
+    d.choose, d.single, d.enumerate, d.cardinality, d.optimum score,
+    d.optimum (fun x => -score x), d.checkAll claim, d.shape⟩
+
+theorem composable : Composable reference run :=
+  certify fun i => by
+    unfold reference
+    rw [Fraction.exact,show (fun x => ∃ y, i.bound.denotes y ∧ x ≤ y) =
+      (fun x => upper i.bound.eval x = true) from funext fun x => propext (upper_exact _ x)]
+    rfl
+
+theorem complete : Complete reference run := composable.1
+
+end Rationals
 
 namespace Squares
 

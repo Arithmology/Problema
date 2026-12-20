@@ -201,3 +201,20 @@ example : Verified (withSource.design (Networks.reference shipment)) shipped :=
 #guard shipped.answers.min.value.map (fun x => x.1.1 0 0) == some true
 #guard shipped.answers.max.value.map Prod.snd == some 1
 #guard shipped.answers.prove.value.isNone
+
+-- Record the reduced denominator alongside a rational, then put it first.
+-- The minimum and maximum still compare the original fractions.
+def withDenominator : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def quotients (n : Int) : Rationals.Input :=
+  ⟨[.div (.int 1) (.int n), .div (.int 2) (.int (2*n)), .div (.int n) (.int n)], .int n⟩
+def fractionsAt (n : Int) := withDenominator.solve (Rationals.run (quotients n))
+example (n : Int) :
+    Verified (withDenominator.design (Rationals.reference (quotients n))) (fractionsAt n) :=
+  (Rationals.composable.2 (quotients n) _ withDenominator).1
+#guard (fractionsAt 0).answers.one.value.isNone
+#guard (fractionsAt 1).answers.unique.value == some (1,1)
+#guard (fractionsAt (-2)).answers.count.value == some (some 2)
+#guard (fractionsAt (-2)).answers.min.value == some (2, Rat.mk' (-1) 2)
+#guard (fractionsAt (-2)).answers.max.value == some (1,1)
+#guard (fractionsAt (-2)).answers.prove.value.isNone

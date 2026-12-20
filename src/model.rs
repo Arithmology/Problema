@@ -33,6 +33,7 @@ pub(crate) type Vars = Map<String, (Ty, String)>;
 pub(crate) enum Kind {
     Logic,
     Scalar,
+    Rational,
     Finite,
     System,
 }
@@ -214,6 +215,9 @@ impl Model {
         if has(p, "booleans") || has(p, "sets") {
             return logic::model(p);
         }
+        if p["where"][0] == "values" {
+            return fractions::model(p);
+        }
         let q = string(&p["ask"])?;
         let kind = if has(p, "integers") {
             System
@@ -224,7 +228,7 @@ impl Model {
         };
         let mut keys = vec!["ask", "where"];
         match kind {
-            Logic => unreachable!(),
+            Logic | Rational => unreachable!(),
             System => keys.push("integers"),
             Finite => keys.push("domains"),
             Scalar => (),
@@ -432,6 +436,9 @@ impl Model {
                 return logic::witness(self, &l.encode(row)?);
             }
             return logic::witness(self, row);
+        }
+        if self.kind == Rational {
+            return fractions::witness(row);
         }
         if self.kind == Scalar {
             return number(row);

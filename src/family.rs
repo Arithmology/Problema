@@ -136,7 +136,8 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
         ("unique", _) => "single",
         ("all", _) => "enumerate",
         ("count", _) => "cardinality",
-        ("min" | "max", Kind::Finite) => "optimum cost",
+        ("min" | "max", Kind::Finite | Kind::Rational) => "optimum cost",
+        ("prove-le", Kind::Rational) => "checkAll claim",
         ("min", _) => "minimum",
         ("max", _) => "maximum",
         ("classify", _) => "shape",
@@ -160,7 +161,9 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
             "(changeOfVars.one region.choose)".into(),
             systems::decision(p, &mut m)?,
         ),
-        Kind::Finite => ("solutions.choose".into(), format!("(solutions.{method})")),
+        Kind::Finite | Kind::Rational => {
+            ("solutions.choose".into(), format!("(solutions.{method})"))
+        }
         Kind::Scalar => {
             let e = &p["where"];
             let (space, eq) = if unions::active(e) {
@@ -340,9 +343,16 @@ theorem covered{bind} :
         j!(text)
     };
     if p["ask"] == "prove-le" {
-        let b = number(&p["bound"])?;
         let e = &p["where"];
-        let (criterion, theorem) = if unions::active(e) {
+        let rational = e[0] == "values";
+        let b = if rational {
+            fractions::bound(&p)?
+        } else {
+            number(&p["bound"])?
+        };
+        let (criterion, theorem) = if rational {
+            fractions::criterion(e, &b)?
+        } else if unions::active(e) {
             let t = model::scalar(e)?;
             (
                 format!("∃ h, {t}.space.maximum.value = some h ∧ h ≤ {b}"),

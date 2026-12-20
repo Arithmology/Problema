@@ -1,5 +1,5 @@
 {
-  "edition": 10,
+  "edition": 11,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 5,
@@ -14,7 +14,7 @@
     "integer-quantifiers": null,
     "integer-divisibility": null,
     "integer-nonlinear-systems": null,
-    "rational-values": null,
+    "rational-values": 5,
     "rational-ratios": null,
     "rational-equations": null,
     "real-algebraic": null,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 723,
-    "generated": 723,
-    "proposed": 723,
-    "certified": 723,
-    "matched": 723,
-    "refutations": 159
+    "attempts": 800,
+    "generated": 800,
+    "proposed": 800,
+    "certified": 800,
+    "matched": 800,
+    "refutations": 174
   },
   "reformulation": {
     "verified": 17,
@@ -89,6 +89,10 @@
       "integer-unions": [
         "Register.Unions.complete",
         "Register.Unions.composable"
+      ],
+      "rational-values": [
+        "Register.Rationals.complete",
+        "Register.Rationals.composable"
       ],
       "logic-entailment": [
         "Register.Booleans.complete",
@@ -236,6 +240,16 @@
         "Quot.sound",
         "propext"
       ],
+      "Register.Rationals.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Rationals.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "Register.Sets.complete": [
         "Classical.choice",
         "Quot.sound",
@@ -362,6 +376,11 @@
     "two-tails": {"form": "two-tails", "family": "integer-unions", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, -1, -3], "expect": [{"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": "infinite", "refute": ["unique", "min", "max", "prove"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"], ["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"], ["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"]]},
     "overlap-count": {"form": "overlap-count", "family": "integer-unions", "tier": "boundary", "roles": ["all", "count", "min", "max", "classify"], "n": [4, 5], "expect": [{"count": 8, "refute": []}, {"count": 9, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer"]]},
     "large-punctured-range": {"form": "punctured-interval", "family": "integer-unions", "tier": "scale", "roles": ["all", "count", "min", "max", "classify"], "n": [1000000000000000000000000000000], "expect": [{"count": 2000000000000000000000000000000, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"]]},
-    "reflected-gap": {"form": "reflected-gap", "family": "integer-unions", "tier": "composition", "roles": ["all", "count", "min", "max", "prove"], "n": [-3, 0, 5], "expect": [{"count": "infinite", "refute": ["min"]}, {"count": "infinite", "refute": ["min"]}, {"count": "infinite", "refute": ["min", "prove"]}], "proof": null, "rows": [["answer", "answer", "refuted", "answer", "answer"], ["answer", "answer", "refuted", "answer", "answer"], ["answer", "answer", "refuted", "answer", "refuted"]]}
+    "reflected-gap": {"form": "reflected-gap", "family": "integer-unions", "tier": "composition", "roles": ["all", "count", "min", "max", "prove"], "n": [-3, 0, 5], "expect": [{"count": "infinite", "refute": ["min"]}, {"count": "infinite", "refute": ["min"]}, {"count": "infinite", "refute": ["min", "prove"]}], "proof": null, "rows": [["answer", "answer", "refuted", "answer", "answer"], ["answer", "answer", "refuted", "answer", "answer"], ["answer", "answer", "refuted", "answer", "refuted"]]},
+    "rational-values": {"form": "rational-values", "family": "rational-values", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, -2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "signed-fractions": {"form": "signed-fractions", "family": "rational-values", "tier": "boundary", "roles": ["unique", "all", "count", "min", "max", "classify"], "n": [0, -9, 9], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}, {"count": 3, "refute": ["unique"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "answer"]]},
+    "partial-bounds": {"form": "partial-bounds", "family": "rational-values", "tier": "boundary", "roles": ["one", "count", "prove"], "n": [0, 2, 3, 4], "expect": [{"count": 1, "refute": ["prove"]}, {"count": 1, "refute": []}, {"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer", "refuted"], ["answer", "answer", "answer"], ["answer", "answer", "answer"], ["refuted", "answer", "answer"]]},
+    "nearby-fractions": {"form": "nearby-fractions", "family": "rational-values", "tier": "scale", "roles": ["all", "count", "min", "max", "prove"], "n": [1000000000000000000000000000000], "expect": [{"count": 3, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "refuted"]]},
+    "fractional-clamp": {"form": "fractional-clamp", "family": "rational-values", "tier": "composition", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [-1, 3, 8], "expect": [{"count": 2, "refute": ["unique", "prove"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "refuted"]]}
   }
 }

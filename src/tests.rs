@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 255);
+    assert_eq!(names.len(), 265);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -637,6 +637,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
             ],
         ),
         (
+            "fractions",
+            [
+                ("Family3.evaluate 2", "(some (1 / 2), some (some 2))"),
+                ("Family5.evaluate (-4)", "(some (-1 / 4), some 1)"),
+                ("Family7.evaluate 7", "(some (1 / 7), some ())"),
+            ],
+        ),
+        (
             "unions",
             [
                 (
@@ -1032,6 +1040,160 @@ fn interval_certificates_bind_gaps_and_tails() -> Result<()> {
         j!(["not", false]),
     ] {
         assert!(propose(&j!({"where":invalid,"ask":"all"})).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn rational_arithmetic_against_integer_identities() -> Result<()> {
+    for a in -3i64..=3 {
+        for b in -3i64..=3 {
+            for c in -3i64..=3 {
+                for d in -3i64..=3 {
+                    let x = j!(["div", a, b]);
+                    let y = j!(["div", c, d]);
+                    for (op, num, den) in [
+                        ("add", a * d + b * c, b * d),
+                        ("sub", a * d - b * c, b * d),
+                        ("mul", a * c, b * d),
+                        ("div", a * d, b * c),
+                    ] {
+                        let q = fractions::eval(&j!([op, x, y]))?;
+                        if b == 0 || d == 0 || den == 0 {
+                            assert!(q.is_none());
+                            continue;
+                        }
+                        let v = q.unwrap().pair();
+                        let (n, k) = (v[0].as_i64().unwrap(), v[1].as_i64().unwrap());
+                        assert!(k > 0 && n.gcd(&k) == 1);
+                        assert_eq!(n * den, k * num);
+                    }
+                    if b * d != 0 {
+                        let le = (a * d - c * b) * (b * d) <= 0;
+                        let p = j!({"where":["values",x,y],"ask":"min"});
+                        let expected = if le { &x } else { &y };
+                        assert_eq!(
+                            propose(&p)?["answer"],
+                            fractions::eval(expected)?.unwrap().pair()
+                        );
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn rational_proofs_bind_operations_order_and_reduced_pairs() -> Result<()> {
+    let mut f = example("fractions");
+    f["parameters"] = j!({"a":[1],"b":[-2],"c":[3]});
+    f["where"] = j!([
+        "values",
+        ["div", "$a", "$b"],
+        ["div", 2, -4],
+        ["div", "$a", "$c"],
+        ["when", ["ge", "$a", "$b"], ["div", 0, "$b"]],
+        ["div", 0, 0]
+    ]);
+    f["questions"][7]["bound"] = j!(["div", "$a", "$b"]);
+    let report = family::prove(&f, None, None)?;
+    assert_eq!(report["parameters"], j!(["a", "b", "c"]));
+    assert!(has(&report["provenance"]["axioms"], "Family7.criterion"));
+    let ps = family::expand(&f)?;
+    let bs = certify(ps.clone())?;
+    assert_eq!(bs[2]["answer"], j!([[-1, 2], [1, 3], [0, 1]]));
+    assert_eq!(bs[3]["answer"], 3);
+    assert_eq!(bs[4]["answer"], j!([-1, 2]));
+    assert_eq!(bs[5]["answer"], j!([1, 3]));
+    assert_eq!(bs[7]["refutation"], j!(["counterexample", [1, 3]]));
+    for (i, key, v, only) in [
+        (2, "answer", j!([[-1, 2], [1, 3]]), Judgment::Validity),
+        (
+            2,
+            "answer",
+            j!([[-1, 2], [1, 3], [0, 1], [9, 1]]),
+            Judgment::Validity,
+        ),
+        (3, "answer", j!(4), Judgment::Validity),
+        (4, "answer", j!([0, 1]), Judgment::Validity),
+        (5, "answer", j!([-1, 2]), Judgment::Validity),
+        (
+            7,
+            "refutation",
+            j!(["counterexample", [-1, 2]]),
+            Judgment::Coherence,
+        ),
+        (
+            0,
+            "coverage",
+            j!({"status":"inhabited","witness":[1,2]}),
+            Judgment::Coverage,
+        ),
+    ] {
+        let mut b = bs[i].clone();
+        b[key] = v;
+        let c = verify::prepare(&ps[i], b, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    for bad in [
+        j!([-2, 4]),
+        j!([1, -2]),
+        j!([-1, 0]),
+        j!([0, 2]),
+        j!([-1]),
+        j!("-1/2"),
+    ] {
+        let mut b = bs[4].clone();
+        b["answer"] = bad;
+        assert!(verify::prepare(&ps[4], b, Judgment::Validity, 0).is_err());
+    }
+    let case = verify::prepare(&ps[3], bs[3].clone(), Judgment::Fidelity, 0)?;
+    reject_lean(
+        &case
+            .code
+            .replacen("Fraction.Term.div", "Fraction.Term.mul", 1),
+        &case.targets,
+    );
+    let mut b = bs[3].clone();
+    b["fidelity"] = j!(b["fidelity"].as_str().unwrap().replacen(" / ", " * ", 1));
+    assert!(verify::prepare(&ps[3], b, Judgment::Fidelity, 0).is_err());
+    let mut b = bs[2].clone();
+    b["answer"] = j!([[0, 1], [-1, 2], [1, 3]]);
+    verify::batch(vec![(ps[2].clone(), b)], Check::default())?;
+    let smaller = j!({"where":["values",["div",1,-2],["div",1,3]],"ask":"count"});
+    assert_eq!(compare(&ps[3], &smaller, None)?["assignment"], j!([0, 1]));
+    let mut larger_bound = ps[7].clone();
+    larger_bound["bound"] = j!(1);
+    assert_eq!(compare(&ps[7], &larger_bound, None)?["field"], "claim");
+    Ok(())
+}
+
+#[test]
+fn rational_guards_and_partial_arithmetic() -> Result<()> {
+    let mut cases = vec![];
+    for cmp in ["eq", "ne", "lt", "le", "gt", "ge"] {
+        cases.push(j!({"where":["values",
+            ["when",[cmp,["div",1,3],["div",2,4]],7],
+            ["when",[cmp,["div",1,0],1],9]],"ask":"all"}));
+    }
+    cases.push(j!({"where":["values"],"ask":"count"}));
+    cases.push(j!({"where":["values",["mul",0,["div",1,0]]],"ask":"prove-le","bound":["div",1,0]}));
+    let bs = certify(cases)?;
+    for (b, yes) in bs.iter().zip([false, true, true, true, false, false]) {
+        assert_eq!(b["answer"], if yes { j!([[7, 1]]) } else { j!([]) });
+    }
+    assert_eq!(bs[6]["answer"], 0);
+    assert_eq!(bs[7]["answer"], true);
+    assert_eq!(bs[7]["coverage"]["status"], "empty");
+    for e in [
+        j!(["div", 1]),
+        j!(["pow", 3, 2]),
+        j!(["when", ["le", 0], 1]),
+        j!(["var", "x"]),
+        j!(true),
+    ] {
+        assert!(propose(&j!({"where":["values",e],"ask":"one"})).is_err());
     }
     Ok(())
 }
