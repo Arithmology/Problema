@@ -48,7 +48,7 @@ fn manifest_before_search_and_atomic_family_failure() {
     );
     let d: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(d["goal"], serde_json::json!({"count":"all"}));
-    assert!(d["given"].is_object() && d.get("formula").is_none());
+    assert!(d["unknowns"].is_object() && d.get("formula").is_none());
     cli(&["manifest", "tests/roots-proof.json"], 1);
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("bad.json");

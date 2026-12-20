@@ -13,7 +13,8 @@
 ### 2026-12-20
 
 - Added [manifest export](GUIDE.md#manifest) for concrete questions, family
-  grids and problems constructed from counting formulas.
+  grids and problems constructed from counting formulas. The exporter uses
+  native Nietslov v1 goals and decodes verified answers with `--answer`.
 
 - Added [estimators and sampling distributions](GUIDE.md#estimators-and-sampling-distributions)
   for all eight questions. Edition 16 retains all 1,144 earlier results and

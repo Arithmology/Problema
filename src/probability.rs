@@ -67,7 +67,7 @@ pub(crate) fn raw(e: &V) -> Result<String> {
     ))
 }
 
-fn mask(e: &V) -> Result<u64> {
+pub(crate) fn mask(e: &V) -> Result<u64> {
     Ok(match op(e)? {
         ("event", ids) => {
             let mut bits = 0;
