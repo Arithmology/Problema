@@ -564,6 +564,31 @@ objective encodings agree with actual rational extrema on these sets.
 the upper bound. Listings are checked by mutual inclusion and the correct
 choice between included and excluded points.
 
+**Finite probability events.** For a vector of nonnegative rational
+weights, the [reference](Problema/Probability.lean) sums the weights at
+the selected indices. Let $m$ denote this sum. Given $G$ with $m(G)>0$,
+the probability of $A$ is $m(A\cap G)/m(G)$. Omitting $G$ selects the
+whole space. Independence compares the conditional joint probability with
+the product of the two conditional marginal probabilities. Its indicator
+is 1 for equality and 0 otherwise. A zero conditioning mass leaves that
+query undefined. An undefined or negative weight invalidates the whole
+space, including queries on other outcomes.
+
+`Probability.mass_exact` proves that recursively accumulating mass by
+shifting the event agrees with the indexed sum. The proofs establish
+additivity for disjoint events, normalization and Bayes’ identity for
+events of positive mass. `Probability.range` places every returned
+value in the unit interval, including independence indicators.
+`Probability.independent_iff` justifies the division-free test
+$m(A\cap B\cap G)m(G)=m(A\cap G)m(B\cap G)$ for positive conditioning
+mass. `Probability.exact` also checks the weight validation and agreement
+for every list of queries. The [candidate solver](src/probability.rs)
+uses bit masks and integer cross products. The [second reading](src/reference.rs)
+translates the displayed events into predicates over indices, independently
+of these masks. The fidelity proof rewrites the reading using the agreement
+theorem. The finite rational procedure then handles distinct values, rank,
+upper bounds and all eight judgments under composition.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
@@ -670,6 +695,7 @@ separate from solving the generated family.
 The [typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints, unions to disjoint intervals,
 rational expressions to distinct defined values, proportions to finite sets or their complements,
+weighted events to probabilities and independence indicators,
 nonconstant power equations and quadratics to at most two candidates,
 finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and

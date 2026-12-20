@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 12
+# Mathematical coverage · Edition 13
 
-**15 of 66 target families meet the measured standard.** 16 have been assessed across the roadmap of 22 areas. 50 remain unassessed.
+**16 of 66 target families meet the measured standard.** 17 have been assessed across the roadmap of 22 areas. 49 remain unassessed.
 
-**15 complete · 15 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**16 complete · 16 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 891/891 checks matched expectations, including 197 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 969/969 checks matched expectations, including 214 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/891 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/969 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -28,6 +28,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | integer-regions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
 | rational-values | 5 · Composable | 5/5 | 77/77 | 77/77 | 77/77 | 77/77 | 1/1 | 18/18 |
 | rational-ratios | 5 · Composable | 6/6 | 91/91 | 91/91 | 91/91 | 91/91 | 1/1 | 23/23 |
+| probability-events | 5 · Composable | 6/6 | 78/78 | 78/78 | 78/78 | 78/78 | 1/1 | 26/26 |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
@@ -55,6 +56,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | integer-regions | — | — | — | 1/1 | — | — | — | — |
 | rational-values | 7/7 | 9/9 | 10/10 | 14/14 | 10/10 | 10/10 | 6/6 | 11/11 |
 | rational-ratios | 7/7 | 11/11 | 16/16 | 16/16 | 7/7 | 10/10 | 10/10 | 14/14 |
+| probability-events | 5/5 | 12/12 | 11/11 | 14/14 | 9/9 | 9/9 | 6/6 | 12/12 |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
@@ -79,7 +81,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Trigonometry | 0/3 | **—** Triangle lengths and angles (`trigonometry-triangles`)<br>**—** Trigonometric identities on declared domains (`trigonometry-identities`)<br>**—** Periodic equations and restricted intervals (`trigonometry-equations`) |
 | Calculus | 0/3 | **—** Limits and one-sided behavior (`calculus-limits`)<br>**—** Differentiation and extrema (`calculus-derivatives`)<br>**—** Antiderivatives and definite integrals (`calculus-integrals`) |
 | Sequences and series | 0/3 | **—** Recurrences and closed forms (`sequence-recurrences`)<br>**—** Finite summation identities (`sequence-sums`)<br>**—** Infinite sums and convergence (`sequence-convergence`) |
-| Probability | 0/3 | **—** Event spaces, conditioning and independence (`probability-events`)<br>**—** Discrete and continuous distributions (`probability-distributions`)<br>**—** Expectation, variance and covariance (`probability-moments`) |
+| Probability | 1/3 | **5** Event spaces, conditioning and independence (`probability-events`)<br>**—** Discrete and continuous distributions (`probability-distributions`)<br>**—** Expectation, variance and covariance (`probability-moments`) |
 | Statistics | 0/3 | **—** Estimators and sampling distributions (`statistics-estimation`)<br>**—** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**—** Regression and residuals (`statistics-regression`) |
 | Advanced combinatorics | 0/3 | **—** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**—** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**—** Counting up to symmetry (`combinatorics-symmetry`) |
 | Graph theory | 3/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**5** Flows, cuts and matchings (`graph-flows`) |
@@ -196,5 +198,11 @@ Probes count toward operational results. Declined probes expose limits outside t
 | rational-ratios | boundary | Recover the denominator in 180/x = n/2 with zero, negative and fractional rates | 16/16 | — |
 | rational-ratios | scale | Solve (nx+2)/(x+n) = 1/n for both signs of 10³⁰ | 12/12 | — |
 | rational-ratios | composition | The second alternative can restore the missing point of x/x = 1 | 8/8 | — |
+| probability-events | core | Two conditional shares with a null condition, equal weights and a strict imbalance | 24/24 | — |
+| probability-events | boundary | One negative or undefined weight invalidates even a query on another outcome | 12/12 | — |
+| probability-events | boundary | Zero total mass, zero-probability events and independence conditioned on a null event | 10/10 | — |
+| probability-events | composition | Two bits can be independent before conditioning and dependent after excluding the final outcome | 18/18 | — |
+| probability-events | composition | Two equivalent Boolean expressions on weighted outcomes with repeated indices | 8/8 | — |
+| probability-events | scale | Resolve a difference of one in the weights of two outcomes at 10³⁰ | 6/6 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.
