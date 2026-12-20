@@ -47,6 +47,7 @@ macro_rules! family {
 
 pub(crate) const FAMILIES: &[Family] = &[
     family!(estimation, Estimation, Some(estimation::check_size)),
+    family!(inference, Inference, None),
     family!(recurrence, Recurrence, Some(recurrence::check_size)),
     family!(counting, Counting, None),
 ];

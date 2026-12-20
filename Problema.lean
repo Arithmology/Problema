@@ -16,5 +16,6 @@ import Problema.Residual
 import Problema.Prices
 import Problema.Arithmetic
 import Problema.SetProof
+import Problema.Inference
 import Problema.Recurrence
 import Problema.CountingSieve
