@@ -144,12 +144,11 @@ problema manifest examples/roots.json --answer answer.json
 # ["set",-3,3]
 ```
 
-All 1,213 edition 16 questions compile on Nietslov `f4d4b9b`. The ten
-additional families introduced in edition 17 require their own symbolic
-translations. Export reports these as unsupported. Compilation does not
-guarantee discovery. Other questions can exceed the compiler's
-limits or lack a supported reduction. Export rejects unsupported forms
-and masks above 4,096 positions. It never imposes a guessed search bound.
+Nietslov `f4d4b9b` compiles all 1,213 edition 16 questions. Families added
+after edition 16 need their own symbolic translations. The exporter rejects
+those families and masks above 4,096 positions. It never imposes a guessed
+search bound. Even a question that compiles may exceed the solver’s limits
+or lack a supported reduction.
 To repeat the compiler check, run
 `NIETSLOV=/path/to/nietslov cargo test --test manifest`.
 

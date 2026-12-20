@@ -108,8 +108,8 @@ fn partial_terms_repetitions_and_failed_promises() {
 fn edition_16_questions_use_native_vocabulary() {
     let suites: Value = serde_json::from_str(include_str!("../standard/benchmarks.json")).unwrap();
     let mut count = 0;
-    // The edition 16 prefix is pinned in standard::tests. The ten new
-    // families in edition 17 require independent expression translations.
+    // The edition 16 prefix is pinned in standard::tests. Later families
+    // require independent expression translations.
     for suite in &suites.as_array().unwrap()[..126] {
         let template = &suite["template"];
         let questions = family::expand(template).unwrap();
@@ -164,7 +164,7 @@ fn edition_16_questions_use_native_vocabulary() {
 #[test]
 fn new_families_require_an_explicit_translation() {
     let suites: Value = serde_json::from_str(include_str!("../standard/benchmarks.json")).unwrap();
-    for suite in &suites.as_array().unwrap()[126..186] {
+    for suite in &suites.as_array().unwrap()[126..] {
         let p = &family::expand(&suite["template"]).unwrap()[0];
         let error = manifest(p).unwrap_err();
         assert!(
