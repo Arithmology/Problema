@@ -62,6 +62,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(derivatives, Derivative, Some(derivatives::check_size)),
     family!(integrals, Integral, None),
     family!(convergence, Convergence, None),
+    family!(finitegroups, Group, None),
     family!(regions, IntegerRegion, None),
     family!(projections, IntProjection, None),
     family!(divisors, Divisors, None),

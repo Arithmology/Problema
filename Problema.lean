@@ -51,3 +51,4 @@ import Problema.FunctionLimit
 import Problema.Derivative
 import Problema.Integral
 import Problema.Convergence
+import Problema.Group

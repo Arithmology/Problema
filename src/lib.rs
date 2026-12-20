@@ -38,6 +38,7 @@ mod divisors;
 mod equations;
 mod estimation;
 mod factors;
+mod finitegroups;
 mod generating;
 mod homeomorphism;
 mod inference;
