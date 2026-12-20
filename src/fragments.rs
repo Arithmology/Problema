@@ -57,6 +57,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(generating, Generating, Some(generating::check_size)),
     family!(distribution, Distribution, None),
     family!(topology, Topology, None),
+    family!(subspaces, Subspace, Some(subspaces::check_size)),
 ];
 
 pub(crate) fn find(e: &V) -> Option<&'static Family> {

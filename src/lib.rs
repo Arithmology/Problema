@@ -36,6 +36,7 @@ mod inference;
 mod matrices;
 mod polynomial;
 mod recurrence;
+mod subspaces;
 mod summation;
 mod topology;
 
