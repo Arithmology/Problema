@@ -20,6 +20,7 @@ import Problema.Inference
 import Problema.Summation
 import Problema.Coordinate
 import Problema.Matrix
+import Problema.Polynomial
 import Problema.Recurrence
 import Problema.CountingSieve
 import Problema.Generating

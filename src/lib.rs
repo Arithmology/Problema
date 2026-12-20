@@ -19,6 +19,7 @@ mod logic;
 mod matrices;
 mod model;
 mod moments;
+mod polynomial;
 mod probability;
 mod ratios;
 mod recurrence;

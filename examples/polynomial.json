@@ -1,0 +1,13 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["polynomial",2,
+    ["pow",["add",["mul",["div",1,"$n"],["monomial",1,0]],["mul","$n",["monomial",0,1]]],2],
+    ["coefficient",2,0], ["coefficient",0,2],
+    ["identity",["pow",["add",["monomial",1,0],["monomial",0,1]],2]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}
