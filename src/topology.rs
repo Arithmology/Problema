@@ -21,7 +21,7 @@ pub(crate) const OPERATORS: &[&str] = &[
     "map",
 ];
 
-fn space(e: &V) -> Result<(usize, &[V])> {
+pub(crate) fn space(e: &V) -> Result<(usize, &[V])> {
     let ("space", [count, sets @ ..]) = op(e)? else {
         bail!("expected a point count and subbasic opens")
     };
@@ -33,13 +33,13 @@ fn space(e: &V) -> Result<(usize, &[V])> {
     Ok((n as usize, sets))
 }
 
-fn point(v: &V, n: usize) -> Result<usize> {
+pub(crate) fn point(v: &V, n: usize) -> Result<usize> {
     let i = v.as_u64().context("expected a fixed point index")?;
     ensure!(i < n as u64, "point outside the space");
     Ok(i as usize)
 }
 
-fn indices(v: &V, n: usize) -> Result<Vec<usize>> {
+pub(crate) fn indices(v: &V, n: usize) -> Result<Vec<usize>> {
     let ("points", xs) = op(v)? else {
         bail!("expected a list of points")
     };
@@ -47,7 +47,7 @@ fn indices(v: &V, n: usize) -> Result<Vec<usize>> {
     collect(xs.iter().map(|x| point(x, n)))
 }
 
-fn images(v: &V, n: usize, m: usize) -> Result<Vec<usize>> {
+pub(crate) fn images(v: &V, n: usize, m: usize) -> Result<Vec<usize>> {
     let ("map", ys) = op(v)? else {
         bail!("expected a map")
     };
