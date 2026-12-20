@@ -61,6 +61,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(factors, Factors, Some(factors::check_size)),
     family!(polyroots, PolynomialRoot, Some(polyroots::check_size)),
     family!(symmetry, Symmetry, Some(symmetry::check_size)),
+    family!(homeomorphism, Homeomorphism, None),
 ];
 
 pub(crate) fn find(e: &V) -> Option<&'static Family> {

@@ -33,6 +33,7 @@ mod distribution;
 mod estimation;
 mod factors;
 mod generating;
+mod homeomorphism;
 mod inference;
 mod matrices;
 mod polynomial;
