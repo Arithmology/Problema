@@ -63,6 +63,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(polysys, PolySystem, Some(polysys::check_size)),
     family!(plane, Plane, None),
     family!(radicals, Radical, None),
+    family!(signs, SignChart, None),
     family!(piecewise, Piecewise, None),
     family!(linsolve, LinearSystem, Some(linsolve::check_size)),
     family!(subspaces, Subspace, Some(subspaces::check_size)),
