@@ -23,3 +23,4 @@ import Problema.Matrix
 import Problema.Recurrence
 import Problema.CountingSieve
 import Problema.Generating
+import Problema.Topology

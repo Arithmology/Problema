@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [-1,0,1]},
+  "where": ["topology",
+    ["space",4,["points",0,1,3],["points",1,2]],
+    ["members",["interior",["sublevel","$n",["values",-1,0,1,2]]]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

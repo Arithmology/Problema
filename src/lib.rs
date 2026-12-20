@@ -29,6 +29,7 @@ mod replay;
 pub mod standard;
 mod summation;
 mod systems;
+mod topology;
 mod unions;
 mod verify;
 mod wire;

@@ -54,6 +54,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(recurrence, Recurrence, Some(recurrence::check_size)),
     family!(counting, Counting, None),
     family!(generating, Generating, Some(generating::check_size)),
+    family!(topology, Topology, None),
 ];
 
 pub(crate) fn find(e: &V) -> Option<&'static Family> {
