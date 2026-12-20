@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 18
+# Mathematical coverage · Edition 19
 
-**39 of 66 target families meet the measured standard.** 40 have been assessed across the roadmap of 22 areas. 26 remain unassessed.
+**49 of 66 target families meet the measured standard.** 49 have been assessed across the roadmap of 22 areas. 17 remain unassessed.
 
-**39 complete · 39 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**49 complete · 49 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 2418/2418 checks matched expectations, including 502 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 3041/3041 checks matched expectations, including 633 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/2418 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/3041 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -25,16 +25,25 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
 | finite-permutations | 5 · Composable | 10/10 | 61/61 | 61/61 | 61/61 | 61/61 | 2/2 | 9/9 |
 | integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
-| integer-regions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
+| integer-regions | 5 · Composable | 7/7 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
+| integer-quantifiers | 5 · Composable | 6/6 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 16/16 |
+| integer-divisibility | 5 · Composable | 5/5 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 12/12 |
+| integer-nonlinear-systems | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 15/15 |
 | rational-values | 5 · Composable | 5/5 | 77/77 | 77/77 | 77/77 | 77/77 | 1/1 | 18/18 |
 | rational-ratios | 5 · Composable | 6/6 | 91/91 | 91/91 | 91/91 | 91/91 | 1/1 | 23/23 |
+| rational-equations | 5 · Composable | 6/6 | 67/67 | 67/67 | 67/67 | 67/67 | 1/1 | 21/21 |
+| real-algebraic | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
+| real-inequalities | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 16/16 |
+| real-absolute | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
 | polynomial-identities | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
 | polynomial-factors | 5 · Composable | 6/6 | 54/54 | 54/54 | 54/54 | 54/54 | 1/1 | 14/14 |
 | polynomial-roots | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
+| polynomial-systems | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 15/15 |
 | linear-spaces | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
 | linear-systems | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 9/9 |
 | linear-matrices | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 10/10 |
 | linear-spectra | 5 · Composable | 6/6 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 8/8 |
+| geometry-plane | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
 | geometry-coordinate | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 16/16 |
 | geometry-solid | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
 | sequence-recurrences | 5 · Composable | 5/5 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 10/10 |
@@ -76,16 +85,25 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | finite-sets | 3/3 | 3/3 | 5/5 | 13/13 | 3/3 | 3/3 | 3/3 | 8/8 |
 | finite-permutations | 5/5 | 8/8 | 9/9 | 19/19 | 3/3 | 3/3 | 3/3 | 11/11 |
 | integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
-| integer-regions | — | — | — | 1/1 | — | — | — | — |
+| integer-regions | 3/3 | 13/13 | 15/15 | 10/10 | 3/3 | 9/9 | 3/3 | 9/9 |
+| integer-quantifiers | 3/3 | 7/7 | 13/13 | 13/13 | 5/5 | 5/5 | 6/6 | 10/10 |
+| integer-divisibility | 3/3 | 11/11 | 13/13 | 14/14 | 5/5 | 5/5 | 3/3 | 8/8 |
+| integer-nonlinear-systems | 3/3 | 10/10 | 8/8 | 16/16 | 8/8 | 6/6 | 3/3 | 10/10 |
 | rational-values | 7/7 | 9/9 | 10/10 | 14/14 | 10/10 | 10/10 | 6/6 | 11/11 |
 | rational-ratios | 7/7 | 11/11 | 16/16 | 16/16 | 7/7 | 10/10 | 10/10 | 14/14 |
+| rational-equations | 3/3 | 13/13 | 10/10 | 16/16 | 6/6 | 6/6 | 3/3 | 10/10 |
+| real-algebraic | 5/5 | 6/6 | 12/12 | 8/8 | 5/5 | 5/5 | 3/3 | 13/13 |
+| real-inequalities | 5/5 | 6/6 | 11/11 | 11/11 | 5/5 | 7/7 | 3/3 | 9/9 |
+| real-absolute | 6/6 | 12/12 | 16/16 | 9/9 | 3/3 | 3/3 | 3/3 | 12/12 |
 | polynomial-identities | 5/5 | 10/10 | 9/9 | 9/9 | 7/7 | 7/7 | 5/5 | 11/11 |
 | polynomial-factors | 3/3 | 11/11 | 10/10 | 12/12 | 5/5 | 3/3 | 3/3 | 7/7 |
 | polynomial-roots | 3/3 | 9/9 | 11/11 | 15/15 | 5/5 | 5/5 | 3/3 | 12/12 |
+| polynomial-systems | 3/3 | 10/10 | 15/15 | 9/9 | 3/3 | 3/3 | 3/3 | 15/15 |
 | linear-spaces | 5/5 | 4/4 | 10/10 | 10/10 | 5/5 | 7/7 | 6/6 | 6/6 |
 | linear-systems | 3/3 | 10/10 | 12/12 | 12/12 | 6/6 | 3/3 | 3/3 | 9/9 |
 | linear-matrices | 5/5 | 6/6 | 11/11 | 11/11 | 7/7 | 9/9 | 3/3 | 12/12 |
 | linear-spectra | 3/3 | 8/8 | 12/12 | 12/12 | 6/6 | 5/5 | 3/3 | 7/7 |
+| geometry-plane | 6/6 | 11/11 | 12/12 | 9/9 | 6/6 | 8/8 | 3/3 | 10/10 |
 | geometry-coordinate | 3/3 | 7/7 | 11/11 | 11/11 | 7/7 | 7/7 | 7/7 | 11/11 |
 | geometry-solid | 3/3 | 10/10 | 14/14 | 9/9 | 5/5 | 5/5 | 3/3 | 14/14 |
 | sequence-recurrences | 3/3 | 10/10 | 10/10 | 10/10 | 5/5 | 5/5 | 6/6 | 7/7 |
@@ -117,13 +135,13 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Linear integer arithmetic | 2/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**5** Finite unions and exclusions of integer intervals (`integer-unions`) |
 | Nonlinear integer arithmetic | 3/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**5** General quadratic equations in one integer (`integer-quadratics`)<br>**5** Higher integer powers and exact roots (`integer-powers`) |
 | Finite discrete mathematics | 3/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**5** Permutations and arrangements with repeated elements (`finite-permutations`) |
-| Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**1** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
-| General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
-| Rational arithmetic | 2/3 | **5** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**5** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
-| Real arithmetic | 0/3 | **—** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**—** Real polynomial and rational inequalities (`real-inequalities`)<br>**—** Piecewise and absolute-value equations (`real-absolute`) |
-| Polynomial algebra | 3/4 | **5** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**5** Division, factorization and multiplicities (`polynomial-factors`)<br>**5** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**—** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
+| Multivariable linear integer arithmetic | 3/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**5** Coupled inequalities with two or more free integers (`integer-regions`)<br>**5** Quantified linear formulas and projections (`integer-quantifiers`) |
+| General integer arithmetic | 2/2 | **5** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**5** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
+| Rational arithmetic | 3/3 | **5** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**5** Ratios, proportions and rates (`rational-ratios`)<br>**5** Rational equations with denominator restrictions (`rational-equations`) |
+| Real arithmetic | 3/3 | **5** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**5** Real polynomial and rational inequalities (`real-inequalities`)<br>**5** Piecewise and absolute-value equations (`real-absolute`) |
+| Polynomial algebra | 4/4 | **5** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**5** Division, factorization and multiplicities (`polynomial-factors`)<br>**5** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**5** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
 | Linear algebra | 4/4 | **5** Spans, independence, bases and dimensions (`linear-spaces`)<br>**5** Linear systems over fields, rank and null spaces (`linear-systems`)<br>**5** Matrix operations, determinants and inverses (`linear-matrices`)<br>**5** Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) |
-| Geometry | 2/3 | **—** Euclidean plane constructions, congruence and similarity (`geometry-plane`)<br>**5** Coordinate loci, distances and intersections (`geometry-coordinate`)<br>**5** Volumes, surfaces and spatial intersections (`geometry-solid`) |
+| Geometry | 3/3 | **5** Euclidean plane constructions, congruence and similarity (`geometry-plane`)<br>**5** Coordinate loci, distances and intersections (`geometry-coordinate`)<br>**5** Volumes, surfaces and spatial intersections (`geometry-solid`) |
 | Trigonometry | 0/3 | **—** Triangle lengths and angles (`trigonometry-triangles`)<br>**—** Trigonometric identities on declared domains (`trigonometry-identities`)<br>**—** Periodic equations and restricted intervals (`trigonometry-equations`) |
 | Calculus | 0/3 | **—** Limits and one-sided behavior (`calculus-limits`)<br>**—** Differentiation and extrema (`calculus-derivatives`)<br>**—** Antiderivatives and definite integrals (`calculus-integrals`) |
 | Sequences and series | 2/3 | **5** Recurrences and closed forms (`sequence-recurrences`)<br>**5** Finite summation identities (`sequence-sums`)<br>**—** Infinite sums and convergence (`sequence-convergence`) |
@@ -389,5 +407,65 @@ Probes count toward operational results. Declined probes expose limits outside t
 | geometry-solid | composition | The shared face disappears from the union at contact and two walls appear across a gap | 9/9 | — |
 | geometry-solid | composition | Removing an interior unit cube adds six units of surface area. Cutting out a corner preserves the area | 8/8 | — |
 | geometry-solid | scale | Unit-thick walls enclose a cubic cavity in a cube of side 10³⁰ | 1/1 | — |
+| integer-regions | core | Vary the sum ceiling from infeasible to a singleton to a triangle and compare coordinate extrema, an origin rank and the second tuple | 24/24 | — |
+| integer-regions | boundary | A signed first axis is reversed, fixed or variable under a two-sided sum constraint | 12/12 | — |
+| integer-regions | boundary | Reject negative, fractional and past-the-end ranks on the three tuples of sum two | 9/9 | — |
+| integer-regions | composition | Clip complementary objectives x+z and y against a moving two-level sum band | 9/9 | — |
+| integer-regions | composition | Count ordered triples of sum n with caps n−1, locate (1,n−2,1) and extract the final coordinate at rank n | 9/9 | — |
+| integer-regions | scale | Count tuples in [0,n]⁴ with sum from n through 2n at n = 10³⁰ | 1/1 | — |
+| integer-quantifiers | core | Project 0 ≤ t and 2t + 1 ≤ y ≤ n onto t and return its attained endpoints | 24/24 | — |
+| integer-quantifiers | boundary | Least integer t bounding every integer y below n/2 and feasible neighbors of zero on the resulting ray | 12/12 | — |
+| integer-quantifiers | boundary | Test whether t + 1/n is integral as the offset is undefined, integral or strictly fractional | 9/9 | — |
+| integer-quantifiers | composition | For every z require some y in [z+t,z+n], exclude zero and impose t ≥ −2 before counting and extracting witnesses | 10/10 | — |
+| integer-quantifiers | composition | Project a disjunction of opposite rays and detect whether the integer gap around zero has closed | 6/6 | — |
+| integer-quantifiers | scale | Count the 2 × 10³⁰ + 1 distinct values t with −n ≤ t ≤ y ≤ n for some integer y | 1/1 | — |
+| integer-divisibility | core | Common divisors of −12 and n from 2 through 6 give the empty set, {2} or {2,3,6} | 24/24 | — |
+| integer-divisibility | boundary | Every integer from −2 through 2 divides zero. Requiring divisibility of 2 removes zero | 8/8 | — |
+| integer-divisibility | boundary | Common multiples of −2 and n between −6 and 6 include both endpoints for n = 3 and only zero for n = 0 | 8/8 | — |
+| integer-divisibility | boundary | Test zero dividing n alongside the integer quotient −6/n and gcd(4/n,6). Omit undefined or nonintegral operands | 9/9 | — |
+| integer-divisibility | composition | Combine lcm(n,12)/gcd(−12,n), the coprimality test and the multiples shared by gcd(12,n) and 10/2 from −5 through 5 | 12/12 | — |
+| integer-divisibility | scale | Count the 13 divisors shared by 360, −240 and 120 across the full 32-position window starting at 1 | 1/1 | — |
+| integer-nonlinear-systems | core | First coordinates of ordered pairs with sum 4 and product n, including tangency and a negative root | 24/24 | — |
+| integer-nonlinear-systems | boundary | Distinguish no pairs, a whole line and two pairs for v² = n and uv = 0 by pair count, infinity and a distant witness | 12/12 | — |
+| integer-nonlinear-systems | boundary | Reject the half-integer root of 2u² − u = 1 and require v = 2/n to be defined and integral before projecting u + v | 12/12 | — |
+| integer-nonlinear-systems | composition | Intersect (u + v)² = 25 and u² + v² = 13 with u² = n, then project u − v/2 | 9/9 | — |
+| integer-nonlinear-systems | composition | Filter differences v − u in {−3, 2} by (v − u)² = u² = n and combine the shared difference with pair count and membership of (3, 0) | 6/6 | — |
+| integer-nonlinear-systems | scale | Count first coordinates for sum n − 1 and product −n, with roots −1 and 10³⁰ | 1/1 | — |
+| rational-equations | core | Solve x/(x − 1) = n/(x − 1)² over the rationals, dropping the shared pole even when n vanishes | 24/24 | — |
+| rational-equations | boundary | Test (x² − 1)/(x − 1) = (n² + nx)/n for infinitely many solutions with a guarded coefficient, an identically zero denominator and a removable singularity | 12/12 | — |
+| rational-equations | boundary | Solve (x² − 1)/(x − 1) = n/2 over the integers, excluding a half-integer and the canceled point | 9/9 | — |
+| rational-equations | composition | Combine rational solutions of (x² − 1)/(x − 1) = n/2 with integer solutions of 0 = (x² − 1)/(x − 1), counting −1 once | 12/12 | — |
+| rational-equations | composition | Combine x = 0 with (x − 1/n)/(x − 1) = 0 and a punctured identity whose infinite solution set contributes no finite list | 9/9 | — |
+| rational-equations | scale | Solve (x¹⁶ + n(x² − 1))/x = 1/x¹⁶ at n = 10³⁰, rejecting zero after clearing to degree 32 | 1/1 | — |
+| polynomial-systems | core | Solve x² = n and y² = x over the rationals and project y | 24/24 | — |
+| polynomial-systems | boundary | Solve x² = 1/n and y = 3x, distinguishing undefined coefficients and irrational roots from coincident images xy | 12/12 | — |
+| polynomial-systems | boundary | The roots of y² − 2xy + n with x² = 1 split, coalesce or disappear | 9/9 | — |
+| polynomial-systems | composition | Extend x³ = x by y² = xy and z = xy, impose z = n, then evaluate x + 2y | 9/9 | — |
+| polynomial-systems | composition | Among sign pairs with xy = n, opposite signs give a single mean and equal signs give two means | 6/6 | — |
+| polynomial-systems | scale | Twelve coordinates determined by a seed of 2 and eleven squarings yield 2²⁰⁴⁸ | 1/1 | — |
+| geometry-plane | core | Copy a unit right triangle onto a segment of length n and compare the resulting height with the squared scale of a reflected copy | 24/24 | — |
+| geometry-plane | boundary | Test ordered triples with a repeated first vertex, from two singletons to a unique squared scale of four | 16/16 | — |
+| geometry-plane | boundary | A collinear triple has no circumcenter. A zero denominator also suppresses the coordinate of the reflected point | 6/6 | — |
+| geometry-plane | composition | Compare a unit right triangle with an ordered target and measure the squared gap from its third vertex to the reflected direct copy | 9/9 | — |
+| geometry-plane | composition | Construct the opposite copy on a variable base and read both coordinates of its circumcenter, including a zero base and a center on the diagonal | 9/9 | — |
+| geometry-plane | scale | Recover the ordinate (1 − n² − n)/2 of a circumcenter from a triangle with determinant −1 at n = 10³⁰ | 1/1 | — |
+| real-algebraic | core | The sign of the principal square root and its squared value for negative, zero and positive radicands | 24/24 | — |
+| real-algebraic | boundary | A square denominator gives a rational root exactly when the numerator is a square. Compare the root with two thirds | 12/12 | — |
+| real-algebraic | boundary | An undefined coefficient propagates through the norm and even the zeroth power | 6/6 | — |
+| real-algebraic | composition | Cancel the irrational parts of conjugate sums and products and compute trace and norm after squaring | 8/8 | — |
+| real-algebraic | composition | Compare conjugation before and after cubing and separate the constant and radical terms of the resulting sum and difference | 6/6 | — |
+| real-algebraic | scale | Compare two positive quantities of order 10³⁰ whose squares differ by one | 1/1 | — |
+| real-inequalities | core | Least and greatest solutions of z(z−n)/(z+1)² ≤ 0 on [1,∞) | 24/24 | — |
+| real-inequalities | boundary | A common factor leaves a hole at 1. Restricting to [1,∞) gives a finite infimum with no least point | 8/8 | — |
+| real-inequalities | boundary | An undefined coefficient removes all results. For a defined strict inequality, check an empty region, a double root and a pole | 8/8 | — |
+| real-inequalities | composition | Restore a singular point by union and clip a positive quotient to obtain (−∞,−1] ∪ (n,3) | 8/8 | — |
+| real-inequalities | composition | Restrict the isolated zeros of (z−n)²(z+2) using polynomial sign tests and a complement | 8/8 | — |
+| real-inequalities | scale | Find the infimum of the positive region with an odd zero and an even denominator root of multiplicity 10³⁰ separated by 1/(n(n−1)) | 1/1 | — |
+| real-absolute | core | The real roots of 2|x − 1| = n disappear below zero and coincide at zero | 24/24 | — |
+| real-absolute | boundary | Two distances have minimum sum four on [−2,2]. Recover flat endpoints at that level and both roots above it | 9/9 | — |
+| real-absolute | boundary | Check both tails of nx + |x| = 0 as n changes the solutions from a right ray to a point to a left ray | 9/9 | — |
+| real-absolute | composition | Cancel opposite terms at the same knot, then solve x/n + max(x − 2, 0) at two partially defined levels | 12/12 | — |
+| real-absolute | composition | A decreasing bend beyond two distance terms produces a flat plus an isolated root at level two, two roots at level four and one at five | 9/9 | — |
+| real-absolute | scale | Separate both roots of x/n + |x − n| = 2 at n = 10³⁰ with exact denominators n − 1 and n + 1 | 1/1 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.
