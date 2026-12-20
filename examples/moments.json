@@ -1,0 +1,13 @@
+{
+  "parameters": {"n": [0,1,2,-1]},
+  "where": ["moments",["weights",1,1],
+    ["expectation",["values",0,["div",2,"$n"]]],
+    ["variance",["values",0,["div",2,"$n"]]],
+    ["covariance",["values",0,2],["values",0,["div",2,"$n"]]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div",1,"$n"]}
+  ]
+}

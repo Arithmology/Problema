@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 289);
+    assert_eq!(names.len(), 303);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -634,6 +634,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
                 ("Family3.evaluate 49", "(some (-7), some (some 2))"),
                 ("Family7.evaluate 47", "(none, some ())"),
                 ("Family7.evaluate 49", "(some (-7), none)"),
+            ],
+        ),
+        (
+            "moments",
+            [
+                ("Family3.evaluate 4", "(some (1 / 16), some (some 2))"),
+                ("Family5.evaluate 5", "(some (1 / 25), some (1 / 5))"),
+                ("Family7.evaluate (-2)", "(some (1 / 4), none)"),
             ],
         ),
         (
@@ -1511,6 +1519,150 @@ fn probability_space_boundaries() -> Result<()> {
             "probabilities",
             ["weights", ["div", 1]],
             ["chance", ["full"]]
+        ]),
+    ] {
+        assert!(propose(&j!({"where":e,"ask":"one"})).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn moments_against_centered_observations() -> Result<()> {
+    // All 729 pairs of three-outcome columns on {-1,0,1}. Expand the
+    // weights into six equally likely observations and center them directly.
+    let samples: Vec<[i32; 3]> = (0..27)
+        .map(|n| [n % 3 - 1, n / 3 % 3 - 1, n / 9 - 1])
+        .collect();
+    let tickets = |[a, b, c]: [i32; 3]| [a, b, b, c, c, c];
+    let column = |[a, b, c]: [i32; 3]| j!(["values", a, b, c]);
+    let ratio = |a: i32, b: i32| {
+        let d = a.gcd(&b);
+        j!([a / d, b / d])
+    };
+    for &xs in &samples {
+        for &ys in &samples {
+            let (x, y) = (tickets(xs), tickets(ys));
+            let (sx, sy) = (x.iter().sum::<i32>(), y.iter().sum::<i32>());
+            let v: i32 = x.iter().map(|x| (6 * x - sx).pow(2)).sum();
+            let c: i32 = x
+                .iter()
+                .zip(y)
+                .map(|(x, y)| (6 * x - sx) * (6 * y - sy))
+                .sum();
+            let p = j!([
+                "moments",
+                ["weights", ["div", 1, 2], 1, ["div", 3, 2]],
+                ["expectation", column(xs)],
+                ["variance", column(xs)],
+                ["covariance", column(xs), column(ys)],
+                ["covariance", column(ys), column(xs)]
+            ]);
+            let values = moments::values(&p)?
+                .into_iter()
+                .map(|q| q.unwrap().pair())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                values,
+                [ratio(sx, 6), ratio(v, 216), ratio(c, 216), ratio(c, 216)]
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn moments_bind_the_joint_outcomes() -> Result<()> {
+    let n = 10i128.pow(30);
+    let x = j!(["values", n, value(n - 1)]);
+    let y = j!(["values", value(n - 1), n]);
+    let ws = j!(["weights", 1, 1]);
+    let a = j!(["values", ["div", 1, 2], ["div", 2, 3]]);
+    let b = j!(["values", ["div", -2, 3], ["div", 1, 5]]);
+    let ps = vec![
+        j!({"where":["moments",ws,["covariance",x,y]],"ask":"unique"}),
+        j!({"where":["moments",ws,["covariance",x,x]],"ask":"unique"}),
+        j!({"where":["moments",["weights",["div",1,3],["div",2,3]],
+            ["expectation",a],["variance",a],["covariance",a,b]],"ask":"all"}),
+        j!({"where":["moments",ws,["variance",x]],"ask":"prove-le","bound":0}),
+        j!({"where":["moments",["weights",0,1],["expectation",["values",["div",1,0],4]]],"ask":"one"}),
+        j!({"where":["moments",ws,["expectation",["values",["div",1,0],4]]],"ask":"one"}),
+        j!({"where":["moments",["weights"],["variance",["values"]]],"ask":"count"}),
+        j!({"where":["moments",ws],"ask":"all"}),
+    ];
+    let bs = certify(ps.clone())?;
+    assert_eq!(bs[0]["answer"], j!([-1, 4]));
+    assert_eq!(bs[1]["answer"], j!([1, 4]));
+    assert_eq!(bs[2]["answer"], j!([[11, 18], [1, 162], [13, 405]]));
+    assert_eq!(bs[3]["refutation"], j!(["counterexample", [1, 4]]));
+    assert_eq!(bs[4]["answer"], j!([4, 1]));
+    assert_eq!(bs[5]["refutation"], j!(["empty"]));
+    assert_eq!(bs[6]["answer"], 0);
+    assert_eq!(bs[7]["answer"], j!([]));
+    assert_eq!(compare(&ps[0], &ps[1], None)?["assignment"], j!([-1, 4]));
+    for (i, key, v, only) in [
+        (0, "answer", j!([1, 4]), Judgment::Validity),
+        (2, "answer", j!([[11, 18], [1, 162]]), Judgment::Validity),
+        (
+            3,
+            "refutation",
+            j!(["counterexample", [1, 2]]),
+            Judgment::Coherence,
+        ),
+        (
+            5,
+            "coverage",
+            j!({"status":"inhabited","witness":[4,1]}),
+            Judgment::Coverage,
+        ),
+    ] {
+        let mut bad = bs[i].clone();
+        bad[key] = v;
+        let c = verify::prepare(&ps[i], bad, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    // Changing the statistic while retaining its column breaks fidelity.
+    let c = verify::prepare(&ps[2], bs[2].clone(), Judgment::Fidelity, 0)?;
+    reject_lean(&c.code.replacen(".variance", ".expectation", 1), &c.targets);
+    let mut bad = bs[2].clone();
+    bad["fidelity"] =
+        j!(bad["fidelity"]
+            .as_str()
+            .unwrap()
+            .replacen("variance(", "expectation(", 1));
+    assert!(verify::prepare(&ps[2], bad, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn moment_column_limits() -> Result<()> {
+    let column = |tag: &str, n: usize| {
+        let mut v = vec![j!(tag)];
+        v.extend(vec![j!(1); n]);
+        V::Array(v)
+    };
+    let ws = column("weights", 64);
+    let x = column("values", 64);
+    let edge = j!({"where":["moments",ws,["covariance",x,x]],"ask":"unique"});
+    assert_eq!(certify(vec![edge])?[0]["answer"], j!([0, 1]));
+    for e in [
+        j!(["moments"]),
+        j!(["moments", column("weights", 65)]),
+        j!(["moments", ws, ["variance", column("values", 63)]]),
+        j!(["moments", ws, ["covariance", x, column("values", 65)]]),
+        j!([
+            "moments",
+            ws,
+            ["expectation", x],
+            ["covariance", x, x],
+            ["variance", x]
+        ]),
+        j!(["moments", ws, ["covariance", x]]),
+        j!(["moments", ws, ["variance", ws]]),
+        j!(["moments", ws, ["expectation", x, x]]),
+        j!([
+            "moments",
+            ["weights", 1],
+            ["variance", ["values", ["var", "x"]]]
         ]),
     ] {
         assert!(propose(&j!({"where":e,"ask":"one"})).is_err());

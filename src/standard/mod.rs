@@ -379,8 +379,7 @@ fn verify_rows(
 fn build(catalog: &V, suites: &[V]) -> Result<V> {
     validate(catalog, suites)?;
     let mut forms = Map::new();
-    let mut usage = Usage::default();
-    let mut records = j!({});
+    let mut jobs = Vec::new();
     for s in suites {
         let id = string(&s["id"])?;
         let mut p = public_questions(s, &indices(s)?[0])?.remove(0);
@@ -394,9 +393,30 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
         let form = forms
             .entry((string(&s["family"])?, canonical(p)))
             .or_insert(id);
-        let r = measure(s, form, &mut usage)?;
-        eprintln!("{id} {} {}", r["proof"], r["rows"]);
-        records[id] = r;
+        jobs.push((s, *form));
+    }
+    // Assign form identifiers in catalog order. Replay two independent
+    // ranges in parallel and restore that order before grading or writing.
+    let (left, right) = jobs.split_at(jobs.len() / 2);
+    let mut usage = Usage::default();
+    let mut other = Usage::default();
+    let replay = |jobs: &[(&V, &str)], u: &mut Usage| {
+        collect(jobs.iter().map(|(s, form)| {
+            let r = measure(s, form, u)?;
+            eprintln!("{} {} {}", string(&s["id"])?, r["proof"], r["rows"]);
+            Ok(r)
+        }))
+    };
+    let (a, b) = std::thread::scope(|scope| {
+        let first = scope.spawn(|| replay(left, &mut usage));
+        let second = replay(right, &mut other);
+        (first.join().expect("coverage worker panicked"), second)
+    });
+    usage.verified += other.verified;
+    usage.cross_family += other.cross_family;
+    let mut records = j!({});
+    for (s, r) in suites.iter().zip(a?.into_iter().chain(b?)) {
+        records[string(&s["id"])?] = r;
     }
     let all: Vec<_> = obj(&records)?.values().collect();
     let mut levels = j!({});
@@ -446,9 +466,9 @@ pub fn run(mode: Mode, summary: Option<&Path>) -> Result<()> {
         Mode::Json => print!("{json}"),
         _ => (),
     }
-    // The first 101 suites are frozen by the edition-twelve fingerprints.
+    // The first 107 suites are frozen by the edition-thirteen fingerprints.
     // Once solved, even exploratory probes in this baseline must stay solved.
-    for suite in suites.iter().take(101) {
+    for suite in suites.iter().take(107) {
         let id = string(&suite["id"])?;
         ensure!(
             grade::cells(&result["benchmarks"][id]).all(grade::matched),

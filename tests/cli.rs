@@ -177,3 +177,24 @@ fn conditional_independence_roundtrip() {
     fs::write(b, bundle.to_string()).unwrap();
     cli(&["verify", p, b], 1);
 }
+
+#[test]
+fn weighted_variance_roundtrip() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("payoff.json");
+    let proof = dir.path().join("variance.json");
+    let (p, b) = (input.to_str().unwrap(), proof.to_str().unwrap());
+    fs::write(
+        p,
+        r#"{"where":["moments",["weights",1,3],["variance",["values",0,4]]],"ask":"unique"}"#,
+    )
+    .unwrap();
+    let mut bundle: Value =
+        serde_json::from_slice(&cli(&["generate", p, "--require-coverage"], 0).stdout).unwrap();
+    assert_eq!(bundle["answer"], serde_json::json!([3, 1]));
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b, "--require-coverage"], 0);
+    bundle["answer"] = serde_json::json!([4, 1]);
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 1);
+}

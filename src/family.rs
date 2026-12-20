@@ -356,7 +356,7 @@ theorem covered{bind} :
     };
     if p["ask"] == "prove-le" {
         let e = &p["where"];
-        let rational = e[0] == "values" || e[0] == "ratios" || e[0] == "probabilities";
+        let rational = fractions::finite(e) || e[0] == "ratios";
         let b = if rational {
             fractions::bound(&p)?
         } else {

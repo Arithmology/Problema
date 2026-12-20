@@ -271,3 +271,36 @@ example : Verified (decorate.design (Events.reference sample)) result :=
   some (2/257)⟩).answers.unique.value == some (Rat.mk' 2 257)
 
 end Weighted
+
+namespace Population
+
+def x : Moment.Column := [some (1/2), some (2/3), none]
+def y : Moment.Column := [some (-2/3), some (1/5), some 100]
+def sample : Moments.Input :=
+  ⟨[some (1/3), some (2/3), some 0],
+    [.expectation x, .variance x, .covariance x y, .covariance y x, .covariance x x],
+    some (11/18)⟩
+def decorate : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 20))
+def result := decorate.solve (Moments.run sample)
+example : Verified (decorate.design (Moments.reference sample)) result :=
+  (Moments.composable.2 sample _ decorate).1
+#guard Moment.reading sample.weights sample.queries ==
+  [some (11/18),some (1/162),some (13/405),some (13/405),some (1/162)]
+#guard result.answers.one.value == some (9, Rat.mk' 11 18)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (19, Rat.mk' 1 162)
+#guard result.answers.max.value == some (9, Rat.mk' 11 18)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (Moments.run {sample with weights := [some 1,some 1,some 1]}).answers.one.value.isNone
+#guard (Moments.run {sample with weights := [some 1,some 1]}).answers.one.value.isNone
+#guard (Moments.run {sample with weights := [some 0,some 0,some 0]}).answers.one.value.isNone
+#guard (Moments.run {sample with weights := [some 1,none,some 0]}).answers.one.value.isNone
+#guard (Moments.run {sample with bound := none}).answers.prove.value.isNone
+#guard (Moments.run ⟨List.replicate 129 (some 1),
+  [.variance (List.replicate 129 (some 42))], some 0⟩).answers.unique.value == some 0
+
+end Population

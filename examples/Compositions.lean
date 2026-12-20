@@ -251,3 +251,16 @@ example : Verified (withDenominator.design (Events.reference coins)) tosses :=
 #guard tosses.answers.min.value == some (1,0)
 #guard tosses.answers.max.value == some (1,1)
 #guard tosses.answers.prove.value.isNone
+
+-- Two equally likely measurements differ by one. A common shift of
+-- arbitrary size leaves the variance and reversed covariance unchanged.
+def adjacent (n : Int) : Moments.Input :=
+  let x := [some (Rat.ofInt n), some (Rat.ofInt (n+1))]
+  ⟨[some 1,some 1], [.variance x,.covariance x x.reverse], some 0⟩
+def dispersion (n : Int) := withDenominator.solve (Moments.run (adjacent n))
+example (n : Int) :
+    Verified (withDenominator.design (Moments.reference (adjacent n))) (dispersion n) :=
+  (Moments.composable.2 (adjacent n) _ withDenominator).1
+#guard (dispersion (10^30)).answers.min.value == some (4, Rat.mk' (-1) 4)
+#guard (dispersion (10^30)).answers.max.value == some (4, Rat.mk' 1 4)
+#guard (dispersion (10^30)).answers.prove.value.isNone

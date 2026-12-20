@@ -589,6 +589,31 @@ of these masks. The fidelity proof rewrites the reading using the agreement
 theorem. The finite rational procedure then handles distinct values, rank,
 upper bounds and all eight judgments under composition.
 
+**Population moments.** In [the reference](Problema/Moments.lean),
+each weight and each observation occupies a fixed position in a joint
+finite space. All columns must have the same length. An undefined or
+negative weight invalidates the space. A zero weight contributes zero
+even when an observation is undefined. At positive weight both required
+observations must exist. Without positive total mass the query has no
+result. An undefined query leaves the other results intact.
+
+For total weight $W$, the reference forms probabilities $w_i/W$ and
+computes covariance as $E[(X-E[X])(Y-E[Y])]$. The engine pairs columns
+recursively and computes $E[XY]-E[X]E[Y]$. The proofs establish alignment,
+agreement of both normalization orders, linearity of expectation,
+the covariance identity, symmetry and nonnegativity of every returned
+variance. `Moment.exact` covers the entire query list. The [independent
+reading](src/reference.rs) binds the weights and the order of both columns
+to the displayed question. The shared rational solver preserves the
+distinct defined values and their order through all eight question types.
+
+The [Rust candidate](src/moments.rs) clears denominators separately in
+each column. With integer weights $u_i$ totaling $T$ and observations
+$a_i/d_x$ and $b_i/d_y$, its covariance numerator is
+$T\sum_i u_i a_i b_i-(\sum_i u_i a_i)(\sum_i u_i b_i)$ with denominator
+$T^2 d_x d_y$. The same calculation with identical columns gives population
+variance. Lean and Nanoda verify the result independently of this shortcut.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
@@ -696,6 +721,7 @@ The [typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints, unions to disjoint intervals,
 rational expressions to distinct defined values, proportions to finite sets or their complements,
 weighted events to probabilities and independence indicators,
+population moments to expectations and products of expectations,
 nonconstant power equations and quadratics to at most two candidates,
 finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
