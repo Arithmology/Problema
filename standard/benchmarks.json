@@ -1412,5 +1412,89 @@
       "questions": [{"ask":"count"}]
     },
     "expect": [{"count":2,"refute":[]},{"count":1,"refute":[]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "fourth-roots",
+    "family": "integer-powers",
+    "tier": "core",
+    "scope": "x⁴ = n over the integers, including exact and inexact fourth powers",
+    "template": {
+      "parameters": {"n": [-16,0,16,17]},
+      "where": ["power",4,"$n"],
+      "questions": [{"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"}, {"ask":"min"}, {"ask":"max"}, {"ask":"classify"}, {"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]},{"count":0,"refute":["one","unique","min","max"]}]
+  },
+  {
+    "id": "signed-cubes",
+    "family": "integer-powers",
+    "tier": "boundary",
+    "scope": "Negative, inexact and positive cube roots",
+    "template": {
+      "parameters": {"n": [-27,-2,125]},
+      "where": ["power",3,"$n"],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["unique"]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "unit-powers",
+    "family": "integer-powers",
+    "tier": "boundary",
+    "scope": "xⁿ = 1 for signed exponents, including the identity at zero",
+    "template": {
+      "parameters": {"n": [-4,-3,0,3,2]},
+      "where": ["power","$n",1],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"count"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":1,"refute":[]},{"count":"infinite","refute":["min","max"]},{"count":1,"refute":[]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "reciprocal-powers",
+    "family": "integer-powers",
+    "tier": "boundary",
+    "scope": "Exact reciprocal cubes must be integer units",
+    "template": {
+      "parameters": {"n": [-1,0,2]},
+      "where": ["power",-3,"$n"],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["one"]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "large-exponents",
+    "family": "integer-powers",
+    "tier": "scale",
+    "scope": "Large exponents in both directions, up to 10³⁰",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000,-4096,4096,1000000000000000000000000000000]},
+      "where": ["power","$n",-1],
+      "questions": [{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":0,"refute":[]},{"count":0,"refute":[]},{"count":0,"refute":[]}]
+  },
+  {
+    "id": "large-power-neighbors",
+    "family": "integer-powers",
+    "tier": "scale",
+    "scope": "Integer roots immediately below, at and above 2⁹⁹",
+    "template": {
+      "parameters": {"n": [633825300114114700748351602687,633825300114114700748351602688,633825300114114700748351602689]},
+      "where": ["power",99,"$n"],
+      "questions": [{"ask":"unique"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":0,"refute":["unique"]}]
+  },
+  {
+    "id": "linked-powers",
+    "family": "integer-powers",
+    "tier": "composition",
+    "scope": "One parameter fixes exponent, target and bound in xⁿ = n",
+    "template": {
+      "parameters": {"n": [-1,0,1,2]},
+      "where": ["power","$n","$n"],
+      "questions": [{"ask":"one"},{"ask":"count"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["one"]},{"count":1,"refute":[]},{"count":0,"refute":["one"]}]
   }
 ]

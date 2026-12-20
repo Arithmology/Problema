@@ -163,7 +163,10 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
         Kind::Finite => ("solutions.choose".into(), format!("(solutions.{method})")),
         Kind::Scalar => {
             let e = &p["where"];
-            let (space, eq) = if e[0] == "quadratic" {
+            let (space, eq) = if e[0] == "power" {
+                let args = model::power_args(e)?;
+                (format!("Power.space {args}"), format!("Power.exact {args}"))
+            } else if e[0] == "quadratic" {
                 let args = model::quadratic_args(e)?;
                 (
                     format!("Quadratic.space {args}"),
@@ -331,7 +334,18 @@ theorem covered{bind} :
     if p["ask"] == "prove-le" {
         let b = number(&p["bound"])?;
         let e = &p["where"];
-        let (criterion, theorem) = if e[0] == "quadratic" {
+        let (criterion, theorem) = if e[0] == "power" {
+            let args = model::power_args(e)?;
+            let xs = format!("(Power.finite {args}).values");
+            (
+                format!(
+                    "¬ ({} = 0 ∧ {} = 1) ∧ {xs} ≠ [] ∧ {xs}.all (fun x => decide (x ≤ {b})) = true",
+                    number(&e[1])?,
+                    number(&e[2])?
+                ),
+                format!("Power.upper {args} {b}"),
+            )
+        } else if e[0] == "quadratic" {
             let args = model::quadratic_args(e)?;
             let xs = format!("(Quadratic.finite {args}).values");
             (

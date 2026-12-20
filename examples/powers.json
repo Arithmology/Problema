@@ -1,0 +1,9 @@
+{
+  "parameters": {"n": [-16,0,16,17]},
+  "where": ["power",4,"$n"],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

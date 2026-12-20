@@ -93,6 +93,7 @@ or `prove`. For a single integer, use `prove-le` with a `bound` for the proof qu
 | Check whether the givens have a solution | `problema cover examples/roots.json` |
 | Export a proof to a new file | `problema verify examples/roots.json roots-proof.json --emit Roots.lean` |
 | Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |
+| Prove [exact powers](GUIDE.md#exact-integer-powers) across a parameter family | `problema family examples/powers.json --symbolic` |
 | Solve [integer quadratics](GUIDE.md#integer-quadratics) across all eight questions | `problema family examples/quadratics.json` |
 | Check every sample in a grid | `problema family examples/split.json` |
 | Prove the same family for every integer parameter | `problema family examples/split.json --symbolic` |

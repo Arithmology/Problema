@@ -97,8 +97,18 @@ pub(crate) fn quadratic_args(e: &V) -> Result<String> {
     }
     Ok(format!("{} {} {}", number(a)?, number(b)?, number(c)?))
 }
+pub(crate) fn power_args(e: &V) -> Result<String> {
+    let ("power", [m, n]) = op(e)? else {
+        bail!("expected exponent and target")
+    };
+    integer(m)?;
+    integer(n)?;
+    Ok(format!("{} {}", number(m)?, number(n)?))
+}
 pub(crate) fn predicate(e: &V) -> Result<String> {
-    if e[0] == "quadratic" {
+    if e[0] == "power" {
+        Ok(format!("(power {})", power_args(e)?))
+    } else if e[0] == "quadratic" {
         Ok(format!("(quadratic {})", quadratic_args(e)?))
     } else if let ("square", [n]) = op(e)? {
         integer(n)?;

@@ -1,11 +1,11 @@
 {
-  "edition": 8,
+  "edition": 9,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 1,
     "integer-squares": 5,
     "integer-quadratics": 5,
-    "integer-powers": null,
+    "integer-powers": 5,
     "finite-products": 5,
     "finite-sets": 5,
     "finite-permutations": 5,
@@ -69,12 +69,12 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 544,
-    "generated": 544,
-    "proposed": 544,
-    "certified": 544,
-    "matched": 544,
-    "refutations": 117
+    "attempts": 645,
+    "generated": 645,
+    "proposed": 645,
+    "certified": 645,
+    "matched": 645,
+    "refutations": 137
   },
   "reformulation": {
     "verified": 17,
@@ -113,6 +113,10 @@
       "integer-squares": [
         "Register.Squares.complete",
         "Register.Squares.composable"
+      ],
+      "integer-powers": [
+        "Register.Powers.complete",
+        "Register.Powers.composable"
       ],
       "integer-quadratics": [
         "Register.Quadratics.complete",
@@ -194,6 +198,16 @@
         "propext"
       ],
       "Register.Networks.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Powers.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Powers.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -322,6 +336,13 @@
     "constant-polynomial": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 5], "expect": [{"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": 0, "refute": ["one", "unique", "min", "max"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"], ["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"]]},
     "partial-divisibility": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [-5, -4, 4, 5], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}, {"count": 0, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"], ["refuted", "answer", "answer", "answer"]]},
     "separated-roots": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "scale", "roles": ["all", "count", "min", "max"], "n": [-1000000000000000000000000000000, 1000000000000000000000000000000], "expect": [{"count": 2, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
-    "factored-roots": {"form": "factored-roots", "family": "integer-quadratics", "tier": "composition", "roles": ["count"], "n": [-11, 0, 9], "expect": [{"count": 2, "refute": []}, {"count": 1, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer"], ["answer"], ["answer"]]}
+    "factored-roots": {"form": "factored-roots", "family": "integer-quadratics", "tier": "composition", "roles": ["count"], "n": [-11, 0, 9], "expect": [{"count": 2, "refute": []}, {"count": 1, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer"], ["answer"], ["answer"]]},
+    "fourth-roots": {"form": "fourth-roots", "family": "integer-powers", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-16, 0, 16, 17], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 0, "refute": ["one", "unique", "min", "max"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"], ["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"]]},
+    "signed-cubes": {"form": "fourth-roots", "family": "integer-powers", "tier": "boundary", "roles": ["unique", "all", "prove"], "n": [-27, -2, 125], "expect": [{"count": 1, "refute": []}, {"count": 0, "refute": ["unique"]}, {"count": 1, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["refuted", "answer", "answer"], ["answer", "answer", "refuted"]]},
+    "unit-powers": {"form": "fourth-roots", "family": "integer-powers", "tier": "boundary", "roles": ["all", "min", "max", "classify", "count"], "n": [-4, -3, 0, 3, 2], "expect": [{"count": 2, "refute": []}, {"count": 1, "refute": []}, {"count": "infinite", "refute": ["min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer"]]},
+    "reciprocal-powers": {"form": "fourth-roots", "family": "integer-powers", "tier": "boundary", "roles": ["one", "all", "count"], "n": [-1, 0, 2], "expect": [{"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["refuted", "answer", "answer"], ["refuted", "answer", "answer"]]},
+    "large-exponents": {"form": "fourth-roots", "family": "integer-powers", "tier": "scale", "roles": ["all", "count"], "n": [-1000000000000000000000000000000, -4096, 4096, 1000000000000000000000000000000], "expect": [{"count": 0, "refute": []}, {"count": 0, "refute": []}, {"count": 0, "refute": []}, {"count": 0, "refute": []}], "proof": null, "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "answer"], ["answer", "answer"]]},
+    "large-power-neighbors": {"form": "fourth-roots", "family": "integer-powers", "tier": "scale", "roles": ["unique", "count"], "n": [633825300114114700748351602687, 633825300114114700748351602688, 633825300114114700748351602689], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 0, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer"], ["answer", "answer"], ["refuted", "answer"]]},
+    "linked-powers": {"form": "fourth-roots", "family": "integer-powers", "tier": "composition", "roles": ["one", "count", "prove"], "n": [-1, 0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}, {"count": 1, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["refuted", "answer", "answer"], ["answer", "answer", "answer"], ["refuted", "answer", "answer"]]}
   }
 }

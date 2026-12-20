@@ -74,10 +74,60 @@ pub(crate) fn band(e: &V) -> Result<Interval> {
         _ => bail!("invalid band"),
     })
 }
-// A quadratic region records only its endpoints. Never use interval
-// cardinality or interval membership for a pair of distinct roots.
+pub(crate) fn power_hit(e: &V, x: &Z) -> Result<bool> {
+    let (m, n) = (small(&e[1])?, int(&e[2])?);
+    // Beyond the bit length only zero and units can be solutions.
+    // Preserve sign and parity without constructing a huge power.
+    let d = m.unsigned_abs();
+    let p = if d > u128::from(n.bits()) && d != 0 {
+        if x.abs() > Z::one() {
+            return Ok(false);
+        }
+        x.pow(1 + ((d - 1) % 2) as u32)
+    } else {
+        x.pow(u32::try_from(d)?)
+    };
+    Ok(if m < 0 { (p * n).is_one() } else { p == n })
+}
+
+fn power_region(e: &V) -> Result<(V, Interval)> {
+    let m = small(&e[1])?;
+    let k = match m.cmp(&0) {
+        std::cmp::Ordering::Less => Z::one(),
+        std::cmp::Ordering::Equal => Z::zero(),
+        std::cmp::Ordering::Greater => {
+            let n = int(&e[2])?.abs();
+            if m > i128::from(n.bits()) {
+                n.min(Z::one())
+            } else {
+                n.nth_root(u32::try_from(m)?)
+            }
+        }
+    };
+    let (p, q) = (power_hit(e, &k)?, power_hit(e, &-&k)?);
+    let proof = j!([value(&k), p, q]);
+    let region = if m == 0 && p {
+        Interval::default()
+    } else if p || q {
+        Interval {
+            lo: Some(if q { -&k } else { k.clone() }),
+            hi: Some(if p { k } else { -k }),
+        }
+    } else {
+        Interval {
+            lo: Some(Z::one()),
+            hi: Some(Z::zero()),
+        }
+    };
+    Ok((proof, region))
+}
+
+// For isolated roots we store extrema. Never use interval cardinality or
+// interval membership for a pair of distinct roots.
 pub(crate) fn scalar_region(e: &V) -> Result<(V, Interval)> {
-    if e[0] == "quadratic" {
+    if e[0] == "power" {
+        power_region(e)
+    } else if e[0] == "quadratic" {
         let (k, r) = arithmetic::endpoints(e)?;
         Ok((value(k), r))
     } else if e[0] == "square" {
@@ -226,7 +276,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
         Kind::Scalar => (),
     }
     let e = &p["where"];
-    let sparse = e[0] == "square" || e[0] == "quadratic";
+    let sparse = matches!(e[0].as_str(), Some("square" | "quadratic" | "power"));
     let (normal, region) = scalar_region(e)?;
     let mut out = Proposal::new(p, region.first().map(value));
     out.0["normal"] = normal;
