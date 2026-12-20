@@ -99,40 +99,57 @@ is a separate document for the compiler. An invalid question rejects the
 whole grid before output. Formula export declares the constructed problem
 and omits the counting plan.
 
-**Compiler compatibility.** The example above works with the
-[formal v1 compiler](https://github.com/Arithmology/Nietslov/pull/143).
-The table gives the producer contract. Support for additional goals,
-structured terms and domains is pending in Nietslov. Check the installed
-compiler with `compile_manifest` before running a search. A compiler error,
-an inconclusive search and a verified refutation are different outcomes.
+**Compiler compatibility.** Export targets the [Nietslov v1 grammar](https://github.com/Arithmology/Nietslov/blob/f4d4b9b/docs/api.md).
+A question can ask for more information than the source needs. Keep the
+original problem to interpret the result. For instance, all eight questions
+over a finite collection of fractions can use the same complete image.
 
-| Question | Goal | Required result |
+| Source question | Native calculation | Reading the result |
 |---|---|---|
-| `one` | `{"one":"all"}` | One feasible assignment |
-| `unique` | `{"unique":"all"}` | An assignment and proof of uniqueness |
-| `all` | `{"solve":"all"}` | Exactly the full solution set |
-| `count` | `{"count":"all"}` | Cardinality, including zero and infinity |
-| `min`, `max` | `minimizer`, `maximizer` of the cost | A feasible assignment attaining the optimum |
-| `classify` | `{"classify":"all"}` | Empty, singleton, finite many or infinite |
-| `prove`, `prove-le` | `prove` with the claim or upper bound comparison | The claim holds on every feasible assignment |
+| `one` | Minimize zero | Any optimizer is a witness |
+| `unique` | Maximize squared distance between two feasible assignments | Zero gives a unique witness, positive distance refutes uniqueness |
+| `count`, `classify` | Count assignments | Use the count or its size class |
+| `prove`, `prove-le` | Count violations | Zero proves the claim |
+| `min`, `max` | Minimize or maximize the cost | Return the attaining assignment |
+| `all` | Sum one distinct power of two per assignment | Read the set bits in product order |
 
-The selector `all` includes every declared coordinate, even when a
-constraint leaves one free. Empty domains stay empty. Numeric ranges are
-inclusive. Scalar integers and rationals use `x`. Finite lists preserve
-the type and order of each entry. Boolean coordinates have domain
-`boolean`. For sets, `given` maps universe names to ordered members.
-`{"type":"set","over":["V","C"]}` denotes a subset of the ordered
-product V × C. One axis denotes a subset of a single universe.
+Boolean and set problems reuse the conditional circuit. Each gate has a
+single value given its inputs, so it adds no multiplicity. Finite labels
+share integer codes across axes. Solution masks use the last axis as the
+fastest varying digit. The mask for the roots of $x^2=9$ over the enclosing
+range $-3$ through $3$ is 65. Bits 0 and 6 select $-3$ and $3$.
 
-Constraints are conjoined. Simple formulas use arithmetic notation.
-Structured terms use the same prefix arrays and operations as the input,
-including `["var",name]` for references and literal strings for labels.
-Weights bind explicitly to names, for example `["weights",["z",2],["a",-1]]`.
-Cell weights follow the declared axes in row-major order. For rational
-values and statistics, `["in",["var","x"],expression]` selects from the
-distinct defined results of the original expression. It preserves the
-sampling inputs and all partial operations. See the [question semantics](SPECIFICATION.md#3-question-operators)
-for the obligations on empty spaces and false promises.
+Some questions use a complete set for every goal. Integer inequalities
+partition the line at each change of truth. A bit then represents a whole
+interval, including any infinite tail. A two-variable affine equation
+can use one period of its primitive direction. For rational questions
+the `image` goal returns distinct defined values. The equations retain
+partial operations and exclude poles. Weighted data are normalized to
+integer units before forming the statistical expressions.
+
+Use `manifest_answer(&problem, &answer)` or `--answer` on a verified
+Nietslov **answer field**. Decoding returns a source value, a listing or
+a symbolic set. A refuted promise gives JSON `null`. An unknown search
+provides no answer to decode. Decoding is separate from verifying the
+Nietslov certificate and from Problema's own certification.
+
+```sh
+problema manifest examples/roots.json > roots.json
+nietslov manifest - < roots.json > result.json
+jq -n --slurpfile m roots.json --slurpfile r result.json \
+  '{operation:"verify",manifest:$m[0],certificate:$r[0].certificate,verifier:"native"}' |
+  nietslov agent | jq -e '.result.valid and .result.binding == "against_input"' &&
+jq -e '.answer' result.json > answer.json &&
+problema manifest examples/roots.json --answer answer.json
+# ["set",-3,3]
+```
+
+All 1,213 edition 16 questions compile on Nietslov `f4d4b9b`. Compilation
+does not guarantee discovery. Other questions can exceed the compiler's
+limits or lack a supported reduction. Export rejects unsupported forms
+and masks above 4,096 positions. It never imposes a guessed search bound.
+To repeat the compiler check, run
+`NIETSLOV=/path/to/nietslov cargo test --test manifest`.
 
 ### Check the meaning before solving
 

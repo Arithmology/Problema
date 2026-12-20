@@ -1,76 +1,113 @@
-use problema::{Value, family, manifest, read};
+use problema::{Value, family, manifest, manifest_answer, read};
 use serde_json::json;
 
 #[test]
-fn domains_predicates_and_goals_are_independent() {
+fn separate_feasibility_uniqueness_and_claims() {
     let rows = family::manifests(&read("examples/split.json").unwrap()).unwrap();
     assert_eq!(rows.len(), 24);
     for (row, n) in rows.as_chunks::<8>().0.iter().zip([0, 5, 10]) {
-        let goals = json!([
-            {"one":"all"}, {"unique":"all"}, {"solve":"all"}, {"count":"all"},
-            {"minimizer":"max(x,y)"}, {"maximizer":"(x*y)"}, {"classify":"all"},
-            {"prove":"x<=y"}
-        ]);
-        for (i, d) in row.iter().enumerate() {
-            assert_eq!(
-                d,
-                &json!({
-                    "version":1,"unknowns":{"x":format!("0..{n}"),"y":format!("0..{n}")},
-                    "constraints":[format!("(x+y)={n}")],"goal":goals[i]
-                })
-            );
-        }
+        assert_eq!(row[0]["goal"], json!({"minimizer":"0"}));
+        assert_eq!(row[1]["goal"], json!({"maximizer":"(lx-rx)^2+(ly-ry)^2"}));
+        assert_eq!(
+            row[1]["constraints"],
+            json!([format!("(lx+ly)={n}"), format!("(rx+ry)={n}")])
+        );
+        assert!(row[2]["goal"]["sum"].is_string());
+        assert_eq!(
+            row[3],
+            json!({"version":1,"unknowns":{"x":format!("0..{n}"),"y":format!("0..{n}")},"constraints":[format!("(x+y)={n}")],"goal":{"count":"all"}})
+        );
+        assert_eq!(row[4]["goal"], json!({"minimizer":"max(x,y)"}));
+        assert_eq!(row[5]["goal"], json!({"maximizer":"(x*y)"}));
+        assert_eq!(row[6], row[3]);
+        assert_eq!(row[7]["constraints"], json!([format!("(x+y)={n}"), "x>y"]));
     }
 }
 
-#[test]
-fn scalar_domains_and_partial_operations() {
-    assert_eq!(
-        manifest(&read("examples/roots.json").unwrap()).unwrap(),
-        json!({
-            "version":1,"unknowns":{"x":"integer"},"constraints":["x^2=9"],"goal":{"solve":"all"}
-        })
-    );
-    let export = |rule| manifest(&json!({"where":rule,"ask":"prove-le","bound":-1})).unwrap();
-    let shifted = export(json!(["move", 3, ["reflect", ["le", 2, 4]]]));
-    assert_eq!(shifted["constraints"], json!(["(2*(0-(x-3)))<=4"]));
-    assert_eq!(shifted["goal"], json!({"prove":"x<=(-1)"}));
-    assert_eq!(
-        export(json!(["power", -3, 0]))["constraints"],
-        json!(["(x^3*0)=1"])
-    );
-    let values = json!(["values", ["div", 1, 0], ["div", 1, 2], ["div", 2, 4]]);
-    let d = manifest(&json!({"where":values,"ask":"count"})).unwrap();
-    assert_eq!(d["unknowns"]["x"], "rational");
-    assert_eq!(d["constraints"], json!([["in", ["var", "x"], values]]));
+fn mask(p: &Value, n: u64) -> Value {
+    manifest_answer(p, &json!({"kind":"value","value":n.to_string()})).unwrap()
 }
 
 #[test]
-fn preserve_labels_unused_coordinates_and_weight_bindings() {
-    let p =
-        json!({"domains":{"x":[],"λ":["x","a=b"]},"where":["eq",["var","λ"],"x"],"ask":"count"});
-    let d = manifest(&p).unwrap();
-    assert_eq!(d["unknowns"], p["domains"]);
-    assert_eq!(d["constraints"][0], p["where"]);
-    let p = json!({"booleans":["z","a"],"where":false,"ask":"min","cost":["weights",-2,3]});
-    let d = manifest(&p).unwrap();
-    assert_eq!(d["constraints"], json!([false]));
+fn complete_integer_sets_and_unbounded_cells() {
+    let roots = read("examples/roots.json").unwrap();
+    let d = manifest(&roots).unwrap();
+    assert_eq!(d["unknowns"]["x"], "-3..3");
+    assert_eq!(d["constraints"][0], "x^2=9");
+    assert_eq!(mask(&roots, 65), json!(["set", -3, 3]));
+    assert!(manifest_answer(&roots, &json!({"kind":"value","value":"128"})).is_err());
+    let mut p = json!({"where":["move",3,["reflect",["le",2,4]]],"ask":"count"});
+    assert_eq!(mask(&p, 2), "infinite");
+    p["ask"] = json!("min");
+    assert_eq!(mask(&p, 2), 1);
+    p["ask"] = json!("max");
+    assert!(mask(&p, 2).is_null());
+    let line = json!({"integers":["x","y"],"where":["eq",["add",["mul",4,["var","x"]],["mul",6,["var","y"]]],8],"ask":"all"});
     assert_eq!(
-        d["goal"]["minimizer"],
-        json!(["weights", ["z", -2], ["a", 3]])
+        mask(&line, 4096),
+        json!({"origin":{"x":2,"y":0},"step":{"x":3,"y":-2},"lower":null,"upper":null})
     );
-    let d = &family::manifests(&read("examples/flows.json").unwrap()).unwrap()[4];
-    assert_eq!(d["given"]["E"], json!(["a", "b", "c"]));
-    assert_eq!(d["unknowns"]["f"], json!({"type":"set","over":["E"]}));
+    let open = json!({"integers":["x","y"],"where":["ge",["var","y"],0],"ask":"count"});
+    assert!(manifest(&open).is_err());
+}
+
+#[test]
+fn original_coordinates_survive_encoding() {
+    let p = json!({"domains":{"a":[false,true],"λ":["a=b","x"]},"where":["table",[["var","λ"],["var","a"]],[["x",false],["a=b",true]]],"ask":"all"});
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["unknowns"], json!({"a":[0,1],"v1":[0,1]}));
     assert_eq!(
-        d["goal"]["minimizer"],
-        json!(["weights", ["f", ["cells", 2, 3, -1]]])
+        mask(&p, 6),
+        json!([{"a":false,"λ":"x"},{"a":true,"λ":"a=b"}])
+    );
+    let p = json!({"booleans":["z","a"],"where":["var","z"],"ask":"min","cost":["weights",-2,3]});
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["goal"]["minimizer"], "(-2)*b0+(3)*b1");
+    assert_eq!(
+        manifest_answer(
+            &p,
+            &json!({"kind":"extremum","example":{"b0":"1","b1":"0"}})
+        )
+        .unwrap(),
+        json!({"z":true,"a":false})
+    );
+    let f = read("examples/flows.json").unwrap();
+    let p = &family::expand(&f).unwrap()[20];
+    assert_eq!(
+        manifest(p).unwrap()["goal"]["minimizer"],
+        "(2)*b0+(3)*b1+(1)*b2"
+    );
+    assert_eq!(
+        manifest_answer(
+            p,
+            &json!({"kind":"extremum","example":{"b0":"0","b1":"0","b2":"1"}})
+        )
+        .unwrap(),
+        json!({"f":["c"]})
     );
 }
 
 #[test]
-fn every_concrete_question_exports_without_solution_material() {
+fn partial_terms_repetitions_and_failed_promises() {
+    let mut p = json!({"where":["values",["div",0,0],["div",1,2],["div",2,4]],"ask":"unique"});
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["constraints"], json!(["(x*2-1)*(x*4-2)=0"]));
+    let image = json!({"kind":"image","values":["1/2"]});
+    assert_eq!(manifest_answer(&p, &image).unwrap(), json!([1, 2]));
+    assert!(manifest_answer(&p, &Value::Null).is_err());
+    p["ask"] = json!("prove-le");
+    p["bound"] = json!(["div", 1, 0]);
+    assert!(manifest_answer(&p, &image).unwrap().is_null());
+    let ratio = json!({"where":["ratios",["eq",["div",["var","x"],["var","x"]],1]],"ask":"count"});
+    assert_eq!(manifest(&ratio).unwrap()["constraints"][1], "(a*x-1)=0");
+    let empty = json!({"domains":{"nothing":[]},"where":true,"ask":"count"});
+    assert_eq!(manifest(&empty).unwrap()["constraints"], json!(["0=1"]));
+}
+
+#[test]
+fn every_concrete_question_uses_native_vocabulary() {
     let suites: Value = serde_json::from_str(include_str!("../standard/benchmarks.json")).unwrap();
+    let mut count = 0;
     for suite in suites.as_array().unwrap() {
         let template = &suite["template"];
         let questions = family::expand(template).unwrap();
@@ -79,12 +116,45 @@ fn every_concrete_question_exports_without_solution_material() {
         for (p, d) in questions.iter().zip(docs) {
             assert_eq!(d, manifest(p).unwrap());
             assert_eq!(d["version"], 1);
-            assert!(d["unknowns"].is_object() && d["constraints"].is_array());
-            assert_eq!(d["goal"].as_object().unwrap().len(), 1);
-            assert!(d.as_object().unwrap().keys().all(|k| matches!(
-                k.as_str(),
-                "version" | "given" | "unknowns" | "constraints" | "goal"
-            )));
+            assert!(
+                d["constraints"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(Value::is_string)
+            );
+            assert!(d["unknowns"].as_object().unwrap().values().all(|v| {
+                v == "rational"
+                    || v.as_str().is_some_and(|s| s.contains(".."))
+                    || v.as_array()
+                        .is_some_and(|vs| !vs.is_empty() && vs.iter().all(Value::is_i64))
+            }));
+            let goal = d["goal"].as_object().unwrap();
+            assert_eq!(goal.len(), 1);
+            assert!(matches!(
+                goal.keys().next().unwrap().as_str(),
+                "count" | "minimizer" | "maximizer" | "sum" | "image"
+            ));
+            assert_eq!(d.as_object().unwrap().len(), 4);
+            count += 1;
+            // Optional direct contract check against an installed compiler.
+            if let Some(bin) = std::env::var_os("NIETSLOV") {
+                use std::io::Write;
+                use std::process::{Command, Stdio};
+                let mut child = Command::new(bin)
+                    .args(["compile_manifest", "-"])
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::null())
+                    .spawn()
+                    .unwrap();
+                writeln!(child.stdin.take().unwrap(), "{d}").unwrap();
+                assert!(
+                    child.wait().unwrap().success(),
+                    "question {count} in {}",
+                    suite["id"]
+                );
+            }
         }
     }
+    assert!(count >= 1213);
 }

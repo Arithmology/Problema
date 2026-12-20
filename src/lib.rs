@@ -27,7 +27,7 @@ mod verify;
 mod wire;
 
 pub use diagnostics::{audit, compare};
-pub use manifest::manifest;
+pub use manifest::{manifest, manifest_answer};
 pub use serde_json::Value;
 pub use verify::{Check, Judgment, Outcome, generate, verify};
 pub use wire::{parse_json, read};

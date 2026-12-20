@@ -9,7 +9,7 @@ fn variable_x(v: &V) -> bool {
 }
 
 // A quantity is a known value, x, a*x, x+b or a*x+b.
-fn coefficients(v: &V) -> (V, V) {
+pub(crate) fn coefficients(v: &V) -> (V, V) {
     if variable_x(v) {
         return (j!(1), j!(0));
     }

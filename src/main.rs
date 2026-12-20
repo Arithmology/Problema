@@ -29,6 +29,9 @@ enum Action {
         /// Declare the problem constructed from a counting formula.
         #[arg(long, conflicts_with = "family")]
         formula: bool,
+        /// Decode a verified Nietslov answer field for this concrete question.
+        #[arg(long, conflicts_with_all = ["family","formula"])]
+        answer: Option<PathBuf>,
     },
     /// Produce a verified answer or a checked refutation.
     Generate {
@@ -114,9 +117,12 @@ fn run(cmd: Action) -> Result<bool> {
             file,
             family,
             formula,
+            answer,
         } => {
             let input = read(file)?;
-            if family {
+            if let Some(path) = answer {
+                println!("{}", problema::manifest_answer(&input, &read(path)?)?);
+            } else if family {
                 for document in family::manifests(&input)? {
                     println!("{document}");
                 }
