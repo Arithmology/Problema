@@ -73,6 +73,67 @@ fn main() -> anyhow::Result<()> {
 }
 ```
 
+### Manifest
+
+Export the question before solving it. The CLI writes a single JSON
+declaration to stdout. Export uses the same input validation as the Rust
+API and needs no solver, Lean installation or proof.
+
+```sh
+problema manifest examples/sum.json | nietslov compile_manifest -
+problema manifest examples/sum.json | nietslov manifest -
+problema manifest --family examples/split.json > split.jsonl
+problema manifest --formula examples/reformulation/product.json
+```
+
+The [sum](examples/sum.json) asks for the number of ordered pairs.
+
+```json
+{"version":1,"unknowns":{"x":"0..10","y":"0..10"},"constraints":["(x+y)=10"],"goal":{"count":"all"}}
+```
+
+Use `problema::manifest(&problem)`, `family::manifests(&template)` or
+`reformulation::manifest(&formula)` in Rust. Family export applies design
+steps and binds parameters in [grid order](#generate-a-family). Each line
+is a separate document for the compiler. An invalid question rejects the
+whole grid before output. Formula export declares the constructed problem
+and omits the counting plan.
+
+**Compiler compatibility.** The example above works with the
+[formal v1 compiler](https://github.com/Arithmology/Nietslov/pull/143).
+The table gives the producer contract. Support for additional goals,
+structured terms and domains is pending in Nietslov. Check the installed
+compiler with `compile_manifest` before running a search. A compiler error,
+an inconclusive search and a verified refutation are different outcomes.
+
+| Question | Goal | Required result |
+|---|---|---|
+| `one` | `{"one":"all"}` | One feasible assignment |
+| `unique` | `{"unique":"all"}` | An assignment and proof of uniqueness |
+| `all` | `{"solve":"all"}` | Exactly the full solution set |
+| `count` | `{"count":"all"}` | Cardinality, including zero and infinity |
+| `min`, `max` | `minimizer`, `maximizer` of the cost | A feasible assignment attaining the optimum |
+| `classify` | `{"classify":"all"}` | Empty, singleton, finite many or infinite |
+| `prove`, `prove-le` | `prove` with the claim or upper bound comparison | The claim holds on every feasible assignment |
+
+The selector `all` includes every declared coordinate, even when a
+constraint leaves one free. Empty domains stay empty. Numeric ranges are
+inclusive. Scalar integers and rationals use `x`. Finite lists preserve
+the type and order of each entry. Boolean coordinates have domain
+`boolean`. For sets, `given` maps universe names to ordered members.
+`{"type":"set","over":["V","C"]}` denotes a subset of the ordered
+product V × C. One axis denotes a subset of a single universe.
+
+Constraints are conjoined. Simple formulas use arithmetic notation.
+Structured terms use the same prefix arrays and operations as the input,
+including `["var",name]` for references and literal strings for labels.
+Weights bind explicitly to names, for example `["weights",["z",2],["a",-1]]`.
+Cell weights follow the declared axes in row-major order. For rational
+values and statistics, `["in",["var","x"],expression]` selects from the
+distinct defined results of the original expression. It preserves the
+sampling inputs and all partial operations. See the [question semantics](SPECIFICATION.md#3-question-operators)
+for the obligations on empty spaces and false promises.
+
 ### Check the meaning before solving
 
 These commands print the question, recover its public JSON and check fidelity

@@ -11,6 +11,7 @@ pub mod language;
 mod limits;
 mod linear;
 mod logic;
+mod manifest;
 mod model;
 mod moments;
 mod probability;
@@ -39,6 +40,7 @@ mod summation;
 mod topology;
 
 pub use diagnostics::{audit, compare};
+pub use manifest::manifest;
 pub use serde_json::Value;
 pub use verify::{Check, Judgment, Outcome, generate, verify};
 pub use wire::{parse_json, read};

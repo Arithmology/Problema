@@ -129,6 +129,11 @@ pub fn expand(f: &V) -> Result<Vec<V>> {
     Ok(out)
 }
 
+/// Produce one independent mathematical declaration per concrete question, in grid order.
+pub fn manifests(f: &V) -> Result<Vec<V>> {
+    collect(expand(f)?.iter().map(manifest::declaration))
+}
+
 fn evaluator(p: &V, mut m: Model) -> Result<String> {
     let q = string(&p["ask"])?;
     let method = match (q, m.kind) {
