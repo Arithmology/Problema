@@ -44,6 +44,7 @@ mod factors;
 mod finitegroups;
 mod generating;
 mod homeomorphism;
+mod induction;
 mod inference;
 mod integrals;
 mod linsolve;
