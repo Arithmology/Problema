@@ -152,7 +152,8 @@ band must have a finite upper endpoint $h$ satisfying the band and $h\le b$.
 The proofs are `IntSpace.square_upper` and `IntSpace.band_upper`.
 For general quadratics, `Quadratic.upper` excludes the zero polynomial
 and requires a nonempty filtered root list with every value below or equal
-to the bound.
+to the bound. The analogous `Power.upper` test excludes the identity
+$x^0=1$ and checks every exact power root.
 
 The [finite evaluator](Problema/Family.lean) uses complete, duplicate-free
 domains. It derives counts from list lengths and folds over candidates for an
@@ -527,6 +528,20 @@ original equation. Every actual root occurs because the corresponding
 division is exact. When $a=0$ the linear case uses a single candidate.
 The constant case distinguishes the whole line from the empty set.
 
+**Integer powers.** For $m>0$, the [solver](Problema/Power.lean)
+finds $k^m\le |n| < (k+1)^m$ by bisection. Strict monotonicity on the
+naturals forces every solution of $x^m=n$ to satisfy $|x|=k$. When
+$0<|n|<2^m$, a bit-length comparison certifies $k=1$. Testing both signs
+recovers the exact roots. The candidate zero occurs once. For $m<0$,
+$x^{|m|}n=1$ forces $|x|=1$, and the sign test still applies. At $m=0$
+the predicate is constant. The whole line is feasible exactly when $n=1$.
+
+The concrete certificate gives a magnitude and two truth values. Lean checks
+the power bounds and both claims about the signed candidates. Evaluating a
+power of 0, 1 or −1 only requires the exponent's zero test or parity.
+The typed solver computes its own magnitude and establishes equivalence
+with the original predicate for all integer exponents and targets.
+
 **Counting.** For $[l,l+n)$ index by $i\mapsto l+i$ for $i$ in the finite type of
 size $n$. The inverse is $x\mapsto x-l$. Two isolated roots use indices 0 and 1.
 For a ray use $i\mapsto l+i$ or $i\mapsto h-i$. [Evidence](Problema/Evidence.lean)
@@ -583,7 +598,8 @@ separate from solving the generated family.
 
 The [typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
-squares and nondegenerate quadratics to at most two candidates, finite syntax to a duplicate-free
+nonconstant power equations and quadratics to at most two candidates,
+finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
 Boolean predicates to a tree of binary decisions. The set solver decodes
 a complete duplicate-free Boolean domain into a product of grids and

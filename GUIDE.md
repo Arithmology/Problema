@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all eleven families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all twelve families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -841,6 +841,7 @@ Resource limits and checker timeouts leave a case unverified.
 | `["reflect",p]` | p holds at −x |
 | `["square",n]` | x² equals n. This form stands alone. |
 | `["quadratic",a,b,c]` | ax² + bx + c = 0. This form stands alone. |
+| `["power",m,n]` | x raised to the integer exponent m equals n. This form stands alone. |
 
 Use `one`, `unique`, `all`, `min`, `max`, `count`, `classify`, or
 `{"ask":"prove-le","bound":b}`. The last asks for proof that every solution is
@@ -868,6 +869,32 @@ at most two candidates, even when the roots are far apart. For example,
 `["quadratic",-6,4,2]` has exactly one integer root, 1. Its other root
 is $-1/3$. The [typed example](examples/Compositions.lean) composes a
 quadratic with a shift and a derived coordinate.
+
+### Exact integer powers
+
+```sh
+problema family examples/powers.json
+problema family examples/powers.json --symbolic
+```
+
+[The fourth-root grid](examples/powers.json) distinguishes no integer
+root, one root at zero, and two signed roots. The upper bound 1 is false
+for 16 because 2 is a root. Both the exponent and target can be independent
+integer parameters. The controlled wording uses `pow($x, m)`.
+
+| Form | Complete solution set |
+| --- | --- |
+| `["power",3,-27]` | −3 |
+| `["power",4,16]` | −2 and 2 |
+| `["power",0,1]` | Every integer, including zero |
+| `["power",-3,-1]` | −1 |
+| `["power",-2,0]` | Empty |
+
+We use the integer convention $x^0=1$ even at zero. For negative $m$,
+solve $x^{|m|}n=1$. This excludes a zero base and avoids rounding.
+The magnitude bound reduces the search to at most two signed candidates
+for any nonzero exponent. For example, an exponent of $10^{30}$ allows
+only bases 0 and ±1 at the public target sizes.
 
 ### Input limits
 

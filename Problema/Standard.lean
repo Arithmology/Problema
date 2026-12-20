@@ -4,6 +4,7 @@ import Problema.Network
 import Problema.Composition
 import Problema.Systems
 import Problema.Quadratic
+import Problema.Power
 
 namespace Problema.Standard
 
@@ -57,6 +58,23 @@ theorem composable : Composable reference run :=
 theorem complete : Complete reference run := composable.1
 
 end Quadratics
+
+namespace Powers
+
+structure Input where
+  exponent : Int
+  target : Int
+  bound : Int
+
+def reference (i : Input) := scalar (power i.exponent i.target) i.bound
+def run (i : Input) := integer (Power.space i.exponent i.target) i.bound
+
+theorem composable : Composable reference run :=
+  certify fun i => congrArg (fun p => scalar p i.bound) (Power.exact i.exponent i.target)
+
+theorem complete : Complete reference run := composable.1
+
+end Powers
 
 namespace Products
 

@@ -19,7 +19,7 @@ fn digest(v: &V) -> String {
 #[test]
 fn frozen_editions_and_current_denominator() -> Result<()> {
     let catalog = read("standard/catalog.json")?;
-    let data = read("standard/benchmarks.json")?;
+    let data = workload()?;
     let mut original = catalog.clone();
     original["edition"] = j!(1);
     assert_eq!(
@@ -36,8 +36,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 544);
-    assert_eq!(suites.len(), 78);
+    assert_eq!(count, 645);
+    assert_eq!(suites.len(), 85);
     let report = read("standard/results.json")?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -95,14 +95,25 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
             "e36130a8c1b8e08fe7467bab1994d19027640df579db52984f2d7173942c6aa2".into()
         )
     );
+    original["edition"] = j!(8);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..78]))),
         (
             "c3aaab27f4f32c507ee805ebc39799ddf44d12ed0c061e9f504df66c5ce1b64a".into(),
             "fb13844bd1cc9fdefcf498e5fc336e4a02e46545f7127a765cb7f5d131121b6d".into()
         )
     );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "0d8d920414df0aab5871b6f7627c42fa9ffd3eb235bf5fa6dbb4f882804fb2bb".into(),
+            "3c375078c6d82766bf2fd6952a93cb8393a5aae9aceb743cf4ba8df687e6decc".into()
+        )
+    );
     let s = &suites[0];
+    let mut oversized = s.clone();
+    oversized["scope"] = j!("x".repeat(limits::BYTES));
+    assert!(validate(&catalog, &[oversized]).is_err());
     let mut renamed = s.clone();
     renamed["id"] = j!("renamed");
     assert!(validate(&catalog, &[s.clone(), renamed]).is_err());
@@ -192,9 +203,10 @@ fn require_exact_evidence_and_expected_count() {
 
 #[test]
 fn only_measured_families_advance() -> Result<()> {
-    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
+    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"integer-powers":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 22);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 24);
+    assert_eq!(levels["integer-powers"], 5);
     assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);
     assert_eq!(levels["logic-entailment"], 5);
@@ -210,7 +222,7 @@ fn only_measured_families_advance() -> Result<()> {
 
 #[test]
 fn former_search_limits_require_certified_counts() -> Result<()> {
-    let source = read("standard/benchmarks.json")?;
+    let source = workload()?;
     let snapshot = read("standard/results.json")?;
     for id in ["eight-symbols", "larger-assignments", "larger-acyclic"] {
         let suite = array(&source)?.iter().find(|s| s["id"] == id).unwrap();

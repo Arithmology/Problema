@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 241);
+    assert_eq!(names.len(), 247);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -637,6 +637,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
             ],
         ),
         (
+            "powers",
+            [
+                ("Family3.evaluate 81", "(some (-3), some (some 2))"),
+                ("Family3.evaluate 82", "(none, some (some 0))"),
+                ("Family7.evaluate 625", "(some (-5), none)"),
+            ],
+        ),
+        (
             "quadratics",
             [
                 ("Family3.evaluate (-16)", "(some 4, some (some 2))"),
@@ -807,5 +815,86 @@ fn quadratic_certificates_bind_all_coefficients() -> Result<()> {
     let altered = case.code.replacen(&old.defs, &wrong.defs, 1);
     assert_ne!(altered, case.code);
     reject_lean(&altered, &case.targets);
+    Ok(())
+}
+
+#[test]
+fn signed_powers_against_enumeration() -> Result<()> {
+    for d in -6i32..=6 {
+        for y in -12i64..=12 {
+            let p = j!({"where":["power",d,y],"ask":"all"});
+            let b = propose(&p)?;
+            if d == 0 && y == 1 {
+                assert_eq!(b["answer"], j!(["span", null, null]));
+                continue;
+            }
+            // Every nonconstant integral solution has magnitude at most 12.
+            let mut xs = vec![j!("set")];
+            for x in -12i64..=12 {
+                let t = x.pow(d.unsigned_abs());
+                if (d >= 0 && t == y) || (d < 0 && t * y == 1) {
+                    xs.push(j!(x));
+                }
+            }
+            assert_eq!(b["answer"], j!(xs), "{p}");
+            assert_eq!(b["coverage"]["status"] == "empty", xs.len() == 1);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn signed_powers_across_the_interface() -> Result<()> {
+    let mut f = example("powers");
+    f["parameters"] = j!({"d":[-3],"n":[-1],"z":[-1]});
+    f["where"] = j!(["power", "$d", "$n"]);
+    f["questions"][7]["bound"] = j!("$z");
+    let report = family::prove(&f, None, None)?;
+    assert_eq!(report["parameters"], j!(["d", "n", "z"]));
+    assert!(has(&report["provenance"]["axioms"], "Family7.criterion"));
+    let bs = certify(family::expand(&f)?)?;
+    assert_eq!(bs[1]["answer"], -1);
+    assert_eq!(bs[7]["answer"], true);
+
+    let m = 10i128.pow(30);
+    let all = |d: i128, n: i128| j!({"where":["power",d,n],"ask":"all"});
+    let ps = vec![
+        all(m, 1),
+        all(1 - m, -1),
+        all(m, 0),
+        all(0, 1),
+        all(1, m),
+        all(-2, 0),
+        all(100, 16),
+    ];
+    let bs = certify(ps.clone())?;
+    for (b, roots) in bs.iter().zip([
+        j!(["set", -1, 1]),
+        j!(["set", -1]),
+        j!(["set", 0]),
+        j!(["span", null, null]),
+        j!(["set", m]),
+        j!(["set"]),
+        j!(["set"]),
+    ]) {
+        assert_eq!(b["answer"], roots);
+    }
+    for (field, bad) in [
+        ("answer", j!(["set", 1])),
+        ("normal", j!([1, true, false])),
+        ("normal", j!([0, true, true])),
+    ] {
+        let mut b = bs[0].clone();
+        b[field] = bad;
+        let c = verify::prepare(&ps[0], b, Judgment::Validity, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let mut b = bs[0].clone();
+    b["normal"] = j!([m, true, true]);
+    assert!(verify::prepare(&ps[0], b, Judgment::Validity, 0).is_err());
+    let diff = compare(&all(m, 2), &all(1, 2), None)?;
+    assert_eq!(diff["assignment"], j!({"x":2}));
+    let claim = |z| j!({"where":["power",m,1],"ask":"prove-le","bound":z});
+    assert_eq!(compare(&claim(0), &claim(1), None)?["field"], "claim");
     Ok(())
 }

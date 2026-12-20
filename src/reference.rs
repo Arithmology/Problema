@@ -95,6 +95,11 @@ fn rule(e: &V, x: &str) -> Result<String> {
     Ok(match op(e)? {
         ("free", []) => "True".into(),
         ("square", [n]) => format!("(Int.mul {x} {x} = {})", atom(n)?),
+        ("power", [m, n]) => {
+            let (m, n) = (atom(m)?, atom(n)?);
+            let base = format!("({x} ^ (Int.natAbs {m}))");
+            format!("(if {m} < 0 then Int.mul {base} {n} = 1 else {base} = {n})")
+        }
         ("quadratic", [a, b, c]) => format!(
             "(Int.add (Int.add (Int.mul (Int.mul {} {x}) {x}) (Int.mul {} {x})) {} = 0)",
             atom(a)?,

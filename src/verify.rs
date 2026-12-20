@@ -3,6 +3,7 @@ use super::*;
 use model::{Kind, Model};
 mod named;
 mod scalar;
+pub(crate) use scalar::power_replay;
 
 /// Only `All` checks the complete release contract. `Coverage` includes fidelity.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -80,6 +81,12 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
         "inhabited" => {
             fields(obs, &["status", "witness"])?;
             let w = m.witness(&obs["witness"])?;
+            if m.kind == Kind::Scalar && p["where"][0] == "power" {
+                return Ok((
+                    format!("Coverage reference.feasible (some {w})"),
+                    scalar::power_member(&p["where"], &w)?,
+                ));
+            }
             if m.kind == Kind::Logic {
                 return Ok((
                     format!("Coverage reference.feasible (some {w})"),

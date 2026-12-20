@@ -1,6 +1,23 @@
 use super::*;
 
 fn reduction(e: &V, normal: &V) -> Result<String> {
+    if e[0] == "power" {
+        let [k, plus, minus] = array(normal)? else {
+            bail!("invalid power certificate")
+        };
+        let k = small(k)?;
+        ensure!(
+            k >= 0
+                && (k <= 1 || small(&e[1])?.abs() <= 100)
+                && plus.is_boolean()
+                && minus.is_boolean(),
+            "invalid power certificate"
+        );
+        return Ok(format!(
+            "Power.replay {} {k} {plus} {minus} (by decide) (by decide) (by decide)",
+            model::power_args(e)?
+        ));
+    }
     if e[0] == "quadratic" {
         let args = model::quadratic_args(e)?;
         let k = number(normal)?;
@@ -35,6 +52,8 @@ fn reduction(e: &V, normal: &V) -> Result<String> {
 fn derive(r: &str, steps: &str, change: &str) -> String {
     let simp = if r.starts_with("Expr") {
         "Band.has"
+    } else if r.starts_with("Power") {
+        "Power.reduced"
     } else if r.starts_with("Quadratic") {
         "Quadratic.reduced"
     } else {
@@ -44,6 +63,16 @@ fn derive(r: &str, steps: &str, change: &str) -> String {
     format!(
         "by\n  {change}rw [{r}]\n  {proof}\n  all_goals (try simp [{simp}] at *)\n  all_goals omega"
     )
+}
+pub(crate) fn power_replay(e: &V) -> Result<String> {
+    reduction(e, &generate::scalar_region(e)?.0)
+}
+pub(super) fn power_member(e: &V, w: &str) -> Result<String> {
+    Ok(derive(
+        &power_replay(e)?,
+        "",
+        &format!("change power {} {w}\n  ", model::power_args(e)?),
+    ))
 }
 pub(super) fn empty(e: &V) -> Result<String> {
     Ok(derive(

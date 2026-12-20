@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 8
+# Mathematical coverage standard · Edition 9
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -54,6 +54,11 @@ original diagram budget. They now require certified answers in the
 Edition 8 preserves all 457 earlier checks and adds 87 for general
 integer quadratics. They include changes of degree, constant equations,
 partial divisibility, translated factors and roots separated by $10^{30}$.
+
+Edition 9 keeps all 544 earlier checks and adds 101 for exact powers.
+The cases cover negative, zero and positive exponents, neighboring targets,
+exponents of magnitude $10^{30}$ and a shared parameter for the exponent,
+target and bound.
 
 ## Units and denominators
 
@@ -115,6 +120,7 @@ publication. A successful replay can only promote an existing level 3 result.
 |---|---|---|
 | `integer-bands` | Every tree of affine bounds, intersection, translation, reflection and the unrestricted line | Identity and an integer upper bound |
 | `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
+| `integer-powers` | Every integer exponent and target in $x^m=n$, with $x^0=1$ and exact reciprocals | Identity and an integer upper bound |
 | `integer-quadratics` | Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients | Identity and an integer upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
@@ -202,7 +208,9 @@ A stage prefix identifies earlier failures. A failed verification batch
 credits no certificates. Failed runs cannot refresh the register.
 
 The [public resource limits](../GUIDE.md#finite-domains) apply, including
-4,096 explicit finite assignments per batch and 64 KiB per certificate. Verification
+4,096 explicit finite assignments per batch and 64 KiB per certificate.
+The repository workload can span many inputs. Its decoder checks the whole
+collection for duplicate keys and enforces 64 KiB per compact suite. Verification
 uses at most 32 concrete rows per batch and the existing 90-second limit per
 replay subprocess. The CI job has a 15-minute budget. Timings depend on the
 machine and are excluded from the reproducible snapshots.

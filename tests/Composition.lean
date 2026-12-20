@@ -35,6 +35,15 @@ example : Verified (nested.design (Quadratics.reference rootsInput)) changedRoot
 #guard (Quadratics.run ⟨0,0,1,0⟩).answers.count.value == some (some 0)
 #guard (Quadratics.run ⟨0,-3,12,4⟩).answers.min.value == some 4
 
+-- Large exponents should never allocate a power with 10^30 digits.
+#guard (Powers.run ⟨10^30,1,1⟩).answers.count.value == some (some 2)
+#guard (Powers.run ⟨-(10^30),2,0⟩).answers.one.value.isNone
+#guard (Powers.run ⟨1-10^30,-1,0⟩).answers.unique.value == some (-1)
+#guard (Powers.run ⟨0,1,0⟩).answers.count.value == some none
+#guard (Powers.run ⟨0,0,0⟩).answers.one.value.isNone
+#guard (Powers.run ⟨99,2^99,1⟩).answers.unique.value == some 2
+#guard (Powers.run ⟨3,-10^30,0⟩).answers.min.value == some (-(10^10))
+
 -- Verify the constructive dimension test. The scope test ignores cuts.
 def x : Form 2 := .var 0
 def y : Form 2 := .var 1

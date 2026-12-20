@@ -60,6 +60,13 @@ fn canonical(mut v: V) -> String {
     v.to_string()
 }
 
+// The repository workload is a collection of separate inputs. Keep the
+// wire budget per suite and the common decoder for the entire collection.
+fn workload() -> Result<V> {
+    let source = fs::read_to_string(replay::root().join("standard/benchmarks.json"))?;
+    wire::decode(&source)
+}
+
 fn validate(catalog: &V, suites: &[V]) -> Result<()> {
     fields(catalog, &["edition", "domains"])?;
     ensure!(
@@ -78,6 +85,10 @@ fn validate(catalog: &V, suites: &[V]) -> Result<()> {
     }
     let (mut seen, mut core, mut cases) = (Set::new(), Set::new(), Set::new());
     for s in suites {
+        ensure!(
+            serde_json::to_vec(s)?.len() <= limits::BYTES,
+            "benchmark suite exceeds 64 KiB"
+        );
         let f = &s["template"];
         let mut keys = vec!["id", "family", "tier", "scope", "template", "expect"];
         if has(f, "steps") {
@@ -418,7 +429,7 @@ pub enum Mode {
 pub fn run(mode: Mode, summary: Option<&Path>) -> Result<()> {
     let root = replay::root();
     let catalog = read(root.join("standard/catalog.json"))?;
-    let data = read(root.join("standard/benchmarks.json"))?;
+    let data = workload()?;
     let suites = array(&data)?;
     let result = build(&catalog, suites)?;
     let table = report::render(&catalog, suites, &result)?;

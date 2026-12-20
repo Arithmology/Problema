@@ -149,6 +149,7 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "(Networks.reference (s := s))",
         ),
         ("integer-squares", "Squares", "", "Squares.reference"),
+        ("integer-powers", "Powers", "", "Powers.reference"),
         (
             "integer-quadratics",
             "Quadratics",

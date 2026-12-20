@@ -147,7 +147,9 @@ fn observe(p: &V, m: &Model, row: &V) -> Result<V> {
     }
     if m.kind == Kind::Scalar {
         let x = int(&row["x"])?;
-        let hit = if e[0] == "quadratic" {
+        let hit = if e[0] == "power" {
+            generate::power_hit(e, &x)?
+        } else if e[0] == "quadratic" {
             (int(&e[1])? * &x * &x + int(&e[2])? * &x + int(&e[3])?).is_zero()
         } else if e[0] == "square" {
             &x * &x == int(&e[1])?
@@ -222,6 +224,7 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 };
                 let mut goals = vec![];
                 let mut unfold = vec!["Case0.reference", "Case1.reference"];
+                let mut reductions = String::new();
                 if key == "cost" {
                     goals.push(format!("{} ≠ {}", reference::atom(a)?, reference::atom(b)?));
                     unfold.push("Question.costs");
@@ -237,6 +240,16 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 }
                 for (i, val) in [a, b].into_iter().enumerate() {
                     let name = format!("Case{i}.reference");
+                    let e = &[left, right][i]["where"];
+                    if e[0] == "power" {
+                        // Replace the exact predicate before evaluating the distinguishing
+                        // assignment, which need not be a small base.
+                        let field = if key == "claim" { "feasible" } else { "rule" };
+                        reductions += &format!(
+                            "have h{i} : {name}.{field} = _ := {}\n  rw [h{i}]\n  ",
+                            verify::power_replay(e)?
+                        );
+                    }
                     if matches!(key, "claim" | "cost") {
                         goals.push(format!("{name}.feasible {point}"));
                     }
@@ -264,8 +277,11 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                     };
                     goals.push(format!("{sign}({name}.{field} {point})"));
                 }
+                if !reductions.is_empty() {
+                    unfold.push("Power.reduced");
+                }
                 source += &format!(
-                    "theorem difference : {} := by\n  dsimp only [{}] <;> decide\n",
+                    "theorem difference : {} := by\n  {reductions}dsimp only [{}] <;> decide\n",
                     goals.join(" ∧ "),
                     unfold.join(", ")
                 );

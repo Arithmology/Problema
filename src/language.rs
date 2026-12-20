@@ -32,6 +32,7 @@ fn integer_rule(e: &V) -> Result<V> {
         ("free", []) => j!(true),
         ("le", [a, b]) => j!(["le", ["mul", a, x()], b]),
         ("square", [n]) => j!(["eq", ["mul", x(), x()], n]),
+        ("power", [m, n]) => j!(["eq", ["pow", x(), m], n]),
         ("quadratic", [a, b, c]) => {
             j!(["eq", ["add", ["mul", a, x(), x()], ["mul", b, x()], c], 0])
         }
@@ -225,6 +226,7 @@ fn parse_expr(text: &str) -> Result<V> {
                 matches!(
                     first,
                     "allowed"
+                        | "pow"
                         | "member"
                         | "set"
                         | "relation"
@@ -302,6 +304,13 @@ fn integer(e: &V) -> Result<V> {
     }
     Ok(match op(e)? {
         ("eq", [term, n]) if *term == j!(["mul", x(), x()]) => j!(["square", n]),
+        ("eq", [term, n]) if term[0] == "pow" => {
+            let ("pow", [var, m]) = op(term)? else {
+                bail!("invalid power")
+            };
+            ensure!(*var == x(), "wrong base");
+            j!(["power", m, n])
+        }
         ("eq", [term, z]) if z == 0 => {
             let rule = j!(["quadratic", term[1][1], term[2][1], term[3]]);
             ensure!(integer_rule(&rule)? == *e, "invalid quadratic equation");

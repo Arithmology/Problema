@@ -4,6 +4,9 @@
 
 ### 2026-12-20
 
+- Added [exact signed integer powers](GUIDE.md#exact-integer-powers), including
+  reciprocal equations. Edition 9 adds 101 checks.
+
 - Added [general integer quadratics](GUIDE.md#integer-quadratics) across all eight
   questions, including linear and constant cases. Edition 8 adds 87 checks.
 

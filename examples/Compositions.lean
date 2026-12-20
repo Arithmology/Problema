@@ -40,6 +40,17 @@ example (n : Int) :
 #guard (translatedRoots 2).answers.unique.value == some (11,121)
 #guard (translatedRoots 3).answers.one.value.isNone
 
+-- Reflect all exact integer roots, then record the square of the displayed value.
+def powerDesign : Steps Int (Int × Int) :=
+  .thenDo mirrorRoots (.define fun x => x * x)
+def powerAt (m n : Int) := powerDesign.solve (Powers.run ⟨m,n,0⟩)
+example (m n : Int) :
+    Verified (powerDesign.design (Powers.reference ⟨m,n,0⟩)) (powerAt m n) :=
+  (Powers.composable.2 ⟨m,n,0⟩ _ powerDesign).1
+#guard (powerAt 4 16).answers.min.value == some (12,144)
+#guard (powerAt 4 16).answers.max.value == some (8,64)
+#guard (powerAt (-3) (-1)).answers.unique.value == some (11,121)
+
 -- Restriction before and after a product. Reorder the fields without
 -- changing the cost, even though several feasible rows have the same cost.
 def menu : Products.Input (Int × Bool) :=
