@@ -1,0 +1,15 @@
+{
+  "parameters": {"n": [-1,0,1]},
+  "where": ["polysys",
+    ["triangular",
+      ["monic",["neg","$n"],0],
+      ["monic",["sparse",["term",-1,1]],0]],
+    ["zeros"],
+    ["sparse",["term",1,0,1]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":0}
+  ]
+}

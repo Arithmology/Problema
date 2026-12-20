@@ -39,3 +39,4 @@ import Problema.Solid
 import Problema.Divisors
 import Problema.Nonlinear
 import Problema.Equation
+import Problema.PolySystem

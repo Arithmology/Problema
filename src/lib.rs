@@ -43,6 +43,7 @@ mod matrices;
 mod nonlinear;
 mod polynomial;
 mod polyroots;
+mod polysys;
 mod quantified;
 mod recurrence;
 mod solids;
