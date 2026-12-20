@@ -31,6 +31,7 @@ mod coordinate;
 mod counting;
 mod distribution;
 mod estimation;
+mod factors;
 mod generating;
 mod inference;
 mod matrices;
