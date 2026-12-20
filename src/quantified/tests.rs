@@ -43,7 +43,7 @@ fn all_partial_binary_relations() -> Result<()> {
                 .map(|i| (bits >> (3 - i)) & 1usize)
                 .collect::<Vec<_>>();
             if digits.iter().zip(&matrix).any(|(&d, &x)| d != 2 && d != x)
-                || matrix.chunks_exact(2).any(|row| row == [0, 0])
+                || matrix.as_chunks::<2>().0.contains(&[0, 0])
             {
                 continue;
             }
