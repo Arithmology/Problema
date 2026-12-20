@@ -27,4 +27,5 @@ import Problema.Generating
 import Problema.Distribution
 import Problema.Topology
 import Problema.Subspace
+import Problema.PolynomialRoot
 import Problema.Symmetry

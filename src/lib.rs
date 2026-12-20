@@ -35,6 +35,7 @@ mod generating;
 mod inference;
 mod matrices;
 mod polynomial;
+mod polyroots;
 mod recurrence;
 mod subspaces;
 mod summation;
