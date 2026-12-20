@@ -61,6 +61,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(nonlinear, Nonlinear, None),
     family!(equations, Equation, Some(equations::check_size)),
     family!(polysys, PolySystem, Some(polysys::check_size)),
+    family!(plane, Plane, None),
     family!(radicals, Radical, None),
     family!(linsolve, LinearSystem, Some(linsolve::check_size)),
     family!(subspaces, Subspace, Some(subspaces::check_size)),

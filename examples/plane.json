@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["plane",
+    ["ordinate",["direct",["triangle",["xy",0,0],["xy",1,0],["xy",1,1]],["xy",0,0],["xy","$n",0]]],
+    ["scalesquared",["triangle",["xy",0,0],["xy",1,0],["xy",1,1]],["triangle",["xy",0,0],["xy","$n",0],["xy","$n",["neg","$n"]]]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":2}
+  ]
+}
