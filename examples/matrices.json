@@ -1,0 +1,14 @@
+{
+  "parameters": {"n": [0,2,4]},
+  "where": ["matrices",
+    ["entries",["mul",
+      ["inverse",["matrix",["row",1,1],["row",0,"$n"]]],
+      ["matrix",["row",2],["row",2]]
+    ]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

@@ -105,9 +105,8 @@ pub(super) fn tally(records: &[&V]) -> V {
 // Require exact universal signatures. A theorem with the right name but a
 // weaker statement cannot discharge a level.
 pub(super) fn discharge(levels: &mut V) -> Result<V> {
-    let mut source = String::from(
-        "import Problema.Standard\nopen Problema.Standard\nset_option autoImplicit false\n",
-    );
+    let mut source =
+        String::from("import Problema\nopen Problema.Standard\nset_option autoImplicit false\n");
     let mut targets = j!({});
     let mut names = vec![];
     for (family, module, binders, reference) in [
@@ -165,6 +164,46 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "∀ s : Problema.Sets.Schema, ",
             "(Networks.reference (s := s))",
         ),
+        (
+            "statistics-inference",
+            "Inferences",
+            "",
+            "Inferences.reference",
+        ),
+        ("sequence-sums", "Summations", "", "Summations.reference"),
+        (
+            "geometry-coordinate",
+            "Coordinates",
+            "",
+            "Coordinates.reference",
+        ),
+        ("linear-matrices", "Matrices", "", "Matrices.reference"),
+        (
+            "polynomial-identities",
+            "Polynomials",
+            "",
+            "Polynomials.reference",
+        ),
+        (
+            "sequence-recurrences",
+            "Recurrences",
+            "",
+            "Recurrences.reference",
+        ),
+        ("combinatorics-counting", "Counts", "", "Counts.reference"),
+        (
+            "combinatorics-generating",
+            "GeneratingFunctions",
+            "",
+            "GeneratingFunctions.reference",
+        ),
+        (
+            "probability-distributions",
+            "Distributions",
+            "",
+            "Distributions.reference",
+        ),
+        ("topology-spaces", "Topologies", "", "Topologies.reference"),
         ("integer-squares", "Squares", "", "Squares.reference"),
         ("integer-powers", "Powers", "", "Powers.reference"),
         (

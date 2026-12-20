@@ -3,9 +3,9 @@
 #![forbid(unsafe_code)]
 mod arithmetic;
 mod diagnostics;
-mod estimation;
 pub mod family;
 mod fractions;
+mod fragments;
 mod generate;
 pub mod language;
 mod limits;
@@ -25,6 +25,19 @@ mod systems;
 mod unions;
 mod verify;
 mod wire;
+
+// Finite rational families registered in fragments.rs.
+mod coordinate;
+mod counting;
+mod distribution;
+mod estimation;
+mod generating;
+mod inference;
+mod matrices;
+mod polynomial;
+mod recurrence;
+mod summation;
+mod topology;
 
 pub use diagnostics::{audit, compare};
 pub use manifest::{manifest, manifest_answer};

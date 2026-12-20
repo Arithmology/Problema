@@ -12,6 +12,12 @@
   for all eight questions. Edition 16 retains all 1,144 earlier results and
   adds 69 checks, including a sample mean over 32 independent binary draws.
 
+- Added ten [composable families](standard/README.md#typed-proofs) across
+  statistical inference, sums, coordinate geometry, matrices, polynomial
+  identities, recurrences, inclusion-exclusion, generating functions,
+  distributions and finite topology. Edition 17 adds 620 checks and
+  preserves all 1,213 earlier results.
+
 - Added [weighted linear regression](GUIDE.md#weighted-linear-regression)
   for all eight questions. Only results shared by every minimizing line
   are eligible. Edition 15 adds 90 checks and retains all 1,054 prior results.

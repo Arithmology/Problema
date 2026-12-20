@@ -16,3 +16,13 @@ import Problema.Residual
 import Problema.Prices
 import Problema.Arithmetic
 import Problema.SetProof
+import Problema.Inference
+import Problema.Summation
+import Problema.Coordinate
+import Problema.Matrix
+import Problema.Polynomial
+import Problema.Recurrence
+import Problema.CountingSieve
+import Problema.Generating
+import Problema.Distribution
+import Problema.Topology

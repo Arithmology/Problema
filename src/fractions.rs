@@ -96,23 +96,24 @@ pub(crate) fn eval(e: &V) -> Result<Option<Fraction>> {
 }
 
 pub(crate) fn finite(e: &V) -> bool {
-    matches!(
-        e[0].as_str(),
-        Some("values" | "probabilities" | "moments" | "regression" | "estimation")
-    )
+    fragments::find(e).is_some()
+        || matches!(
+            e[0].as_str(),
+            Some("values" | "probabilities" | "moments" | "regression")
+        )
 }
 
 pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
     let mut seen = Set::new();
     let mut xs = Vec::new();
-    let raw = if e[0] == "probabilities" {
+    let raw = if let Some(f) = fragments::find(e) {
+        (f.values)(e)?
+    } else if e[0] == "probabilities" {
         probability::values(e)?
     } else if e[0] == "moments" {
         moments::values(e)?
     } else if e[0] == "regression" {
         regression::values(e)?
-    } else if e[0] == "estimation" {
-        estimation::values(e)?
     } else {
         collect(op(e)?.1.iter().map(eval))?
     };
@@ -154,6 +155,9 @@ pub(crate) fn term(e: &V, depth: usize, n: &mut usize) -> Result<String> {
 }
 
 fn raw(e: &V) -> Result<String> {
+    if let Some(f) = fragments::find(e) {
+        return (f.raw)(e);
+    }
     if e[0] == "probabilities" {
         return probability::raw(e);
     }
@@ -162,9 +166,6 @@ fn raw(e: &V) -> Result<String> {
     }
     if e[0] == "regression" {
         return regression::raw(e);
-    }
-    if e[0] == "estimation" {
-        return estimation::raw(e);
     }
     let ("values", xs) = op(e)? else {
         bail!("expected rational values")

@@ -94,6 +94,16 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | Check whether the givens have a solution | `problema cover examples/roots.json` |
 | Export a proof to a new file | `problema verify examples/roots.json roots-proof.json --emit Roots.lean` |
 | Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |
+| [Invert tests for a confidence set](GUIDE.md#finite-hypothesis-tests-and-confidence-intervals) | `problema family examples/inference.json` |
+| [Sum a polynomial over an arithmetic grid](GUIDE.md#finite-sums) | `problema family examples/summation.json` |
+| [Intersect lines and certify nearest points](GUIDE.md#coordinate-geometry) | `problema family examples/coordinate.json` |
+| [Compute matrix powers and inverses](GUIDE.md#rational-matrices) | `problema family examples/matrices.json` |
+| [Test exact multivariate identities](GUIDE.md#multivariate-polynomial-identities) | `problema family examples/polynomial.json` |
+| [Jump to a term of an affine recurrence](GUIDE.md#affine-recurrences) | `problema family examples/recurrence.json` |
+| [Count words that hit overlapping groups](GUIDE.md#counting-by-inclusion-exclusion) | `problema family examples/counting.json` |
+| [Extract generating function coefficients](GUIDE.md#ordinary-generating-functions) | `problema family examples/generating.json` |
+| [Find quantiles of mixed distributions](GUIDE.md#discrete-and-continuous-distributions) | `problema family examples/distribution.json` |
+| [Check continuity on a finite space](GUIDE.md#finite-topological-spaces) | `problema family examples/topology.json` |
 | Compute [sampling probabilities and estimation error](GUIDE.md#estimators-and-sampling-distributions) | `problema family examples/estimation.json` |
 | Fit [weighted lines and certify residuals](GUIDE.md#weighted-linear-regression) | `problema family examples/regression.json` |
 | Compute [expectation, variance and covariance](GUIDE.md#population-moments) | `problema family examples/moments.json` |

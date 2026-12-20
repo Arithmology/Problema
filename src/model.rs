@@ -221,8 +221,10 @@ impl Model {
         }
         if fractions::finite(&p["where"]) {
             let model = fractions::model(p)?;
-            if !symbolic && p["where"][0] == "estimation" {
-                estimation::check_size(&p["where"])?;
+            if !symbolic
+                && let Some(check) = fragments::find(&p["where"]).and_then(|f| f.check_size)
+            {
+                check(&p["where"])?;
             }
             return Ok(model);
         }
