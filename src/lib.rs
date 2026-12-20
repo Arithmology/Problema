@@ -37,6 +37,7 @@ mod distribution;
 mod divisors;
 mod equations;
 mod estimation;
+mod extensions;
 mod factors;
 mod finitegroups;
 mod generating;
