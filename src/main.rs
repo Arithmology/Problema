@@ -28,7 +28,7 @@ enum Action {
     },
     /// Construct and certify a problem from a counting formula.
     Synthesize { formula: PathBuf },
-    /// Compare certified counting strategies. Include diagram search with --baseline.
+    /// Compare certified solution strategies. Include diagram search with --baseline.
     Reformulate {
         problem: PathBuf,
         #[arg(long, default_value_t = 1)]

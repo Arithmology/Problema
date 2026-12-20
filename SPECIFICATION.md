@@ -288,10 +288,28 @@ are preserved by evaluating them on the restored row. `Plan.composable`
 covers the eight typed roles and arbitrary subsequent reversible steps.
 Counting and size classification use arithmetic directly. The full answer
 is the inverse image of the reduced solutions under the forward map.
-Other roles may search the reduced domain. The CLI has separate witness and
-uniqueness rules for the supported inhabited forms and keeps diagram proofs
-for listings, optimization, general claims and unrecognized constraints.
-A proposed solution always undergoes the original release checks.
+The CLI checks witnesses in the original coordinates and resolves uniqueness
+from cardinality. For `all`, `answer.image` identifies the reduction in the
+certificate. Its denotation is the image of the reduced predicate under
+the inverse. The planner checks that the formula belongs to this input.
+
+For [weighted quotas](Problema/Prices.lean), subtract a price $t$ from
+each selected option, minimize each item independently, then add $kt$
+for the required $k$ selections. This lower bound certifies the submitted
+row if it attains equality. Maximization negates costs first. Size claims
+follow from the quota or one symbol per position. Other objectives and
+claims can use a [finite table](Problema/Residual.lean). Feasibility,
+distinctness and equality with the proved cardinality establish completeness.
+The inverse then transports the table to the original predicate. A failed
+claim requires an original counterexample. Diagram search remains available
+outside these rules.
+
+For integer [arithmetic](Problema/Arithmetic.lean), the `counted` target
+concerns the original predicate directly. Proofs establish an interval
+length, an unbounded ray, a complete list of integral roots by completing
+the square, or a translated triangle count by induction. A blocked finite
+listing instead proves equality with the flattened list and rejects duplicate
+rows. All routes retain the original release checks.
 
 ### Permutations and arrangements
 

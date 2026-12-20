@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 226);
+    assert_eq!(names.len(), 236);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -174,6 +174,32 @@ fn rejected_inputs_and_false_proofs() -> Result<()> {
     assert_eq!(cases.lines().count(), 92);
     for (i, line) in cases.lines().enumerate() {
         let case: V = serde_json::from_str(line)?;
+        // Two formerly oversized inputs now have certified routes. Keep
+        // their exact migration fixtures and require full positive replay.
+        let p = &case["input"];
+        if case["op"] == "input"
+            && *p == j!({"domains":{"x":{"range":[0,4096]}},"where":true,"ask":"count"})
+        {
+            assert_eq!(language::parse(&language::render(p)?)?, *p);
+            assert_eq!(generate(p, true)?.certificate["answer"], 4097);
+            continue;
+        }
+        if case["op"] == "generate"
+            && *p == j!({"domains":{"x":{"range":[1,257]}},"where":true,"ask":"all"})
+        {
+            let b = generate(p, true)?.certificate;
+            assert_eq!(
+                b["answer"],
+                V::Array((1..=257).map(|x| j!({"x":x})).collect())
+            );
+            let mut bad = b.clone();
+            bad["answer"][256]["x"] = j!(256);
+            assert!(verify::prepare(p, bad.clone(), Judgment::Validity, 0).is_err());
+            bad["answer"][256]["x"] = j!(258);
+            let case = verify::prepare(p, bad, Judgment::Validity, 0)?;
+            reject_lean(&case.code, &case.targets);
+            continue;
+        }
         let error = attempt(&case).expect_err(line).to_string();
         if case["lean_error"] == true {
             assert!(

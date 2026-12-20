@@ -46,7 +46,11 @@ pub(super) fn finite(p: &V, b: &V, m: &Model, only: Judgment) -> Result<Proofs> 
     let a = &b["answer"];
     if q == "all" {
         let xs = array(a)?;
-        ensure!(xs.len() <= limits::LIST, "too many answers");
+        let blocks = b["validity"] == j!(["blocks", limits::LIST]);
+        ensure!(
+            xs.len() <= if blocks { limits::STATES } else { limits::LIST },
+            "too many answers"
+        );
         // Canonicalize sets in the order of the declared axes, retaining
         // out-of-domain entries so that incorrect supersets cannot pass.
         let mut rows = Set::new();
@@ -59,19 +63,26 @@ pub(super) fn finite(p: &V, b: &V, m: &Model, only: Judgment) -> Result<Proofs> 
                 .collect();
             rows.insert((ranks, witness));
         }
-        let ys = format!(
-            "[{}]",
-            rows.into_iter()
-                .map(|(_, x)| x)
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
+        let entries: Vec<_> = rows.into_iter().map(|(_, x)| x).collect();
+        let ys = if blocks {
+            ensure!(
+                entries.len() == xs.len(),
+                "duplicate row in blocked listing"
+            );
+            let parts = entries
+                .chunks(limits::LIST)
+                .map(|cs| format!("[{}]", cs.join(", ")))
+                .collect::<Vec<_>>();
+            format!("([{}].flatten)", parts.join(", "))
+        } else {
+            format!("[{}]", entries.join(", "))
+        };
         proofs.answer = format!("(fun x => x ∈ {ys})");
         proofs.validity = if let Some(x) = b.get("counterexample") {
             format!("solutions.incorrect {ys} {} (by decide)", w(x)?)
         } else {
             ensure!(
-                b["validity"] == j!(["extensional"]),
+                blocks || b["validity"] == j!(["extensional"]),
                 "expected extensional proof"
             );
             format!("solutions.all {ys} rfl")

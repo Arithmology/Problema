@@ -171,13 +171,13 @@ fn median(ns: &[u64]) -> u64 {
     sorted[sorted.len() / 2]
 }
 
-/// Benchmark verified routes for the same public count. Proof rejection always
+/// Benchmark verified routes for the same public question. Proof rejection always
 /// aborts. Only a documented search limit can yield a declined baseline.
 pub fn compare(p: &V, runs: usize, baseline: bool) -> Result<V> {
     ensure!(matches!(runs, 1 | 3 | 5 | 7), "runs must be 1, 3, 5 or 7");
     external(p)?;
     model::Model::new(p, false)?;
-    ensure!(p["ask"] == "count", "compare requires a count");
+    let layout = logic::sets::Layout::new(p)?;
     let plans = reform::candidates(p)?;
     ensure!(!plans.is_empty(), "no specialized counting route");
     let mut routes: Vec<_> = (0..plans.len()).map(Route::Arithmetic).collect();
@@ -206,10 +206,21 @@ pub fn compare(p: &V, runs: usize, baseline: bool) -> Result<V> {
             let result = verify(p, &b, Check::default())?;
             totals.push(t.elapsed().as_nanos() as u64);
             let c = &result.certificate;
-            ensure!(!result.refuted() && has(c, "answer"), "no verified count");
+            // Compare observations invariant under ties and different
+            // complete representations. Both routes prove the original role.
+            let outcome = if result.refuted() {
+                j!(["refuted"])
+            } else {
+                ensure!(has(c, "answer"), "no verified answer");
+                match string(&p["ask"])? {
+                    "all" | "one" => j!(["solved"]),
+                    "min" | "max" => layout.observe(p, &c["answer"])?["cost"].clone(),
+                    _ => c["answer"].clone(),
+                }
+            };
             ensure!(
-                answer.get_or_insert_with(|| c["answer"].clone()) == &c["answer"],
-                "verified counts disagree"
+                answer.get_or_insert(outcome.clone()) == &outcome,
+                "verified outcomes disagree"
             );
             ensure!(
                 saved.get_or_insert(c.clone()) == c,

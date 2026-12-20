@@ -4,9 +4,9 @@
 
 **10 complete · 10 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 452/457 checks matched expectations, including 94 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 457/457 checks matched expectations, including 94 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 10/457 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 14/457 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -17,14 +17,14 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | integer-bands | 5 · Composable | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
-| integer-unions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
+| integer-unions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
 | integer-squares | 5 · Composable | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
-| integer-quadratics | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
-| finite-products | 5 · Composable | 4/4 | 29/30 | 28/30 | 28/30 | 28/30 | 1/1 | 2/2 |
+| integer-quadratics | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
+| finite-products | 5 · Composable | 4/4 | 30/30 | 30/30 | 30/30 | 30/30 | 1/1 | 2/2 |
 | finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
 | finite-permutations | 5 · Composable | 10/10 | 61/61 | 61/61 | 61/61 | 61/61 | 2/2 | 9/9 |
 | integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
-| integer-regions | 0 · Unsupported | 1/1 | 1/1 | 0/1 | 0/1 | 0/1 | — | — |
+| integer-regions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
@@ -41,14 +41,14 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | Family | One | Unique | All | Count | Min | Max | Classify | Prove |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | integer-bands | 6/6 | 6/6 | 6/6 | 8/8 | 6/6 | 6/6 | 6/6 | 6/6 |
-| integer-unions | — | — | — | 0/1 | — | — | — | — |
+| integer-unions | — | — | — | 1/1 | — | — | — | — |
 | integer-squares | 3/3 | 3/3 | 3/3 | 7/7 | 3/3 | 3/3 | 3/3 | 3/3 |
-| integer-quadratics | — | — | — | 0/1 | — | — | — | — |
-| finite-products | 3/3 | 3/3 | 4/5 | 6/7 | 3/3 | 3/3 | 3/3 | 3/3 |
+| integer-quadratics | — | — | — | 1/1 | — | — | — | — |
+| finite-products | 3/3 | 3/3 | 5/5 | 7/7 | 3/3 | 3/3 | 3/3 | 3/3 |
 | finite-sets | 3/3 | 3/3 | 5/5 | 13/13 | 3/3 | 3/3 | 3/3 | 8/8 |
 | finite-permutations | 5/5 | 8/8 | 9/9 | 19/19 | 3/3 | 3/3 | 3/3 | 11/11 |
 | integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
-| integer-regions | — | — | — | 0/1 | — | — | — | — |
+| integer-regions | — | — | — | 1/1 | — | — | — | — |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
@@ -60,10 +60,10 @@ The number beside each family is its cumulative level. **—** means unassessed.
 
 | Area | Measured | Target families and levels |
 |---|---:|---|
-| Linear integer arithmetic | 1/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**0** Finite unions and exclusions of integer intervals (`integer-unions`) |
-| Nonlinear integer arithmetic | 1/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**0** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
+| Linear integer arithmetic | 1/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**1** Finite unions and exclusions of integer intervals (`integer-unions`) |
+| Nonlinear integer arithmetic | 1/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**1** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
 | Finite discrete mathematics | 3/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**5** Permutations and arrangements with repeated elements (`finite-permutations`) |
-| Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**0** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
+| Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**1** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
 | General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
 | Rational arithmetic | 0/3 | **—** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**—** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
 | Real arithmetic | 0/3 | **—** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**—** Real polynomial and rational inequalities (`real-inequalities`)<br>**—** Piecewise and absolute-value equations (`real-absolute`) |
@@ -93,23 +93,23 @@ Probes count toward operational results. Declined probes expose limits outside t
 | integer-bands | boundary | nx ≤ −1 with zero and both signs | 24/24 | — |
 | integer-bands | scale | Interval of width 10³⁰ | 1/1 | — |
 | integer-bands | composition | Reflected lower bound, intersection and shift | 1/1 | — |
-| integer-unions | probe | Two disjoint half-lines | 0/1 | 1 × Search declined |
+| integer-unions | probe | Two disjoint half-lines | 1/1 | — |
 | integer-squares | core | x² = n over all integers | 24/24 | — |
 | integer-squares | boundary | Immediately around a perfect square | 3/3 | — |
 | integer-squares | scale | x² = 10³⁰ | 1/1 | — |
-| integer-quadratics | probe | x² + x = 6 over all integers | 0/1 | 1 × Search declined |
+| integer-quadratics | probe | x² + x = 6 over all integers | 1/1 | — |
 | finite-products | core | Ordered nonnegative splits with both coordinates in 0…n | 24/24 | — |
 | finite-products | boundary | Explicitly list 256 rows | 1/1 | — |
 | finite-products | scale | 64 × 64 assignments, diagonal solutions | 1/1 | — |
 | finite-products | composition | Labels, Booleans, a table and an integer threshold | 2/2 | — |
-| finite-products | probe | Explicitly list 257 rows | 0/1 | 1 × Search declined |
-| finite-products | probe | Count 4,097 candidate assignments | 0/1 | 1 × Input declined |
+| finite-products | probe | Explicitly list 257 rows | 1/1 | — |
+| finite-products | probe | Count 4,097 candidate assignments | 1/1 | — |
 | integer-lines | core | 2x + 3y = n with nonnegative pack counts | 24/24 | — |
 | integer-lines | boundary | 4x + 6y = n with no sign restrictions | 16/16 | — |
 | integer-lines | scale | One million items in packs of two or three | 1/1 | — |
 | integer-lines | composition | Two equations, both lower bounds and a fixed remainder | 1/1 | — |
 | integer-lines | composition | Define y = x + 1 and transport a maximum | 2/2 | — |
-| integer-regions | probe | x + y ≤ 10 with two free nonnegative integers | 0/1 | 1 × Search declined |
+| integer-regions | probe | x + y ≤ 10 with two free nonnegative integers | 1/1 | — |
 | graph-colorings | probe | Color a triangle using three integer labels | 1/1 | — |
 | logic-entailment | core | Implication, equivalence and weighted bit costs | 24/24 | — |
 | logic-entailment | boundary | Free bits, negation, tautology and a vacuous entailment | 6/6 | — |

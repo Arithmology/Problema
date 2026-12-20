@@ -260,6 +260,8 @@ impl Model {
         names.sort();
         ensure!(names.windows(2).all(|w| w[0] != w[1]), "duplicate variable");
         m.vars = projections(&names);
+        let interval_count =
+            kind == Finite && names.len() == 1 && q == "count" && p["where"] == true;
         let mut spaces = vec![];
         let mut predicates = vec![];
         for name in names {
@@ -300,8 +302,13 @@ impl Model {
                 integer(h)?;
                 if !symbolic {
                     let (lo, hi) = (small(l)?, small(h)?);
-                    ensure!(hi - lo < limits::STATES as i128, "interval too large");
-                    values = (lo..=hi).map(value).collect();
+                    if hi - lo >= limits::STATES as i128 {
+                        ensure!(interval_count, "interval too large");
+                        // Symbolic interval. Only retain endpoints for diagnostic probes.
+                        values = vec![value(lo), value(hi)];
+                    } else {
+                        values = (lo..=hi).map(value).collect();
+                    }
                 }
                 let (lo, hi) = (number(l)?, number(h)?);
                 spaces.push(format!("(Domain.interval {lo} {hi})"));

@@ -89,6 +89,9 @@ fn observe(x: Option<V>) -> V {
     }
 }
 pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
+    if let Some(plan) = arithmetic::plan(p, m)? {
+        return Ok(observe(plan.witness));
+    }
     let e = &p["where"];
     Ok(observe(match m.kind {
         Kind::Logic => logic::support(p)?,
@@ -147,8 +150,12 @@ fn finite(p: &V, m: &Model, q: &str) -> Result<V> {
         "unique" => out.issue(f(), j!(["member"]), j!(["unique"])),
         "count" => out.total(j!(good.len()), j!(["count"])),
         "all" => {
-            ensure!(good.len() <= limits::LIST, "too many assignments to list");
-            out.total(V::Array(good), j!(["extensional"]))
+            let rule = if good.len() > limits::LIST {
+                j!(["blocks", limits::LIST])
+            } else {
+                j!(["extensional"])
+            };
+            out.total(V::Array(good), rule)
         }
         "classify" => match good.len() {
             0 => out.total(j!("empty"), j!(["empty"])),
@@ -182,6 +189,9 @@ fn finite(p: &V, m: &Model, q: &str) -> Result<V> {
 pub(crate) fn propose(p: &V) -> Result<V> {
     let m = Model::new(p, false)?;
     let q = string(&p["ask"])?;
+    if let Some(plan) = arithmetic::plan(p, &m)? {
+        return Ok(Proposal::new(p, plan.witness).total(plan.answer, plan.rule));
+    }
     match m.kind {
         Kind::Logic => return logic::propose(p),
         Kind::System => {

@@ -132,9 +132,9 @@ covered by the finite input theorem.
 
 The proof boundary is the typed mathematical input. The Rust JSON parser,
 text interpretation, search heuristics, available memory and runtime remain
-separate concerns. The finite theorem allows any finite size, though the
-JSON tools still decline the 257-row listing and 4,097-state probes.
-The original probes still measure these limits. The [Boolean](../GUIDE.md#propositional-logic) and [set](../GUIDE.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
+separate concerns. The finite theorem allows any finite size. The CLI
+checks the 257-row listing in blocks and certifies the 4,097-element range
+by its length. Explicit search remains bounded. The [Boolean](../GUIDE.md#propositional-logic) and [set](../GUIDE.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
 and [runnable examples](../examples/Compositions.lean).
 
 ### Adding a family
@@ -181,7 +181,8 @@ joint coverage theorems. Reverse generation additionally requires the
 `designed` theorem. These universal checks have their own denominator.
 
 The `reformulation` totals count matched cells whose actual certificate uses
-the `reformulate` rule and replays the additional `counted` theorem. The
+the `reformulate` or `arithmetic` rule and replays the additional `counted`
+theorem. Blocked listings use the usual equality proof and earn no reformulation credit. The
 `cross_family` subset uses the positions map from arrangements to subsets.
 A product contributes once per question, regardless of the number of factors.
 These measurements do not affect maturity grades. Compare elapsed times
@@ -189,13 +190,14 @@ and proof sizes separately with [reformulate](../examples/reformulation/README.m
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined
-input or proposal. Only the `probe` tier tolerates those two outcomes.
+input or proposal. All 457 cells of the first 72 suites (editions 1–7)
+must remain matched, including probes. Only later `probe` cases can decline.
 `wrong-input`, `mismatch`, `timeout` and `unverified` fail the run at any tier.
 A stage prefix identifies earlier failures. A failed verification batch
 credits no certificates. Failed runs cannot refresh the register.
 
 The [public resource limits](../GUIDE.md#finite-domains) apply, including
-4,096 finite assignments per batch and 64 KiB per certificate. Verification
+4,096 explicit finite assignments per batch and 64 KiB per certificate. Verification
 uses at most 32 concrete rows per batch and the existing 90-second limit per
 replay subprocess. The CI job has a 15-minute budget. Timings depend on the
 machine and are excluded from the reproducible snapshots.

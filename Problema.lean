@@ -12,5 +12,7 @@ import Problema.IntegerFamily
 import Problema.Reduction
 import Problema.Standard
 import Problema.Encoding
-import Problema.Reformulation
+import Problema.Residual
+import Problema.Prices
+import Problema.Arithmetic
 import Problema.SetProof

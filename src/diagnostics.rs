@@ -165,7 +165,17 @@ fn observe(p: &V, m: &Model, row: &V) -> Result<V> {
         }
         return Ok(result);
     }
-    if m.kind != Kind::Logic && m.axes.iter().any(|(x, vs)| !vs.contains(&row[x])) {
+    if m.kind != Kind::Logic
+        && m.axes.iter().any(|(x, vs)| {
+            let d = &p["domains"][x];
+            if let Some(range) = d.get("range") {
+                return !int(&row[x]).is_ok_and(|v| {
+                    int(&range[0]).is_ok_and(|lo| lo <= v) && int(&range[1]).is_ok_and(|hi| v <= hi)
+                });
+            }
+            !vs.contains(&row[x])
+        })
+    {
         return Ok(j!({"scope":false}));
     }
     let mut result = j!({"scope":true,"rule":evaluate(e,row)?});
