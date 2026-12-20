@@ -1,6 +1,14 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
+// Like the workload, the register is a collection of separate inputs.
+// Use the strict decoder without imposing the single-problem file limit.
+fn published_results() -> Result<V> {
+    wire::decode(&fs::read_to_string(
+        replay::root().join("standard/results.json"),
+    )?)
+}
+
 // Keep the original edition-one fingerprints, including ASCII escaping.
 fn digest(v: &V) -> String {
     let mut text = String::new();
@@ -38,7 +46,7 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .sum();
     assert_eq!(count, 1833);
     assert_eq!(suites.len(), 186);
-    let report = read("standard/results.json")?;
+    let report = published_results()?;
     let baseline: Vec<_> = suites[..72]
         .iter()
         .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
@@ -273,7 +281,7 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
 
 #[test]
 fn cumulative_and_nonvacuous_grades() -> Result<()> {
-    let snapshot = read("standard/results.json")?;
+    let snapshot = published_results()?;
     assert_eq!(obj(&snapshot["levels"])?.len(), 66);
     let tests = &snapshot["benchmarks"];
     assert_eq!(tests["roots"]["form"], tests["large-square"]["form"]);
@@ -376,7 +384,7 @@ fn only_measured_families_advance() -> Result<()> {
 #[test]
 fn former_search_limits_require_certified_counts() -> Result<()> {
     let source = workload()?;
-    let snapshot = read("standard/results.json")?;
+    let snapshot = published_results()?;
     for id in ["eight-symbols", "larger-assignments", "larger-acyclic"] {
         let suite = array(&source)?.iter().find(|s| s["id"] == id).unwrap();
         let p = public_questions(suite, &indices(suite)?[0])?.remove(0);
