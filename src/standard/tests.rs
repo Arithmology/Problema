@@ -37,6 +37,16 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
     assert_eq!(count, 457);
+    assert_eq!(suites.len(), 72);
+    let report = read("standard/results.json")?;
+    let baseline: Vec<_> = suites[..72]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&baseline),
+        j!({"attempts":457,"generated":457,"proposed":457,"certified":457,"matched":457,"refutations":94})
+    );
     original["edition"] = j!(2);
     assert_eq!(
         (digest(&original), digest(&j!(&suites[..27]))),
@@ -124,7 +134,10 @@ fn cumulative_and_nonvacuous_grades() -> Result<()> {
     let mut core = tests["roots"].clone();
     let (edge, scale) = (&tests["neighbors"], &tests["large-square"]);
     assert_eq!(maturity(&[]), None);
-    assert_eq!(maturity(&[&tests["triangle"]]), Some(0));
+    let mut unsolved = tests["triangle"].clone();
+    assert_eq!(maturity(&[&unsolved]), Some(1));
+    unsolved["rows"][0][0] = j!("search");
+    assert_eq!(maturity(&[&unsolved]), Some(0));
     assert_eq!(maturity(&[scale; 100]), Some(1));
     assert_eq!(maturity(&[&core, edge]), Some(2));
     assert_eq!(maturity(&[&core, edge, scale]), Some(3));

@@ -273,6 +273,38 @@ impl Diagram {
         Ok(s.count)
     }
 
+    // Expand only satisfying rows, including both values of skipped bits.
+    // The independently checked arithmetic count bounds the table.
+    pub fn rows(&self, limit: usize) -> Result<Vec<V>> {
+        fn visit(
+            d: &Diagram,
+            id: Id,
+            i: usize,
+            bits: &mut V,
+            out: &mut Vec<V>,
+            limit: usize,
+        ) -> Result<()> {
+            if id == 0 {
+                return Ok(());
+            }
+            ensure!(out.len() < limit, "too many satisfying rows");
+            if i == d.names.len() {
+                let layout = d.layout.as_ref().context("missing grid")?;
+                out.push(layout.decode(bits));
+                return Ok(());
+            }
+            let (lo, hi, _) = d.children(id, d.names.len() - 1 - i);
+            for (v, child) in [(false, lo), (true, hi)] {
+                bits[&d.names[i]] = j!(v);
+                visit(d, child, i + 1, bits, out, limit)?;
+            }
+            Ok(())
+        }
+        let mut rows = vec![];
+        visit(self, self.root, 0, &mut j!({}), &mut rows, limit)?;
+        Ok(rows)
+    }
+
     pub fn row(&self, mut id: Id, best: bool) -> Option<V> {
         if id == 0 {
             return None;

@@ -169,25 +169,59 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
     if matches!(only, All | Coverage) && !has(&b, "coverage") {
         b["coverage"] = generate::support(p, &m)?;
     }
-    let proofs = match (only, m.kind) {
-        (Fidelity, _) => Proofs::default(),
-        (_, Kind::Logic) => logic::proofs(p, &b, &mut m, only)?,
-        (Coverage, kind) => {
-            if kind == Kind::System && b["coverage"]["status"] == "empty" {
-                systems::reduce(p, &mut m)?;
-            }
-            Proofs::default()
+    let arithmetic = if only == Fidelity {
+        None
+    } else {
+        arithmetic::plan(p, &m)?
+    };
+    let checked = arithmetic.is_some() && (only != Coverage || b["coverage"]["status"] == "empty");
+    let proofs = if let Some(plan) = arithmetic {
+        let a = common_answer("count", &plan.answer)?;
+        if checked {
+            m.defs += &format!(
+                "theorem counted : (Ask.count feasible).valid {a} := {}\n",
+                plan.proof
+            );
         }
-        (_, Kind::Scalar) => scalar::proofs(p, &b, only)?,
-        (_, Kind::Finite) => named::finite(p, &b, &m, only)?,
-        (_, Kind::System) => named::system(p, &b, &mut m, only)?,
+        let mut ps = Proofs::default();
+        if only != Coverage {
+            ensure!(!negative && !counter, "invalid count certificate");
+            if only != Validity {
+                ensure!(
+                    b["coherence"] == j!(["total"]),
+                    "invalid arithmetic coherence"
+                );
+                ps.coherence = "True.intro".into();
+            }
+            if only != Coherence {
+                ensure!(b["validity"] == plan.rule, "invalid arithmetic reduction");
+                ps.answer = common_answer("count", &b["answer"])?;
+                ps.validity = "counted".into();
+            }
+        }
+        ps
+    } else {
+        match (only, m.kind) {
+            (Fidelity, _) => Proofs::default(),
+            (_, Kind::Logic) => logic::proofs(p, &b, &mut m, only)?,
+            (Coverage, kind) => {
+                if kind == Kind::System && b["coverage"]["status"] == "empty" {
+                    systems::reduce(p, &mut m)?;
+                }
+                Proofs::default()
+            }
+            (_, Kind::Scalar) => scalar::proofs(p, &b, only)?,
+            (_, Kind::Finite) => named::finite(p, &b, &m, only)?,
+            (_, Kind::System) => named::system(p, &b, &mut m, only)?,
+        }
     };
     let stmt = &m.stmt;
     let prefix = format!("Case{i}");
     let mut targets = vec![];
-    if !matches!(only, Fidelity | Coverage)
-        && m.kind == Kind::Logic
-        && b.get("refutation").unwrap_or(&b["validity"])[0] == "reformulate"
+    if checked
+        || (!matches!(only, Fidelity | Coverage)
+            && m.kind == Kind::Logic
+            && b.get("refutation").unwrap_or(&b["validity"])[0] == "reformulate")
     {
         targets.push(format!("{prefix}.counted"));
     }
@@ -212,7 +246,10 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
     let mut support = String::new();
     let mut label = String::new();
     if matches!(only, Coverage | All) {
-        let (goal, cert) = coverage(p, &m, &b["coverage"])?;
+        let (goal, mut cert) = coverage(p, &m, &b["coverage"])?;
+        if checked && b["coverage"]["status"] == "empty" {
+            cert = "by rw [faithful.agree]; exact Arithmetic.zero counted".into();
+        }
         support = goal;
         add("coverage", support.clone(), &cert);
         label = string(&b["coverage"]["status"])?.to_owned();

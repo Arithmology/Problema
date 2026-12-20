@@ -1,6 +1,7 @@
 //! Generate and independently certify mathematical problems.
 //! All public release paths replay proofs in Lean and Nanoda.
 #![forbid(unsafe_code)]
+mod arithmetic;
 mod diagnostics;
 pub mod family;
 mod generate;

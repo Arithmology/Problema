@@ -1,9 +1,39 @@
-# Counting by reformulation
+# Certified reformulation
 
 A verification starts with the public question. The solver may change
 coordinates only if it can recover every original solution exactly once.
 That distinction matters for counting. A graph may have many topological
 orders, and permuting identical letters can produce the same word.
+
+## One schedule, eight questions
+
+```sh
+problema family examples/reformulation/roles.json --require-coverage
+problema generate examples/reformulation/weighted.json
+```
+
+[Four days](roles.json) need two shifts per team. Choose the two days
+assigned to A. Assign every remaining day to B. The reduced `count`
+question in the certificate specifies the feasible set. The original
+question still supplies its cost or claim.
+
+| Question | Certified result |
+| --- | --- |
+| `one` | A works days 1 and 2, B works days 3 and 4 |
+| `unique` | Refuted by the exact count |
+| `all` | `{"image":["choose",4,2]}` with the inverse above |
+| `count` | 6 |
+| `min` | −2 |
+| `max` | 7 |
+| `classify` | Bounded, more than one |
+| `prove` | Four assignments in every schedule. A separate three-assignment claim has a counterexample. |
+
+The [64-day version](weighted.json) has 1,832,624,140,942,590,534 schedules.
+On day $i$ (starting at zero), A costs $i$ and B costs $63-i$.
+A works the first 32 days for a total schedule cost of **992**.
+At a threshold of −1, each chosen option attains its adjusted minimum.
+Changing `ask` to `max` reverses the schedule and gives **3,040**.
+Both optima can be checked using 64 comparisons of adjusted costs.
 
 ## Five worked problems
 
@@ -123,7 +153,9 @@ still apply.
 `generate` tries the smaller layout first. `reformulate` runs each applicable
 specialized method and optionally the original diagram method on exactly
 the same input. It accepts 1, 3, 5 or 7 runs per method. Each successful
-run includes independent proof replay. Any disagreement, changed certificate
+run includes independent proof replay. Ties compare by cost. Different witnesses
+and complete sets are checked against the same original question.
+Any disagreement, changed certificate
 on repetition, or verification error stops the comparison.
 
 - `routes` records the steps, reduced question, formula and individual times

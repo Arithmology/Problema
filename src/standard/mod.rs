@@ -164,7 +164,10 @@ fn outcome(bundle: &V, p: &V, q: &str, e: &V) -> &'static str {
         &["faithful", "coverage", "coherent", "correct", "released"]
     };
     let mut targets = targets.to_vec();
-    if bundle.get("refutation").unwrap_or(&bundle["validity"])[0] == "reformulate" {
+    if matches!(
+        bundle.get("refutation").unwrap_or(&bundle["validity"])[0].as_str(),
+        Some("reformulate" | "arithmetic")
+    ) {
         targets.push("counted");
     }
     if fields(&bundle["provenance"]["axioms"], &targets).is_err() || &bundle["problem"] != p {
@@ -258,7 +261,8 @@ impl Usage {
         let rule = certificate
             .get("refutation")
             .unwrap_or(&certificate["validity"]);
-        if grade::matched(status) && rule[0] == "reformulate" {
+        if grade::matched(status) && matches!(rule[0].as_str(), Some("reformulate" | "arithmetic"))
+        {
             self.verified += 1;
             if rule[1]["steps"]
                 .as_array()
@@ -430,6 +434,15 @@ pub fn run(mode: Mode, summary: Option<&Path>) -> Result<()> {
         Mode::Show => print!("{table}"),
         Mode::Json => print!("{json}"),
         _ => (),
+    }
+    // The first 72 suites are frozen by the edition-seven fingerprints.
+    // Once solved, even exploratory probes in this baseline must stay solved.
+    for suite in suites.iter().take(72) {
+        let id = string(&suite["id"])?;
+        ensure!(
+            grade::cells(&result["benchmarks"][id]).all(grade::matched),
+            "regression on {id}"
+        );
     }
     for (name, r) in obj(&result["benchmarks"])? {
         ensure!(qualified(r), "unexpected results for {name}");

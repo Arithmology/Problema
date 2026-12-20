@@ -365,7 +365,7 @@ allows arbitrary finite dimensions.
 ## Certified counting reformulations
 
 `generate` tries a proved counting rule before building a decision diagram
-for `count`, `classify`, `one` and `unique`. The rules cover exact subset
+for all eight question types. The rules cover exact subset
 sizes, feasible word quotas, permutations, unrestricted partial matchings
 and directed acyclic graphs. A conjunction with one independent factor per
 declared variable, in declaration order, multiplies the counts. A bound on
@@ -383,9 +383,14 @@ releasing a verified answer. Both keep the ordinary input, circuit and
 verification limits. For example, choosing 64 of 128 members fits the bit
 budget but exceeds the circuit budget.
 
-For other constraints and for `all`, `min`, `max` and `prove`, the CLI
-retains diagram search. A count alone cannot identify the cheapest schedule
-or decide a claim about every schedule.
+For `all`, the answer is the image of the reduced predicate under the
+certified inverse. For `min` and `max`, exact subsets and binary schedules
+admit a price threshold for arbitrary signed cell weights. For `prove`,
+the quota fixes the size of the set, the word or an individual word row.
+Other costs and claims can use a certified table of reduced solutions when
+both the square of the count and the number of original cells across those
+solutions fit 4,096. The solver retains diagram search when a rule does
+not apply. [Run all eight questions on one schedule](examples/reformulation/README.md#one-schedule-eight-questions).
 
 ## Permutations and arrangements
 
@@ -688,10 +693,13 @@ problem for `problema generate` and `problema verify`.
 }
 ```
 
-The solver supports systems with **at most one free integer after eliminating
-equalities**. Bounds can be absent, one-sided or enormous. A plain
-inequality such as $x+y≤10$ leaves two free integers. Use the finite
-language below for small bounded problems outside this fragment.
+The general solver supports systems with **at most one free integer after
+eliminating equalities**. Bounds can be absent, one-sided or enormous.
+For `count`, three additional reductions cover a univariate quadratic
+equation, an affine disjunction containing an unbounded interval, and
+two independent lower bounds with an upper bound on the sum. For example,
+$x,y≥0$ and $x+y≤10$ give $11·12/2=66$ pairs. A plain inequality
+$x+y≤10$ lacks the two lower bounds required by that rule.
 
 - Declare 1–12 distinct names. Write affine terms with `var`, `add`,
   `sub` and fixed integer multipliers. Parameters can supply offsets and bounds.
@@ -810,13 +818,16 @@ Any tied optimum is valid. For `prove`, add a Boolean `claim` to prove on
 every feasible assignment. One failing assignment refutes it. A universal
 claim over no feasible assignments is true.
 
-The CLI searches exhaustively. It accepts up to 12 variables and 4,096
-candidate assignments, counting empty axes as size one for the work limit.
+Explicit search accepts up to 12 variables and 4,096 candidate assignments,
+counting empty axes as size one for the work limit. A single inclusive
+integer range with `"where": true` and `"ask": "count"` can exceed that
+limit. Its certificate proves the length directly from the endpoints.
 Each explicit domain and each table has at most 64 entries. Tables have 1–12
 columns. Each expression has at most 127 nodes and depth 12. Labels contain
 1–32 printable ASCII characters. Variable names are identifiers up to 32
-characters. In templates `$name` denotes an integer parameter. Use `count`
-when a full listing would exceed 256 answers or the 64 KiB certificate limit.
+characters. In templates `$name` denotes an integer parameter. Listings above
+256 rows are checked in blocks using one equality for the entire result.
+Use `count` when a listing would exceed the 64 KiB certificate limit.
 Resource limits and checker timeouts leave a case unverified.
 
 ## Single-variable integer constraints
@@ -906,5 +917,7 @@ test doubles gave matching JSON values, judgments and rejection decisions.
 The comparison included 1,317 proposals, 643 input and wording checks, 96
 verification batches, 47 family operations, 12 comparisons and 4 audits.
 This is regression evidence. Mathematical acceptance still requires both
-proof checkers. The suite retains [all 92 rejected inputs](tests/rejections.jsonl)
-and a [prior certificate](tests/roots-proof.json) for replay.
+proof checkers. The suite retains [all 92 historical rejection fixtures](tests/rejections.jsonl)
+and a [prior certificate](tests/roots-proof.json) for replay. Two former size
+rejections now require positive proof replay, for 4,097 items counted and
+257 rows listed. The remaining 90 must still fail.

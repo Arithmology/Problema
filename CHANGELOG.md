@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 2026-12-20
+
+- Extended [automatic reformulation](examples/reformulation/README.md) to all eight
+  question types. Added arithmetic proofs and blocked listings for the five
+  remaining edition-seven probes. All 457 checks now form a regression baseline.
+
 ### 2026-12-19
 
 - Added [certified counting reformulations](examples/reformulation/README.md),

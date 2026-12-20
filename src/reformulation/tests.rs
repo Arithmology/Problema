@@ -145,11 +145,11 @@ fn binding_and_declines() -> Result<()> {
     shared["where"][2] = shared["where"][1].clone();
     assert!(reform::candidates(&shared)?.is_empty());
     assert_eq!(generate::propose(&shared)?["answer"], 4 * 256);
-    for role in ["min", "max", "all", "prove"] {
-        let mut other = p.clone();
-        other["ask"] = j!(role);
-        assert!(reform::candidates(&other)?.is_empty());
-    }
+    let mut large = design(&j!(["matching", 4, 4]))?;
+    large["ask"] = j!("min");
+    large["cost"] = j!(["weights", 1]);
+    assert!(reform::candidates(&large)?.is_empty());
+    assert_eq!(generate::propose(&large)?["validity"], j!(["diagram"]));
     Ok(())
 }
 
@@ -198,5 +198,116 @@ fn compare_same_question_including_legacy_certificate() -> Result<()> {
     }
     assert_eq!(report["fastest"]["problem"], p);
     assert_eq!(report["fastest"]["answer"], 6);
+    Ok(())
+}
+
+#[test]
+fn same_reformulation_for_every_role() -> Result<()> {
+    let f = read("examples/reformulation/roles.json")?;
+    let ps = family::expand(&f)?;
+    let certs = family::certify(&f, None, true)?;
+    assert_eq!(certs.len(), 9);
+    for (i, b) in certs.iter().enumerate() {
+        assert_eq!(b["problem"], ps[i]);
+        assert_eq!(has(b, "refutation"), matches!(i, 1 | 8));
+        let rule = b.get("refutation").unwrap_or(&b["validity"]);
+        assert_eq!(rule[0], "reformulate");
+        assert_eq!(rule[1]["formula"], j!(["choose", 4, 2]));
+        assert!(has(&b["provenance"]["axioms"], "counted"));
+    }
+    assert_eq!(certs[2]["answer"], j!({"image":["choose",4,2]}));
+    assert_eq!(certs[3]["answer"], 6);
+    assert_eq!(certs[6]["answer"], "boundedMany");
+    assert_eq!(certs[7]["answer"], true);
+    let layout = logic::sets::Layout::new(&ps[0])?;
+    for (i, expected) in [(4, -2), (5, 7)] {
+        let x = &certs[i]["answer"];
+        assert_eq!(layout.observe(&ps[i], x)?["cost"], expected);
+        let mut bad = certs[i].clone();
+        bad["answer"] = certs[9 - i]["answer"].clone();
+        let c = verify::prepare(&ps[i], bad, Judgment::Validity, 0)?;
+        crate::tests::reject_lean(&c.code, &c.targets);
+    }
+    let mut bad = certs[2].clone();
+    bad["answer"]["image"][2] = j!(1);
+    assert!(verify::prepare(&ps[2], bad, Judgment::All, 0).is_err());
+    let counter = &certs[8]["refutation"][1]["counterexample"];
+    assert_eq!(layout.observe(&ps[8], counter)?["claim"], false);
+    let mut tie = ps[4].clone();
+    tie["cost"] = j!(["weights", 0]);
+    let mut b = generate::propose(&tie)?;
+    b["answer"] = certs[4]["answer"].clone();
+    verify(&tie, &b, Check::default())?;
+    Ok(())
+}
+
+#[test]
+fn product_and_table_integrity() -> Result<()> {
+    let mut p = design(&j!(["product", [["choose", 3, 1], ["matching", 2, 1]]]))?;
+    p["ask"] = j!("min");
+    p["cost"] = j!(["weights", ["cells", 0, 1, -1, 0, 2, 1], ["cells", -7, 2]]);
+    let b = generate(&p, true)?.certificate;
+    assert_eq!(b["answer"]["x1"], j!([[0, 0]]));
+    assert_eq!(b["answer"]["x0"], j!([[0, "B"], [1, "A"], [2, "B"]]));
+    let case = verify::prepare(&p, b, Judgment::All, 0)?;
+    let needle = "def residual := Counting.table counted.2 [";
+    let (a, t) = case.code.split_once(needle).unwrap();
+    let (table, suffix) = t.split_once("] rfl").unwrap();
+    let (first, rest) = table.split_once("), (").unwrap();
+    let (_, tail) = rest.split_once("), (").unwrap();
+    for mutant in [format!("({rest}"), format!("{first}), {first}), ({tail}")] {
+        assert_ne!(mutant, table);
+        crate::tests::reject_lean(&format!("{a}{needle}{mutant}] rfl{suffix}"), &case.targets);
+    }
+    p["ask"] = j!("prove");
+    p.as_object_mut().unwrap().remove("cost");
+    p["claim"] = j!(["atmost", ["var", "x1"], 1]);
+    let b = generate(&p, true)?.certificate;
+    assert_eq!(b["answer"], true);
+    assert_eq!(b["validity"][0], "reformulate");
+    p["claim"][2] = j!(0);
+    let b = generate(&p, true)?.certificate;
+    assert_eq!(b["refutation"][0], "reformulate");
+    Ok(())
+}
+
+#[test]
+fn direct_quota_certificates() -> Result<()> {
+    let v = j!(["var", "x"]);
+    let mut cases = vec![];
+    for k in [0, 2, 4] {
+        let mut p = j!({"sets":{"universes":{"D":[0,1,2,3]},"variables":[["x","D"]]},"where":["exactly",v,k],"ask":"max","cost":["weights",["cells",-8,3,-2,3]]});
+        let b = generate::propose(&p)?;
+        let score = logic::sets::Layout::new(&p)?.observe(&p, &b["answer"])?["cost"].clone();
+        assert_eq!(score, [0, 6, -4][k / 2]);
+        assert_eq!(b["validity"][1]["steps"], j!(["choose", "threshold"]));
+        cases.push((p.clone(), b));
+        p["ask"] = j!("prove");
+        p.as_object_mut().unwrap().remove("cost");
+        p["claim"] = j!(["atmost", v, k]);
+        cases.push((p.clone(), generate::propose(&p)?));
+    }
+    for f in [
+        j!(["interleave", [3, 2, 2]]),
+        j!(["interleave", [1, 1, 1]]),
+        j!(["choose", 10, 5]),
+    ] {
+        let mut p = design(&f)?;
+        p["ask"] = j!("prove");
+        p["claim"] = j!(["exactly", ["row", ["var", "x0"], 0], 1]);
+        let b = generate::propose(&p)?;
+        assert_eq!(array(&b["validity"][1]["steps"])?.last(), Some(&j!("size")));
+        cases.push((p, b));
+    }
+    verify::batch(cases, Check::default())?;
+    let p = read("examples/reformulation/weighted.json")?;
+    let mut b = generate::propose(&p)?;
+    assert_eq!(b["validity"][1]["price"], -1);
+    assert_eq!(
+        logic::sets::Layout::new(&p)?.observe(&p, &b["answer"])?["cost"],
+        992
+    );
+    b["validity"][1]["price"] = j!(-5);
+    assert!(verify::prepare(&p, b, Judgment::All, 0).is_err());
     Ok(())
 }
