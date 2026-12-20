@@ -1,0 +1,14 @@
+{
+  "parameters": {"n": [0,2,1]},
+  "where": ["regression",
+    ["weights",1,1],
+    ["values",1,["add",1,"$n"]],
+    ["values",2,4],
+    ["slope"],["intercept"]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

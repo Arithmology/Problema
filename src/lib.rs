@@ -16,6 +16,7 @@ mod probability;
 mod ratios;
 mod reference;
 pub mod reformulation;
+mod regression;
 mod replay;
 pub mod standard;
 mod systems;

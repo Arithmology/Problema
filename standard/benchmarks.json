@@ -1832,5 +1832,89 @@
       "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":0}]
     },
     "expect": [{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "line-coefficients",
+    "family": "statistics-regression",
+    "tier": "core",
+    "scope": "Distinct identifiable slope and intercept as two predictor locations coincide or separate",
+    "template": {
+      "parameters": {"n": [0,2,1]},
+      "where": ["regression",["weights",1,1],["values",1,["add",1,"$n"]],["values",2,4],["slope"],["intercept"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "free-slope",
+    "family": "statistics-regression",
+    "tier": "boundary",
+    "scope": "With one predictor location, the intercept and residual at zero are identifiable only when that location is zero",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["regression",["weights",1,3],["values","$n","$n"],["values",1,5],["slope"],["intercept"],["predict",0],["residual",0,1]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":2,"refute":["prove"]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "shared-prediction",
+    "family": "statistics-regression",
+    "tier": "composition",
+    "scope": "Every minimizing line agrees on its prediction at the center, residual and loss despite the free slope",
+    "template": {
+      "parameters": {"n": [-3,2]},
+      "where": ["regression",["weights",1,3],["values","$n","$n"],["values",1,5],["predict","$n"],["residual","$n",1],["mse"],["rss"],["rsquared"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":12}]
+    },
+    "expect": [{"count":5,"refute":[]},{"count":5,"refute":[]}]
+  },
+  {
+    "id": "rescaled-fit",
+    "family": "statistics-regression",
+    "tier": "composition",
+    "scope": "Scaling weights changes the weighted sum of squared residuals but preserves the line, mean loss and R²",
+    "template": {
+      "parameters": {"n": [1,3]},
+      "where": ["regression",["weights","$n",["mul",2,"$n"],"$n"],["values",0,1,2],["values",0,0,3],["slope"],["intercept"],["predict",1],["residual",1,0],["mse"],["rss"],["rsquared"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":6,"refute":["unique"]},{"count":6,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "constant-response",
+    "family": "statistics-regression",
+    "tier": "boundary",
+    "scope": "An undefined observation matters at positive weight, negative weights are invalid and a constant response has undefined R²",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["regression",["weights",1,1,"$n"],["values",0,1,["div",1,0]],["values",5,5,9],["slope"],["intercept"],["rsquared"]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":2,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "rational-fit",
+    "family": "statistics-regression",
+    "tier": "boundary",
+    "scope": "Partial rational weights, fractional observations and an undefined prediction beside defined queries",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["regression",["weights",["div",1,"$n"],["div",1,"$n"]],["values",["div",1,2],["div",3,2]],["values",["div",-1,3],["div",1,3]],["slope"],["predict",["div",3,4]],["residual",["div",3,4],["div",1,3]],["rsquared"],["predict",["div",1,0]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["min","max"]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "translated-fit",
+    "family": "statistics-regression",
+    "tier": "scale",
+    "scope": "Recover slope two from adjacent predictor values near both signs of 10³⁰ and extrapolate one step",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000,1000000000000000000000000000000]},
+      "where": ["regression",["weights",1,1,1],["values","$n",["add","$n",1],["add","$n",2]],["values",1,3,5],["slope"],["intercept"],["predict",["add","$n",3]],["rsquared"],["mse"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":7}]
+    },
+    "expect": [{"count":5,"refute":["unique","prove"]},{"count":5,"refute":["unique"]}]
   }
 ]

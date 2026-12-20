@@ -3,6 +3,16 @@
 use super::*;
 use fractions::Fraction;
 
+// Moments and regression share the same aligned, partial column grammar.
+pub(crate) fn terms(xs: &[V], len: usize, size: &mut usize) -> Result<String> {
+    ensure!(xs.len() == len, "one value required per outcome");
+    let mut nodes = 0;
+    let ts = collect(xs.iter().map(|x| fractions::term(x, 1, &mut nodes)))?;
+    *size += nodes;
+    ensure!(*size <= 256, "weighted expressions too large");
+    Ok(format!("([{}].map Fraction.Term.eval)", ts.join(", ")))
+}
+
 pub(crate) fn raw(e: &V) -> Result<String> {
     let ("moments", [space, qs @ ..]) = op(e)? else {
         bail!("expected a weighted space")
@@ -15,20 +25,12 @@ pub(crate) fn raw(e: &V) -> Result<String> {
         "at most 64 outcomes and 64 queries"
     );
     let mut size = 0;
-    let mut terms = |xs: &[V]| -> Result<String> {
-        ensure!(xs.len() == ws.len(), "one value required per outcome");
-        let mut nodes = 0;
-        let ts = collect(xs.iter().map(|x| fractions::term(x, 1, &mut nodes)))?;
-        size += nodes;
-        ensure!(size <= 256, "moment expressions too large");
-        Ok(format!("([{}].map Fraction.Term.eval)", ts.join(", ")))
-    };
-    let weights = terms(ws)?;
+    let weights = terms(ws, ws.len(), &mut size)?;
     let mut column = |v| {
         let ("values", xs) = op(v)? else {
             bail!("expected an outcome column")
         };
-        terms(xs)
+        terms(xs, ws.len(), &mut size)
     };
     let queries = collect(qs.iter().map(|q| {
         Ok(match op(q)? {
@@ -46,7 +48,7 @@ fn clear(xs: Vec<Fraction>) -> (Vec<Z>, Z) {
     (xs.into_iter().map(|x| x.0 * (&d / x.1)).collect(), d)
 }
 
-fn column(v: &V, weights: &[Z]) -> Result<Option<(Vec<Z>, Z)>> {
+pub(crate) fn column(v: &V, weights: &[Z]) -> Result<Option<(Vec<Z>, Z)>> {
     let mut xs = Vec::new();
     for (term, w) in op(v)?.1.iter().zip(weights) {
         if w.is_zero() {
@@ -92,21 +94,35 @@ fn query(q: &V, ws: &[Z], total: &Z) -> Result<Option<Fraction>> {
     ))
 }
 
+pub(crate) struct Weights {
+    pub entries: Vec<Z>,
+    pub denominator: Z,
+    pub total: Z,
+}
+
+pub(crate) fn weights(space: &V) -> Result<Option<Weights>> {
+    let mut weights = Vec::new();
+    for entry in op(space)?.1 {
+        let Some(w) = fractions::eval(entry)?.filter(|x| !x.0.is_negative()) else {
+            return Ok(None);
+        };
+        weights.push(w);
+    }
+    let (entries, denominator) = clear(weights);
+    let total: Z = entries.iter().sum();
+    Ok((!total.is_zero()).then_some(Weights {
+        entries,
+        denominator,
+        total,
+    }))
+}
+
 pub(crate) fn values(e: &V) -> Result<Vec<Option<Fraction>>> {
     let [space, qs @ ..] = op(e)?.1 else {
         bail!("expected weights")
     };
-    let mut weights = Vec::new();
-    for entry in op(space)?.1 {
-        let Some(w) = fractions::eval(entry)?.filter(|x| !x.0.is_negative()) else {
-            return Ok(vec![]);
-        };
-        weights.push(w);
-    }
-    let (ws, _) = clear(weights);
-    let total: Z = ws.iter().sum();
-    if total.is_zero() {
+    let Some(w) = weights(space)? else {
         return Ok(vec![]);
-    }
-    collect(qs.iter().map(|q| query(q, &ws, &total)))
+    };
+    collect(qs.iter().map(|q| query(q, &w.entries, &w.total)))
 }

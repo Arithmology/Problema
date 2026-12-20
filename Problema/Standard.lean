@@ -10,6 +10,7 @@ import Problema.Fractions
 import Problema.Ratios
 import Problema.Probability
 import Problema.Moments
+import Problema.Regression
 
 namespace Problema.Standard
 
@@ -134,6 +135,36 @@ theorem composable : Composable reference run :=
 theorem complete : Complete reference run := composable.1
 
 end Moments
+
+namespace Regressions
+
+structure Input where
+  weights : Moment.Column
+  x : Moment.Column
+  y : Moment.Column
+  queries : List Regression.Query
+  bound : Option Rat
+
+def reference (i : Input) : Spec Rat :=
+  let xs := Regression.reading i.weights i.x i.y i.queries
+  { Rationals.values xs i.bound with
+    rule := Regression.denotes i.weights i.x i.y i.queries }
+
+def run (i : Input) :=
+  let xs := Regression.solve i.weights i.x i.y i.queries
+  Rationals.solve (Fraction.domain xs) i.bound
+
+theorem composable : Composable reference run :=
+  certify fun i => by
+    unfold reference
+    rw [show Regression.denotes i.weights i.x i.y i.queries =
+      (fun z => some z ∈ Regression.reading i.weights i.x i.y i.queries) from
+        funext fun z => propext (Regression.identified _ _ _ _ z).symm]
+    exact Rationals.agree _ _ i.bound (Regression.exact i.weights i.x i.y i.queries)
+
+theorem complete : Complete reference run := composable.1
+
+end Regressions
 
 namespace Ratios
 

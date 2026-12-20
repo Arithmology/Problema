@@ -214,17 +214,17 @@ fn probabilities(v: &V) -> Result<String> {
     ))
 }
 
+fn column(v: &V, name: &str) -> Result<String> {
+    let (tag, xs) = op(v)?;
+    ensure!(tag == name, "unexpected column");
+    Ok(format!(
+        "[{}]",
+        collect(xs.iter().map(fraction))?.join(", ")
+    ))
+}
 // Preserve the displayed order and partiality of every outcome. The
 // specification computes expectations of centered products directly.
 fn moments(e: &V) -> Result<String> {
-    fn column(v: &V, name: &str) -> Result<String> {
-        let (tag, xs) = op(v)?;
-        ensure!(tag == name, "unexpected moment column");
-        Ok(format!(
-            "[{}]",
-            collect(xs.iter().map(fraction))?.join(", ")
-        ))
-    }
     let [space, queries @ ..] = op(e)?.1 else {
         bail!("missing space")
     };
@@ -245,11 +245,40 @@ fn moments(e: &V) -> Result<String> {
     ))
 }
 
+// The direct reading inspects the actual residuals of the fitted lines.
+fn regression(e: &V) -> Result<String> {
+    let [space, x, y, queries @ ..] = op(e)?.1 else {
+        bail!("missing regression data")
+    };
+    let mut readings = Vec::new();
+    for q in queries {
+        readings.push(match op(q)? {
+            ("slope", []) => ".slope".into(),
+            ("intercept", []) => ".intercept".into(),
+            ("predict", [t]) => format!(".predict {}", fraction(t)?),
+            ("residual", [t, v]) => format!(".residual {} {}", fraction(t)?, fraction(v)?),
+            ("mse", []) => ".mse".into(),
+            ("rss", []) => ".rss".into(),
+            ("rsquared", []) => ".rsquared".into(),
+            _ => bail!("invalid regression query"),
+        });
+    }
+    Ok(format!(
+        "(Regression.reading {} {} {} [{}])",
+        column(space, "weights")?,
+        column(x, "values")?,
+        column(y, "values")?,
+        readings.join(", ")
+    ))
+}
+
 fn rationals(p: &V) -> Result<String> {
     let values = if p["where"][0] == "probabilities" {
         probabilities(&p["where"])?
     } else if p["where"][0] == "moments" {
         moments(&p["where"])?
+    } else if p["where"][0] == "regression" {
+        regression(&p["where"])?
     } else {
         let xs = collect(op(&p["where"])?.1.iter().map(fraction))?.join(", ");
         format!("([{xs}] : List (Option Rat))")
@@ -345,7 +374,10 @@ pub(crate) fn meaning(p: &V) -> Result<String> {
     if p["where"][0] == "ratios" {
         return proportion(p);
     }
-    if p["where"][0] == "values" || p["where"][0] == "probabilities" || p["where"][0] == "moments" {
+    if matches!(
+        p["where"][0].as_str(),
+        Some("values" | "probabilities" | "moments" | "regression")
+    ) {
         return rationals(p);
     }
     if has(p, "sets") {

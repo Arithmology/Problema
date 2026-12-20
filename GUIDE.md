@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all seventeen families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all eighteen families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -1051,6 +1051,67 @@ The bound has its own budget. This family covers exact population moments
 on finite weighted spaces. Sample corrections, inference and integration
 over continuous distributions remain outside this scope.
 
+## Weighted linear regression
+
+A calibration run gives inputs 0, 1 and 2 with readings 0, 0 and 3.
+The middle measurement was taken twice. What is its residual under the
+best affine fit?
+
+```json
+{
+  "where": ["regression", ["weights",1,2,1],
+    ["values",0,1,2], ["values",0,0,3],
+    ["residual",1,0]],
+  "ask": "unique"
+}
+```
+
+The minimizing line is $y=-3/4+(3/2)x$. At input 1 it predicts $3/4$.
+The observed value minus that prediction gives the answer `[-3,4]`.
+The weighted sum of squared residuals is $9/4$, the mean squared error
+is $9/16$ and $R^2=2/3$.
+
+Use `["regression",weights,predictors,responses,query,…]`. Match each
+entry by position across the three columns. The inputs, weights and
+query arguments can be [exact rational expressions](#exact-rational-values).
+
+| Query | Result |
+|---|---|
+| `["slope"]`, `["intercept"]` | Coefficients $b$ and $a$ of $a+bx$ |
+| `["predict",t]` | Predicted response at $t$ |
+| `["residual",t,y]` | Signed difference $y-(a+bt)$ |
+| `["mse"]` | Weighted mean of the squared residuals |
+| `["rss"]` | Weighted sum of the squared residuals |
+| `["rsquared"]` | One minus the ratio of MSE to weighted response variance, undefined for a constant response |
+
+A result is available **only when all minimizing lines agree on it**.
+If every positive-weight input equals 2 and the weighted mean response
+is 4, every minimizing line passes through $(2,4)$. The prediction at 2
+is 4. The slope, intercept and prediction at 3 remain undetermined.
+If the common input is zero, the intercept is the mean response.
+
+All eight questions apply to the distinct defined results. Ask `unique`
+with a single query to keep its identity. An undefined query argument
+removes just that query. Weights must be defined, nonnegative and total
+more than zero. Both measurements must be defined at every positive weight.
+Otherwise the whole fit has no results. A zero-weight row has no influence.
+
+```sh
+problema family examples/regression.json
+problema family examples/regression.json --symbolic
+```
+
+[The example](examples/regression.json) fits $(1,2)$ and $(1+n,4)$
+and asks for the distinct coefficients. At $n=0$ neither coefficient
+is identifiable. At $n=2$ both equal 1. At $n=1$ the slope is 2 and the
+intercept is zero, so the slope refutes the upper bound of 1.
+
+The typed proof accepts arbitrary finite columns. The CLI supports up
+to 64 observations and 64 queries, with 127 expression nodes per column
+or argument, 256 in total and depth 12 per term. The bound has its own
+budget. The model has one predictor and an intercept. Multiple regression,
+nonlinear models and statistical inference remain outside this scope.
+
 ## Single-variable integer constraints
 
 | Form | Meaning at integer x |
@@ -1182,7 +1243,8 @@ cycles, trees and simple path counts on the same graphs, counts words of length 
 through five over three symbols, compares two interpretations at 131,000
 points, checks all 512 triples of events on a three-outcome space against
 six equiprobable tickets, compares 729 pairs of columns against directly centered
-observations and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
+observations, tests the regression normal equations on the same 729 pairs
+and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
 assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish

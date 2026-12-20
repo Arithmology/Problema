@@ -198,3 +198,25 @@ fn weighted_variance_roundtrip() {
     fs::write(b, bundle.to_string()).unwrap();
     cli(&["verify", p, b], 1);
 }
+
+#[test]
+fn regression_residual_roundtrip() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("line.json");
+    let proof = dir.path().join("residual.json");
+    let (p, b) = (input.to_str().unwrap(), proof.to_str().unwrap());
+    fs::write(
+        p,
+        r#"{"where":["regression",["weights",1,2,1],["values",0,1,2],
+        ["values",0,0,3],["residual",1,0]],"ask":"unique"}"#,
+    )
+    .unwrap();
+    let mut bundle: Value =
+        serde_json::from_slice(&cli(&["generate", p, "--require-coverage"], 0).stdout).unwrap();
+    assert_eq!(bundle["answer"], serde_json::json!([-3, 4]));
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b, "--require-coverage"], 0);
+    bundle["answer"] = serde_json::json!([3, 4]);
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 1);
+}

@@ -4,6 +4,10 @@
 
 ### 2026-12-20
 
+- Added [weighted linear regression](GUIDE.md#weighted-linear-regression)
+  for all eight questions. Only results shared by every minimizing line
+  are eligible. Edition 15 adds 90 checks and retains all 1,054 prior results.
+
 - Added [population moments](GUIDE.md#population-moments) on finite weighted
   spaces across all eight questions. Edition 14 adds 85 checks and retains
   all 969 previous results. Coverage replay now uses two parallel workers.

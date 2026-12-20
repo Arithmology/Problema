@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 14
+# Mathematical coverage · Edition 15
 
-**17 of 66 target families meet the measured standard.** 18 have been assessed across the roadmap of 22 areas. 48 remain unassessed.
+**18 of 66 target families meet the measured standard.** 19 have been assessed across the roadmap of 22 areas. 47 remain unassessed.
 
-**17 complete · 17 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**18 complete · 18 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 1054/1054 checks matched expectations, including 233 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 1144/1144 checks matched expectations, including 251 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/1054 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/1144 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -30,6 +30,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | rational-ratios | 5 · Composable | 6/6 | 91/91 | 91/91 | 91/91 | 91/91 | 1/1 | 23/23 |
 | probability-events | 5 · Composable | 6/6 | 78/78 | 78/78 | 78/78 | 78/78 | 1/1 | 26/26 |
 | probability-moments | 5 · Composable | 6/6 | 85/85 | 85/85 | 85/85 | 85/85 | 1/1 | 20/20 |
+| statistics-regression | 5 · Composable | 7/7 | 90/90 | 90/90 | 90/90 | 90/90 | 1/1 | 22/22 |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
@@ -59,6 +60,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | rational-ratios | 7/7 | 11/11 | 16/16 | 16/16 | 7/7 | 10/10 | 10/10 | 14/14 |
 | probability-events | 5/5 | 12/12 | 11/11 | 14/14 | 9/9 | 9/9 | 6/6 | 12/12 |
 | probability-moments | 7/7 | 8/8 | 12/12 | 15/15 | 12/12 | 12/12 | 7/7 | 12/12 |
+| statistics-regression | 8/8 | 7/7 | 16/16 | 16/16 | 11/11 | 11/11 | 8/8 | 13/13 |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
@@ -84,7 +86,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Calculus | 0/3 | **—** Limits and one-sided behavior (`calculus-limits`)<br>**—** Differentiation and extrema (`calculus-derivatives`)<br>**—** Antiderivatives and definite integrals (`calculus-integrals`) |
 | Sequences and series | 0/3 | **—** Recurrences and closed forms (`sequence-recurrences`)<br>**—** Finite summation identities (`sequence-sums`)<br>**—** Infinite sums and convergence (`sequence-convergence`) |
 | Probability | 2/3 | **5** Event spaces, conditioning and independence (`probability-events`)<br>**—** Discrete and continuous distributions (`probability-distributions`)<br>**5** Expectation, variance and covariance (`probability-moments`) |
-| Statistics | 0/3 | **—** Estimators and sampling distributions (`statistics-estimation`)<br>**—** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**—** Regression and residuals (`statistics-regression`) |
+| Statistics | 1/3 | **—** Estimators and sampling distributions (`statistics-estimation`)<br>**—** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**5** Regression and residuals (`statistics-regression`) |
 | Advanced combinatorics | 0/3 | **—** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**—** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**—** Counting up to symmetry (`combinatorics-symmetry`) |
 | Graph theory | 3/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**5** Flows, cuts and matchings (`graph-flows`) |
 | Differential equations | 0/2 | **—** Ordinary differential equations with initial or boundary data (`ode`)<br>**—** Partial differential equations with domains and boundary data (`pde`) |
@@ -212,5 +214,12 @@ Probes count toward operational results. Declined probes expose limits outside t
 | probability-moments | composition | Symmetry under variable exchange, translation invariance and a nonlinear pair with zero covariance | 10/10 | — |
 | probability-moments | composition | Distinct denominators in the two variables and the weight vector | 10/10 | — |
 | probability-moments | scale | Recover variance 1/4 and covariance -1/4 from values of magnitude 10³⁰ differing by one | 6/6 | — |
+| statistics-regression | core | Distinct identifiable slope and intercept as two predictor locations coincide or separate | 24/24 | — |
+| statistics-regression | boundary | With one predictor location, the intercept and residual at zero are identifiable only when that location is zero | 10/10 | — |
+| statistics-regression | composition | Every minimizing line agrees on its prediction at the center, residual and loss despite the free slope | 10/10 | — |
+| statistics-regression | composition | Scaling weights changes the weighted sum of squared residuals but preserves the line, mean loss and R² | 12/12 | — |
+| statistics-regression | boundary | An undefined observation matters at positive weight, negative weights are invalid and a constant response has undefined R² | 12/12 | — |
+| statistics-regression | boundary | Partial rational weights, fractional observations and an undefined prediction beside defined queries | 10/10 | — |
+| statistics-regression | scale | Recover slope two from adjacent predictor values near both signs of 10³⁰ and extrapolate one step | 12/12 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

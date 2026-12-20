@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 303);
+    assert_eq!(names.len(), 318);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -634,6 +634,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
                 ("Family3.evaluate 49", "(some (-7), some (some 2))"),
                 ("Family7.evaluate 47", "(none, some ())"),
                 ("Family7.evaluate 49", "(some (-7), none)"),
+            ],
+        ),
+        (
+            "regression",
+            [
+                ("Family3.evaluate 4", "(some (1 / 2), some (some 2))"),
+                ("Family5.evaluate (-2)", "(some (-1), some 3)"),
+                ("Family7.evaluate (-1)", "(some (-2), none)"),
             ],
         ),
         (
@@ -1664,6 +1672,162 @@ fn moment_column_limits() -> Result<()> {
             ["weights", 1],
             ["variance", ["values", ["var", "x"]]]
         ]),
+    ] {
+        assert!(propose(&j!({"where":e,"ask":"one"})).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn regression_against_direct_residuals() -> Result<()> {
+    // All 729 pairs of three-observation columns on {-1,0,1}.
+    // Check both normal equations directly on four equiprobable tickets.
+    let samples: Vec<[i64; 3]> = (0..27)
+        .map(|n| [n % 3 - 1, n / 3 % 3 - 1, n / 9 - 1])
+        .collect();
+    let col = |[a, b, c]: [i64; 3]| j!(["values", a, b, c]);
+    let ratio = |a: i64, b: i64| fractions::Fraction::new(Z::from(a), Z::from(b));
+    let tickets = [0, 1, 1, 2];
+    for &xs in &samples {
+        for &ys in &samples {
+            let e = j!([
+                "regression",
+                ["weights", ["div", 1, 2], 1, ["div", 1, 2]],
+                col(xs),
+                col(ys),
+                ["slope"],
+                ["intercept"],
+                ["predict", xs[0]],
+                ["residual", xs[0], ys[0]],
+                ["mse"],
+                ["rss"],
+                ["rsquared"]
+            ]);
+            let out = regression::values(&e)?;
+            let sum_y: i64 = tickets.iter().map(|&i| ys[i]).sum();
+            let constant = xs.iter().all(|&x| x == xs[0]);
+            let (a, b, d) = if constant {
+                assert!(out[0].is_none());
+                assert_eq!(out[1], if xs[0] == 0 { ratio(sum_y, 4) } else { None });
+                (sum_y, 0, 4)
+            } else {
+                let (s, i) = (out[0].as_ref().unwrap(), out[1].as_ref().unwrap());
+                let (p, q) = (s.0.to_i64().unwrap(), s.1.to_i64().unwrap());
+                let (u, v) = (i.0.to_i64().unwrap(), i.1.to_i64().unwrap());
+                (u * q, p * v, v * q)
+            };
+            let residual = |i: usize| ys[i] * d - a - b * xs[i];
+            assert_eq!(tickets.iter().map(|&i| residual(i)).sum::<i64>(), 0);
+            assert_eq!(tickets.iter().map(|&i| xs[i] * residual(i)).sum::<i64>(), 0);
+            let error: i64 = tickets.iter().map(|&i| residual(i).pow(2)).sum();
+            let total: i64 = tickets.iter().map(|&i| (4 * ys[i] - sum_y).pow(2)).sum();
+            assert_eq!(out[2], ratio(a + b * xs[0], d));
+            assert_eq!(out[3], ratio(residual(0), d));
+            assert_eq!(out[4], ratio(error, 4 * d * d));
+            assert_eq!(out[5], ratio(error, 2 * d * d));
+            assert_eq!(out[6], ratio(total * d * d - 16 * error, total * d * d));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn regression_certificates_and_rank_loss() -> Result<()> {
+    let line =
+        |x: V, q: V| j!({"where":["regression",["weights",1,3],x,["values",1,5],q],"ask":"unique"});
+    let tied = j!(["values", 2, 2]);
+    let ps = vec![
+        line(tied.clone(), j!(["slope"])),
+        line(tied.clone(), j!(["predict", 2])),
+        line(tied.clone(), j!(["predict", 0])),
+        line(tied, j!(["residual", 2, 1])),
+        line(j!(["values", 0, 0]), j!(["intercept"])),
+        j!({"where":["regression",["weights",1,2,1],["values",0,1,2],["values",0,0,3],
+            ["slope"],["intercept"],["predict",1],["residual",1,0],["mse"],["rss"],["rsquared"]],"ask":"all"}),
+        j!({"where":["regression",["weights",1,2,1],["values",0,1,2],["values",0,0,3],
+            ["mse"]],"ask":"prove-le","bound":["div",1,2]}),
+        j!({"where":["regression",["weights"],["values"],["values"],["mse"]],"ask":"count"}),
+        j!({"where":["regression",["weights",0,0],["values",0,1],["values",2,3],["mse"]],"ask":"count"}),
+        j!({"where":["regression",["weights",1,1],["values",0,1],["values",2,2],["rsquared"]],"ask":"count"}),
+    ];
+    let bs = certify(ps.clone())?;
+    for i in [0, 2] {
+        assert_eq!(bs[i]["refutation"], j!(["empty"]));
+    }
+    for i in [1, 4] {
+        assert_eq!(bs[i]["answer"], j!([4, 1]));
+    }
+    assert_eq!(bs[3]["answer"], j!([-3, 1]));
+    assert_eq!(
+        bs[5]["answer"],
+        j!([[3, 2], [3, 4], [-3, 4], [9, 16], [9, 4], [2, 3]])
+    );
+    assert_eq!(bs[6]["refutation"], j!(["counterexample", [9, 16]]));
+    for b in &bs[7..] {
+        assert_eq!(b["answer"], 0);
+    }
+    assert_eq!(compare(&ps[1], &ps[2], None)?["assignment"], j!([4, 1]));
+    for (i, key, v, only) in [
+        (
+            0,
+            "coverage",
+            j!({"status":"inhabited","witness":[0,1]}),
+            Judgment::Coverage,
+        ),
+        (3, "answer", j!([3, 1]), Judgment::Validity),
+        (
+            5,
+            "answer",
+            j!([[3, 2], [3, 4], [-3, 4], [9, 4], [2, 3]]),
+            Judgment::Validity,
+        ),
+        (
+            6,
+            "refutation",
+            j!(["counterexample", [9, 4]]),
+            Judgment::Coherence,
+        ),
+    ] {
+        let mut bad = bs[i].clone();
+        bad[key] = v;
+        let c = verify::prepare(&ps[i], bad, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let c = verify::prepare(&ps[5], bs[5].clone(), Judgment::Fidelity, 0)?;
+    reject_lean(&c.code.replacen(".mse", ".rss", 1), &c.targets);
+    let mut bad = bs[1].clone();
+    bad["fidelity"] = j!(bad["fidelity"]
+        .as_str()
+        .unwrap()
+        .replace("predict(2)", "predict(0)"));
+    assert!(verify::prepare(&ps[1], bad, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn regression_input_limits() -> Result<()> {
+    let mut weights = vec![j!("weights")];
+    let mut xs = vec![j!("values")];
+    for i in 0..64 {
+        weights.push(j!(1));
+        xs.push(j!(i));
+    }
+    let p = j!({"where":["regression",weights,xs,xs,["slope"]],"ask":"unique"});
+    assert_eq!(certify(vec![p])?[0]["answer"], j!([1, 1]));
+    weights.push(j!(1));
+    xs.push(j!(64));
+    let w = j!(["weights", 1]);
+    let x = j!(["values", 1]);
+    for e in [
+        j!(["regression", weights, xs, xs, ["slope"]]),
+        j!(["regression", w, ["values"], x, ["slope"]]),
+        j!(["regression", w, x, ["values", 1, 2], ["rss"]]),
+        j!(["regression", w, x, w, ["mse"]]),
+        j!(["regression", w, x, x, ["predict"]]),
+        j!(["regression", w, x, x, ["predict", ["var", "x"]]]),
+        j!(["regression", w, x, x, ["residual", 1]]),
+        j!(["regression", w, x, x, ["intercept", 0]]),
+        j!(["regression", w, x, x, ["correlation"]]),
     ] {
         assert!(propose(&j!({"where":e,"ask":"one"})).is_err());
     }
