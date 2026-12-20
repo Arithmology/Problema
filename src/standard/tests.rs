@@ -1,6 +1,14 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
+// Like the workload, the register is a collection of separate inputs.
+// Use the strict decoder without imposing the single-problem file limit.
+fn published_results() -> Result<V> {
+    wire::decode(&fs::read_to_string(
+        replay::root().join("standard/results.json"),
+    )?)
+}
+
 // Keep the original edition-one fingerprints, including ASCII escaping.
 fn digest(v: &V) -> String {
     let mut text = String::new();
@@ -36,9 +44,9 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 1213);
-    assert_eq!(suites.len(), 126);
-    let report = read("standard/results.json")?;
+    assert_eq!(count, 1833);
+    assert_eq!(suites.len(), 186);
+    let report = published_results()?;
     let baseline: Vec<_> = suites[..72]
         .iter()
         .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
@@ -215,11 +223,27 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         tally(&previous),
         j!({"attempts":1144,"generated":1144,"proposed":1144,"certified":1144,"matched":1144,"refutations":251})
     );
+    original["edition"] = j!(16);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..126]))),
         (
             "70fa2cab5a6ed2bde6b2992f8c4d252d42af324852d95f8a0e99568f922890c6".into(),
             "cb796130fcc19e9ba37c8fd24031b7a6da88380035deb3ca57850fe8baa6fa2a".into()
+        )
+    );
+    let previous: Vec<_> = suites[..126]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&previous),
+        j!({"attempts":1213,"generated":1213,"proposed":1213,"certified":1213,"matched":1213,"refutations":266})
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "de9124d8fde77a6a6d1eb6e82542fb7618da8256c5fa5ff6c0ee1ebc866d78ec".into(),
+            "e0d272489973d9cc339d6bb37aad7effc9d77431f332eca3fe3b4128052c9949".into()
         )
     );
     let s = &suites[0];
@@ -256,8 +280,21 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
 }
 
 #[test]
+fn published_table_matches_workload_and_results() -> Result<()> {
+    let catalog = read("standard/catalog.json")?;
+    let data = workload()?;
+    let snapshot = published_results()?;
+    let table = report::render(&catalog, array(&data)?, &snapshot)?;
+    assert_eq!(
+        table,
+        fs::read_to_string(replay::root().join("COVERAGE.md"))?
+    );
+    Ok(())
+}
+
+#[test]
 fn cumulative_and_nonvacuous_grades() -> Result<()> {
-    let snapshot = read("standard/results.json")?;
+    let snapshot = published_results()?;
     assert_eq!(obj(&snapshot["levels"])?.len(), 66);
     let tests = &snapshot["benchmarks"];
     assert_eq!(tests["roots"]["form"], tests["large-square"]["form"]);
@@ -316,8 +353,26 @@ fn require_exact_evidence_and_expected_count() {
 #[test]
 fn only_measured_families_advance() -> Result<()> {
     let mut levels = j!({"integer-bands":3,"integer-unions":3,"rational-values":3,"rational-ratios":3,"probability-events":3,"probability-moments":3,"statistics-regression":3,"statistics-estimation":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"integer-powers":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
+    let added = [
+        "statistics-inference",
+        "sequence-sums",
+        "geometry-coordinate",
+        "linear-matrices",
+        "polynomial-identities",
+        "sequence-recurrences",
+        "combinatorics-counting",
+        "combinatorics-generating",
+        "probability-distributions",
+        "topology-spaces",
+    ];
+    for name in added {
+        levels[name] = j!(3);
+    }
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 38);
+    for name in added {
+        assert_eq!(levels[name], 5, "{name}");
+    }
+    assert_eq!(obj(&evidence["axioms"])?.len(), 58);
     assert_eq!(levels["integer-powers"], 5);
     assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);
@@ -342,7 +397,7 @@ fn only_measured_families_advance() -> Result<()> {
 #[test]
 fn former_search_limits_require_certified_counts() -> Result<()> {
     let source = workload()?;
-    let snapshot = read("standard/results.json")?;
+    let snapshot = published_results()?;
     for id in ["eight-symbols", "larger-assignments", "larger-acyclic"] {
         let suite = array(&source)?.iter().find(|s| s["id"] == id).unwrap();
         let p = public_questions(suite, &indices(suite)?[0])?.remove(0);

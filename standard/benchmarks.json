@@ -1988,5 +1988,725 @@
       "questions": [{"ask":"unique"}]
     },
     "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "test-inversion",
+    "family": "statistics-inference",
+    "tier": "core",
+    "scope": "Invert lower-tail tests after zero, one or two successes in two independent Bernoulli draws",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["inference",["lower"],["div",1,2],["models",["law",["div",1,2],["sum",2,["sample",["weights",1,1],["values",0,1]]]],["law",["div",3,4],["sum",2,["sample",["weights",1,3],["values",0,1]]]]],["confidence","$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "tail-ties",
+    "family": "statistics-inference",
+    "tier": "boundary",
+    "scope": "Both extremes enter the same tail, with rejection exactly at the level",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["inference",["twosided"],["div","$n",4],["models",["law",0,["sample",["weights",1,2,1],["values",-2,0,2]]]],["pvalue",0,2],["reject",0,-2],["size",0]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "null-outcomes",
+    "family": "statistics-inference",
+    "tier": "boundary",
+    "scope": "Invalid weights, an undefined observation and a level-zero rejection outside the null support",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["inference",["upper"],0,["models",["law",0,["sample",["weights",1,"$n"],["values",0,["div",1,0]]]]],["size",0],["reject",0,1],["pvalue",0,["div",1,0]]],
+      "questions": [{"ask":"one"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":2,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "test-power",
+    "family": "statistics-inference",
+    "tier": "composition",
+    "scope": "Compare realized size, power and type II error as the alternative success probability changes",
+    "template": {
+      "parameters": {"n": [1,3]},
+      "where": ["inference",["upper"],["div",1,4],["models",["law",["div",1,2],["sum",2,["sample",["weights",1,1],["values",0,1]]]],["law",["div","$n",["add",1,"$n"]],["sum",2,["sample",["weights",1,"$n"],["values",0,1]]]]],["size",0],["power",0,1],["beta",0,1]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":["div",3,5]}]
+    },
+    "expect": [{"count":2,"refute":["prove"]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "confidence-hull",
+    "family": "statistics-inference",
+    "tier": "composition",
+    "scope": "Take interval endpoints of a disconnected confidence set and a singleton",
+    "template": {
+      "parameters": {"n": [1,3]},
+      "where": ["inference",["twosided"],["div",1,4],["models",["law",1,["sample",["weights",1,1],["values",-1,3]]],["law",0,["sample",["weights",1],["values",0]]],["law",-1,["sample",["weights",1,1],["values",-3,1]]]],["interval","$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "binary-tails",
+    "family": "statistics-inference",
+    "tier": "scale",
+    "scope": "Exact two-sided tails for a sample proportion over 4,294,967,296 equally likely ordered samples",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["inference",["twosided"],["div",1,20],["models",["law",["div",1,2],["average",32,["sample",["weights",1,1],["values",0,1]]]]],["pvalue",0,["div","$n",32]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "grid-cubes",
+    "family": "sequence-sums",
+    "tier": "core",
+    "scope": "The first eight positive multiples of 1/n and their cubes have the same sum at n=6",
+    "template": {
+      "parameters": {"n": [0,6,1]},
+      "where": ["summation",["sum",8,["powers",["div",1,"$n"],["div",1,"$n"],["values",0,1]]],["sum",8,["powers",["div",1,"$n"],["div",1,"$n"],["values",0,0,0,1]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":6}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-sums",
+    "family": "sequence-sums",
+    "tier": "boundary",
+    "scope": "Zero length gives zero on defined input and a zero step repeats a constant",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["summation",["sum",0,["powers",1,1,["values",["div",1,"$n"]]]],["sum",3,["powers","$n",0,["values",0,0,1]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "geometric-grid",
+    "family": "sequence-sums",
+    "tier": "boundary",
+    "scope": "Ratios zero, one and a negative fraction in a geometrically weighted arithmetic progression",
+    "template": {
+      "parameters": {"n": [0,2,-1]},
+      "where": ["summation",["sum",4,["geometric",["div","$n",2],1,1,["values",0,1]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":["prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "telescoping-squares",
+    "family": "sequence-sums",
+    "tier": "composition",
+    "scope": "A first difference of squares and the odd progression coincide on every translated interval",
+    "template": {
+      "parameters": {"n": [-3,1]},
+      "where": ["summation",["sum",5,["delta",["powers","$n",1,["values",0,0,1]]]],["sum",5,["powers","$n",1,["values",1,2]]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"min"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "mixed-sums",
+    "family": "sequence-sums",
+    "tier": "composition",
+    "scope": "Combine a reversed grid and a geometric progression before summing",
+    "template": {
+      "parameters": {"n": [-1,2]},
+      "where": ["summation",["sum",4,["add",["powers",2,-1,["values",0,1]],["geometric","$n",0,0,["values",1]]]],["sum",4,["sub",["powers",2,-1,["values",0,1]],["geometric","$n",0,0,["values",1]]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "long-progression",
+    "family": "sequence-sums",
+    "tier": "scale",
+    "scope": "Sum the first 10³⁰ odd integers and verify their exact square",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["summation",["sum",1000000000000000000000000000000,["powers",1,2,["values",0,1]]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"prove-le","bound":["mul","$n","$n"]}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "intersection-coordinates",
+    "family": "geometry-coordinate",
+    "tier": "core",
+    "scope": "Read both coordinates where x = 1 meets x + ny = 3, including parallel lines and equal coordinates",
+    "template": {
+      "parameters": {"n": [0,2,1]},
+      "where": ["coordinate",["abscissa",["intersection",["line",1,0,1],["line",1,"$n",3]]],["ordinate",["intersection",["line",1,0,1],["line",1,"$n",3]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "zero-normal",
+    "family": "geometry-coordinate",
+    "tier": "boundary",
+    "scope": "Incidence and projection when 0x + 0y = n describes the whole plane or the empty locus",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["coordinate",["incident",["xy",2,3],["line",0,0,"$n"]],["ordinate",["foot",["xy",2,3],["line",0,0,"$n"]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "coincident-lines",
+    "family": "geometry-coordinate",
+    "tier": "boundary",
+    "scope": "Coincident equations have no unique intersection, a zero divisor omits one incidence test and a circle test remains defined",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["coordinate",["abscissa",["intersection",["line",1,1,2],["line",2,2,4]]],["incident",["xy",["div",1,"$n"],0],["through",["xy",0,0],["xy",0,1]]],["oncircle",["xy",1,0],["xy",0,0],["div","$n",2]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "circumcenter",
+    "family": "geometry-coordinate",
+    "tier": "composition",
+    "scope": "Intersect two bisectors to recover a squared circumradius and test the hypotenuse midpoint against a fixed circle",
+    "template": {
+      "parameters": {"n": [2,4]},
+      "where": ["coordinate",["distancesquared",["xy",0,0],["intersection",["bisector",["xy",0,0],["xy",4,0]],["bisector",["xy",0,0],["xy",0,"$n"]]]],["oncircle",["midpoint",["xy",4,0],["xy",0,"$n"]],["xy",0,0],5]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":5}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "radical-axis",
+    "family": "geometry-coordinate",
+    "tier": "composition",
+    "scope": "Project the origin onto an equal-power locus, compute the squared distance and test incidence on x = 2",
+    "template": {
+      "parameters": {"n": [4,0]},
+      "where": ["coordinate",["distancesquared",["xy",0,0],["foot",["xy",0,0],["radical",["xy",0,0],0,["xy",4,0],"$n"]]],["incident",["foot",["xy",0,0],["radical",["xy",0,0],0,["xy",4,0],"$n"]],["line",1,0,2]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "unit-determinant",
+    "family": "geometry-coordinate",
+    "tier": "scale",
+    "scope": "Recover (n,−n−1) where the two determinant products near 10⁶⁰ differ by one",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000,-1000000000000000000000000000000]},
+      "where": ["coordinate",["abscissa",["intersection",["line","$n",["sub","$n",1],1],["line",["add","$n",1],"$n",0]]],["ordinate",["intersection",["line","$n",["sub","$n",1],1],["line",["add","$n",1],"$n",0]]]],
+      "questions": [{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":["sub",["abs","$n"],1]}]
+    },
+    "expect": [{"count":2,"refute":["prove"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "matrix-components",
+    "family": "linear-matrices",
+    "tier": "core",
+    "scope": "Distinct components of a two-variable solution as the system passes through singular, equal and unequal cases",
+    "template": {
+      "parameters": {"n": [0,2,4]},
+      "where": ["matrices",["entries",["mul",["inverse",["matrix",["row",1,1],["row",0,"$n"]]],["matrix",["row",2],["row",2]]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "matrix-pivot",
+    "family": "linear-matrices",
+    "tier": "boundary",
+    "scope": "A zero leading pivot, a singular specialization and a fractional entry of the inverse",
+    "template": {
+      "parameters": {"n": [0,4]},
+      "where": ["matrices",["determinant",["matrix",["row",0,1,0],["row",2,0,1],["row",0,3,"$n"]]],["entry",["inverse",["matrix",["row",0,1,0],["row",2,0,1],["row",0,3,"$n"]]],0,2]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "matrix-partial",
+    "family": "linear-matrices",
+    "tier": "boundary",
+    "scope": "A missing coefficient makes the inverse and the zeroth power undefined",
+    "template": {
+      "parameters": {"n": [0,-2]},
+      "where": ["matrices",["entries",["inverse",["matrix",["row",["div",1,"$n"]]]]],["trace",["power",["matrix",["row",["div",1,"$n"]]],0]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "matrix-gram",
+    "family": "linear-matrices",
+    "tier": "composition",
+    "scope": "A rectangular product, scaling and two diagonal shifts",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["matrices",["entries",["add",["sub",["scale",2,["mul",["transpose",["matrix",["row",1,"$n",-1]]],["matrix",["row",1,"$n",-1]]]],["identity",3]],["scale",2,["identity",3]]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":5,"refute":["prove"]}]
+  },
+  {
+    "id": "matrix-cancellation",
+    "family": "linear-matrices",
+    "tier": "scale",
+    "scope": "Unit determinant and signed inverse entry for adjacent coefficients near both signs of 10³⁰",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000,1000000000000000000000000000000]},
+      "where": ["matrices",["determinant",["matrix",["row","$n",["add","$n",1]],["row",["sub","$n",1],"$n"]]],["entry",["inverse",["matrix",["row","$n",["add","$n",1]],["row",["sub","$n",1],"$n"]]],0,1]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":["prove"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "matrix-power",
+    "family": "linear-matrices",
+    "tier": "scale",
+    "scope": "Recover the 64th Fibonacci number by repeated squaring",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["matrices",["entry",["power",["matrix",["row","$n",1],["row",1,0]],64],0,1]],
+      "questions": [{"ask":"unique"},{"ask":"prove-le","bound":10610209857722}]
+    },
+    "expect": [{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "scaled-binomial",
+    "family": "polynomial-identities",
+    "tier": "core",
+    "scope": "Pure square coefficients and equality to (X + Y)² after reciprocal scaling of the two variables",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["polynomial",2,["pow",["add",["mul",["div",1,"$n"],["monomial",1,0]],["mul","$n",["monomial",0,1]]],2],["coefficient",2,0],["coefficient",0,2],["identity",["pow",["add",["monomial",1,0],["monomial",0,1]],2]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "cancelled-monomial",
+    "family": "polynomial-identities",
+    "tier": "boundary",
+    "scope": "Cancellation removes zero coefficients from the set of nonzero coefficient values",
+    "template": {
+      "parameters": {"n": [1,0]},
+      "where": ["polynomial",1,["sub",["mul","$n",["monomial",1]],["monomial",1]],["coefficients"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"count"},{"ask":"classify"},{"ask":"prove-le","bound":-1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "constant-identity",
+    "family": "polynomial-identities",
+    "tier": "boundary",
+    "scope": "The zeroth power of zero in dimension zero has constant coefficient one, even when the comparison is undefined",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["polynomial",0,["pow",0,0],["coefficient"],["identity",["div",1,"$n"]],["evaluate"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":["div",1,"$n"]}]
+    },
+    "expect": [{"count":1,"refute":["prove"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "difference-squares",
+    "family": "polynomial-identities",
+    "tier": "composition",
+    "scope": "Compare the factored and expanded difference of squares, extract a missing mixed term and evaluate at rational points",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["polynomial",2,["mul",["add",["monomial",1,0],["monomial",0,1]],["sub",["monomial",1,0],["monomial",0,1]]],["identity",["sub",["pow",["monomial",1,0],2],["pow",["monomial",0,1],2]]],["coefficient",1,1],["evaluate","$n",["div",1,2]],["evaluate",["div",1,"$n"],["div",1,2]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "cyclic-identity",
+    "family": "polynomial-identities",
+    "tier": "composition",
+    "scope": "A perturbation breaks cancellation in X(Y − Z) + Y(Z − X) + Z(X − Y)",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["polynomial",3,["add",["add",["mul",["monomial",1,0,0],["sub",["monomial",0,1,0],["monomial",0,0,1]]],["mul",["monomial",0,1,0],["sub",["monomial",0,0,1],["monomial",1,0,0]]]],["mul",["mul","$n",["monomial",0,0,1]],["sub",["monomial",1,0,0],["monomial",0,1,0]]]],["identity",0],["coefficients"],["evaluate",2,1,3]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":4,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "central-binomial",
+    "family": "polynomial-identities",
+    "tier": "scale",
+    "scope": "Recover the X¹²Y¹² coefficient 2,704,156 in (X + Y)²⁴ from a sparse expansion of 16,777,216 raw products",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["polynomial",2,["pow",["add",["monomial",1,0],["mul","$n",["monomial",0,1]]],24],["coefficient",12,12]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "fibonacci-states",
+    "family": "sequence-recurrences",
+    "tier": "core",
+    "scope": "Consecutive Fibonacci coordinates at index eight, with an undefined, zero or positive seed",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["recurrence",["initial",0,["when",["ge","$n",0],"$n"]],["step",["affine",0,0,1],["affine",0,1,1]],["at",8,["affine",0,1,0]],["at",8,["affine",0,0,1]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":21}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "recurrence-fixed-point",
+    "family": "sequence-recurrences",
+    "tier": "boundary",
+    "scope": "A partial update invalidates the entire system, including the seed. A valid update can fix the seed.",
+    "template": {
+      "parameters": {"n": [0,2,-2]},
+      "where": ["recurrence",["initial",2],["step",["affine",1,["div",1,"$n"]]],["at",0,["affine",0,1]],["at",1,["affine",0,1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "partial-observation",
+    "family": "sequence-recurrences",
+    "tier": "boundary",
+    "scope": "An undefined observation leaves a second observation of a period-two sequence intact",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["recurrence",["initial",1],["step",["affine",0,-1]],["at",0,["affine",0,["div",1,"$n"]]],["at",1,["affine",0,-1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":1,"refute":["prove"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "geometric-accumulator",
+    "family": "sequence-recurrences",
+    "tier": "composition",
+    "scope": "A geometric progression, its running sum and their sum at index three for ratios of opposite signs",
+    "template": {
+      "parameters": {"n": [1,-1]},
+      "where": ["recurrence",["initial",1,0],["step",["affine",0,["div","$n",2],0],["affine",0,1,1]],["at",3,["affine",0,1,0]],["at",3,["affine",0,0,1]],["at",3,["affine",0,1,1]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":["prove"]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "fibonacci-thousand",
+    "family": "sequence-recurrences",
+    "tier": "scale",
+    "scope": "The 209-digit thousandth Fibonacci number from a pair of coupled updates",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["recurrence",["initial",0,"$n"],["step",["affine",0,0,1],["affine",0,1,1]],["at",1000,["affine",0,1,0]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "triangular-jump",
+    "family": "sequence-recurrences",
+    "tier": "scale",
+    "scope": "The triangular number at index 10^30 from a counter and a running sum",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["recurrence",["initial",0,0],["step",["affine","$n",1,0],["affine",0,1,1]],["at",1000000000000000000000000000000,["affine",0,1,1]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "overlap-cover",
+    "family": "combinatorics-counting",
+    "tier": "core",
+    "scope": "Count ordered pairs meeting two overlapping groups, with and without repeated letters",
+    "template": {
+      "parameters": {"n": [-1,1,3]},
+      "where": ["counting","$n",["groups",["labels",0,1],["labels",1,2]],["words",2,2],["injections",2,2]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-tuples",
+    "family": "combinatorics-counting",
+    "tier": "boundary",
+    "scope": "The empty word exists on every alphabet and no word can hit the empty group",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["counting","$n",["groups",["labels"]],["words",0,0],["injections",0,0],["words",1,0],["injections",1,1]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "partial-labels",
+    "family": "combinatorics-counting",
+    "tier": "boundary",
+    "scope": "An invalid label affects every query while a fractional hit count affects only its own query",
+    "template": {
+      "parameters": {"n": [0,3,2]},
+      "where": ["counting",3,["groups",["labels",["div",2,"$n"]]],["words",2,1],["injections",2,1],["words",2,["div",1,"$n"]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":0,"refute":["one"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "repeated-coverage",
+    "family": "combinatorics-counting",
+    "tier": "composition",
+    "scope": "A repeated group counts twice, repeated labels count once and labels outside the alphabet never occur",
+    "template": {
+      "parameters": {"n": [1,3]},
+      "where": ["counting",3,["groups",["labels",0,0],["labels",0],["labels",1,9]],["words",2,"$n"],["injections",2,"$n"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "singleton-coverage",
+    "family": "combinatorics-counting",
+    "tier": "composition",
+    "scope": "Use two or all three letters in four positions and compare with injections of two lengths",
+    "template": {
+      "parameters": {"n": [2,3]},
+      "where": ["counting",3,["groups",["labels",0],["labels",1],["labels",2]],["words",4,"$n"],["injections",4,"$n"],["injections",3,"$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":36}]
+    },
+    "expect": [{"count":2,"refute":["prove"]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "rare-pair",
+    "family": "combinatorics-counting",
+    "tier": "scale",
+    "scope": "Count length-sixteen words and injections required to contain both endpoints of an alphabet of size 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["counting","$n",["groups",["labels",0],["labels",["sub","$n",1]]],["words",16,2],["injections",16,2]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "geometric-coefficients",
+    "family": "combinatorics-generating",
+    "tier": "core",
+    "scope": "The first three coefficients of 1/(n−z) as its constant denominator vanishes, yields ties or separates the values",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["generating",["div",["series",1],["series","$n",-1]],["coefficients",0,1,2]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":["prove"]},{"count":3,"refute":["unique"]}]
+  },
+  {
+    "id": "zero-series-power",
+    "family": "combinatorics-generating",
+    "tier": "boundary",
+    "scope": "A zeroth power requires every input coefficient to exist, including one above every requested degree",
+    "template": {
+      "parameters": {"n": [0,-2]},
+      "where": ["generating",["pow",["series",0,0,0,["div",1,"$n"]],0],["coefficients",2,0,2]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique"]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "polynomial-tail",
+    "family": "combinatorics-generating",
+    "tier": "boundary",
+    "scope": "Implicit zeroes beyond a polynomial, repeated requests and signed rational coefficients",
+    "template": {
+      "parameters": {"n": [-2,0]},
+      "where": ["generating",["series",0,["div",1,2],"$n"],["coefficients",3,0,1,2,1]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "weighted-partitions",
+    "family": "combinatorics-generating",
+    "tier": "composition",
+    "scope": "Multiply two infinite series for partitions into twos and threes, weighting every three by n",
+    "template": {
+      "parameters": {"n": [-1,2]},
+      "where": ["generating",["mul",["div",["series",1],["series",1,0,-1]],["div",["series",1],["series",1,0,0,["neg","$n"]]]],["coefficients",0,1,6,12]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":4,"refute":["prove"]}]
+  },
+  {
+    "id": "nested-quotient",
+    "family": "combinatorics-generating",
+    "tier": "composition",
+    "scope": "Divide a shifted binomial cube by a sum containing an infinite geometric series",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["generating",["div",["sub",["pow",["series",1,1],3],["series",1]],["add",["series",1],["div",["series",0,"$n"],["series",1,-1]]]],["coefficients",0,1,2,3,4]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":5,"refute":[]}]
+  },
+  {
+    "id": "domino-tilings",
+    "family": "combinatorics-generating",
+    "tier": "scale",
+    "scope": "Extract the coefficient of degree 128 in 1/(1−z−z²), counting tilings by unit squares and dominoes",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["generating",["div",["series",1],["series",1,-1,["neg","$n"]]],["coefficients",128]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "mixture-median",
+    "family": "probability-distributions",
+    "tier": "core",
+    "scope": "A point mass with invalid, zero or positive uniform weight and three queries including the lower median",
+    "template": {
+      "parameters": {"n": [-1,0,3]},
+      "where": ["distribution",["mixture",["atom",1,0],["uniform","$n",0,2]],["mass",1],["open",0,1],["quantile",["div",1,2]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "uniform-width",
+    "family": "probability-distributions",
+    "tier": "boundary",
+    "scope": "Reversed, zero and positive widths with an undefined cutoff and a quantile level of zero",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["distribution",["mixture",["uniform",1,0,"$n"]],["below",0],["cdf",1],["quantile",0],["mass",["div",1,0]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":0,"refute":["one"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "repeated-atoms",
+    "family": "probability-distributions",
+    "tier": "boundary",
+    "scope": "Repeated atoms, a singleton, an empty interval and an undefined endpoint at zero or positive weight",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["distribution",["mixture",["atom",1,1],["atom",1,1],["atom",2,3],["uniform","$n",0,["div",1,0]]],["below",1],["cdf",1],["mass",1],["closed",1,1],["open",1,1],["closed",3,1]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "interval-endpoints",
+    "family": "probability-distributions",
+    "tier": "composition",
+    "scope": "Compare all four endpoint conventions with atoms at both ends of a continuous interval",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["distribution",["mixture",["atom",1,0],["atom",2,1],["uniform",1,-1,1]],["open",0,"$n"],["closed",0,"$n"],["leftclosed",0,"$n"],["rightclosed",0,"$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":4,"refute":["prove"]}]
+  },
+  {
+    "id": "overlapping-uniforms",
+    "family": "probability-distributions",
+    "tier": "composition",
+    "scope": "Invert the cumulative probability at a breakpoint and inside the overlap of two uniforms",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["distribution",["mixture",["uniform",1,0,2],["uniform",1,1,3]],["quantile",["div","$n",4]],["cdf","$n"],["mass","$n"],["closed",0,"$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "narrow-uniform",
+    "family": "probability-distributions",
+    "tier": "scale",
+    "scope": "The lower third quantile in a continuous interval of width 10⁻³⁰ near both signs of 10³⁰",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000,1000000000000000000000000000000]},
+      "where": ["distribution",["mixture",["uniform",1,"$n",["add","$n",["div",1,["abs","$n"]]]]],["quantile",["div",1,3]]],
+      "questions": [{"ask":"unique"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":1,"refute":["prove"]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "sublevel-interiors",
+    "family": "topology-spaces",
+    "tier": "core",
+    "scope": "The subbasis isolates one point by intersection while two points share a neighborhood",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["topology",["space",4,["points",0,1,3],["points",1,2]],["members",["interior",["sublevel","$n",["values",-1,0,1,2]]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "empty-topology",
+    "family": "topology-spaces",
+    "tier": "boundary",
+    "scope": "On the empty space the empty family is a basis and the empty map is continuous, even beside an undefined threshold",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["topology",["space",0],["basis"],["continuous",["space",0],["map"]],["size",["sublevel",["div",1,"$n"],["values"]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":["prove"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "indiscrete-boundary",
+    "family": "topology-spaces",
+    "tier": "boundary",
+    "scope": "A proper nonempty sublevel has full boundary in the indiscrete topology and the full set has empty boundary",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["topology",["space",3],["open",["sublevel","$n",["values",0,0,1]]],["closed",["sublevel","$n",["values",0,0,1]]],["size",["closure",["sublevel","$n",["values",0,0,1]]]],["size",["boundary",["sublevel","$n",["values",0,0,1]]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "basis-refinement",
+    "family": "topology-spaces",
+    "tier": "composition",
+    "scope": "Complete a basis by adding the missing intersection and take the interior of a sublevel closure",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["topology",["space",3,["points",0,1],["points",1,2]],["basis",["points",0,1],["points",1,2]],["basis",["points",0,1],["points",1,2],["points",1]],["size",["interior",["closure",["sublevel","$n",["values",0,1,2]]]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "open-preimages",
+    "family": "topology-spaces",
+    "tier": "composition",
+    "scope": "Compare continuous and discontinuous maps to a two-point space alongside a minimal open neighborhood and sublevel",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["topology",["space",4,["points",0,1,3],["points",1,2]],["continuous",["space",2,["points",1]],["map",0,1,0,0]],["continuous",["space",2,["points",1]],["map",1,0,0,0]],["size",["neighborhood",0]],["members",["sublevel","$n",["values",2,2,1,2]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"},{"ask":"max"}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "discrete-closure",
+    "family": "topology-spaces",
+    "tier": "scale",
+    "scope": "Certify the size bound for the closure of two points in a discrete space with 4,294,967,296 opens",
+    "template": {
+      "parameters": {"n": [2]},
+      "where": ["topology",["space",32,["points",0],["points",1],["points",2],["points",3],["points",4],["points",5],["points",6],["points",7],["points",8],["points",9],["points",10],["points",11],["points",12],["points",13],["points",14],["points",15],["points",16],["points",17],["points",18],["points",19],["points",20],["points",21],["points",22],["points",23],["points",24],["points",25],["points",26],["points",27],["points",28],["points",29],["points",30],["points",31]],["size",["closure",["points",7,31]]]],
+      "questions": [{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
   }
 ]

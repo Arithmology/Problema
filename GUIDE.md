@@ -276,7 +276,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all nineteen families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all twenty-nine families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -1239,6 +1239,501 @@ a limit of 12. Each column or query argument allows 127 term nodes, with
 and bounded exact arithmetic. Verification can still exhaust its budget.
 The [typed interface](Problema/Estimation.lean) also accepts arbitrary total
 rational transformations and binary functions.
+
+## Finite hypothesis tests and confidence intervals
+
+Which success probabilities survive a lower-tail test after one success
+in two independent trials? Save this as `test.json` and run
+`problema generate test.json --require-coverage`.
+
+```json
+{
+  "where": ["inference", ["lower"], ["div",1,2],
+    ["models",
+      ["law", ["div",1,2], ["sum",2,["sample",["weights",1,1],["values",0,1]]]],
+      ["law", ["div",3,4], ["sum",2,["sample",["weights",1,3],["values",0,1]]]]
+    ],
+    ["confidence",1]
+  ],
+  "ask": "all"
+}
+```
+
+The two probabilities of at most one success are $3/4$ and $7/16$.
+At level $1/2$ only the label $1/2$ survives. [The example](examples/inference.json)
+varies the count from zero to two, yielding an empty set, a singleton
+and then both labels. Run all eight questions on this grid or prove
+them for every integer observation.
+
+```sh
+problema family examples/inference.json
+problema family examples/inference.json --symbolic
+```
+
+Use `["inference",tail,level,["models",law,…],query,…]`. Each
+`["law",label,design]` gives the distribution of the same statistic
+under one hypothesis. Use a weighted `sample` or the `sum` or `average`
+of independent copies of a binary sample. Model indices start at zero.
+Choose `["upper"]` for large observations, `["lower"]` for small ones
+or `["twosided"]` for large absolute distances from the tested label.
+
+| Query | Result |
+| --- | --- |
+| `["pvalue",i,z]` | Probability under model $i$ of an observation at least as extreme as $z$, including ties |
+| `["reject",i,z]` | 1 if the p-value is at most the level, 0 otherwise |
+| `["size",i]` | Probability of rejecting $i$ when $i$ is true |
+| `["power",i,j]`, `["beta",i,j]` | Probabilities of rejecting and retaining $i$ when $j$ is true |
+| `["confidence",z]` | Labels with at least one retained model |
+| `["interval",z]` | Smallest and largest retained labels, empty if none survive |
+
+All eight questions apply to distinct defined results. Ask one query at
+a time to preserve its identity. Interval endpoints can span gaps in
+the accepted set. Coverage of at least $1-\alpha$ assumes a listed model
+is true and the score and level were fixed before observing the statistic.
+
+An undefined label, invalid sample or level outside $[0,1]$ leaves no
+results. The level and all weights must be defined. Weights must be
+nonnegative with positive total and values defined at positive weights.
+An undefined observation omits only its query.
+
+The CLI allows 16 models, 16 queries and 64 candidate results. Use up to
+64 rows for a single sample or two rows for 1 to 32 repeated draws.
+Indices and draw counts are fixed integers. Other arguments are rational
+terms of depth at most 12 with 127 nodes per column or argument and
+256 overall. The client budgets 4,096 draw combinations and tail
+comparisons together. Concrete sampling arithmetic and total model
+weights have an 8,192-bit limit. The [typed interface](Problema/Inference.lean)
+accepts arbitrary finite estimation designs and total rational scores.
+
+## Finite sums
+
+The first $10^{30}$ odd numbers sum to $10^{60}$. This request checks
+the result by converting a polynomial to the binomial basis.
+
+```json
+{
+  "where": ["summation",
+    ["sum",1000000000000000000000000000000,["powers",1,2,["values",0,1]]]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["summation",["sum",m,s],…]` for sums of $s_i$ from $i=0$ through
+$m-1$. All eight [rational questions](#exact-rational-values) apply to the
+distinct defined sums. Every scalar must be defined, even for zero terms.
+A defined empty sum is zero.
+
+| Summand | Term at index $i$ |
+|---|---|
+| `["powers",a,h,["values",c0,c1,…]]` | $P(a+hi)$ with $P(x)=c_0+c_1x+\cdots$ |
+| `["geometric",q,a,h,["values",c0,c1,…]]` | $q^i P(a+hi)$ with $0^0=1$ |
+| `["delta",s]` | $s_{i+1}-s_i$ |
+| `["add",s,t]`, `["sub",s,t]` | $s_i+t_i$ and $s_i-t_i$ |
+
+An empty coefficient list represents zero. Starts, steps, ratios and
+coefficients take exact rational expressions. [The example](examples/summation.json)
+compares the sum of $k/n$ with the sum of $(k/n)^3$ for $1\le k\le8$.
+At $n=0$ neither is defined. At $n=6$ both equal 6. At $n=1$ the sums
+are 36 and 1,296.
+
+```sh
+problema family examples/summation.json
+problema family examples/summation.json --symbolic
+```
+
+The CLI accepts up to 32 sums, degree through 12, summand depth 8, scalar depth
+12 and 127 summand and scalar nodes in total. Lengths are fixed integers
+from zero through $10^{30}$. A summand containing `geometric` limits the
+length to 64 and its product with each ratio's expression size to 192.
+Reduced results, including intermediate summands, allow 8,192 bits per
+numerator and denominator. Infinite series remain outside this fragment.
+
+## Coordinate geometry
+
+How far is $(2,4)$ from the line $x+2y=1$? Ask for the squared
+distance to its nearest point.
+
+```json
+{
+  "where": ["coordinate",
+    ["distancesquared",["xy",2,4],["foot",["xy",2,4],["line",1,2,1]]]
+  ],
+  "ask": "unique"
+}
+```
+
+The foot is $(1/5,2/5)$. The squared distance is $81/5$.
+
+Use `["coordinate",query,…]`. All eight [rational questions](#exact-rational-values)
+apply to the distinct defined scalar results. Write each input point $A,B$
+as `["xy",x,y]` with rational expressions for its coordinates.
+
+| Affine locus $L$ | Condition on a point $P=(x,y)$ |
+| --- | --- |
+| `["line",a,b,c]` | $ax+by=c$ |
+| `["through",A,B]` | $A,B,P$ are collinear |
+| `["bisector",A,B]` | $P$ is equidistant from $A$ and $B$ |
+| `["radical",A,r,B,s]` | $d(P,A)^2-r=d(P,B)^2-s$ |
+
+A point $P$ or $Q$ in a query can be an input point, `["midpoint",A,B]`,
+`["intersection",L,M]` for two affine loci, or `["foot",A,L]` for the
+nearest point to $A$ on $L$. Parallel or coincident lines have no unique
+intersection. Identical endpoints in `through` or `bisector` give the
+whole plane, where the nearest point to $A$ is $A$. Empty loci have no
+nearest point. Undefined inputs or constructions omit only affected queries.
+
+| Query | Result |
+| --- | --- |
+| `["abscissa",P]`, `["ordinate",P]` | The $x$ or $y$ coordinate |
+| `["distancesquared",P,Q]` | Squared Euclidean distance |
+| `["incident",P,L]` | 1 if $P$ lies on $L$, otherwise 0 |
+| `["oncircle",P,Q,r]` | 1 if $d(P,Q)^2=r$, otherwise 0 |
+
+All scalars accept [rational terms](#exact-rational-values). Circle arguments
+use squared radii. A negative value makes `oncircle` false. The radical
+equation accepts any rational offsets. Circle intersections are outside
+this fragment.
+
+[The example](examples/coordinate.json) reads the coordinates where
+$x=1$ meets $x+ny=3$. The result sets for $n=0,2,1$ are respectively
+empty, $\{1\}$ and $\{1,2\}$.
+
+```sh
+problema family examples/coordinate.json
+problema family examples/coordinate.json --symbolic
+```
+
+The CLI accepts 64 queries, 256 scalar term nodes in total and 127 nodes
+at depth at most 12 per term. Reduced results allow up to 8,192 bits each
+for numerator and denominator. Verification can still exhaust its budget.
+
+## Rational matrices
+
+The [matrix example](examples/matrices.json) asks for the distinct components
+of the solution of $x+y=2$ and $ny=2$. Run
+`problema family examples/matrices.json --symbolic` to certify all eight
+questions for every integer $n$. At $n=4$ the concrete request is
+
+```json
+{
+  "where": ["matrices",
+    ["entries",["mul",
+      ["inverse",["matrix",["row",1,1],["row",0,4]]],
+      ["matrix",["row",2],["row",2]]
+    ]]
+  ],
+  "ask": "all"
+}
+```
+
+The components are $3/2$ and $1/2$. At $n=2$ both components are 1, so
+the count is one. At $n=0$ the inverse is undefined and the count is zero.
+
+Use `["matrices",query,…]`. All eight [rational questions](#exact-rational-values)
+apply to distinct defined results. Use `["entry",A,i,j]` for one entry
+with zero-based row and column, `["entries",A]` for all entries in row
+order, `["trace",A]` for the diagonal sum or `["determinant",A]` for the
+determinant. The last two require a square matrix.
+
+| Expression | Result |
+| --- | --- |
+| `["matrix",["row",a,…],…]` | Equal-length rows of rational terms |
+| `["identity",k]` | Identity of order $k$ |
+| `["add",A,B]`, `["sub",A,B]` | Entrywise sum or difference of equal shapes |
+| `["scale",c,A]`, `["transpose",A]` | Scalar multiple or transpose |
+| `["mul",A,B]` | Matrix product with matching inner dimensions |
+| `["power",A,e]` | Square matrix raised to $e$, including the identity at zero |
+| `["inverse",A]` | Two-sided inverse of a nonsingular square matrix |
+
+An undefined scalar or singular inverse invalidates the expression that
+uses it, even at exponent zero. Independent queries still contribute.
+Use fixed integer indices, dimensions from 1 to 8, orders up to 3 for
+determinants and inverses, and exponents from 0 to 64.
+
+The CLI allows 64 scalar results before deduplication and 256 matrix and
+rational nodes combined. Matrix depth is at most 10. Each rational term
+allows depth 12 and 127 nodes. Products cost $mnk$ for shapes $m×n$ and
+$n×k$, inverses cost $n^3$ and powers cost $en^3$, with 4,096 units per
+request. A separate growth limit of 64 starts at one for literals and
+zero for identities. Binary operations add the two sizes, scaling adds
+one, transpose preserves size, powers multiply by the exponent and
+inverses multiply by the order. Concrete rational arithmetic allows
+8,192 bits per reduced numerator or denominator.
+
+## Multivariate polynomial identities
+
+Use `["polynomial",d,P,query,…]` for a polynomial in $d$ variables
+over the rationals. A monomial lists one exponent per variable.
+For example, the following checks $(X+Y)(X-Y)=X^2-Y^2$ at every
+rational point. The answer is `[1,1]`, the rational number one.
+
+```json
+{
+  "where": ["polynomial",2,
+    ["mul",["add",["monomial",1,0],["monomial",0,1]],
+           ["sub",["monomial",1,0],["monomial",0,1]]],
+    ["identity",["sub",["monomial",2,0],["monomial",0,2]]]
+  ],
+  "ask": "unique"
+}
+```
+
+Combine `["monomial",e₁,…,e_d]` and [rational terms](#exact-rational-values)
+with binary `add`, `sub`, `mul`, unary `neg` and `["pow",P,k]`.
+Division is available inside scalar terms. Every defined expression
+raised to power zero gives one. An undefined scalar invalidates its
+expression, including under multiplication by zero or a zeroth power.
+
+| Query | Result |
+| --- | --- |
+| `["identity",Q]` | 1 if $P=Q$ everywhere, 0 otherwise |
+| `["coefficient",e₁,…,e_d]` | Coefficient of that monomial, zero if absent |
+| `["coefficients"]` | Distinct nonzero coefficients in increasing order |
+| `["evaluate",x₁,…,x_d]` | Value at the given rational point |
+
+All eight rational questions apply to the distinct defined results.
+An undefined $P$ yields no results. An undefined query argument omits
+only that query. The [example](examples/polynomial.json) tests
+$(X/n+nY)^2$ for $n=0,1,2$ and supports `--symbolic`.
+
+The CLI accepts fixed dimensions 0–8 and fixed nonnegative exponents.
+Powers, total degree, potential monomials per stage, queries and potential
+results each have a limit of 64. Validation allows 4,096 monomial products,
+polynomial depth 10 and 256 expression and scalar nodes. Rational terms
+allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
+factors before cancellation. Verification can still exhaust its budget.
+
+## Affine recurrences
+
+Starting with $(0,1)$, replace $(x,y)$ by $(y,x+y)$ at every step.
+Which values appear in the two coordinates after eight steps?
+
+```json
+{
+  "where": ["recurrence",
+    ["initial",0,1],
+    ["step",["affine",0,0,1],["affine",0,1,1]],
+    ["at",8,["affine",0,1,0]],
+    ["at",8,["affine",0,0,1]]
+  ],
+  "ask": "all"
+}
+```
+
+The answer is `[[21,1],[34,1]]`, the reduced fractions for $F_8$ and
+$F_9$. Use `["recurrence",["initial",…],["step",row,…],query,…]`.
+Index zero gives the initial state. Each row `["affine",b,a,…]` adds
+the constant $b$ to a weighted sum of the current coordinates. Supply one
+coefficient per coordinate and one update row per new coordinate.
+All rows use the same old state. A query `["at",t,row]` evaluates its
+row on the state at index $t$.
+
+Use [exact rational expressions](#exact-rational-values) for all entries.
+An undefined seed or step coefficient leaves the whole set empty, even
+at index zero. An undefined observation omits only that query. All eight
+questions apply to the distinct defined values. [The example](examples/recurrence.json)
+varies the second seed from undefined to zero to one.
+
+```sh
+problema family examples/recurrence.json
+problema family examples/recurrence.json --symbolic
+```
+
+The CLI allows $1\le d\le 8$ coordinates, 64 observations and fixed
+indices from 0 to $10^{30}$. The sum of $(d+1)^3$ times the bit length
+of each index is at most 4,096, counting zero as zero bits. Terms allow
+depth 12 and 127 nodes each, 256 nodes in total and a separate bound.
+Concrete dot products allow 8,192 bits per reduced numerator or denominator
+at each addition. The [proof](Problema/Recurrence.lean) covers arbitrary
+finite dimensions and natural indices for fixed affine updates.
+
+## Counting by inclusion-exclusion
+
+How many ordered pairs on $0,1,2$ meet both $\{0,1\}$ and $\{1,2\}$?
+
+```json
+{
+  "where": ["counting",3,["groups",["labels",0,1],["labels",1,2]],
+    ["words",2,2],["injections",2,2]],
+  "ask": "all"
+}
+```
+
+Seven of the nine pairs qualify. Only $(0,0)$ and $(2,2)$ miss a group.
+Forbidding repeated letters also removes $(1,1)$, leaving six. The answer
+is `[[7,1],[6,1]]`. All eight [rational questions](#exact-rational-values)
+apply to distinct defined results. Here `count` returns 2. Use `unique`
+with a single query to obtain its value.
+
+Use `["counting",m,["groups",["labels",…],…],query,…]`. The alphabet is
+$0,\ldots,m-1$. Each query `["words",k,t]` counts length-$k$ words
+meeting exactly $t$ groups. Use `["injections",k,t]` to forbid repeated
+letters. A group is met if any of its labels occurs. Duplicate groups
+count separately. Duplicate labels within one group have no effect.
+Labels outside the alphabet never occur. The empty word meets zero groups.
+
+The size $m$, each label and $t$ are rational expressions that must yield
+nonnegative integers. Invalid sizes or labels leave no results. An invalid
+$t$ omits its query. An impossible valid request gives zero.
+
+```sh
+problema family examples/counting.json
+problema family examples/counting.json --symbolic
+```
+
+The CLI takes fixed lengths from 0 to 64, up to 7 groups, 32 labels in
+total and 32 queries. The expressions share 127 nodes with depth at most
+12. The bound has its own budget. With $g$ groups and $L$ labels, the
+work limit is $3^g\sum_q(1+L+k_q)\le 65{,}536$. Concrete results must
+fit in 8,192 bits. The [typed proof](Problema/CountingSieve.lean) covers
+arbitrary finite inputs.
+
+## Ordinary generating functions
+
+How many ways can unit squares and dominoes cover a strip of length 128?
+A tile contributes $z$ or $z^2$, so an ordered row has generating function
+$1/(1-z-z^2)$. Save this as `tilings.json` and run
+`problema generate tilings.json --require-coverage`.
+
+```json
+{
+  "where": ["generating",
+    ["div",["series",1],["series",1,-1,-1]],
+    ["coefficients",128]
+  ],
+  "ask": "unique"
+}
+```
+
+The coefficient is $407305795904080553832073954$. Each new coefficient
+adds the previous two, starting at $1,1$. The checker computes just the
+first 129 coefficients.
+
+Use `["generating",F,["coefficients",d,…]]`. The eight questions from
+[exact rational values](#exact-rational-values) apply to the distinct
+defined values $[z^d]F$. Use `unique` for one degree. Equal coefficients
+count once even when they come from different degrees.
+
+| Expression | Meaning |
+| --- | --- |
+| `["series",a,b,…]` | $a+bz+\cdots$, followed by zeros. An empty list gives zero. |
+| `["add",F,G]`, `["sub",F,G]` | Sum and difference |
+| `["mul",F,G]`, `["pow",F,k]` | Cauchy product and natural power, with $F^0=1$ |
+| `["div",F,G]` | Formal quotient, requiring $G(0)\ne0$ |
+
+All input coefficients must be defined rational terms, including those
+above the requested degrees and inside zeroth powers. An undefined
+expression or an empty request yields no values. [The example](examples/generating.json)
+uses all eight questions for the first three coefficients of $1/(n-z)$.
+
+```sh
+problema family examples/generating.json
+problema family examples/generating.json --symbolic
+```
+
+The CLI accepts up to 64 coefficients per leaf and 64 requests. Degrees
+are fixed integers from 0 to 128. Exponents are fixed from 0 to 64, with
+product at most 64 along each branch when zeros count as ones. Series and
+rational terms each allow depth 12, with 127 scalar nodes per leaf and
+256 series and scalar nodes combined. Let $N$ be one plus the largest
+degree (1 for no requests), $B$ the number of binary series operations
+and $K$ the sum of exponents. The CLI requires $N^2(B+K)\le 16{,}641$
+and limits reduced coefficient numerators and denominators to 8,192
+bits. Verification can still exhaust its budget.
+
+## Discrete and continuous distributions
+
+A wait is zero one time in four. Otherwise it is uniform between zero
+and two minutes. What is the median wait? Save this as `wait.json` and
+run `problema generate wait.json --require-coverage`.
+
+```json
+{
+  "where": ["distribution",
+    ["mixture",["atom",1,0],["uniform",3,0,2]],
+    ["quantile",["div",1,2]]
+  ],
+  "ask": "unique"
+}
+```
+
+The median is $2/3$ minute. At that point the atom contributes $1/4$
+and the uniform contributes $(3/4)(1/3)=1/4$ to the cumulative probability.
+
+Use `["distribution",["mixture",component,…],query,…]`. Components are
+`["atom",weight,x]` or `["uniform",weight,a,b]`. Atoms can repeat and
+intervals can overlap. All scalars accept [rational terms](#exact-rational-values).
+Weights must be defined and nonnegative with positive total. Positive
+weights require defined locations and $a<b$ for uniforms. Invalid mixtures
+yield no results. Undefined query arguments omit just that query.
+
+| Query | Result |
+| --- | --- |
+| `["below",x]`, `["cdf",x]` | $P(X<x)$ and $P(X\le x)$ |
+| `["mass",x]` | $P(X=x)$, zero for a purely continuous law |
+| `["open",a,b]`, `["closed",a,b]` | Probability of $(a,b)$ or $[a,b]$ |
+| `["leftclosed",a,b]`, `["rightclosed",a,b]` | Probability of $[a,b)$ or $(a,b]$ |
+| `["quantile",p]` | First point where the CDF reaches or exceeds $p$, defined for $0<p\le1$ |
+
+Empty intervals have probability zero. The eight questions concern distinct
+defined query results. [The example](examples/distribution.json) varies the
+uniform weight. Run `problema family examples/distribution.json --symbolic`
+to check all eight questions for every integer weight.
+
+The CLI allows $m\le32$ components and $q\le32$ queries, including $k$
+quantiles, with $m(q+mk)\le1024$. Each term allows 127 nodes and depth 12,
+with 192 nodes across the mixture and queries. The Rust sweep bounds reduced
+numerators and denominators at 8,192 bits. Verification can still reach
+resource limits.
+
+## Finite topological spaces
+
+The two subbasic opens $\{0,1\}$ and $\{1,2\}$ intersect in $\{1\}$.
+Consequently the map below is continuous. The only proper nonempty open
+in the target has preimage $\{1\}$. The answer is $1$.
+
+```json
+{
+  "where": ["topology",["space",3,["points",0,1],["points",1,2]],
+    ["continuous",["space",2,["points",1]],["map",0,1,0]]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["topology",space,query,…]`. A space `["space",k,P,…]` has points
+$0,\ldots,k-1$ and the topology generated by the listed sets
+`P = ["points",i,…]`. An empty list of generators gives the indiscrete
+topology. Repeated indices have no effect.
+
+A selection `A` is a point list, `["neighborhood",i]` for the smallest
+open containing $i$, or `["sublevel",t,["values",h,…]]` for the points
+with $h_i\le t$. Supply one height per point. Undefined rational heights
+or an undefined threshold omit that query. Wrap any selection in `["interior",A]`,
+`["closure",A]` or `["boundary",A]`.
+
+| Query | Result |
+| --- | --- |
+| `["members",A]` | Each point index in the selection |
+| `["size",A]` | Number of selected points |
+| `["open",A]`, `["closed",A]` | Whether the selection is open or closed, respectively |
+| `["basis",P,…]` | Whether the listed sets form a basis for this topology |
+| `["continuous",target,["map",j,…]]` | Whether the map is continuous, with one target index per source point in order |
+
+Tests yield $1$ for true and $0$ for false. The eight
+[rational questions](#exact-rational-values) apply to the distinct
+defined results. [The example](examples/topology.json) gives an empty
+interior, then one point, then two. Check every integer threshold with
+`problema family examples/topology.json --symbolic`.
+
+Point counts, indices and maps are fixed literals. The CLI accepts 0–32
+points per space, up to 32 sets per subbasis or basis, 32 indices per
+set and 16 queries. Selection depth is at most 4 including the leaf.
+Rational terms share 127 nodes with depth at most 12. Subbases and
+proposed bases share 4,096 entries, counting each family, set and listed
+index. Both concrete and symbolic requests allow at most 128 potential
+results and 131,072 estimated operations across nested point tests.
 
 ## Single-variable integer constraints
 

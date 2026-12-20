@@ -1,4 +1,4 @@
-import Problema.Standard
+import Problema
 
 open Problema Problema.Standard Problema.Lattice
 
@@ -292,3 +292,228 @@ example (w : Rat) :
 #guard (meansAt 0).answers.unique.value == some (1,0)
 #guard (meansAt 3).answers.count.value == some (some 3)
 #guard (meansAt 3).answers.prove.value.isNone
+
+namespace InvertedTests
+open Problema Problema.Standard
+
+-- Keep the denominator of each success probability compatible with the
+-- observed count in two independent trials.
+def trials (p : Rat) : Inference.Model :=
+  ⟨some p,.draws (· + ·) 2 (.sample [some (1-p),some p] [some 0,some 1])⟩
+def test (k : Rat) : Inferences.Input :=
+  ⟨Inference.lower,some (1/2),[trials (1/2),trials (3/4)],[.confidence (some k)],some (1/2)⟩
+def annotate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def retained (k : Rat) := annotate.solve (Inferences.run (test k))
+example (k : Rat) : Verified (annotate.design (Inferences.reference (test k))) (retained k) :=
+  (Inferences.composable.2 (test k) _ annotate).1
+#guard (retained 0).answers.one.value.isNone
+#guard (retained 1).answers.unique.value == some (2,Rat.mk' 1 2)
+#guard (retained 2).answers.count.value == some (some 2)
+#guard (retained 2).answers.prove.value.isNone
+
+end InvertedTests
+
+namespace OddSums
+open Problema Problema.Standard
+
+-- Δ(i²) and 2i+1 give the same total at every length.
+def sums (n : Nat) : Summations.Input :=
+  ⟨[(n, some (.delta fun i => (i : Rat)^2)), (n, some (.grid 1 2 1 [0,1]))],
+    some ((n : Rat)^2)⟩
+def attach : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result (n : Nat) := attach.solve (Summations.run (sums n))
+example (n : Nat) : Verified (attach.design (Summations.reference (sums n))) (result n) :=
+  (Summations.composable.2 (sums n) _ attach).1
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result (10^30)).answers.unique.value == some ((10 : Int)^60,(10 : Rat)^60)
+#guard (result (10^30)).answers.prove.value.isSome
+
+end OddSums
+
+namespace CoordinateExample
+open Problema Problema.Standard
+
+-- Read both coordinates of the unique intersection of x = 1 and x + ny = 3.
+-- Keep the reduced denominator alongside each distinct coordinate.
+def axes (n : Rat) : Coordinates.Input :=
+  let p := Coordinate.Construction.intersection (some (.line 1 0 1)) (some (.line 1 n 3))
+  ⟨[.abscissa p,.ordinate p],some 1⟩
+def pair : Steps Rat (Nat × Rat) := .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (n : Rat) := pair.solve (Coordinates.run (axes n))
+example (n : Rat) : Verified (pair.design (Coordinates.reference (axes n))) (result n) :=
+  (Coordinates.composable.2 (axes n) _ pair).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 2).answers.unique.value == some (1,1)
+#guard (result 3).answers.all.value.isSome
+#guard (result 3).answers.count.value == some (some 2)
+#guard (result 3).answers.min.value == some (3,Rat.mk' 2 3)
+#guard (result 3).answers.max.value == some (1,1)
+#guard (result 3).answers.prove.value.isSome
+#guard (match (result 3).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end CoordinateExample
+
+namespace MatrixComponents
+
+open Problema Problema.Standard
+
+-- Distinct components of the solution of x + y = 2 and n y = 2.
+def system (n : Rat) : Matrices.Input :=
+  let a := Matrix.Expr.literal 2 2 [[some 1,some 1],[some 0,some n]]
+  let b := Matrix.Expr.literal 2 1 [[some 2],[some 2]]
+  ⟨[.entries (.mul (.inverse a (by decide)) b)], some 1⟩
+
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def components (n : Rat) := decorate.solve (Matrices.run (system n))
+example (n : Rat) : Verified (decorate.design (Matrices.reference (system n))) (components n) :=
+  (Matrices.composable.2 (system n) _ decorate).1
+#guard (components 0).answers.one.value.isNone
+#guard (components 2).answers.unique.value == some (1,1)
+#guard (components 4).answers.min.value == some (2,1/2)
+#guard (components 4).answers.max.value == some (2,3/2)
+#guard (components 4).answers.prove.value.isNone
+
+end MatrixComponents
+
+namespace PolynomialExample
+open Problema Problema.Standard
+
+-- In (X + rY)² compare the mixed coefficient with the value at (1, 0).
+def square (r : Rat) : Polynomials.Input :=
+  ⟨2, some (.pow (.add (.monomial ⟨[1,0], by decide⟩)
+    (.mul (.const r) (.monomial ⟨[0,1], by decide⟩))) 2),
+    [.coefficient ⟨[1,1], by decide⟩, .evaluate [some 1,some 0]], some 1⟩
+def attach : Steps Rat (Nat × Rat) := .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (r : Rat) := attach.solve (Polynomials.run (square r))
+example (r : Rat) :
+    Verified (attach.design (Polynomials.reference (square r))) (result r) :=
+  (Polynomials.composable.2 (square r) _ attach).1
+
+#guard (result (1/2)).answers.unique.value == some (1,1)
+#guard (result (3/4)).answers.count.value == some (some 2)
+#guard (result (3/4)).answers.max.value == some (2,3/2)
+#guard (result (3/4)).answers.prove.value.isNone
+
+end PolynomialExample
+
+namespace FibonacciObservations
+open Problema Problema.Standard
+
+-- Keep the denominator alongside each coordinate of a Fibonacci state.
+def sample (n : Nat) : Recurrences.Input :=
+  ⟨[some 0,some 1], [[some 0,some 0,some 1],[some 0,some 1,some 1]],
+    [(n,[some 0,some 1,some 0]), (n,[some 0,some 0,some 1])], some 21⟩
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (n : Nat) := decorate.solve (Recurrences.run (sample n))
+
+example (n : Nat) : Verified (decorate.design (Recurrences.reference (sample n))) (result n) :=
+  (Recurrences.composable.2 (sample n) _ decorate).1
+#guard (result 8).answers.one.value == some (1,21)
+#guard (result 1).answers.unique.value == some (1,1)
+#guard (result 8).answers.all.value.isSome
+#guard (result 8).answers.count.value == some (some 2)
+#guard (result 8).answers.min.value == some (1,21)
+#guard (result 8).answers.max.value == some (1,34)
+#guard (result 8).answers.prove.value.isNone
+#guard (match (result 8).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FibonacciObservations
+
+namespace GroupCoverage
+open Problema Problema.Standard
+
+-- Two overlapping groups. A letter 1 hits both. Keep a second
+-- coordinate recording how many of the ordered pairs remain.
+def pairs (m : Rat) : Counts.Input :=
+  ⟨some m, [[some 0,some 1],[some 1,some 2]],
+    [⟨.words,2,some 2⟩,⟨.injections,2,some 2⟩], some 6⟩
+def complement (m : Rat) : Steps Rat (Rat × Rat) :=
+  .thenDo (.thenDo .start (.define (fun x => m*m - x))) .swap
+def totals (m : Rat) := (complement m).solve (Counts.run (pairs m))
+example (m : Rat) :
+    Verified ((complement m).design (Counts.reference (pairs m))) (totals m) :=
+  (Counts.composable.2 (pairs m) _ (complement m)).1
+#guard (totals (-1)).answers.one.value.isNone
+#guard (totals 1).answers.unique.value == some (1,0)
+#guard (totals 3).answers.min.value == some (3,6)
+#guard (totals 3).answers.max.value == some (2,7)
+#guard (totals 3).answers.prove.value.isNone
+
+end GroupCoverage
+
+namespace GeneratingExample
+open Problema Problema.Standard
+
+-- Count partitions into twos and threes, giving every three weight w.
+-- Preserve the denominator of each distinct coefficient.
+def partitions (w : Rat) : GeneratingFunctions.Input :=
+  ⟨.mul (.div (.series [some 1]) (.series [some 1,some 0,some (-1)]))
+    (.div (.series [some 1]) (.series [some 1,some 0,some 0,some (-w)])),
+    [0,1,6,12], some 3⟩
+def annotate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def totals (w : Rat) := annotate.solve (GeneratingFunctions.run (partitions w))
+
+example (w : Rat) :
+    Verified (annotate.design (GeneratingFunctions.reference (partitions w))) (totals w) :=
+  (GeneratingFunctions.composable.2 (partitions w) _ annotate).1
+
+#guard (totals 1).answers.count.value == some (some 4)
+#guard (totals 1).answers.prove.value.isSome
+#guard (totals 2).answers.prove.value.isNone
+#guard (totals (1/2)).answers.max.value == some (16, Rat.mk' 21 16)
+
+end GeneratingExample
+
+namespace MixtureQueries
+open Problema Problema.Standard
+
+-- With probability 1/(1+w) the wait is zero. Otherwise the wait
+-- is uniform from zero to two. Keep each result's denominator.
+def waits (w : Rat) : Distributions.Input :=
+  ⟨[.atom (some 1) (some 0),.uniform (some w) (some 0) (some 2)],
+    [.mass (some 1),.interval false false (some 0) (some 1),.quantile (some (1/2))],
+    some (1/2)⟩
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (w : Rat) := decorate.solve (Distributions.run (waits w))
+example (w : Rat) :
+    Verified (decorate.design (Distributions.reference (waits w))) (result w) :=
+  (Distributions.composable.2 (waits w) _ decorate).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (1,0)
+#guard (result 3).answers.count.value == some (some 3)
+#guard (result 3).answers.max.value == some (3, Rat.mk' 2 3)
+#guard (result 3).answers.prove.value.isNone
+
+end MixtureQueries
+
+namespace TopologyExample
+
+open Problema Problema.Standard
+
+-- Intersect the two subbasic opens to isolate point 1. Points 0 and
+-- 3 have identical neighborhoods. Keep the point and its height.
+def sublevel (n : Int) : Topologies.Input :=
+  ⟨4,[Topology.points [0,1,3],Topology.points [1,2]],
+    [.members (.interior (.given (Topology.below (some (Rat.ofInt n))
+      [some (-1),some 0,some 1,some 2])))],some 1⟩
+def withHeight : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x-1)
+def result (n : Int) := withHeight.solve (Topologies.run (sublevel n))
+example (n : Int) :
+    Verified (withHeight.design (Topologies.reference (sublevel n))) (result n) :=
+  (Topologies.composable.2 (sublevel n) _ withHeight).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (1,0)
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result 1).answers.min.value == some (1,0)
+#guard (result 1).answers.max.value == some (2,1)
+#guard (result 1).answers.prove.value.isNone
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end TopologyExample

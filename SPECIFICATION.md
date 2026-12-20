@@ -674,6 +674,237 @@ membership on the original samples. The [Rust solver](src/estimation.rs)
 clears weight denominators and accumulates integer multiplicities in an
 ordered map. Its output still requires replay against the rational law.
 
+**Finite statistical inference.** Each model $i$ gives a rational label
+$\theta_i$ and an estimation design for the same observable $T$. Fix a
+score $s(\theta,t)$ and a level $\alpha\in[0,1]$. The [reference](Problema/Inference.lean)
+integrates indicators over the ordered samples of each model. It rejects
+$i$ at $z$ precisely when
+
+$$
+p_i(z)=P_i\{s(\theta_i,T)\ge s(\theta_i,z)\}\le\alpha.
+$$
+
+The CLI scores are $t$, $-t$ and $|t-\theta|$. Power against $j$ integrates
+the rejection indicator under $j$. Type II error integrates its complement.
+`Inference.power_beta` proves that these sum to one. For $j=i$ the rejection
+probability is the realized size. If there are rejected outcomes, the tail
+at the smallest rejected score contains them all. This gives
+`Inference.size_le` even with ties or unequal weights.
+
+`Inference.confidence_iff` characterizes inversion by the existence of
+a model with the given label and $p_i(z)>\alpha$. Under any listed true
+model its label is therefore retained with probability at least
+$1-\alpha$. The same guarantee applies to the closed interval between
+the extreme retained labels, empty when none survive. These are
+`Inference.coverage` and `Inference.interval_coverage`. The guarantees
+apply to the specified finite models.
+
+The [Rust candidate](src/inference.rs) accumulates integer tail counts
+in descending score order. The Lean evaluator filters the grouped
+distribution by the event and divides its mass by the full mass.
+`Inference.grouped_exact` transfers every event probability through
+`Estimation.Design.preserve`. `Inference.exact` then equates all
+results, including partial observations and invalid models.
+
+**Finite sums.** The [reference](Problema/Summation.lean) enumerates
+$i=0,\ldots,n-1$ and sums the terms in order. A basic term is
+$q^i P(a+hi)$ for a rational polynomial $P$ of arbitrary degree. Series
+admit pointwise addition and subtraction. The typed forward difference
+accepts any total $f:\mathbb N\to\mathbb Q$. Its sum is $f(n)-f(0)$.
+Undefined scalar data excludes the affected sum.
+
+The solver converts $P(a+hi)$ to the basis $B_k(i)=\binom{i}{k}$ by
+Horner's rule and $iB_k(i)=kB_k(i)+(k+1)B_{k+1}(i)$.
+For $W_k=\sum_{i<n}q^i B_k(i)$, Pascal's identity gives
+$W_k=B_{k+1}(n)$ when $q=1$. Otherwise
+$W_0=(q^n-1)/(q-1)$ and
+$W_{k+1}=(q^n B_{k+1}(n)-qW_k)/(q-1)$.
+`Summation.closed_form` proves that taking the dot product with these
+weights gives the enumerated sum. `Summation.exact` extends the result to
+every query list. The [Rust candidate](src/summation.rs) clears
+denominators and takes forward differences of polynomial samples. It
+directly sums bounded geometric terms. Lean and Nanoda check each release.
+
+**Coordinate geometry.** The [reference](Problema/Coordinate.lean) describes
+points over $\mathbb Q^2$ by their defining equations. Collinearity uses
+the signed area determinant. A radical axis compares squared distances
+minus offsets. Equal offsets give the equidistance locus. Each expression
+is affine in the test point. `Locus.sample_exact` proves that its values at
+$(0,0),(1,0),(0,1)$ recover the same coefficients as direct compilation.
+
+`Coordinate.meet_exact` proves that Cramer's rule returns a point exactly
+when it is the unique common solution. At determinant zero every common
+point admits a nonzero translation preserving both equations.
+`Coordinate.project_exact` characterizes the foot by minimum squared
+distance over the entire locus. If $F$ is the computed foot of $P$, every
+point $R$ on the locus satisfies
+$d(P,R)^2=d(P,F)^2+d(F,R)^2$. A zero normal gives the whole plane or
+the empty locus according to the constant.
+
+`Coordinate.identified` relates the finite rational results to the original
+construction predicates, including midpoint equations, coordinate readings,
+squared distances and incidence indicators. `Coordinate.exact` proves
+agreement with the executable solver. The [Rust candidate](src/coordinate.rs)
+uses homogeneous integer triples and cross products for lines, intersections
+and perpendiculars. Its reduced fractions still require replay.
+
+**Rational matrices.** The [typed language](Problema/Matrix.lean) indexes
+expressions by their finite row and column counts. It admits compatible
+rectangular sums, differences and products, scaling, transposition,
+identities and all natural powers. Determinants and inverses are restricted
+to order at most three. A literal with a missing coefficient or incorrect
+shape is undefined. Operations require every operand, including the base
+of a zeroth power. Queries select one entry, all entries in row order,
+the trace or the determinant. The domain contains distinct defined rationals.
+
+The reference defines products by finite sums, powers by iteration,
+determinants by cofactor expansion and inverses by $AB=BA=I$.
+`Matrix.inverse_iff` characterizes the adjugate computation by those two
+identities. Multiplicativity and `Matrix.singular_iff` establish that the
+inverse is absent exactly when the determinant vanishes. The checker
+tabulates products, squares repeatedly and evaluates the determinant by
+diagonal products. `Matrix.exact` proves equality of the complete query
+lists for every expression tree. The [Rust solver](src/matrices.rs)
+uses pivoted row reduction and repeated multiplication. Its proposals
+require independent replay.
+
+**Multivariate polynomial identities.** For any finite dimension $d$,
+the [reference](Problema/Polynomial.lean) expands sums, products and
+natural powers over $\mathbb Q$ by distribution, retaining repeated terms.
+An exponent vector $k$ denotes $\prod_i x_i^{k_i}$. Its coefficient
+is the sum of all matching contributions. Evaluation uses the original
+expression tree.
+
+`Polynomial.Expr.sparse` proves that normalization retains each key at
+most once with a nonzero coefficient. `Expr.preserve` proves equality
+of $\sum_k c_k f(k)$ for every rational-valued function of the exponent vector.
+This preserves individual coefficients and values at every point.
+For the converse, two distinct monomials differ at a point with one
+coordinate 2 and the rest 1. Subtracting a scaled evaluation eliminates
+one monomial at a time. `Expr.identity_iff` proves that the finite
+coefficient test succeeds exactly when the expressions agree on
+$\mathbb Q^d$. `Polynomial.exact` transfers all query results to the
+reference. The [Rust solver](src/polynomial.rs) uses ordered maps and
+binary exponentiation. Lean checks the results by collecting like terms
+after each operation, including each multiplication in a power.
+
+**Affine recurrences.** The [reference](Problema/Recurrence.lean)
+defines the unique trajectory $x_0=s$, $x_{k+1}=b+A x_k$ by recursion.
+A query returns $c+w x_t$ at a specified natural index $t$. Missing
+values in $s,b,A$ invalidate the system. Missing query coefficients omit
+only that observation. The typed dot product treats absent coordinates
+as zero. The public input requires full rows.
+
+`Recurrence.substitution` proves that substituting the affine rows into
+another row preserves evaluation. Squaring the update therefore advances
+twice as far. `Recurrence.jump_exact` halves the index at each squaring
+and adds a final step for odd indices. For the scalar update
+$x\mapsto b+a x$, `Recurrence.affine` gives $s+t b$ at $a=1$ and
+$a^t(s-b/(1-a))+b/(1-a)$ otherwise. `Recurrence.exact` equates the
+observation lists before deduplication and rational ranking.
+
+The [Rust candidate](src/recurrence.rs) prepends a constant 1 to the state
+and shares powers of the resulting homogeneous matrix across observations.
+A separate translation reads the original terms and indices into the
+recursive model. The checked solver uses binary composition for replay.
+
+**Counting by inclusion-exclusion.** The [reference](Problema/CountingSieve.lean)
+enumerates ordered tuples on $[0,m)$, optionally requires distinct entries
+and counts tuples meeting exactly $t$ listed groups. Each group contributes
+one hit if any of its labels occurs. The alphabet size, labels and hit
+counts must be defined nonnegative integers. Invalid shared inputs yield
+no results. Invalid hit counts omit individual queries.
+
+`Counting.inclusion_exclusion` works for any population with a formula
+counting simultaneous misses. Let $C(B,G,t)$ count objects missing every
+group in $B$ and hitting exactly $t$ groups in $G$. For $t>0$,
+
+$$
+C(B,g::G,t) = C(g::B,G,t) +
+  \big(C(B,G,t-1) - C(g::B,G,t-1)\big).
+$$
+
+The first term counts misses of $g$. The difference counts hits by removing
+a proved subset. At $t=0$ only the first term remains. Once $G$ is empty,
+the zero-hit case uses the simultaneous miss count. For words, exclude
+the distinct in-range labels in $B$. With $a$ letters left, the count is
+$a^k$ or the falling factorial $(a)_k$ for injections. `Counting.count_exact`
+proves equality with direct enumeration and `Counting.exact` transports
+all queries. Rust proposes counts independently by binomial inversion on
+subsets of missed groups.
+
+**Ordinary generating functions.** The [reference](Problema/Generating.lean)
+interprets a series as a function $\mathbb N\to\mathbb Q$. Finite inputs
+continue with zeros. Sums and differences act pointwise, multiplication
+uses $[z^n](AB)=\sum_{i=0}^n a_i b_{n-i}$ and powers iterate this product
+from one. Every operand must be defined. Division by $B$ requires
+$b_0\ne0$. Starting from zero, the reference repeatedly substitutes
+$q_n=(a_n-\sum_{i=1}^n b_i q_{n-i})/b_0$. After $k$ substitutions the
+first $k$ coefficients are fixed. `Generating.quotient_iff` proves that
+this series uniquely solves $BQ=A$.
+
+The checker truncates after each operation. In division it stores
+previous coefficients in reverse order for a dot product with the
+divisor tail. `Generating.Expr.correct` proves agreement on every positive
+prefix length, including definedness. `Generating.exact` specializes this
+to any finite list of degrees. The eight questions range over distinct
+defined coefficients. The [Rust candidate](src/generating.rs) distributes
+products and subtracts successive multiples of the divisor from the
+numerator. Its answers require replay in Lean and Nanoda.
+
+**Discrete and continuous distributions.** A finite mixture allows repeated
+point masses and overlapping continuous uniforms, with rational weights,
+locations and query arguments. Weights must be defined and nonnegative
+with positive sum $W$. Every positive component requires a defined point
+or defined endpoints $a<b$. An invalid law yields no values. Partial query
+arguments and levels outside $0<p\le1$ omit that result.
+
+The [reference](Problema/Distribution.lean) averages event probabilities
+with weights $w/W$. A point contributes its membership indicator. A uniform
+contributes the intersection length divided by $b-a$. For the cumulative
+cuts $F(x)=P(X\le x)$ and $F^-(x)=P(X<x)$, both uniform contributions are
+$(\min(b,\max(a,x))-a)/(b-a)$. The solver normalizes after summing and
+subtracts the appropriate cuts for each interval. `Distribution.interval_exact`
+proves equality for all four endpoint conventions, including singletons
+and empty intervals. Point mass is $F(x)-F^-(x)$. Theorems
+`interval_bounds` and `partition` establish bounds and additivity when
+either half takes the shared interior endpoint.
+
+The lower quantile is characterized by $Q(p)\le x\iff p\le F(x)$ for every
+rational $x$. Lean narrows a bracket at component endpoints, then
+interpolates between $F(a)$ and $F^-(b)$ or selects the jump at $b$.
+`Distribution.cdf_mono`, `cdf_bounds`, `cdf_linear` and `quantile` establish
+monotonicity, probability bounds, affinity between breakpoints and the
+inverse characterization. `Distribution.exact` and `identified` connect
+the resulting finite list to the reference rule. The independent
+[Rust solver](src/distribution.rs) sweeps jumps and density changes in
+sorted order. This fragment certifies rational interval probabilities
+and quantiles for these mixtures.
+
+**Finite topological spaces.** The [typed reference](Problema/Topology.lean)
+defines openness by local refinement with finite intersections of subbasic
+sets, including the empty intersection. `generated`, `generator_open` and
+`least` prove this is the least topology containing the generators.
+`represented` shows that every topology on $\mathrm{Fin}\,n$ has such a
+presentation. The reference ranges over all opens for neighborhoods,
+interiors, closures, bases and continuous maps.
+
+Write $x\preceq y$ when every generator containing $x$ contains $y$.
+The principal upper set $N_x$ is the smallest open neighborhood of $x$.
+`upper_iff` identifies opens with upper sets, including when distinct points
+have identical neighborhoods. A point is interior to $A$ precisely when
+$N_x\subseteq A$, and belongs to its closure precisely when
+$N_x\cap A\ne\varnothing$. The boundary is closure minus interior.
+A basis consists of opens refining every $N_x$ at $x$. Continuity defined
+by open preimages is equivalent to monotonicity for $\preceq$.
+
+`Topology.exact` proves agreement for arbitrary finite sizes, nested
+selections and query lists. The [candidate solver](src/topology.rs)
+intersects masks and tests inverse images of target generators. Lean
+checks the answers using the preorder without enumerating all opens.
+`Standard.Topologies.composable` transports all eight judgments on distinct
+defined indices, sizes and indicators through the allowed coordinate changes.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
@@ -777,7 +1008,7 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [typed procedures](Problema/Standard.lean) separate the direct
+The [typed procedures](standard/README.md#typed-proofs) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints, unions to disjoint intervals,
 rational expressions to distinct defined values, proportions to finite sets or their complements,
 weighted events to probabilities and independence indicators,

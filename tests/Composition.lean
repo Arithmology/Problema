@@ -1,5 +1,4 @@
-import Problema.Standard
-import Problema.Reformulation
+import Problema
 open Problema Problema.Standard Problema.Lattice
 
 -- Resource limits in the JSON client do not restrict the formal domain.
@@ -373,3 +372,350 @@ def statistics : List Estimation.Query :=
 #guard Estimation.solve (.average 32 fair) [.mass (some (1/2))] == [some (300540195/2147483648)]
 
 end Sampling
+
+namespace FiniteInference
+open Problema Problema.Standard
+
+def null : Inference.Model := ⟨some 0,.sample [some 1,some 2,some 1] [some (-2),some 0,some 2]⟩
+def other : Inference.Model := ⟨some (1/2),.sample [some 1,some 3] [some 2,some 0]⟩
+def input : Inferences.Input :=
+  ⟨Inference.twosided,some (1/2),[null,other],[.size 0,.power 0 1,.beta 0 1],some (1/2)⟩
+def annotate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := annotate.solve (Inferences.run input)
+example : Verified (annotate.design (Inferences.reference input)) result :=
+  (Inferences.composable.2 input _ annotate).1
+#guard result.answers.one.value == some (2,Rat.mk' 1 2)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (4,Rat.mk' 1 4)
+#guard result.answers.max.value == some (4,Rat.mk' 3 4)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+def reports : List Inference.Query :=
+  [.pvalue 0 (some 2),.reject 0 (some (-2)),.confidence (some 1),.interval (some 2),.size 3]
+#guard Inference.reading input.score input.level input.models reports ==
+  [some (1/2),some 1,some (1/2),none,none,none]
+#guard Inference.solve input.score input.level input.models reports ==
+  Inference.reading input.score input.level input.models reports
+#guard (Inferences.run {input with level := none}).answers.one.value.isNone
+#guard (Inferences.run {input with level := some (3/2)}).answers.one.value.isNone
+#guard (Inferences.run {input with models := [{null with label := none}]}).answers.one.value.isNone
+#guard Inference.solve (fun t x => x * t) (some 0) [null] [.pvalue 0 (some 50)] == [some 1]
+#guard Inference.solve Inference.upper (some 0) [null,other] [.interval (some 1)] == [some 0,some (1/2)]
+
+end FiniteInference
+
+namespace GridSums
+open Problema Problema.Standard
+
+def sample : Summations.Input :=
+  ⟨[(4,some (.grid 1 1 (-1/2) [0,1])), (4,some (.grid 1 1 0 [0,1])),
+    (5,some (.delta fun i => (i : Rat)^2)), (5,some (.grid 0 1 1 [1,2])), (0,none)], some 1⟩
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := decorate.solve (Summations.run sample)
+example : Verified (decorate.design (Summations.reference sample)) result :=
+  (Summations.composable.2 sample _ decorate).1
+#guard Summation.reading sample.queries == [some (1/4),some 1,some 25,some 25,none]
+#guard Summation.reading sample.queries == Summation.solve sample.queries
+#guard result.answers.one.value == some (4,1/4)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (4,1/4)
+#guard result.answers.max.value == some (1,25)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard Summation.solve [(10^30,some (.grid 1 2 1 [0,1]))] == [some ((10 : Rat)^60)]
+#guard Summation.solve [(128,some (.grid 1 0 2 [1]))] == [some ((2 : Rat)^128-1)]
+#guard Summation.solve [(0,some (.grid 1 0 0 [1]))] == [some 0]
+#guard Summation.solve [(5,some (.grid 0 1 1 (List.replicate 14 0 ++ [1])))] ==
+  [some ((1 : Rat)^14 + (2 : Rat)^14 + (3 : Rat)^14 + (4 : Rat)^14)]
+
+end GridSums
+
+namespace CoordinateTest
+open Problema Problema.Standard
+
+def origin : Option Coordinate.Point := some (0,0)
+def u : Option Coordinate.Point := some (4,0)
+def v : Option Coordinate.Point := some (0,3)
+def center : Coordinate.Construction :=
+  .intersection (Coordinate.bisector origin u) (Coordinate.bisector origin v)
+def triangle : Coordinates.Input :=
+  ⟨[.abscissa center,.ordinate center,.distancesquared center (.given origin),
+    .incident center (Coordinate.through u v),.oncircle center (.given u) (some (25/4)),
+    .distancesquared center (.midpoint u v)], some 6⟩
+
+-- A right triangle's circumcenter lies at the midpoint of the hypotenuse.
+#guard Coordinate.reading triangle.queries == [some 2,some (3/2),some (25/4),some 1,some 1,some 0]
+#guard Coordinate.solve triangle.queries == Coordinate.reading triangle.queries
+def decorate : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 20))
+def result := decorate.solve (Coordinates.run triangle)
+example : Verified (decorate.design (Coordinates.reference triangle)) result :=
+  (Coordinates.composable.2 triangle _ decorate).1
+#guard result.answers.one.value == some (18,2)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (20,0)
+#guard result.answers.max.value == some (-5,Rat.mk' 25 4)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+def plane := Coordinate.through u u
+def emptyLocus := Coordinate.radical origin (some 0) origin (some 1)
+def vertical := Coordinate.through origin v
+#guard Coordinate.solve [.incident (.given u) plane,.incident (.given u) emptyLocus,
+  .abscissa (.foot u plane),.abscissa (.foot u emptyLocus),.abscissa (.foot u vertical),
+  .abscissa (.intersection vertical vertical),.abscissa (.intersection vertical plane),
+  .incident (.given none) vertical,.incident (.given u) none] ==
+  [some 1,some 0,some 4,none,some 0,none,none,none,none]
+#guard (Coordinates.run ⟨List.replicate 129 (.ordinate center),none⟩).answers.unique.value ==
+  some (Rat.mk' 3 2)
+
+end CoordinateTest
+
+namespace MatrixChecks
+
+open Problema Problema.Standard
+
+def a := Matrix.Expr.literal 2 2 [[some 1,some 1],[some 0,some 4]]
+def b := Matrix.Expr.literal 2 1 [[some 2],[some 2]]
+def system : Matrices.Input :=
+  ⟨[.entries (.mul (.inverse a (by decide)) b)], some 1⟩
+def decorate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := decorate.solve (Matrices.run system)
+example : Verified (decorate.design (Matrices.reference system)) result :=
+  (Matrices.composable.2 system _ decorate).1
+#guard result.answers.one.value == some (2,3/2)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 2)
+#guard result.answers.min.value == some (2,1/2)
+#guard result.answers.max.value == some (2,3/2)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+def c := Matrix.Expr.literal 3 3 [[some 0,some 1,some 0],[some 2,some 0,some 1],
+                                 [some 0,some 3,some 4]]
+def singular := Matrix.Expr.literal 2 2 [[some 1,some 2],[some 2,some 4]]
+#guard Matrix.solve [.determinant c (by decide), .entries (.mul c (.inverse c (by decide)))] ==
+  [some (-8), some 1,some 0,some 0, some 0,some 1,some 0, some 0,some 0,some 1]
+#guard Matrix.solve [.trace (.inverse singular (by decide)), .determinant singular (by decide),
+  .trace (.power singular 0)] == [none, some 0, some 2]
+#guard Matrix.solve [.trace (.literal 2 2 [[some 0],[some 1]]),
+  .trace (.power (.literal 1 1 [[none]]) 0)] == [none, none]
+#guard Matrix.solve [.trace (.power (.unit 9) 1000), .determinant (.unit 0) (by decide)] ==
+  [some 9,some 1]
+
+end MatrixChecks
+
+namespace PolynomialChecks
+open Problema Problema.Standard
+
+def u : Polynomial.Expr 2 := .monomial ⟨[1,0], by decide⟩
+def v : Polynomial.Expr 2 := .monomial ⟨[0,1], by decide⟩
+def factored := (u.add v).mul (u.sub v)
+def expanded := (u.pow 2).sub (v.pow 2)
+def input : Polynomials.Input :=
+  ⟨2, some factored, [.coefficient ⟨[1,1], by decide⟩, .identity (some expanded),
+    .evaluate [some 0,some (1/2)]], some 0⟩
+def attach : Steps Rat (Nat × Rat) := .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result := attach.solve (Polynomials.run input)
+example : Verified (attach.design (Polynomials.reference input)) result :=
+  (Polynomials.composable.2 input _ attach).1
+#guard result.answers.one.value == some (1,0)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (4,-1/4)
+#guard result.answers.max.value == some (1,1)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+#guard Polynomial.reading 2 (some factored) input.queries == [some 0,some 1,some (-1/4)]
+#guard Polynomial.solve 2 (some factored) [.coefficients,.identity none] ==
+  [some (-1),some 1,none]
+#guard Polynomial.solve 2 (some (factored.sub expanded)) [.coefficients] == []
+#guard Polynomial.solve 2 (some ((u.add v).pow 32)) [.coefficient ⟨[16,16], by decide⟩] ==
+  [some 601080390]
+
+end PolynomialChecks
+
+namespace RecurrenceChecks
+open Problema Problema.Standard
+
+-- The two last observations of x_{n+1} = 1 - x_n / 2 coincide.
+def sample : Recurrences.Input :=
+  ⟨[some 0], [[some 1, some (-1/2)]],
+    [(0,[some 0,some 1]), (2,[some 0,some 1]), (3,[some 0,some 1]),
+      (2,[some 1,some (-1/2)]), (4,[none,some 0])], some (3/4)⟩
+def decorate : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 7))
+def result := decorate.solve (Recurrences.run sample)
+
+example : Verified (decorate.design (Recurrences.reference sample)) result :=
+  (Recurrences.composable.2 sample _ decorate).1
+#guard Recurrence.reading sample.initial sample.rows sample.queries ==
+  [some 0,some (1/2),some (3/4),some (3/4),none]
+#guard result.answers.one.value == some (7,0)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (7,0)
+#guard result.answers.max.value == some (4, Rat.mk' 3 4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (Recurrences.run {sample with initial := [none]}).answers.one.value.isNone
+#guard (Recurrences.run {sample with rows := [[some 1,none]]}).answers.one.value.isNone
+#guard (Recurrences.run {sample with bound := none}).answers.prove.value.isNone
+#guard Recurrence.jump [[1,1]] [0] (10^50) == [(10 : Rat)^50]
+
+end RecurrenceChecks
+
+namespace SieveTests
+open Problema Problema.Standard
+
+def sample : Counts.Input :=
+  ⟨some 3, [[some 0,some 0],[some 0],[some 1,some 9]],
+    [⟨.words,2,some 0⟩,⟨.words,2,some 1⟩,⟨.words,2,some 2⟩,⟨.words,2,some 3⟩,
+      ⟨.injections,2,some 3⟩,⟨.words,2,some (1/2)⟩], some 2⟩
+def decorate : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 5))
+def result := decorate.solve (Counts.run sample)
+example : Verified (decorate.design (Counts.reference sample)) result :=
+  (Counts.composable.2 sample _ decorate).1
+#guard Counting.reading sample.alphabet sample.labels sample.queries ==
+  [some 1,some 3,some 3,some 2,some 2,none]
+#guard Counting.solve sample.alphabet sample.labels sample.queries ==
+  Counting.reading sample.alphabet sample.labels sample.queries
+#guard result.answers.one.value == some (4,1)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (4,1)
+#guard result.answers.max.value == some (2,3)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (Counts.run {sample with alphabet := some (1/2)}).answers.one.value.isNone
+#guard (Counts.run {sample with labels := [[none]]}).answers.one.value.isNone
+#guard Counting.countHits .words 0 0 [[]] 0 == 1
+#guard Counting.countHits .injections 3 4 [] 0 == 0
+#guard Counting.countHits .words 3 4 [[0],[1],[2]] 3 == 36
+#guard Counting.countHits .injections 3 3 [[0],[1],[2]] 3 == 6
+#guard Counting.countHits .words (10^30) 16 [[0],[10^30-1]] 2 ==
+  (10^30)^16 + (10^30-2)^16 - 2*(10^30-1)^16
+
+end SieveTests
+
+namespace GeneratingTests
+open Problema Problema.Standard
+
+def geometric (n : Rat) : GeneratingFunctions.Input :=
+  ⟨.div (.series [some 1]) (.series [some n,some (-1)]), [0,1,2], some (1/2)⟩
+def mark : Steps Rat (Rat × Int) :=
+  .thenDo (.thenDo .start (.define Rat.num)) (.shear (fun q => q.den))
+def result (n : Rat) := mark.solve (GeneratingFunctions.run (geometric n))
+
+example (n : Rat) : Verified (mark.design (GeneratingFunctions.reference (geometric n))) (result n) :=
+  (GeneratingFunctions.composable.2 (geometric n) _ mark).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 0).answers.prove.value.isSome
+#guard (result 1).answers.unique.value == some (1,2)
+#guard (result 1).answers.prove.value.isNone
+#guard (result 2).answers.one.value.isSome
+#guard (result 2).answers.unique.value.isNone
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 3)
+#guard (result 2).answers.min.value == some (Rat.mk' 1 8,9)
+#guard (result 2).answers.max.value == some (Rat.mk' 1 2,3)
+#guard (result 2).answers.prove.value.isSome
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+-- Beyond the CLI degree bound, the same recurrence still counts tilings.
+def tilings : Generating.Expr :=
+  .div (.series [some 1]) (.series [some 1,some (-1),some (-1)])
+#guard Generating.solve tilings [199] == [some 280571172992510140037611932413038677189525]
+#guard Generating.solve (.pow (.series []) 0) [0,1] == [some 1,some 0]
+#guard Generating.solve (.pow (.series [some 1,none]) 0) [0] == [none]
+#guard Generating.solve (.div (.series [some 0]) (.series [some 0])) [0] == [none]
+
+end GeneratingTests
+
+namespace MixtureTests
+open Problema Problema.Standard
+
+def mixed : Distributions.Input :=
+  ⟨[.atom (some 1) (some 0),.uniform (some 2) (some 0) (some 2),.atom (some 1) (some 1)],
+    [.below (some 1),.cdf (some 1),.mass (some 1),.quantile (some (5/8))],some (3/4)⟩
+def decorate : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 10))
+def result := decorate.solve (Distributions.run mixed)
+example : Verified (decorate.design (Distributions.reference mixed)) result :=
+  (Distributions.composable.2 mixed _ decorate).1
+#guard Distribution.reading mixed.components mixed.queries ==
+  [some (1/2),some (3/4),some (1/4),some 1]
+#guard result.answers.one.value == some (9, Rat.mk' 1 2)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (9, Rat.mk' 1 4)
+#guard result.answers.max.value == some (9,1)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+-- At a plateau choose the first point reaching the target.
+def separated : List Distribution.Component :=
+  [.uniform (some 1) (some 2) (some 3),.uniform (some 1) (some (-2)) (some (-1))]
+#guard Distribution.solve separated [.quantile (some (1/2)),.quantile (some (3/4)),
+    .quantile (some 1),.quantile (some 0),.quantile none] ==
+  [some (-1),some (5/2),some 3,none,none]
+#guard Distribution.solve (.uniform (some 0) none none :: mixed.components) mixed.queries ==
+  Distribution.reading mixed.components mixed.queries
+#guard Distribution.solve (.uniform (some 1) none none :: mixed.components) mixed.queries == []
+#guard Distribution.solve [.uniform (some 1) (some 0) (some 0)] mixed.queries == []
+#guard Distribution.solve [.atom (some 0) (some 0)] mixed.queries == []
+
+end MixtureTests
+
+namespace TopologyTests
+
+open Problema Problema.Standard
+
+def generators : Topology.Family 3 := [Topology.points [0,1], Topology.points [1,2]]
+def center : Topology.Selection 3 := .given (some (Topology.points [1]))
+def target : Topology.Family 2 := [Topology.points [1]]
+def sample : Topologies.Input :=
+  ⟨3, generators,
+    [.members (.neighborhood 0), .size (.closure center), .size (.boundary center),
+     .isOpen center, .isClosed center, .basis generators, .basis (Topology.points [1] :: generators),
+     .continuous 2 target [0,1,0].get, .continuous 2 target [1,0,1].get,
+     .size (.interior (.closure center)), .size (.given none)], some 3⟩
+def answers : List (Option Rat) := [some 0,some 1,some 3,some 2,some 1,some 0,some 0,some 1,
+  some 1,some 0,some 3,none]
+#guard Topology.reading sample.n sample.generators sample.queries == answers
+#guard Topology.solve sample.n sample.generators sample.queries == answers
+#guard Topology.solve 0 [] [.continuous 0 [] Fin.elim0, .basis []] == [some 1,some 1]
+#guard Topology.solve 2 [] [.members (.neighborhood 0)] == [some 0,some 1]
+#guard Topology.solve 2 [] [.size (.given (Topology.below (some 1) [some 2]))] == [none]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Topologies.run sample)
+example : Verified (decorate.design (Topologies.reference sample)) result :=
+  (Topologies.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (3,3)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end TopologyTests

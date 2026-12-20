@@ -20,7 +20,6 @@ const INFIX: [(&str, &str); 14] = [
 ];
 const RATIOS: &str =
     "Let $x be any rational number. An equation with an undefined quotient is false.";
-const ESTIMATION: &str = "Choose $x from distinct defined results for the sampling distribution. Repeated draws and combined samples are independent. Weights must be defined and nonnegative with positive total. Estimates must be defined at every positive weight.";
 const REGRESSION: &str = "Fit an affine line by weighted least squares. Choose $x from distinct defined results shared by every minimizing line. Weights must be defined and nonnegative with positive total. Both measurements must be defined at every positive weight.";
 const MOMENTS: &str = "Choose $x from distinct defined population moments. Weights must be defined and nonnegative with positive total. Values must be defined at every positive weight.";
 const PROBABILITY: &str = "Choose $x from distinct defined probabilities and independence indicators (1 if true, 0 if false). Weights must be defined and nonnegative. Conditioning requires positive mass.";
@@ -133,8 +132,8 @@ pub(crate) fn wording(p: &V) -> Result<String> {
     } else if p["where"][0] == "ratios" {
         lines.push(RATIOS.into());
         p["where"][1].clone()
-    } else if p["where"][0] == "estimation" {
-        lines.push(ESTIMATION.into());
+    } else if let Some(f) = fragments::find(&p["where"]) {
+        lines.push(f.wording.into());
         p["where"].clone()
     } else if p["where"][0] == "regression" {
         lines.push(REGRESSION.into());
@@ -250,6 +249,9 @@ fn parse_expr(text: &str) -> Result<V> {
         let (mut xs, end) = if first == "[" {
             (vec![], "]")
         } else {
+            let registered = fragments::FAMILIES
+                .iter()
+                .any(|f| f.operators.contains(&first));
             ensure!(
                 matches!(
                     first,
@@ -258,18 +260,6 @@ fn parse_expr(text: &str) -> Result<V> {
                         | "probabilities"
                         | "moments"
                         | "regression"
-                        | "estimation"
-                        | "sample"
-                        | "point"
-                        | "average"
-                        | "sum"
-                        | "minimum"
-                        | "maximum"
-                        | "support"
-                        | "mass"
-                        | "cdf"
-                        | "bias"
-                        | "mae"
                         | "slope"
                         | "intercept"
                         | "predict"
@@ -334,9 +324,10 @@ fn parse_expr(text: &str) -> Result<V> {
                         | "except"
                         | "shift"
                         | "reflect"
-                ) && ts.pop() == Some("("),
+                ) || registered,
                 "invalid operator"
             );
+            ensure!(ts.pop() == Some("("), "expected opening parenthesis");
             (
                 vec![j!(if first == "allowed" { "table" } else { first })],
                 ")",
@@ -463,14 +454,9 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
                 };
             }
         }
-        "Let $x be any integer."
-        | RATIONAL
-        | RATIOS
-        | PROBABILITY
-        | MOMENTS
-        | REGRESSION
-        | ESTIMATION
+        "Let $x be any integer." | RATIONAL | RATIOS | PROBABILITY | MOMENTS | REGRESSION
             if domains.is_empty() => {}
+        _ if domains.is_empty() && fragments::FAMILIES.iter().any(|f| f.wording == *start) => {}
         _ => bail!("unknown problem language"),
     }
     let named = has(&p, "sets") || has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
@@ -482,7 +468,7 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
         || *start == PROBABILITY
         || *start == MOMENTS
         || *start == REGRESSION
-        || *start == ESTIMATION
+        || fragments::FAMILIES.iter().any(|f| f.wording == *start)
     {
         e
     } else {

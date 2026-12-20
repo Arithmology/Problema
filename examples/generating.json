@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["generating",
+    ["div",["series",1],["series","$n",-1]],
+    ["coefficients",0,1,2]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div",1,2]}
+  ]
+}
