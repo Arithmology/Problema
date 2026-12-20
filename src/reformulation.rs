@@ -135,6 +135,11 @@ fn design(formula: &V) -> Result<V> {
     Ok(j!({"sets":{"universes":axes,"variables":vars},"where":test,"ask":"count"}))
 }
 
+/// Declare the problem constructed from a counting formula, before planning or proof.
+pub fn manifest(formula: &V) -> Result<V> {
+    crate::manifest(&design(formula)?)
+}
+
 /// Create a problem by reversing a certified arithmetic plan. A formula is
 /// accepted only when the forward planner recovers it from the generated input.
 pub fn synthesize(formula: &V) -> Result<Outcome> {

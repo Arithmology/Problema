@@ -90,6 +90,7 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | Task | Command |
 | --- | --- |
 | Read the question before solving | `problema language examples/roots.json` |
+| Export a [mathematical manifest](GUIDE.md#manifest) | `problema manifest examples/sum.json` |
 | Check whether the givens have a solution | `problema cover examples/roots.json` |
 | Export a proof to a new file | `problema verify examples/roots.json roots-proof.json --emit Roots.lean` |
 | Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |

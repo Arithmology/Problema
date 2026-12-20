@@ -20,6 +20,43 @@ fn cli(args: &[&str], code: i32) -> Output {
 }
 
 #[test]
+fn manifest_before_search_and_atomic_family_failure() {
+    let output = Command::new(env!("CARGO_BIN_EXE_problema"))
+        .env("PATH", "")
+        .args(["manifest", "examples/sum.json"])
+        .output()
+        .unwrap();
+    assert!(output.status.success() && output.stderr.is_empty());
+    let d: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        d,
+        serde_json::json!({"version":1,"unknowns":{"x":"0..10","y":"0..10"},
+        "constraints":["(x+y)=10"], "goal":{"count":"all"}})
+    );
+    let output = cli(&["manifest", "--family", "examples/split.json"], 0);
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().lines().count(),
+        24
+    );
+    let output = cli(
+        &[
+            "manifest",
+            "--formula",
+            "examples/reformulation/product.json",
+        ],
+        0,
+    );
+    let d: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(d["goal"], serde_json::json!({"count":"all"}));
+    assert!(d["given"].is_object() && d.get("formula").is_none());
+    cli(&["manifest", "tests/roots-proof.json"], 1);
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("bad.json");
+    fs::write(&file,r#"{"parameters":{},"where":["square",9],"questions":[{"ask":"count"},{"ask":"prove-le"}]}"#).unwrap();
+    cli(&["manifest", "--family", file.to_str().unwrap()], 1);
+}
+
+#[test]
 fn old_certificate_and_exclusive_emission() {
     let dir = tempfile::tempdir().unwrap();
     let proof = dir.path().join("Proof.lean");
