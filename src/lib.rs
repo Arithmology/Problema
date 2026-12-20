@@ -48,6 +48,7 @@ mod linsolve;
 mod matrices;
 mod nonlinear;
 mod ode;
+mod pde;
 mod piecewise;
 mod plane;
 mod polynomial;
