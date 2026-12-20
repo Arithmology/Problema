@@ -134,3 +134,24 @@ fn exact_fraction_roundtrip() {
     fs::write(b, bundle.to_string()).unwrap();
     cli(&["verify", p, b], 1);
 }
+
+#[test]
+fn recover_duration_from_rate() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("rate.json");
+    let proof = dir.path().join("duration.json");
+    let (p, b) = (input.to_str().unwrap(), proof.to_str().unwrap());
+    fs::write(
+        p,
+        r#"{"where":["ratios",["eq",["div",180,["var","x"]],["div",135,2]]],"ask":"unique"}"#,
+    )
+    .unwrap();
+    let mut bundle: Value =
+        serde_json::from_slice(&cli(&["generate", p, "--require-coverage"], 0).stdout).unwrap();
+    assert_eq!(bundle["answer"], serde_json::json!([8, 3]));
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 0);
+    bundle["answer"] = serde_json::json!([3, 8]);
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 1);
+}

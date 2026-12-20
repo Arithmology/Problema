@@ -191,3 +191,50 @@ def axis := (List.range 21).map (fun n => Int.ofNat n - 10)
 #guard axis.all fun a => axis.all fun b => check a b
 
 end ExactFractions
+
+namespace Proportions
+
+def without (k : Rat) : Ratio.Formula :=
+  .ratio (some 1) (some (-k)) (some 1) (some (-k)) (some 1)
+def punctured : Ratios.Input := ⟨.both (without 0) (without (1/3)), some 100000⟩
+def shifted : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 10))
+def solved := shifted.solve (Ratios.run punctured)
+example : Verified (shifted.design (Ratios.reference punctured)) solved :=
+  (Ratios.composable.2 punctured _ shifted).1
+#guard solved.answers.one.value.isSome
+#guard solved.answers.unique.value.isNone
+#guard solved.answers.all.value.isSome
+#guard solved.answers.count.value == some none
+#guard solved.answers.min.value.isNone
+#guard solved.answers.max.value.isNone
+#guard solved.answers.prove.value.isNone
+#guard (match solved.answers.classify.value with | some .unbounded => true | _ => false)
+#guard punctured.formula.space.exceptions.values.length == 2
+
+def point (x : Rat) : Ratio.Formula :=
+  .ratio (some 1) (some 0) (some 0) (some 1) (some x)
+def many := (Ratios.run ⟨.either (point (3/7)) (.either (point (2/5)) (point (6/14))),
+  some (2/5)⟩).answers
+#guard many.count.value == some (some 2)
+#guard many.min.value == some (Rat.mk' 2 5)
+#guard many.max.value == some (Rat.mk' 3 7)
+#guard many.prove.value.isNone
+#guard (Ratios.run ⟨.both (point 0) (without 0),none⟩).answers.one.value.isNone
+#guard (Ratios.run ⟨.either (point 0) (without 0),none⟩).answers.prove.value.isNone
+
+-- Compare the normalized solution set with integer cross products while
+-- independently retaining the denominator condition.
+def grid (a b c d r : Int) : Bool :=
+  let e := Ratio.Formula.ratio (some a) (some b) (some c) (some d) (some r)
+  let s := e.space
+  ([-3,-1,0,1,3] : List Int).all fun k =>
+    let x := Rat.ofInt k / 2
+    let hit := s.outside != s.exceptions.values.contains x
+    hit == decide (c*k+2*d ≠ 0 ∧ a*k+2*b = r*(c*k+2*d))
+
+def axis : List Int := [-1,0,1]
+#guard axis.all fun a => axis.all fun b => axis.all fun c => axis.all fun d =>
+  axis.all fun r => grid a b c d r
+
+end Proportions

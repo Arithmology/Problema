@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 265);
+    assert_eq!(names.len(), 274);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -637,6 +637,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
             ],
         ),
         (
+            "ratios",
+            [
+                ("Family3.evaluate 4", "(some 8, some (some 2))"),
+                ("Family5.evaluate (-2)", "(some (-4), some 4)"),
+                ("Family7.evaluate 1", "(some 2, some ())"),
+            ],
+        ),
+        (
             "fractions",
             [
                 ("Family3.evaluate 2", "(some (1 / 2), some (some 2))"),
@@ -1194,6 +1202,165 @@ fn rational_guards_and_partial_arithmetic() -> Result<()> {
         j!(true),
     ] {
         assert!(propose(&j!({"where":["values",e],"ask":"one"})).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn ratios_against_cross_products() -> Result<()> {
+    for a in -2..=2 {
+        for b in -2..=2 {
+            for c in -2..=2 {
+                for d in -2..=2 {
+                    for r in -2..=2 {
+                        let top = j!(["add", ["mul", a, ["var", "x"]], b]);
+                        let bottom = j!(["add", ["mul", c, ["var", "x"]], d]);
+                        let e = j!(["ratios", ["eq", ["div", top, bottom], r]]);
+                        let s = ratios::solve(&e)?;
+                        assert!(s.points.len() <= 1);
+                        for k in -8..=8 {
+                            let q = fractions::Fraction::new(Z::from(k), Z::from(2)).unwrap();
+                            assert_eq!(
+                                s.contains(&q),
+                                c * k + 2 * d != 0 && a * k + 2 * b == r * (c * k + 2 * d),
+                                "{e} at {k}/2"
+                            );
+                        }
+                        if let Some(x) = s.first() {
+                            assert!(s.contains(&x));
+                            let v = x.pair();
+                            let (m, n) = (v[0].as_i64().unwrap(), v[1].as_i64().unwrap());
+                            assert_ne!(c * m + d * n, 0);
+                            assert_eq!(a * m + b * n, r * (c * m + d * n));
+                        } else {
+                            assert_eq!(s.count(), 0)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn ratios_exclude_poles_and_certify_infinity() -> Result<()> {
+    let x = j!(["var", "x"]);
+    let mut f = example("ratios");
+    f["parameters"] = j!({"a":[1],"b":[2],"k":[3]});
+    let shifted = j!(["add", x, "$k"]);
+    f["where"] = j!([
+        "ratios",
+        [
+            "and",
+            ["eq", ["div", ["mul", "$a", x], x], "$a"],
+            ["eq", ["div", shifted, shifted], ["div", "$b", "$b"]]
+        ]
+    ]);
+    f["questions"][7]["bound"] = j!(["div", "$a", "$b"]);
+    let report = family::prove(&f, None, None)?;
+    assert_eq!(report["parameters"], j!(["a", "b", "k"]));
+    assert!(has(&report["provenance"]["axioms"], "Family7.criterion"));
+    let ps = family::expand(&f)?;
+    let bs = certify(ps.clone())?;
+    assert_eq!(bs[2]["answer"], j!(["rationals-except", [-3, 1], [0, 1]]));
+    assert_eq!(bs[3]["answer"], "infinite");
+    assert_eq!(bs[6]["answer"], "unbounded");
+    assert_eq!(bs[7]["refutation"], j!(["counterexample", [1, 1]]));
+    for (i, key, v, only) in [
+        (0, "answer", j!([0, 1]), Judgment::Validity),
+        (
+            0,
+            "coverage",
+            j!({"status":"inhabited","witness":[-3,1]}),
+            Judgment::Coverage,
+        ),
+        (
+            2,
+            "answer",
+            j!(["rationals-except", [0, 1]]),
+            Judgment::Validity,
+        ),
+        (2, "answer", j!([[-3, 1], [0, 1]]), Judgment::Validity),
+        (3, "answer", j!(2), Judgment::Validity),
+        (6, "validity", j!(["size", 0]), Judgment::Validity),
+        (
+            7,
+            "refutation",
+            j!(["counterexample", [0, 1]]),
+            Judgment::Coherence,
+        ),
+    ] {
+        let mut b = bs[i].clone();
+        b[key] = v;
+        let c = verify::prepare(&ps[i], b, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let mut b = bs[2].clone();
+    b["answer"] = j!(["rationals-except", [0, 1], [-3, 1]]);
+    verify::batch(vec![(ps[2].clone(), b)], Check::default())?;
+    let missing = j!({"problem":ps[2],"answer":["rationals-except",[0,1]],
+        "coherence":["total"],"counterexample":[-3,1]});
+    let outcome = verify::batch(vec![(ps[2].clone(), missing)], Check::default())?;
+    assert!(outcome[0].refuted());
+    let mut changed = bs[2].clone();
+    changed["fidelity"] = j!(changed["fidelity"]
+        .as_str()
+        .unwrap()
+        .replace(" + 3", " + 4"));
+    assert!(verify::prepare(&ps[2], changed, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn ratio_fractional_coefficients_and_claims() -> Result<()> {
+    let x = j!(["var", "x"]);
+    // (x/2 + 1/3) / (x/4 - 1/5) = 2/3 gives x = -7/5.
+    let top = j!(["add", ["mul", ["div", 1, 2], x], ["div", 1, 3]]);
+    let bottom = j!(["add", ["mul", ["div", 1, 4], x], ["div", -1, 5]]);
+    let tree = j!(["eq", ["div", top, bottom], ["div", 2, 3]]);
+    let mut f = example("ratios");
+    f["where"] = j!(["ratios", ["or", tree, ["eq", ["div", x, 1], "$n"]]]);
+    f["parameters"] = j!({"n":[1]});
+    let ps = family::expand(&f)?;
+    let bs = certify(ps.clone())?;
+    assert_eq!(bs[2]["answer"], j!([[-7, 5], [1, 1]]));
+    assert_eq!(bs[4]["answer"], j!([-7, 5]));
+    assert_eq!(bs[5]["answer"], j!([1, 1]));
+    for (i, key, v) in [
+        (4, "answer", j!([1, 1])),
+        (5, "answer", j!([-7, 5])),
+        (2, "answer", j!([[-7, 5]])),
+    ] {
+        let mut b = bs[i].clone();
+        b[key] = v;
+        let case = verify::prepare(&ps[i], b, Judgment::Validity, 0)?;
+        reject_lean(&case.code, &case.targets);
+    }
+    let case = verify::prepare(&ps[2], bs[2].clone(), Judgment::Fidelity, 0)?;
+    reject_lean(
+        &case
+            .code
+            .replacen("Fraction.Term.div", "Fraction.Term.add", 1),
+        &case.targets,
+    );
+    let whole = j!({"where":["ratios",["eq",["div",1,1],1]],"ask":"count"});
+    let zero = j!({"where":["ratios",["eq",["div",x,1],0]],"ask":"count"});
+    assert_eq!(compare(&whole, &zero, None)?["assignment"], j!([1, 1]));
+    let claim = |b| j!({"where":["ratios",["eq",["div",x,x],1]],"ask":"prove-le","bound":b});
+    assert_eq!(
+        compare(&claim(j!(-1)), &claim(j!(0)), None)?["assignment"],
+        j!([-1, 2])
+    );
+    let bad = j!({"where":["ratios",["eq",["div",x,1],["div",1,0]]],"ask":"count"});
+    assert_eq!(generate(&bad, false)?.certificate["answer"], 0);
+    for tree in [
+        j!(["eq", ["div", x, 1], x]),
+        j!(["eq", ["div", ["mul", x, x], 1], 2]),
+        j!(["eq", x, 0]),
+        j!(["or", tree]),
+    ] {
+        assert!(propose(&j!({"where":["ratios",tree],"ask":"count"})).is_err());
     }
     Ok(())
 }

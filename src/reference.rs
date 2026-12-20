@@ -183,7 +183,84 @@ fn rationals(p: &V) -> Result<String> {
         "def reference := Meaning.mk (X := Rat) none (fun x => some x ∈ {values}) {question}\n"
     ))
 }
+// Read the displayed slope, offset and divisor directly from the decoded
+// equation. The rule tests the original quotient, including its pole.
+fn proportion(p: &V) -> Result<String> {
+    fn affine(v: &V) -> Result<(String, String)> {
+        let x = j!(["var", "x"]);
+        let (term, k) = if let Ok(("add", [t, k])) = op(v) {
+            (t, Some(k))
+        } else {
+            (v, None)
+        };
+        let slope = if term == &x {
+            Some(j!(1))
+        } else if let Ok(("mul", [a, y])) = op(term)
+            && y == &x
+        {
+            Some(a.clone())
+        } else {
+            None
+        };
+        if let Some(a) = slope {
+            Ok((fraction(&a)?, fraction(k.unwrap_or(&j!(0)))?))
+        } else {
+            Ok((fraction(&j!(0))?, fraction(v)?))
+        }
+    }
+    fn read(e: &V) -> Result<(String, String)> {
+        match op(e)? {
+            (name @ ("and" | "or"), [p, q]) => {
+                let (l, f) = read(p)?;
+                let (r, g) = read(q)?;
+                let (op, ctor) = if name == "and" {
+                    ("&&", "both")
+                } else {
+                    ("||", "either")
+                };
+                Ok((
+                    format!("({l} {op} {r})"),
+                    format!("(Ratio.Formula.{ctor} {f} {g})"),
+                ))
+            }
+            ("eq", [lhs, r]) => {
+                let ("div", [num, den]) = op(lhs)? else {
+                    bail!("missing quotient")
+                };
+                let (a, b) = affine(num)?;
+                let (c, d) = affine(den)?;
+                let rate = fraction(r)?;
+                let rule = format!(
+                    "({a}.any fun a => {b}.any fun b => {c}.any fun c => {d}.any fun d => {rate}.any fun r => decide (c*x+d ≠ 0 ∧ (a*x+b)/(c*x+d) = r))"
+                );
+                Ok((
+                    rule,
+                    format!("(Ratio.Formula.ratio {a} {b} {c} {d} {rate})"),
+                ))
+            }
+            _ => bail!("invalid proportion"),
+        }
+    }
+    let (test, e) = read(&p["where"][1])?;
+    let q = match string(&p["ask"])? {
+        q @ ("min" | "max") => format!("(.{q} {e}.space.cost)"),
+        "prove-le" => format!(
+            "(.prove (fun x => {}.any (fun y => decide (x ≤ y)) = true))",
+            fraction(&p["bound"])?
+        ),
+        "classify" => ".classifySize".into(),
+        q @ ("one" | "unique" | "all" | "count") => format!(".{q}"),
+        _ => bail!("invalid ratio question"),
+    };
+    Ok(format!(
+        "def reference := Meaning.mk (X := Rat) none (fun x => {test} = true) {q}\n"
+    ))
+}
+
 pub(crate) fn meaning(p: &V) -> Result<String> {
+    if p["where"][0] == "ratios" {
+        return proportion(p);
+    }
     if p["where"][0] == "values" {
         return rationals(p);
     }

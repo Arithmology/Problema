@@ -5,7 +5,7 @@ use model::{Kind, Model};
 use std::cmp::Ordering;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct Fraction(Z, Z);
+pub(crate) struct Fraction(pub(crate) Z, pub(crate) Z);
 
 impl Ord for Fraction {
     fn cmp(&self, rhs: &Self) -> Ordering {
@@ -19,7 +19,7 @@ impl PartialOrd for Fraction {
 }
 
 impl Fraction {
-    fn new(n: Z, d: Z) -> Option<Self> {
+    pub(crate) fn new(n: Z, d: Z) -> Option<Self> {
         if d.is_zero() {
             return None;
         }
@@ -109,7 +109,7 @@ pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
     Ok(xs)
 }
 
-fn term(e: &V, depth: usize, n: &mut usize) -> Result<String> {
+pub(crate) fn term(e: &V, depth: usize, n: &mut usize) -> Result<String> {
     *n += 1;
     ensure!(depth <= 12 && *n <= 127, "rational expression too large");
     if !e.is_array() {
