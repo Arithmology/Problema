@@ -40,6 +40,7 @@ mod matrices;
 mod polynomial;
 mod polyroots;
 mod recurrence;
+mod spectrum;
 mod subspaces;
 mod summation;
 mod symmetry;
