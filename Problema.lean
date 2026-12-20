@@ -50,3 +50,4 @@ import Problema.Triangle
 import Problema.FunctionLimit
 import Problema.Derivative
 import Problema.Integral
+import Problema.Convergence
