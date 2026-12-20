@@ -16,6 +16,7 @@ mod model;
 mod moments;
 mod probability;
 mod ratios;
+mod recurrence;
 mod reference;
 pub mod reformulation;
 mod regression;

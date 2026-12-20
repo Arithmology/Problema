@@ -1,0 +1,14 @@
+{
+  "parameters": {"n": [-1,0,1]},
+  "where": ["recurrence",
+    ["initial",0,["when",["ge","$n",0],"$n"]],
+    ["step",["affine",0,0,1],["affine",0,1,1]],
+    ["at",8,["affine",0,1,0]],
+    ["at",8,["affine",0,0,1]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":21}
+  ]
+}

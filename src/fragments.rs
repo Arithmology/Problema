@@ -45,11 +45,10 @@ macro_rules! family {
     };
 }
 
-pub(crate) const FAMILIES: &[Family] = &[family!(
-    estimation,
-    Estimation,
-    Some(estimation::check_size)
-)];
+pub(crate) const FAMILIES: &[Family] = &[
+    family!(estimation, Estimation, Some(estimation::check_size)),
+    family!(recurrence, Recurrence, Some(recurrence::check_size)),
+];
 
 pub(crate) fn find(e: &V) -> Option<&'static Family> {
     let name = e[0].as_str()?;
