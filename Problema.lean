@@ -46,3 +46,4 @@ import Problema.Plane
 import Problema.Radical
 import Problema.SignChart
 import Problema.Piecewise
+import Problema.Triangle

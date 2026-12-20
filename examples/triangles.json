@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["triangles",
+    ["triangle",["xy",0,0],["xy","$n",0],["xy","$n",1]],
+    ["spread",0], ["cosinesquared",0]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div",1,2]}
+  ]
+}

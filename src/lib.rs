@@ -58,6 +58,7 @@ mod subspaces;
 mod summation;
 mod symmetry;
 mod topology;
+mod triangles;
 
 pub use diagnostics::{audit, compare};
 pub use manifest::{manifest, manifest_answer};
