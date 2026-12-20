@@ -53,4 +53,5 @@ import Problema.Derivative
 import Problema.Integral
 import Problema.Convergence
 import Problema.Group
+import Problema.Ring
 import Problema.Field

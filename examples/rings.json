@@ -1,0 +1,15 @@
+{
+  "parameters": {"n": [2,0,1]},
+  "where": ["rings",
+    ["ring",0,1,
+      ["addition",["row",0,1,2],["row",1,2,0],["row",2,0,1]],
+      ["multiplication",["row",0,0,0],["row",0,1,2],["row",0,2,1]]],
+    ["subset",0],
+    ["roots",["times",["indeterminate"],["indeterminate"]],["label","$n"]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":0}
+  ]
+}
