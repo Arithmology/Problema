@@ -20,3 +20,4 @@ import Problema.Inference
 import Problema.Summation
 import Problema.Recurrence
 import Problema.CountingSieve
+import Problema.Generating

@@ -9,6 +9,7 @@ pub mod family;
 mod fractions;
 mod fragments;
 mod generate;
+mod generating;
 mod inference;
 pub mod language;
 mod limits;
