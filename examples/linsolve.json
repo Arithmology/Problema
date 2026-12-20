@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["linsolve",2,
+    ["equations",["equation",2,1,1],["equation",3,1,["add",1,"$n"]]],
+    ["solution",0],["solution",1]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

@@ -35,6 +35,7 @@ mod factors;
 mod generating;
 mod homeomorphism;
 mod inference;
+mod linsolve;
 mod matrices;
 mod polynomial;
 mod polyroots;
