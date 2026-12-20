@@ -42,6 +42,7 @@ mod polynomial;
 mod polyroots;
 mod quantified;
 mod recurrence;
+mod solids;
 mod spectrum;
 mod subspaces;
 mod summation;

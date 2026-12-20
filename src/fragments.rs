@@ -66,6 +66,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(components, Connected, None),
     family!(homeomorphism, Homeomorphism, None),
     family!(quantified, Quantified, None),
+    family!(solids, Solid, None),
 ];
 
 pub(crate) fn find(e: &V) -> Option<&'static Family> {

@@ -35,3 +35,4 @@ import Problema.Symmetry
 import Problema.Connected
 import Problema.Homeomorphism
 import Problema.Quantified
+import Problema.Solid
