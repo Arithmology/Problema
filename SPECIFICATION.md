@@ -614,6 +614,39 @@ $T\sum_i u_i a_i b_i-(\sum_i u_i a_i)(\sum_i u_i b_i)$ with denominator
 $T^2 d_x d_y$. The same calculation with identical columns gives population
 variance. Lean and Nanoda verify the result independently of this shortcut.
 
+**Weighted linear regression.** The [reference](Problema/Regression.lean)
+minimizes the weighted mean of $(y_i-a-bx_i)^2$ over all rational
+intercepts $a$ and slopes $b$. It uses the aligned observations and
+weight conditions of population moments. `Regression.Query.denotes`
+requires existence of a minimizing line and the same defined answer
+on every minimizer.
+
+Write $V$ for predictor variance, $C$ for covariance and $b_*$ for
+$C/V$ when $V>0$, or zero otherwise. The fitted line passes through
+the weighted means. `Regression.normal` proves $b_* V=C$, including
+the singular case. `Regression.excess` proves that every candidate's
+loss exceeds or equals the minimum by exactly
+
+$$
+(a+b\bar x-\bar y)^2 + V(b-b_*)^2.
+$$
+
+Both terms are nonnegative. `Regression.best_iff` characterizes all
+minimizers, and `Regression.singular_iff` identifies the zero-variance
+case with a constant predictor on the positive support. In this case
+checking the lines of slopes zero and one suffices for every supported
+query. A prediction or signed residual is affine in the free slope, and
+the losses are constant. The coefficient of determination is undefined
+at zero response variance and otherwise lies in the unit interval.
+
+The direct reading evaluates residuals on the original rows. The engine
+computes the minimum as response variance minus $b_* C$.
+`Regression.identified` and `Regression.exact` connect both paths to the
+global specification. The [Rust candidate](src/regression.rs) uses
+integer determinants after clearing denominators in each column.
+The [second reading](src/reference.rs) preserves the pairing of the
+predictor, response and weight columns and each requested evaluation point.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
@@ -722,6 +755,7 @@ reading of an input from its evaluation. Bands compile to endpoints, unions to d
 rational expressions to distinct defined values, proportions to finite sets or their complements,
 weighted events to probabilities and independence indicators,
 population moments to expectations and products of expectations,
+weighted regression to the quantities shared by all minimizing lines,
 nonconstant power equations and quadratics to at most two candidates,
 finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and

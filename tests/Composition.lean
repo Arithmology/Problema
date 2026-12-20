@@ -304,3 +304,38 @@ example : Verified (decorate.design (Moments.reference sample)) result :=
   [.variance (List.replicate 129 (some 42))], some 0⟩).answers.unique.value == some 0
 
 end Population
+
+namespace LeastSquares
+
+def tied : Regressions.Input :=
+  ⟨[some 1,some 3], [some 2,some 2], [some 1,some 5],
+    [.slope,.intercept,.predict (some 0),.predict (some 2),.residual (some 2) (some 1),
+      .mse,.rss,.rsquared], some 11⟩
+
+-- All minimizing lines pass through (2,4). The slope, intercept and
+-- prediction at zero differ between minimizers and cannot be released.
+#guard Regression.reading tied.weights tied.x tied.y tied.queries ==
+  [none,none,none,some 4,some (-3),some 3,some 12,some 0]
+def decorate : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 20))
+def result := decorate.solve (Regressions.run tied)
+example : Verified (decorate.design (Regressions.reference tied)) result :=
+  (Regressions.composable.2 tied _ decorate).1
+#guard result.answers.one.value == some (16,4)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (23,-3)
+#guard result.answers.max.value == some (8,12)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (Regressions.run {tied with weights := [some 0,some 0]}).answers.one.value.isNone
+#guard (Regressions.run {tied with weights := [some 1]}).answers.one.value.isNone
+#guard (Regressions.run {tied with x := [none,some 2]}).answers.one.value.isNone
+#guard (Regressions.run {tied with bound := none}).answers.prove.value.isNone
+#guard (Regressions.run {tied with x := [some 0,some 0], queries := [.intercept]}).answers.unique.value == some 4
+#guard (Regressions.run {tied with y := [some 1,some 1], queries := [.rsquared]}).answers.one.value.isNone
+#guard (Regressions.run ⟨List.replicate 129 (some 1), List.replicate 129 (some 7),
+    List.replicate 129 (some 4), [.predict (some 7)], some 4⟩).answers.unique.value == some 4
+
+end LeastSquares

@@ -118,6 +118,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
         ("probability-events", "Events", "", "Events.reference"),
         ("probability-moments", "Moments", "", "Moments.reference"),
         (
+            "statistics-regression",
+            "Regressions",
+            "",
+            "Regressions.reference",
+        ),
+        (
             "logic-entailment",
             "Booleans",
             "∀ n : Nat, ",

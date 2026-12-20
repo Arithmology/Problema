@@ -264,3 +264,19 @@ example (n : Int) :
 #guard (dispersion (10^30)).answers.min.value == some (4, Rat.mk' (-1) 4)
 #guard (dispersion (10^30)).answers.max.value == some (4, Rat.mk' 1 4)
 #guard (dispersion (10^30)).answers.prove.value.isNone
+
+-- The minimum mean squared error stays fixed when all weights double.
+-- The weighted sum of squared residuals doubles. Keep both denominators.
+def noisyLine (w : Rat) : Regressions.Input :=
+  ⟨[some w,some (2*w),some w], [some 0,some 1,some 2], [some 0,some 0,some 3],
+    [.mse,.rss], some 3⟩
+def errorsAt (w : Rat) := withDenominator.solve (Regressions.run (noisyLine w))
+example (w : Rat) :
+    Verified (withDenominator.design (Regressions.reference (noisyLine w))) (errorsAt w) :=
+  (Regressions.composable.2 (noisyLine w) _ withDenominator).1
+#guard (errorsAt 0).answers.one.value.isNone
+#guard (errorsAt 1).answers.min.value == some (16, Rat.mk' 9 16)
+#guard (errorsAt 1).answers.max.value == some (4, Rat.mk' 9 4)
+#guard (errorsAt 2).answers.min.value == some (16, Rat.mk' 9 16)
+#guard (errorsAt 2).answers.max.value == some (2, Rat.mk' 9 2)
+#guard (errorsAt 2).answers.prove.value.isNone

@@ -96,7 +96,10 @@ pub(crate) fn eval(e: &V) -> Result<Option<Fraction>> {
 }
 
 pub(crate) fn finite(e: &V) -> bool {
-    matches!(e[0].as_str(), Some("values" | "probabilities" | "moments"))
+    matches!(
+        e[0].as_str(),
+        Some("values" | "probabilities" | "moments" | "regression")
+    )
 }
 
 pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
@@ -106,6 +109,8 @@ pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
         probability::values(e)?
     } else if e[0] == "moments" {
         moments::values(e)?
+    } else if e[0] == "regression" {
+        regression::values(e)?
     } else {
         collect(op(e)?.1.iter().map(eval))?
     };
@@ -152,6 +157,9 @@ fn raw(e: &V) -> Result<String> {
     }
     if e[0] == "moments" {
         return moments::raw(e);
+    }
+    if e[0] == "regression" {
+        return regression::raw(e);
     }
     let ("values", xs) = op(e)? else {
         bail!("expected rational values")

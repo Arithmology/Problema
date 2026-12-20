@@ -20,6 +20,7 @@ const INFIX: [(&str, &str); 14] = [
 ];
 const RATIOS: &str =
     "Let $x be any rational number. An equation with an undefined quotient is false.";
+const REGRESSION: &str = "Fit an affine line by weighted least squares. Choose $x from distinct defined results shared by every minimizing line. Weights must be defined and nonnegative with positive total. Both measurements must be defined at every positive weight.";
 const MOMENTS: &str = "Choose $x from distinct defined population moments. Weights must be defined and nonnegative with positive total. Values must be defined at every positive weight.";
 const PROBABILITY: &str = "Choose $x from distinct defined probabilities and independence indicators (1 if true, 0 if false). Weights must be defined and nonnegative. Conditioning requires positive mass.";
 const RATIONAL: &str =
@@ -131,6 +132,9 @@ pub(crate) fn wording(p: &V) -> Result<String> {
     } else if p["where"][0] == "ratios" {
         lines.push(RATIOS.into());
         p["where"][1].clone()
+    } else if p["where"][0] == "regression" {
+        lines.push(REGRESSION.into());
+        p["where"].clone()
     } else if p["where"][0] == "moments" {
         lines.push(MOMENTS.into());
         p["where"].clone()
@@ -249,6 +253,14 @@ fn parse_expr(text: &str) -> Result<V> {
                         | "values"
                         | "probabilities"
                         | "moments"
+                        | "regression"
+                        | "slope"
+                        | "intercept"
+                        | "predict"
+                        | "residual"
+                        | "mse"
+                        | "rss"
+                        | "rsquared"
                         | "expectation"
                         | "variance"
                         | "covariance"
@@ -435,7 +447,7 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
                 };
             }
         }
-        "Let $x be any integer." | RATIONAL | RATIOS | PROBABILITY | MOMENTS
+        "Let $x be any integer." | RATIONAL | RATIOS | PROBABILITY | MOMENTS | REGRESSION
             if domains.is_empty() => {}
         _ => bail!("unknown problem language"),
     }
@@ -443,7 +455,12 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
     let e = parse_expr(between(rule, "Require ", ".")?)?;
     p["where"] = if *start == RATIOS {
         j!(["ratios", e])
-    } else if named || *start == RATIONAL || *start == PROBABILITY || *start == MOMENTS {
+    } else if named
+        || *start == RATIONAL
+        || *start == PROBABILITY
+        || *start == MOMENTS
+        || *start == REGRESSION
+    {
         e
     } else {
         integer(&e)?

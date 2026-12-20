@@ -36,8 +36,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 1054);
-    assert_eq!(suites.len(), 113);
+    assert_eq!(count, 1144);
+    assert_eq!(suites.len(), 120);
     let report = read("standard/results.json")?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -183,11 +183,27 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         tally(&previous),
         j!({"attempts":969,"generated":969,"proposed":969,"certified":969,"matched":969,"refutations":214})
     );
+    original["edition"] = j!(14);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..113]))),
         (
             "981e5b6013d7a8c58c1763568c1387d95497bcfaccb38355806c78cc0f997cc6".into(),
             "d25f11ae3f15d18d4d40b70122dfac4ab9ad98c537c62f742831666cdf926de9".into()
+        )
+    );
+    let previous: Vec<_> = suites[..113]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&previous),
+        j!({"attempts":1054,"generated":1054,"proposed":1054,"certified":1054,"matched":1054,"refutations":233})
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "3264107f69b44edb8b4d443219490f554609c09001c68c5b062df41602fc4f55".into(),
+            "b3677c26428448195d0e576e49199aa67cd4a3b18f1c734e270a1e00b528cb5d".into()
         )
     );
     let s = &suites[0];
@@ -283,9 +299,9 @@ fn require_exact_evidence_and_expected_count() {
 
 #[test]
 fn only_measured_families_advance() -> Result<()> {
-    let mut levels = j!({"integer-bands":3,"integer-unions":3,"rational-values":3,"rational-ratios":3,"probability-events":3,"probability-moments":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"integer-powers":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
+    let mut levels = j!({"integer-bands":3,"integer-unions":3,"rational-values":3,"rational-ratios":3,"probability-events":3,"probability-moments":3,"statistics-regression":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"integer-powers":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 34);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 36);
     assert_eq!(levels["integer-powers"], 5);
     assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);
@@ -296,6 +312,7 @@ fn only_measured_families_advance() -> Result<()> {
     assert_eq!(levels["rational-ratios"], 5);
     assert_eq!(levels["probability-events"], 5);
     assert_eq!(levels["probability-moments"], 5);
+    assert_eq!(levels["statistics-regression"], 5);
     assert_eq!(levels["integer-lines"], 2);
     assert_eq!(levels["graph-colorings"], 5);
     assert_eq!(levels["finite-permutations"], 5);
