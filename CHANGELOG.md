@@ -4,6 +4,9 @@
 
 ### 2026-12-20
 
+- Added [exact rational arithmetic](GUIDE.md#exact-rational-values) across all
+  eight questions. Edition 11 adds 77 checks and retains all 723 earlier results.
+
 - Added [integer unions and exclusions](GUIDE.md#integer-unions-and-exclusions)
   for all eight questions. Edition 10 adds 78 checks and retains all 645 prior results.
 

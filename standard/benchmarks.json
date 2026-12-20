@@ -1556,5 +1556,65 @@
       "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":0}]
     },
     "expect": [{"count":"infinite","refute":["min"]},{"count":"infinite","refute":["min"]},{"count":"infinite","refute":["min","prove"]}]
+  },
+  {
+    "id": "rational-values",
+    "family": "rational-values",
+    "tier": "core",
+    "scope": "Distinct defined values of 1/n, 2/(2n) and n/n, including a zero divisor",
+    "template": {
+      "parameters": {"n": [0,1,-2]},
+      "where": ["values",["div",1,"$n"],["div",2,["mul",2,"$n"]],["div","$n","$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div","$n",1]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "signed-fractions",
+    "family": "rational-values",
+    "tier": "boundary",
+    "scope": "Negative denominators, absolute values, cancellation to zero and undefined alternatives",
+    "template": {
+      "parameters": {"n": [0,-9,9]},
+      "where": ["values",["div",0,"$n"],["div",1,["sub","$n","$n"]],["neg",["div",["neg","$n"],-6]],["abs",["div","$n",-6]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]},{"count":3,"refute":["unique"]}]
+  },
+  {
+    "id": "partial-bounds",
+    "family": "rational-values",
+    "tier": "boundary",
+    "scope": "An undefined upper bound on a live set, a strict guard and exact equality",
+    "template": {
+      "parameters": {"n": [0,2,3,4]},
+      "where": ["values",["when",["lt",["div","$n",3],1],["div",1,2]],["when",["eq","$n",3],["div",2,6]]],
+      "questions": [{"ask":"one"},{"ask":"count"},{"ask":"prove-le","bound":["div",1,"$n"]}]
+    },
+    "expect": [{"count":1,"refute":["prove"]},{"count":1,"refute":[]},{"count":1,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "nearby-fractions",
+    "family": "rational-values",
+    "tier": "scale",
+    "scope": "Separate (n+1)/n and n/(n−1) at n = 10³⁰ and normalize a 61-digit numerator",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["values",["div",["add","$n",1],"$n"],["div","$n",["sub","$n",1]],["div",["add",["mul","$n","$n"],1],["mul","$n","$n"]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":["div",["add","$n",1],"$n"]}]
+    },
+    "expect": [{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "fractional-clamp",
+    "family": "rational-values",
+    "tier": "composition",
+    "scope": "Clamp n/3 between 1/2 and 3/2 and compare with its complement in 2",
+    "template": {
+      "parameters": {"n": [-1,3,8]},
+      "where": ["values",["max",["div",1,2],["min",["div","$n",3],["div",3,2]]],["sub",2,["min",["div",3,2],["max",["div",1,2],["div","$n",3]]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
   }
 ]

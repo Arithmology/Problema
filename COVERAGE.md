@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 10
+# Mathematical coverage · Edition 11
 
-**13 of 66 target families meet the measured standard.** 14 have been assessed across the roadmap of 22 areas. 52 remain unassessed.
+**14 of 66 target families meet the measured standard.** 15 have been assessed across the roadmap of 22 areas. 51 remain unassessed.
 
-**13 complete · 13 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**14 complete · 14 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 723/723 checks matched expectations, including 159 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 800/800 checks matched expectations, including 174 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/723 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/800 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -26,6 +26,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | finite-permutations | 5 · Composable | 10/10 | 61/61 | 61/61 | 61/61 | 61/61 | 2/2 | 9/9 |
 | integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
 | integer-regions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
+| rational-values | 5 · Composable | 5/5 | 77/77 | 77/77 | 77/77 | 77/77 | 1/1 | 18/18 |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
@@ -51,6 +52,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | finite-permutations | 5/5 | 8/8 | 9/9 | 19/19 | 3/3 | 3/3 | 3/3 | 11/11 |
 | integer-lines | 5/5 | 5/5 | 5/5 | 8/8 | 5/5 | 6/6 | 5/5 | 5/5 |
 | integer-regions | — | — | — | 1/1 | — | — | — | — |
+| rational-values | 7/7 | 9/9 | 10/10 | 14/14 | 10/10 | 10/10 | 6/6 | 11/11 |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
@@ -67,7 +69,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Finite discrete mathematics | 3/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**5** Permutations and arrangements with repeated elements (`finite-permutations`) |
 | Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**1** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
 | General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
-| Rational arithmetic | 0/3 | **—** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**—** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
+| Rational arithmetic | 1/3 | **5** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**—** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
 | Real arithmetic | 0/3 | **—** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**—** Real polynomial and rational inequalities (`real-inequalities`)<br>**—** Piecewise and absolute-value equations (`real-absolute`) |
 | Polynomial algebra | 0/4 | **—** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**—** Division, factorization and multiplicities (`polynomial-factors`)<br>**—** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**—** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
 | Linear algebra | 0/4 | **—** Spans, independence, bases and dimensions (`linear-spaces`)<br>**—** Linear systems over fields, rank and null spaces (`linear-systems`)<br>**—** Matrix operations, determinants and inverses (`linear-matrices`)<br>**—** Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) |
@@ -181,5 +183,10 @@ Probes count toward operational results. Declined probes expose limits outside t
 | integer-unions | boundary | Union of [0,4] and [n,n+3] with shared endpoints and adjacency | 10/10 | — |
 | integer-unions | scale | Exclude zero from [−10³⁰,10³⁰] without expanding the remaining integers | 5/5 | — |
 | integer-unions | composition | Reflect and translate the nonnegative integers excluding 2 through 4 | 15/15 | — |
+| rational-values | core | Distinct defined values of 1/n, 2/(2n) and n/n, including a zero divisor | 24/24 | — |
+| rational-values | boundary | Negative denominators, absolute values, cancellation to zero and undefined alternatives | 18/18 | — |
+| rational-values | boundary | An undefined upper bound on a live set, a strict guard and exact equality | 12/12 | — |
+| rational-values | scale | Separate (n+1)/n and n/(n−1) at n = 10³⁰ and normalize a 61-digit numerator | 5/5 | — |
+| rational-values | composition | Clamp n/3 between 1/2 and 3/2 and compare with its complement in 2 | 18/18 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

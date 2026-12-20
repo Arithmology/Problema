@@ -113,6 +113,7 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
     for (family, module, binders, reference) in [
         ("integer-bands", "Bands", "", "Bands.reference"),
         ("integer-unions", "Unions", "", "Unions.reference"),
+        ("rational-values", "Rationals", "", "Rationals.reference"),
         (
             "logic-entailment",
             "Booleans",

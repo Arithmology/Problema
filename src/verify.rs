@@ -87,6 +87,14 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
                     scalar::power_member(&p["where"], &w)?,
                 ));
             }
+            if m.kind == Kind::Rational {
+                return Ok((
+                    format!("Coverage reference.feasible (some {w})"),
+                    format!(
+                        "by rw [faithful.agree]; exact solutions.member {w} (by decide +kernel)"
+                    ),
+                ));
+            }
             if m.kind == Kind::Logic {
                 return Ok((
                     format!("Coverage reference.feasible (some {w})"),
@@ -106,6 +114,9 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
                     Kind::Logic => "by rw [faithful.agree]; exact Logic.empty tally".into(),
                     Kind::System => "(changeOfVars.one region.choose).no rfl".into(),
                     Kind::Finite => "solutions.empty rfl".into(),
+                    Kind::Rational => {
+                        "by rw [faithful.agree]; exact solutions.empty (by decide +kernel)".into()
+                    }
                     Kind::Scalar => scalar::empty(&p["where"])?,
                 },
             ))
@@ -218,7 +229,7 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
                 Proofs::default()
             }
             (_, Kind::Scalar) => scalar::proofs(p, &b, only)?,
-            (_, Kind::Finite) => named::finite(p, &b, &m, only)?,
+            (_, Kind::Finite | Kind::Rational) => named::finite(p, &b, &m, only)?,
             (_, Kind::System) => named::system(p, &b, &mut m, only)?,
         }
     };

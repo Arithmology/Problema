@@ -116,7 +116,77 @@ fn rule(e: &V, x: &str) -> Result<String> {
         _ => bail!("invalid single-variable meaning"),
     })
 }
+// Interpret the decoded arithmetic directly as partial operations on Rat.
+// No calls to the candidate evaluator or the Term compiler.
+fn fraction(v: &V) -> Result<String> {
+    if !v.is_array() {
+        return Ok(format!("(some (Rat.ofInt {}))", atom(v)?));
+    }
+    let (name, args) = op(v)?;
+    if let ("when", [t, value]) = (name, args) {
+        let (cmp, [a, b]) = op(t)? else {
+            bail!("invalid comparison")
+        };
+        let test = match cmp {
+            "eq" => "x = y",
+            "ne" => "x ≠ y",
+            "le" => "x ≤ y",
+            "lt" => "x < y",
+            "ge" => "y ≤ x",
+            "gt" => "y < x",
+            _ => bail!("invalid comparison"),
+        };
+        return Ok(format!(
+            "({}.bind (fun x => {}.bind (fun y => if decide ({test}) then {} else none)))",
+            fraction(a)?,
+            fraction(b)?,
+            fraction(value)?
+        ));
+    }
+    let a = fraction(&v[1])?;
+    if name == "abs" {
+        return Ok(format!("({a}.map Rat.abs)"));
+    }
+    if name == "neg" {
+        return Ok(format!("({a}.map Neg.neg)"));
+    }
+    let b = fraction(&v[2])?;
+    let op = match name {
+        "add" => "x + y",
+        "sub" => "x - y",
+        "mul" => "x * y",
+        "min" => "min x y",
+        "max" => "max x y",
+        "div" => {
+            return Ok(format!(
+                "({a}.bind (fun x => {b}.bind (fun y => if y = 0 then none else some (x / y))))"
+            ));
+        }
+        _ => bail!("invalid rational operator"),
+    };
+    Ok(format!("({a}.bind (fun x => {b}.map (fun y => {op})))"))
+}
+
+fn rationals(p: &V) -> Result<String> {
+    let xs = collect(op(&p["where"])?.1.iter().map(fraction))?.join(", ");
+    let values = format!("([{xs}] : List (Option Rat))");
+    let question = match string(&p["ask"])? {
+        q @ ("min" | "max") => format!("(.{q} (Fraction.rank (Fraction.domain {values}).values))"),
+        "prove-le" => format!(
+            "(.prove (fun x => {}.any (fun y => decide (x ≤ y)) = true))",
+            fraction(&p["bound"])?
+        ),
+        q @ ("one" | "unique" | "all" | "count" | "classify") => format!(".{q}"),
+        _ => bail!("invalid rational question"),
+    };
+    Ok(format!(
+        "def reference := Meaning.mk (X := Rat) none (fun x => some x ∈ {values}) {question}\n"
+    ))
+}
 pub(crate) fn meaning(p: &V) -> Result<String> {
+    if p["where"][0] == "values" {
+        return rationals(p);
+    }
     if has(p, "sets") {
         return logic::sets::meaning(p);
     }

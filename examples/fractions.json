@@ -1,0 +1,9 @@
+{
+  "parameters": {"n": [0,1,-2]},
+  "where": ["values",["div",1,"$n"],["div",2,["mul",2,"$n"]],["div","$n","$n"]],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div","$n",1]}
+  ]
+}

@@ -174,6 +174,7 @@ pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
             }
             witness
         }
+        Kind::Rational => fractions::values(e)?.first().map(fractions::Fraction::pair),
         Kind::Scalar if unions::active(e) => unions::runs(e)?
             .first()
             .and_then(Interval::first)
@@ -204,9 +205,33 @@ impl Proposal {
 
 fn finite(p: &V, m: &Model, q: &str) -> Result<V> {
     let mut good = vec![];
-    for row in cartesian(&m.axes) {
-        if evaluate(&p["where"], &row)? == true {
-            good.push(row);
+    if m.kind == Kind::Rational {
+        let xs = fractions::values(&p["where"])?;
+        good.extend(xs.iter().map(fractions::Fraction::pair));
+        let out = Proposal::new(p, good.first().cloned());
+        if q == "prove-le" {
+            let b = fractions::eval(&p["bound"])?;
+            for x in xs {
+                if b.as_ref().is_none_or(|y| x > *y) {
+                    return Ok(out.refute(j!(["counterexample", x.pair()])));
+                }
+            }
+            return Ok(out.issue(j!(true), j!(["universal"]), j!(["universal"])));
+        }
+        if matches!(q, "min" | "max") && !xs.is_empty() {
+            let x = if q == "min" {
+                xs.iter().min()
+            } else {
+                xs.iter().max()
+            };
+            let best = x.context("empty rational set")?.pair();
+            return Ok(out.issue(best.clone(), j!(["optimal"]), j!(["optimum", best])));
+        }
+    } else {
+        for row in cartesian(&m.axes) {
+            if evaluate(&p["where"], &row)? == true {
+                good.push(row);
+            }
         }
     }
     let out = Proposal::new(p, good.first().cloned());
@@ -276,7 +301,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
             };
             return Ok(out.issue(answer, code, j!(["reduce"])));
         }
-        Kind::Finite => return finite(p, &m, q),
+        Kind::Finite | Kind::Rational => return finite(p, &m, q),
         Kind::Scalar => (),
     }
     let e = &p["where"];
