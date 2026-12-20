@@ -63,6 +63,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(factors, Factors, Some(factors::check_size)),
     family!(polyroots, PolynomialRoot, Some(polyroots::check_size)),
     family!(symmetry, Symmetry, Some(symmetry::check_size)),
+    family!(components, Connected, None),
     family!(homeomorphism, Homeomorphism, None),
     family!(quantified, Quantified, None),
 ];

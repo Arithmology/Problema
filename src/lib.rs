@@ -27,6 +27,7 @@ mod verify;
 mod wire;
 
 // Finite rational families registered in fragments.rs.
+mod components;
 mod coordinate;
 mod counting;
 mod distribution;

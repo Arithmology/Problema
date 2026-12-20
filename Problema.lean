@@ -32,5 +32,6 @@ import Problema.Spectrum
 import Problema.Factors
 import Problema.PolynomialRoot
 import Problema.Symmetry
+import Problema.Connected
 import Problema.Homeomorphism
 import Problema.Quantified
