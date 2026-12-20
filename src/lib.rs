@@ -32,6 +32,7 @@ mod coordinate;
 mod counting;
 mod distribution;
 mod divisors;
+mod equations;
 mod estimation;
 mod factors;
 mod generating;
