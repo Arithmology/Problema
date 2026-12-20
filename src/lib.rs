@@ -40,6 +40,7 @@ mod factors;
 mod generating;
 mod homeomorphism;
 mod inference;
+mod integrals;
 mod linsolve;
 mod matrices;
 mod nonlinear;

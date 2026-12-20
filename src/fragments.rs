@@ -60,6 +60,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(triangles, Triangle, None),
     family!(approach, FunctionLimit, None),
     family!(derivatives, Derivative, Some(derivatives::check_size)),
+    family!(integrals, Integral, None),
     family!(regions, IntegerRegion, None),
     family!(projections, IntProjection, None),
     family!(divisors, Divisors, None),
