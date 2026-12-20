@@ -33,3 +33,4 @@ import Problema.Factors
 import Problema.PolynomialRoot
 import Problema.Symmetry
 import Problema.Homeomorphism
+import Problema.Quantified

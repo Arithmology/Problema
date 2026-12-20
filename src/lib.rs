@@ -39,6 +39,7 @@ mod linsolve;
 mod matrices;
 mod polynomial;
 mod polyroots;
+mod quantified;
 mod recurrence;
 mod spectrum;
 mod subspaces;
