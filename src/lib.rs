@@ -48,6 +48,7 @@ mod inference;
 mod integrals;
 mod linsolve;
 mod matrices;
+mod measure;
 mod nonlinear;
 mod ode;
 mod pde;

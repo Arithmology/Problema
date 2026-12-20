@@ -61,6 +61,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(pde, PDE, Some(pde::check_size)),
     family!(continuity, Continuous, None),
     family!(compactness, Compact, None),
+    family!(measure, Measure, None),
     family!(triangles, Triangle, None),
     family!(trigpoly, TrigIdentity, None),
     family!(rotations, Rotation, Some(rotations::check_size)),
