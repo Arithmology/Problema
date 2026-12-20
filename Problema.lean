@@ -40,3 +40,4 @@ import Problema.Divisors
 import Problema.Nonlinear
 import Problema.Equation
 import Problema.PolySystem
+import Problema.Radical
