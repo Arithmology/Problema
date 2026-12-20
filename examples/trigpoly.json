@@ -1,0 +1,13 @@
+{
+  "parameters": {"n": [-1,0,3]},
+  "where": ["trigpoly",1,["add",["when",["ge","$n",0],"$n"],["pow",["sin",1],2]],
+    ["identity",["sub",1,["pow",["cos",1],2]]],
+    ["offset",["neg",["pow",["cos",1],2]]],
+    ["evaluate",["circle",0,1]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

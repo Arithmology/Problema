@@ -47,6 +47,7 @@ import Problema.Radical
 import Problema.SignChart
 import Problema.Piecewise
 import Problema.Triangle
+import Problema.TrigIdentity
 import Problema.Rotation
 import Problema.FunctionLimit
 import Problema.Derivative
