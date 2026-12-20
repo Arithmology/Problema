@@ -15,6 +15,7 @@ pub mod language;
 mod limits;
 mod linear;
 mod logic;
+mod matrices;
 mod model;
 mod moments;
 mod probability;

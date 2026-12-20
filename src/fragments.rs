@@ -49,6 +49,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(estimation, Estimation, Some(estimation::check_size)),
     family!(inference, Inference, None),
     family!(summation, Summation, None),
+    family!(matrices, Matrix, Some(matrices::check_size)),
     family!(recurrence, Recurrence, Some(recurrence::check_size)),
     family!(counting, Counting, None),
     family!(generating, Generating, Some(generating::check_size)),
