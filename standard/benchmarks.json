@@ -1916,5 +1916,77 @@
       "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":7}]
     },
     "expect": [{"count":5,"refute":["unique","prove"]},{"count":5,"refute":["unique"]}]
+  },
+  {
+    "id": "sample-means",
+    "family": "statistics-estimation",
+    "tier": "core",
+    "scope": "Reachable means of two independent binary draws as a weight goes from invalid to zero to positive",
+    "template": {
+      "parameters": {"n": [-1,0,3]},
+      "where": ["estimation",["average",2,["sample",["weights",1,"$n"],["values",0,1]]],["support"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "tied-estimates",
+    "family": "statistics-estimation",
+    "tier": "boundary",
+    "scope": "Ties accumulate mass and a missing estimate matters only at positive weight",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["estimation",["sample",["weights",1,1,"$n"],["values",2,2,["div",1,0]]],["support"],["mass",2],["mass",99]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":["unique","prove"]},{"count":0,"refute":["one","unique"]}]
+  },
+  {
+    "id": "sample-normalization",
+    "family": "statistics-estimation",
+    "tier": "boundary",
+    "scope": "Undefined weight, zero mass and a proper rational distribution with one undefined query",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["estimation",["sample",["weights",["div",["sub","$n",1],"$n"],0],["values",1,9]],["expectation"],["bias",["div",1,0]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":0,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "mean-risk",
+    "family": "statistics-estimation",
+    "tier": "composition",
+    "scope": "Compare bias, variance, squared and absolute error of a sample mean at two targets",
+    "template": {
+      "parameters": {"n": [1,0]},
+      "where": ["estimation",["average",2,["sample",["weights",1,1],["values",0,2]]],["bias","$n"],["variance"],["mse","$n"],["mae","$n"],["expectation"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "sample-maximum",
+    "family": "statistics-estimation",
+    "tier": "composition",
+    "scope": "Compare point mass with the inclusive cumulative probability for a shifted maximum",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["estimation",["sub",["maximum",2,["sample",["weights",1,1],["values",0,1]]],["point","$n"]],["mass",0],["cdf",0]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "central-mass",
+    "family": "statistics-estimation",
+    "tier": "scale",
+    "scope": "Exact probability of a mean of one half across 4,294,967,296 equally weighted ordered binary samples",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["estimation",["average",32,["sample",["weights","$n","$n"],["values",0,1]]],["mass",["div",1,2]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
   }
 ]

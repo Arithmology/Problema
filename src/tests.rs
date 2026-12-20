@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 318);
+    assert_eq!(names.len(), 334);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -634,6 +634,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
                 ("Family3.evaluate 49", "(some (-7), some (some 2))"),
                 ("Family7.evaluate 47", "(none, some ())"),
                 ("Family7.evaluate 49", "(some (-7), none)"),
+            ],
+        ),
+        (
+            "estimation",
+            [
+                ("Family3.evaluate 4", "(some 0, some (some 3))"),
+                ("Family5.evaluate 1", "(some 0, some 1)"),
+                ("Family7.evaluate (-2)", "(none, some ())"),
             ],
         ),
         (
@@ -1830,6 +1838,181 @@ fn regression_input_limits() -> Result<()> {
         j!(["regression", w, x, x, ["correlation"]]),
     ] {
         assert!(propose(&j!({"where":e,"ask":"one"})).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn estimation_against_ordered_samples() -> Result<()> {
+    // Enumerate four equally likely tickets instead of multiplying weights.
+    let ratio = |a: i64, b: i64| fractions::Fraction::new(Z::from(a), Z::from(b));
+    let tickets = [-2i64, 1, 1, 3];
+    let design = j!([
+        "sample",
+        ["weights", ["div", 1, 2], 1, ["div", 1, 2]],
+        ["values", -2, 1, 3]
+    ]);
+    for op in ["sum", "average", "product", "minimum", "maximum"] {
+        for k in 1..=4 {
+            let count = 4i64.pow(k);
+            let d = if op == "average" { i64::from(k) } else { 1 };
+            let mut rows = Vec::new();
+            for mut i in 0..count {
+                let v = (0..k).map(|_| {
+                    let x = tickets[(i % 4) as usize];
+                    i /= 4;
+                    x
+                });
+                rows.push(match op {
+                    "product" => v.product(),
+                    "minimum" => v.min().unwrap(),
+                    "maximum" => v.max().unwrap(),
+                    _ => v.sum::<i64>(),
+                });
+            }
+            rows.sort();
+            let support: Set<_> = rows.iter().copied().collect();
+            let sum: i64 = rows.iter().sum();
+            for z in -2..=3 {
+                let e = j!([
+                    "estimation",
+                    [op, k, design],
+                    ["support"],
+                    ["mass", z],
+                    ["cdf", z],
+                    ["expectation"],
+                    ["variance"],
+                    ["bias", z],
+                    ["mse", z],
+                    ["mae", z]
+                ]);
+                let mut expected: Vec<_> = support.iter().map(|&x| ratio(x, d)).collect();
+                expected.extend([
+                    ratio(rows.iter().filter(|&&x| x == z * d).count() as i64, count),
+                    ratio(rows.iter().filter(|&&x| x <= z * d).count() as i64, count),
+                    ratio(sum, count * d),
+                    ratio(
+                        rows.iter().map(|x| (x * count - sum).pow(2)).sum(),
+                        count.pow(3) * d * d,
+                    ),
+                    ratio(sum - z * count * d, count * d),
+                    ratio(rows.iter().map(|x| (x - z * d).pow(2)).sum(), count * d * d),
+                    ratio(rows.iter().map(|x| (x - z * d).abs()).sum(), count * d),
+                ]);
+                assert_eq!(estimation::values(&e)?, expected, "{e}");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn estimation_certificates_and_multiplicity() -> Result<()> {
+    let binary = j!(["sample", ["weights", 1, 1], ["values", 0, 1]]);
+    let avg = j!(["average", 2, binary]);
+    let query = |d: V, q: V| j!({"where":["estimation",d,q],"ask":"unique"});
+    let ps = vec![
+        query(avg.clone(), j!(["mass", ["div", 1, 2]])),
+        query(avg.clone(), j!(["cdf", ["div", 1, 2]])),
+        query(j!(["sum", 0, binary]), j!(["expectation"])),
+        query(j!(["add", binary, binary]), j!(["mass", 1])),
+        query(j!(["product", 3, binary]), j!(["expectation"])),
+        query(
+            j!(["mul", ["maximum", 2, binary], ["minimum", 2, binary]]),
+            j!(["expectation"]),
+        ),
+        query(
+            j!(["max", ["point", 1], ["min", binary, ["point", 0]]]),
+            j!(["bias", 2]),
+        ),
+        query(j!(["sub", avg, avg]), j!(["variance"])),
+        j!({"where":["estimation",avg,["support"]],"ask":"all"}),
+        j!({"where":["estimation",avg,["mass",["div",1,2]]],"ask":"prove-le","bound":["div",1,3]}),
+    ];
+    let bs = certify(ps.clone())?;
+    for (i, expected) in [
+        (0, [1, 2]),
+        (1, [3, 4]),
+        (3, [1, 2]),
+        (4, [1, 8]),
+        (5, [3, 16]),
+        (6, [-1, 1]),
+        (7, [1, 4]),
+    ] {
+        assert_eq!(bs[i]["answer"], j!(expected));
+    }
+    assert_eq!(bs[2]["refutation"], j!(["empty"]));
+    assert_eq!(bs[8]["answer"], j!([[0, 1], [1, 2], [1, 1]]));
+    assert_eq!(bs[9]["refutation"], j!(["counterexample", [1, 2]]));
+    assert_eq!(compare(&ps[0], &ps[1], None)?["field"], "rule");
+    let mut bound = ps[9].clone();
+    bound["bound"] = j!(1);
+    assert_eq!(compare(&ps[9], &bound, None)?["field"], "claim");
+    for (i, key, v, only) in [
+        (
+            2,
+            "coverage",
+            j!({"status":"inhabited","witness":[0,1]}),
+            Judgment::Coverage,
+        ),
+        (0, "answer", j!([1, 3]), Judgment::Validity),
+        (8, "answer", j!([[0, 1], [1, 1]]), Judgment::Validity),
+        (
+            9,
+            "refutation",
+            j!(["counterexample", [1, 1]]),
+            Judgment::Coherence,
+        ),
+    ] {
+        let mut bad = bs[i].clone();
+        bad[key] = v;
+        let c = verify::prepare(&ps[i], bad, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let c = verify::prepare(&ps[0], bs[0].clone(), Judgment::Fidelity, 0)?;
+    reject_lean(&c.code.replacen(".mass", ".cdf", 1), &c.targets);
+    let mut bad = bs[0].clone();
+    bad["fidelity"] = j!(bad["fidelity"]
+        .as_str()
+        .unwrap()
+        .replace("average(2,", "average(3,"));
+    assert!(verify::prepare(&ps[0], bad, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn estimation_input_limits() -> Result<()> {
+    let fair = j!(["sample", ["weights", 1, 1], ["values", 0, 1]]);
+    let p = |d: V| j!({"where":["estimation",d,["support"]],"ask":"count"});
+    assert_eq!(propose(&p(j!(["average", 63, fair])))?["answer"], 64);
+    assert_eq!(propose(&p(j!(["maximum", 64, fair])))?["answer"], 2);
+    let mut deep = fair.clone();
+    for _ in 0..12 {
+        deep = j!(["sum", 1, deep]);
+    }
+    for d in [
+        deep,
+        j!(["sum", 64, fair]),
+        j!(["minimum", 65, fair]),
+        j!(["average", -1, fair]),
+        j!(["average", ["add", 1, 2], fair]),
+        j!(["sum", 63, ["sum", 63, fair]]),
+        j!(["sample", ["weights", 1], ["values", 1, 2]]),
+        j!(["sample", ["values", 1], ["values", 1]]),
+        j!(["point", ["var", "x"]]),
+        j!(["median", 2, fair]),
+        j!(["product", 64, ["product", 64, ["point", 8]]]),
+    ] {
+        assert!(propose(&p(d)).is_err());
+    }
+    for q in [
+        j!(["support", 1]),
+        j!(["mass"]),
+        j!(["bias", 0, 1]),
+        j!(["variance", 0]),
+        j!(["unknown"]),
+    ] {
+        assert!(propose(&j!({"where":["estimation",fair,q],"ask":"one"})).is_err());
     }
     Ok(())
 }

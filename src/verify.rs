@@ -132,7 +132,9 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
     }
 }
 pub(crate) fn fidelity_proof(m: &Model, p: &V) -> &'static str {
-    if p["where"][0] == "regression" && m.kind == Kind::Rational {
+    if p["where"][0] == "estimation" && m.kind == Kind::Rational {
+        "by simp only [reference, Estimation.exact]; exact ⟨rfl, rfl, rfl, rfl⟩"
+    } else if p["where"][0] == "regression" && m.kind == Kind::Rational {
         "by simp only [reference, Regression.exact]; exact ⟨rfl, rfl, rfl, rfl⟩"
     } else if p["where"][0] == "moments" && m.kind == Kind::Rational {
         "by simp only [reference, Moment.exact]; exact ⟨rfl, rfl, rfl, rfl⟩"
@@ -155,6 +157,9 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
     external(p)?;
     external(&b)?;
     let mut m = Model::new(p, false)?;
+    if p["where"][0] == "estimation" {
+        m.defs.insert_str(0, estimation::OPTIONS);
+    }
     let negative = has(&b, "refutation");
     let counter = has(&b, "counterexample");
     let standalone = matches!(only, Fidelity | Coverage)

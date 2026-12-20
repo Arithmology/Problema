@@ -220,7 +220,11 @@ impl Model {
             return ratios::model(p);
         }
         if fractions::finite(&p["where"]) {
-            return fractions::model(p);
+            let model = fractions::model(p)?;
+            if !symbolic && p["where"][0] == "estimation" {
+                estimation::check_size(&p["where"])?;
+            }
+            return Ok(model);
         }
         let q = string(&p["ask"])?;
         let kind = if has(p, "integers") {

@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 15
+# Mathematical coverage standard · Edition 16
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -90,6 +90,11 @@ weighted affine regression. Seven suites cover unique and nonunique fits,
 identifiable predictions, signed residuals, partial observations, scaled
 losses, constant responses and adjacent predictors near both signs of $10^{30}$.
 
+Edition 16 preserves all 1,144 previous results and adds 69 checks for
+estimators and sampling distributions. Six suites cover reachable means,
+ties, undefined observations, normalization, risk, shifted maxima and an
+exact point probability over $2^{32}$ ordered binary samples.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -157,6 +162,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `rational-ratios` | Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates | Rational order and an exact or undefined upper bound |
 | `probability-events` | Every finite list of optional rational weights and queries for probabilities and pairwise independence of events, optionally conditioned on another event | Rational order on defined probabilities and indicators, with an exact or undefined upper bound |
 | `probability-moments` | All finite lists of optional rational weights and queries for expectation, population variance and covariance on aligned columns | Rational order on defined moments and an exact or undefined upper bound |
+| `statistics-estimation` | Finite weighted rational samples, arbitrary total maps, independent combinations and repeated draws, with support, probabilities, moments, bias and losses | Rational order on distinct defined results, with an exact or undefined upper bound |
 | `statistics-regression` | All finite weighted rational data for one affine predictor, including singular fits, predictions, residuals, losses and $R^2$ | Rational order on distinct results identified by all minimizers, with an exact or undefined upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
@@ -237,7 +243,7 @@ and proof sizes separately with [reformulate](../examples/reformulation/README.m
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined
-input or proposal. All 1,054 cells of the first 113 suites (editions 1–14)
+input or proposal. All 1,144 cells of the first 120 suites (editions 1–15)
 must remain matched, including probes. Only later `probe` cases can decline.
 `wrong-input`, `mismatch`, `timeout` and `unverified` fail the run at any tier.
 A stage prefix identifies earlier failures. A failed verification batch

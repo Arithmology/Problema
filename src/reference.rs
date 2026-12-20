@@ -272,6 +272,77 @@ fn regression(e: &V) -> Result<String> {
     ))
 }
 
+// The independent reading expands ordered samples and tests each
+// statistic on the resulting list, before any repeated value is merged.
+fn estimation(e: &V) -> Result<String> {
+    fn sample(v: &V) -> Result<String> {
+        let (tag, args) = op(v)?;
+        Ok(match (tag, args) {
+            ("sample", [w, x]) => format!(
+                "(Estimation.Design.sample {} {})",
+                column(w, "weights")?,
+                column(x, "values")?
+            ),
+            ("point", [t]) => format!("(Estimation.Design.sample [some 1] [{}])", fraction(t)?),
+            ("add" | "sub" | "mul" | "min" | "max", [a, b]) => {
+                let f = match tag {
+                    "add" => "x+y",
+                    "sub" => "x-y",
+                    "mul" => "x*y",
+                    "min" => "min x y",
+                    _ => "max x y",
+                };
+                format!(
+                    "(Estimation.Design.join (fun x y => {f}) {} {})",
+                    sample(a)?,
+                    sample(b)?
+                )
+            }
+            ("average" | "sum" | "product" | "minimum" | "maximum", [n, a]) => {
+                let k = n.as_u64().context("missing sample size")?;
+                let f = match tag {
+                    "product" => "x*y",
+                    "minimum" => "min x y",
+                    "maximum" => "max x y",
+                    _ => "x+y",
+                };
+                let draws = format!(
+                    "(Estimation.Design.draws (fun x y => {f}) {k} {})",
+                    sample(a)?
+                );
+                if tag == "average" {
+                    format!("(Estimation.Design.map (fun x => x / (({k} : Nat) : Rat)) {draws})")
+                } else {
+                    draws
+                }
+            }
+            _ => bail!("invalid sampling design"),
+        })
+    }
+    let [d, qs @ ..] = op(e)?.1 else {
+        bail!("missing sampling design")
+    };
+    let mut readings = Vec::new();
+    for q in qs {
+        readings.push(match op(q)? {
+            ("support", []) => ".support".into(),
+            ("expectation", []) => ".expectation".into(),
+            ("variance", []) => ".variance".into(),
+            ("mass", [t]) => format!(".mass {}", fraction(t)?),
+            ("cdf", [t]) => format!(".cdf {}", fraction(t)?),
+            ("bias", [t]) => format!(".bias {}", fraction(t)?),
+            ("mse", [t]) => format!(".mse {}", fraction(t)?),
+            ("mae", [t]) => format!(".mae {}", fraction(t)?),
+            _ => bail!("invalid estimation query"),
+        });
+    }
+    Ok(format!(
+        "(Estimation.reading {} [{}])",
+        sample(d)?,
+        readings.join(", ")
+    ))
+}
+
 fn rationals(p: &V) -> Result<String> {
     let values = if p["where"][0] == "probabilities" {
         probabilities(&p["where"])?
@@ -279,6 +350,8 @@ fn rationals(p: &V) -> Result<String> {
         moments(&p["where"])?
     } else if p["where"][0] == "regression" {
         regression(&p["where"])?
+    } else if p["where"][0] == "estimation" {
+        estimation(&p["where"])?
     } else {
         let xs = collect(op(&p["where"])?.1.iter().map(fraction))?.join(", ");
         format!("([{xs}] : List (Option Rat))")
@@ -376,7 +449,7 @@ pub(crate) fn meaning(p: &V) -> Result<String> {
     }
     if matches!(
         p["where"][0].as_str(),
-        Some("values" | "probabilities" | "moments" | "regression")
+        Some("values" | "probabilities" | "moments" | "regression" | "estimation")
     ) {
         return rationals(p);
     }

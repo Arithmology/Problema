@@ -4,6 +4,10 @@
 
 ### 2026-12-20
 
+- Added [estimators and sampling distributions](GUIDE.md#estimators-and-sampling-distributions)
+  for all eight questions. Edition 16 retains all 1,144 earlier results and
+  adds 69 checks, including a sample mean over 32 independent binary draws.
+
 - Added [weighted linear regression](GUIDE.md#weighted-linear-regression)
   for all eight questions. Only results shared by every minimizing line
   are eligible. Edition 15 adds 90 checks and retains all 1,054 prior results.

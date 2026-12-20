@@ -118,6 +118,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
         ("probability-events", "Events", "", "Events.reference"),
         ("probability-moments", "Moments", "", "Moments.reference"),
         (
+            "statistics-estimation",
+            "Estimators",
+            "",
+            "Estimators.reference",
+        ),
+        (
             "statistics-regression",
             "Regressions",
             "",

@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 mod arithmetic;
 mod diagnostics;
+mod estimation;
 pub mod family;
 mod fractions;
 mod generate;
