@@ -57,6 +57,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(generating, Generating, Some(generating::check_size)),
     family!(distribution, Distribution, None),
     family!(topology, Topology, None),
+    family!(divisors, Divisors, None),
     family!(linsolve, LinearSystem, Some(linsolve::check_size)),
     family!(subspaces, Subspace, Some(subspaces::check_size)),
     family!(spectrum, Spectrum, None),
