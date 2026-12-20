@@ -280,6 +280,19 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
 }
 
 #[test]
+fn published_table_matches_workload_and_results() -> Result<()> {
+    let catalog = read("standard/catalog.json")?;
+    let data = workload()?;
+    let snapshot = published_results()?;
+    let table = report::render(&catalog, array(&data)?, &snapshot)?;
+    assert_eq!(
+        table,
+        fs::read_to_string(replay::root().join("COVERAGE.md"))?
+    );
+    Ok(())
+}
+
+#[test]
 fn cumulative_and_nonvacuous_grades() -> Result<()> {
     let snapshot = published_results()?;
     assert_eq!(obj(&snapshot["levels"])?.len(), 66);

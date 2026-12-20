@@ -271,7 +271,7 @@ Probes count toward operational results. Declined probes expose limits outside t
 | linear-matrices | boundary | A zero leading pivot, a singular specialization and a fractional entry of the inverse | 12/12 | — |
 | linear-matrices | boundary | A missing coefficient makes the inverse and the zeroth power undefined | 8/8 | — |
 | linear-matrices | composition | A rectangular product, scaling and two diagonal shifts | 10/10 | — |
-| linear-matrices | scale | Unit determinant from adjacent 30-digit-scale coefficients and a signed inverse entry | 8/8 | — |
+| linear-matrices | scale | Unit determinant and signed inverse entry for adjacent coefficients near both signs of 10³⁰ | 8/8 | — |
 | linear-matrices | scale | Recover the 64th Fibonacci number by repeated squaring | 2/2 | — |
 | polynomial-identities | core | Pure square coefficients and equality to (X + Y)² after reciprocal scaling of the two variables | 24/24 | — |
 | polynomial-identities | boundary | Cancellation removes zero coefficients from the set of nonzero coefficient values | 10/10 | — |
