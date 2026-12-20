@@ -36,8 +36,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 457);
-    assert_eq!(suites.len(), 72);
+    assert_eq!(count, 544);
+    assert_eq!(suites.len(), 78);
     let report = read("standard/results.json")?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -87,11 +87,19 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
             "e54712a12910c490761e811c37e97234294203c81de3223bb8885d4f2e8a450d".into()
         )
     );
+    original["edition"] = j!(7);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..72]))),
         (
             "3c5a08f92a0384b61c633cf41df668b7af9c90620a821c5164df09424d38d3f4".into(),
             "e36130a8c1b8e08fe7467bab1994d19027640df579db52984f2d7173942c6aa2".into()
+        )
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "c3aaab27f4f32c507ee805ebc39799ddf44d12ed0c061e9f504df66c5ce1b64a".into(),
+            "fb13844bd1cc9fdefcf498e5fc336e4a02e46545f7127a765cb7f5d131121b6d".into()
         )
     );
     let s = &suites[0];
@@ -184,9 +192,10 @@ fn require_exact_evidence_and_expected_count() {
 
 #[test]
 fn only_measured_families_advance() -> Result<()> {
-    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
+    let mut levels = j!({"integer-bands":3,"integer-lines":2,"integer-squares":3,"integer-quadratics":3,"finite-products":3,"graph-colorings":3,"logic-entailment":3,"finite-sets":3,"finite-permutations":3,"graph-paths":3,"graph-flows":3,"integer-quantifiers":null});
     let evidence = discharge(&mut levels)?;
-    assert_eq!(obj(&evidence["axioms"])?.len(), 20);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 22);
+    assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);
     assert_eq!(levels["logic-entailment"], 5);
     assert_eq!(levels["integer-bands"], 5);

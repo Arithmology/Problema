@@ -88,8 +88,19 @@ pub(crate) fn scalar(e: &V) -> Result<String> {
     }
     visit(e, 1, &mut 0)
 }
+pub(crate) fn quadratic_args(e: &V) -> Result<String> {
+    let ("quadratic", [a, b, c]) = op(e)? else {
+        bail!("expected three quadratic coefficients")
+    };
+    for v in [a, b, c] {
+        integer(v)?;
+    }
+    Ok(format!("{} {} {}", number(a)?, number(b)?, number(c)?))
+}
 pub(crate) fn predicate(e: &V) -> Result<String> {
-    if let ("square", [n]) = op(e)? {
+    if e[0] == "quadratic" {
+        Ok(format!("(quadratic {})", quadratic_args(e)?))
+    } else if let ("square", [n]) = op(e)? {
         integer(n)?;
         Ok(format!("(square {})", number(n)?))
     } else {

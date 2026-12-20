@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all ten families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all eleven families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -840,12 +840,36 @@ Resource limits and checker timeouts leave a case unverified.
 | `["move",k,p]` | p holds at x − k |
 | `["reflect",p]` | p holds at −x |
 | `["square",n]` | x² equals n. This form stands alone. |
+| `["quadratic",a,b,c]` | ax² + bx + c = 0. This form stands alone. |
 
 Use `one`, `unique`, `all`, `min`, `max`, `count`, `classify`, or
 `{"ask":"prove-le","bound":b}`. The last asks for proof that every solution is
 at most b. The four classes are empty, singleton, bounded with several elements,
 and unbounded. For `all`, use a finite `["set", ...]` or an inclusive
 `["span",lo,hi]` with `null` for a missing endpoint. Duplicates have set semantics.
+
+### Integer quadratics
+
+```sh
+problema family examples/quadratics.json
+problema family examples/quadratics.json --symbolic
+```
+
+[The example](examples/quadratics.json) asks all eight questions about
+$2x^2-4x+n=0$. At $n=2$ the repeated root 1 counts once. At $n=0$
+the complete answer is $\{0,2\}$. The claim $x≤1$ fails at 2.
+At $n=3$ there is no solution. The bound then holds vacuously, and
+the coverage certificate reports the empty set.
+
+All three coefficients and the bound can be independent integer parameters.
+If $a=0$, the solver handles linear and constant equations, including the
+identity with infinitely many solutions. For a genuine quadratic it checks
+at most two candidates, even when the roots are far apart. For example,
+`["quadratic",-6,4,2]` has exactly one integer root, 1. Its other root
+is $-1/3$. The [typed example](examples/Compositions.lean) composes a
+quadratic with a shift and a derived coordinate.
+
+### Input limits
 
 JSON input is bounded to 64 KiB per file, source integers of magnitude at most
 10³⁰, 63 expression nodes, depth 12, 32 explicit set entries and 512 rows per grid

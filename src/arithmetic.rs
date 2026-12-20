@@ -137,6 +137,41 @@ fn polynomial(e: &V) -> Option<[Z; 3]> {
     Some(f)
 }
 
+// At most two integral roots for a nonzero leading coefficient.
+fn quadratic_roots(a: &Z, b: &Z, c: &Z) -> (Z, Z, Set<Z>) {
+    let d: Z = b * b - 4 * a * c;
+    let k = d.clone().max(Z::zero()).sqrt();
+    let mut roots = Set::new();
+    if &k * &k == d {
+        for t in [-&k, k.clone()] {
+            let (x, r) = (t - b).div_rem(&(a * 2));
+            if r.is_zero() {
+                roots.insert(x);
+            }
+        }
+    }
+    (d, k, roots)
+}
+
+// Endpoints suffice for the eight scalar questions because a genuine
+// quadratic has no interior roots. An identity denotes the whole line.
+pub(crate) fn endpoints(e: &V) -> Result<(Z, Interval)> {
+    let (a, b, c) = (int(&e[1])?, int(&e[2])?, int(&e[3])?);
+    if a.is_zero() {
+        let mut line = Interval::cut(&b, &-&c);
+        line.meet(Interval::cut(&-&b, &c));
+        return Ok((b.abs(), line));
+    }
+    let (_, k, xs) = quadratic_roots(&a, &b, &c);
+    Ok((
+        k,
+        Interval {
+            lo: Some(xs.first().cloned().unwrap_or_else(Z::one)),
+            hi: Some(xs.last().cloned().unwrap_or_default()),
+        },
+    ))
+}
+
 fn quadratic(e: &V, name: &str) -> Result<Option<Plan>> {
     let ("eq", [left, right]) = op(e)? else {
         return Ok(None);
@@ -147,17 +182,7 @@ fn quadratic(e: &V, name: &str) -> Result<Option<Plan>> {
     if a.is_zero() {
         return Ok(None);
     }
-    let d: Z = &b * &b - 4 * &a * &c;
-    let k = d.clone().max(Z::zero()).sqrt();
-    let mut roots = Set::new();
-    if &k * &k == d {
-        for t in [-&k, k.clone()] {
-            let (x, r) = (t - &b).div_rem(&(&a * 2));
-            if r.is_zero() {
-                roots.insert(x);
-            }
-        }
-    }
+    let (d, k, roots) = quadratic_roots(&a, &b, &c);
     let xs = collect(roots.iter().map(numeral))?.join(", ");
     let abc = format!("{} {} {}", numeral(&a)?, numeral(&b)?, numeral(&c)?);
     let proof = format!(

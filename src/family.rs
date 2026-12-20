@@ -163,7 +163,13 @@ fn evaluator(p: &V, mut m: Model) -> Result<String> {
         Kind::Finite => ("solutions.choose".into(), format!("(solutions.{method})")),
         Kind::Scalar => {
             let e = &p["where"];
-            let (space, eq) = if e[0] == "square" {
+            let (space, eq) = if e[0] == "quadratic" {
+                let args = model::quadratic_args(e)?;
+                (
+                    format!("Quadratic.space {args}"),
+                    format!("Quadratic.exact {args}"),
+                )
+            } else if e[0] == "square" {
                 let n = number(&e[1])?;
                 (
                     format!("IntSpace.squares {n}"),
@@ -325,7 +331,19 @@ theorem covered{bind} :
     if p["ask"] == "prove-le" {
         let b = number(&p["bound"])?;
         let e = &p["where"];
-        let (criterion, theorem) = if e[0] == "square" {
+        let (criterion, theorem) = if e[0] == "quadratic" {
+            let args = model::quadratic_args(e)?;
+            let xs = format!("(Quadratic.finite {args}).values");
+            (
+                format!(
+                    "¬ ({} = 0 ∧ {} = 0 ∧ {} = 0) ∧ {xs} ≠ [] ∧ {xs}.all (fun x => decide (x ≤ {b})) = true",
+                    number(&e[1])?,
+                    number(&e[2])?,
+                    number(&e[3])?
+                ),
+                format!("Quadratic.upper {args} {b}"),
+            )
+        } else if e[0] == "square" {
             let n = number(&e[1])?;
             (
                 format!("IntSpace.root {n} * IntSpace.root {n} = {n} ∧ IntSpace.root {n} ≤ {b}"),

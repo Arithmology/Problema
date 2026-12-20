@@ -1,10 +1,10 @@
 {
-  "edition": 7,
+  "edition": 8,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 1,
     "integer-squares": 5,
-    "integer-quadratics": 1,
+    "integer-quadratics": 5,
     "integer-powers": null,
     "finite-products": 5,
     "finite-sets": 5,
@@ -69,15 +69,15 @@
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 457,
-    "generated": 457,
-    "proposed": 457,
-    "certified": 457,
-    "matched": 457,
-    "refutations": 94
+    "attempts": 544,
+    "generated": 544,
+    "proposed": 544,
+    "certified": 544,
+    "matched": 544,
+    "refutations": 117
   },
   "reformulation": {
-    "verified": 14,
+    "verified": 17,
     "cross_family": 1
   },
   "proofs": {
@@ -113,6 +113,10 @@
       "integer-squares": [
         "Register.Squares.complete",
         "Register.Squares.composable"
+      ],
+      "integer-quadratics": [
+        "Register.Quadratics.complete",
+        "Register.Quadratics.composable"
       ],
       "finite-products": [
         "Register.Products.complete",
@@ -200,6 +204,16 @@
         "propext"
       ],
       "Register.Products.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Quadratics.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Quadratics.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -302,6 +316,12 @@
     "larger-assignments": {"form": "larger-assignments", "family": "graph-flows", "tier": "probe", "roles": ["count"], "n": [1], "expect": [{"count": 130922, "refute": []}], "proof": null, "rows": [["answer"]]},
     "throughput": {"form": "throughput", "family": "graph-flows", "tier": "composition", "roles": ["max", "count"], "n": [1], "expect": [{"count": 8, "refute": []}], "proof": null, "rows": [["answer", "answer"]]},
     "bottleneck": {"form": "bottleneck", "family": "graph-flows", "tier": "composition", "roles": ["min", "count"], "n": [3], "expect": [{"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer"]]},
-    "cut-boundary": {"form": "cut-boundary", "family": "graph-flows", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "refuted"]]}
+    "cut-boundary": {"form": "cut-boundary", "family": "graph-flows", "tier": "composition", "roles": ["count", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": []}, {"count": 1, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": "verified", "rows": [["answer", "answer"], ["answer", "answer"], ["answer", "refuted"]]},
+    "general-quadratic": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [3, 2, 0, -1], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 0, "refute": ["one", "unique", "min", "max"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"], ["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"]]},
+    "changing-degree": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "boundary", "roles": ["all", "count", "min", "max"], "n": [-1, 0, 2], "expect": [{"count": 0, "refute": ["min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "refuted", "refuted"], ["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "constant-polynomial": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 5], "expect": [{"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": 0, "refute": ["one", "unique", "min", "max"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"], ["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"]]},
+    "partial-divisibility": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [-5, -4, 4, 5], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}, {"count": 0, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"], ["refuted", "answer", "answer", "answer"]]},
+    "separated-roots": {"form": "general-quadratic", "family": "integer-quadratics", "tier": "scale", "roles": ["all", "count", "min", "max"], "n": [-1000000000000000000000000000000, 1000000000000000000000000000000], "expect": [{"count": 2, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "factored-roots": {"form": "factored-roots", "family": "integer-quadratics", "tier": "composition", "roles": ["count"], "n": [-11, 0, 9], "expect": [{"count": 2, "refute": []}, {"count": 1, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer"], ["answer"], ["answer"]]}
   }
 }

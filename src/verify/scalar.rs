@@ -1,6 +1,13 @@
 use super::*;
 
 fn reduction(e: &V, normal: &V) -> Result<String> {
+    if e[0] == "quadratic" {
+        let args = model::quadratic_args(e)?;
+        let k = number(normal)?;
+        return Ok(format!(
+            "Quadratic.replay {args} {k} (square_replay (Quadratic.disc {args}) {k} (by decide))"
+        ));
+    }
     if e[0] == "square" {
         return Ok(format!(
             "square_replay {} {} (by decide)",
@@ -28,6 +35,8 @@ fn reduction(e: &V, normal: &V) -> Result<String> {
 fn derive(r: &str, steps: &str, change: &str) -> String {
     let simp = if r.starts_with("Expr") {
         "Band.has"
+    } else if r.starts_with("Quadratic") {
+        "Quadratic.reduced"
     } else {
         "roots"
     };
@@ -38,7 +47,7 @@ fn derive(r: &str, steps: &str, change: &str) -> String {
 }
 pub(super) fn empty(e: &V) -> Result<String> {
     Ok(derive(
-        &reduction(e, &generate::norm(e)?)?,
+        &reduction(e, &generate::scalar_region(e)?.0)?,
         "rintro ⟨x, hx⟩",
         &format!("change ¬ ∃ x, {} x\n  ", model::predicate(e)?),
     ))

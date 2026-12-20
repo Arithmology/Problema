@@ -20,6 +20,21 @@ def whole := nested.solve (Bands.run (.free, 123))
 #guard whole.answers.all.value.isSome
 #guard (match whole.answers.classify.value with | some .unbounded => true | _ => false)
 
+-- The original roots are -2 and 3. Their new coordinates reverse order.
+def rootsInput : Quadratics.Input := ⟨1,-1,-6,2⟩
+def changedRoots := nested.solve (Quadratics.run rootsInput)
+example : Verified (nested.design (Quadratics.reference rootsInput)) changedRoots :=
+  (Quadratics.composable.2 rootsInput _ nested).1
+#guard changedRoots.answers.count.value == some (some 2)
+#guard changedRoots.answers.min.value == some (4,8)
+#guard changedRoots.answers.max.value == some (-1,-2)
+#guard changedRoots.answers.prove.value.isNone
+#guard changedRoots.answers.unique.value.isNone
+#guard (Quadratics.run ⟨2,-3,1,1⟩).answers.unique.value == some 1
+#guard (Quadratics.run ⟨0,0,0,0⟩).answers.count.value == some none
+#guard (Quadratics.run ⟨0,0,1,0⟩).answers.count.value == some (some 0)
+#guard (Quadratics.run ⟨0,-3,12,4⟩).answers.min.value == some 4
+
 -- Verify the constructive dimension test. The scope test ignores cuts.
 def x : Form 2 := .var 0
 def y : Form 2 := .var 1

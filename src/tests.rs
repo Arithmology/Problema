@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 236);
+    assert_eq!(names.len(), 241);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -637,6 +637,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
             ],
         ),
         (
+            "quadratics",
+            [
+                ("Family3.evaluate (-16)", "(some 4, some (some 2))"),
+                ("Family3.evaluate 18", "(none, some (some 0))"),
+                ("Family7.evaluate (-48)", "(some 6, none)"),
+            ],
+        ),
+        (
             "intervals",
             [
                 (
@@ -733,5 +741,71 @@ fn operators_and_quoted_labels_are_data() -> Result<()> {
     assert_eq!(b["answer"], j!({"x":-3,"y":2,"α":label}));
     assert_eq!(language::parse(string(&b["fidelity"])?)?, p);
     assert!(!fs::read_to_string(path)?.contains("axiom bad"));
+    Ok(())
+}
+
+#[test]
+fn quadratic_roots_and_degeneracies() -> Result<()> {
+    for a in -5..=5 {
+        for b in -5..=5 {
+            for c in -5..=5 {
+                let p = j!({"where":["quadratic",a,b,c],"ask":"all"});
+                let got = propose(&p)?;
+                if (a, b, c) == (0, 0, 0) {
+                    assert_eq!(got["answer"], j!(["span", null, null]));
+                    continue;
+                }
+                // Outside [-12,12] the leading nonzero term dominates.
+                let mut roots = vec![j!("set")];
+                roots.extend(
+                    (-12..=12)
+                        .filter(|x| a * x * x + b * x + c == 0)
+                        .map(|x| j!(x)),
+                );
+                assert_eq!(got["answer"], j!(roots), "{p}");
+                assert_eq!(got["coverage"]["status"] == "empty", roots.len() == 1);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn quadratic_certificates_bind_all_coefficients() -> Result<()> {
+    let mut f = example("quadratics");
+    f["parameters"] = j!({"a":[1],"b":[-1],"c":[-6],"z":[2]});
+    f["where"] = j!(["quadratic", "$a", "$b", "$c"]);
+    f["questions"][7]["bound"] = j!("$z");
+    let report = family::prove(&f, None, None)?;
+    assert_eq!(report["parameters"], j!(["a", "b", "c", "z"]));
+    assert!(has(&report["provenance"]["axioms"], "Family7.criterion"));
+    let ps = family::expand(&f)?;
+    let bs = certify(ps.clone())?;
+    assert_eq!(bs[2]["answer"], j!(["set", -2, 3]));
+    assert_eq!(bs[3]["answer"], 2);
+    assert_eq!(bs[4]["answer"], -2);
+    assert_eq!(bs[5]["answer"], 3);
+    assert!(has(&bs[7], "refutation"));
+    for (i, field, bad) in [
+        (2, "answer", j!(["span", -2, 3])),
+        (3, "normal", j!(4)),
+        (4, "answer", j!(3)),
+        (5, "answer", j!(-2)),
+    ] {
+        let mut b = bs[i].clone();
+        b[field] = bad;
+        let case = verify::prepare(&ps[i], b, Judgment::Validity, 0)?;
+        reject_lean(&case.code, &case.targets);
+    }
+    let mut other = ps[2].clone();
+    other["where"][2] = j!(1);
+    let diff = compare(&ps[2], &other, None)?;
+    assert_eq!(diff["field"], "rule");
+    let old = model::Model::new(&ps[2], false)?;
+    let wrong = model::Model::new(&other, false)?;
+    let case = verify::prepare(&ps[2], j!({"problem":ps[2]}), Judgment::Fidelity, 0)?;
+    let altered = case.code.replacen(&old.defs, &wrong.defs, 1);
+    assert_ne!(altered, case.code);
+    reject_lean(&altered, &case.targets);
     Ok(())
 }

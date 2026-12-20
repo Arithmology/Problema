@@ -3,6 +3,7 @@ import Problema.Graph
 import Problema.Network
 import Problema.Composition
 import Problema.Systems
+import Problema.Quadratic
 
 namespace Problema.Standard
 
@@ -38,6 +39,24 @@ theorem composable : Composable reference run :=
 theorem complete : Complete reference run := composable.1
 
 end Squares
+
+namespace Quadratics
+
+structure Input where
+  a : Int
+  b : Int
+  c : Int
+  bound : Int
+
+def reference (i : Input) := scalar (quadratic i.a i.b i.c) i.bound
+def run (i : Input) := integer (Quadratic.space i.a i.b i.c) i.bound
+
+theorem composable : Composable reference run :=
+  certify fun i => congrArg (fun p => scalar p i.bound) (Quadratic.exact i.a i.b i.c)
+
+theorem complete : Complete reference run := composable.1
+
+end Quadratics
 
 namespace Products
 

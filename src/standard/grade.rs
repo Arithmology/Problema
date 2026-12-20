@@ -150,6 +150,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
         ),
         ("integer-squares", "Squares", "", "Squares.reference"),
         (
+            "integer-quadratics",
+            "Quadratics",
+            "",
+            "Quadratics.reference",
+        ),
+        (
             "finite-products",
             "Products",
             "∀ X : Type, ",
