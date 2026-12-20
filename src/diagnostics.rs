@@ -315,14 +315,17 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 if !reductions.is_empty() {
                     unfold.push("Power.reduced");
                 }
-                // Compare at the witness without expanding the ordered samples.
-                let simplify =
-                    if left["where"][0] == "estimation" || right["where"][0] == "estimation" {
-                        unfold.push("Estimation.exact");
-                        "simp"
-                    } else {
-                        "dsimp"
-                    };
+                // Rewrite to the verified evaluator before checking a witness.
+                let mut simplify = "dsimp";
+                for e in [&left["where"], &right["where"]] {
+                    let lemma = fragments::find(e).map(|f| f.exact);
+                    if let Some(exact) = lemma
+                        && !unfold.contains(&exact)
+                    {
+                        unfold.push(exact);
+                        simplify = "simp";
+                    }
+                }
                 let decide = if matches!(l.kind, Kind::Rational | Kind::Ratio) {
                     "decide +kernel"
                 } else {

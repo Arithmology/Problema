@@ -3,10 +3,22 @@
 use super::*;
 use fractions::Fraction;
 
-// Use the preservation theorem during elaboration instead of reducing
-// the ordered sample space. Kernel decisions still evaluate the grouped law.
-pub(crate) const OPTIONS: &str =
-    "attribute [local irreducible] Estimation.solve Estimation.reading\n";
+pub(crate) use reference::estimation as reading;
+pub(crate) const WORDING: &str = "Choose $x from distinct defined results for the sampling distribution. Repeated draws and combined samples are independent. Weights must be defined and nonnegative with positive total. Estimates must be defined at every positive weight.";
+pub(crate) const OPERATORS: &[&str] = &[
+    "estimation",
+    "sample",
+    "point",
+    "average",
+    "sum",
+    "minimum",
+    "maximum",
+    "support",
+    "mass",
+    "cdf",
+    "bias",
+    "mae",
+];
 
 fn design(e: &V, depth: usize, size: &mut usize) -> Result<String> {
     *size += 1;
@@ -125,7 +137,7 @@ fn join(name: &str, a: &Table, b: &Table, work: &mut usize) -> Result<Table> {
     Ok(output)
 }
 
-fn table(d: &V, work: &mut usize) -> Result<Table> {
+pub(crate) fn table(d: &V, work: &mut usize) -> Result<Table> {
     Ok(match op(d)? {
         ("sample", [weights, values]) => {
             let Some(w) = moments::weights(weights)? else {

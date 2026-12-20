@@ -312,8 +312,8 @@ fn declarations(
     if m.kind == Kind::System {
         code += systems::OPTIONS;
     }
-    if p["where"][0] == "estimation" {
-        code += estimation::OPTIONS;
+    if let Some(f) = fragments::find(&p["where"]) {
+        code += f.options;
     }
     code += &reference::meaning(&reference)?.replacen(
         "def reference :=",

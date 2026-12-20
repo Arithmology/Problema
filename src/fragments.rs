@@ -1,0 +1,78 @@
+//! Finite rational families share the eight question operators and the
+//! release boundary. Only the two translators and candidate solver vary.
+use super::*;
+
+pub(crate) struct Family {
+    tag: &'static str,
+    pub wording: &'static str,
+    pub operators: &'static [&'static str],
+    pub raw: fn(&V) -> Result<String>,
+    pub reading: fn(&V) -> Result<String>,
+    pub values: fn(&V) -> Result<Vec<Option<fractions::Fraction>>>,
+    pub check_size: Option<fn(&V) -> Result<()>>,
+    pub options: &'static str,
+    pub exact: &'static str,
+    pub fidelity: &'static str,
+}
+
+// Keep elaboration from expanding the original problem before rewriting it
+// with the equivalence theorem. Kernel decisions evaluate the compiled form.
+// All proof names come from this closed list, never from input text.
+macro_rules! family {
+    ($module:ident, $namespace:ident, $check:expr) => {
+        Family {
+            tag: stringify!($module),
+            wording: $module::WORDING,
+            operators: $module::OPERATORS,
+            raw: $module::raw,
+            reading: $module::reading,
+            values: $module::values,
+            check_size: $check,
+            options: concat!(
+                "attribute [local irreducible] ",
+                stringify!($namespace),
+                ".solve ",
+                stringify!($namespace),
+                ".reading\n"
+            ),
+            exact: concat!(stringify!($namespace), ".exact"),
+            fidelity: concat!(
+                "by simp only [reference, ",
+                stringify!($namespace),
+                ".exact]; exact ⟨rfl, rfl, rfl, rfl⟩"
+            ),
+        }
+    };
+}
+
+pub(crate) const FAMILIES: &[Family] = &[family!(
+    estimation,
+    Estimation,
+    Some(estimation::check_size)
+)];
+
+pub(crate) fn find(e: &V) -> Option<&'static Family> {
+    let name = e[0].as_str()?;
+    FAMILIES.iter().find(|f| f.tag == name)
+}
+
+#[cfg(test)]
+#[test]
+fn registered_examples_roundtrip() -> Result<()> {
+    let mut names = Set::new();
+    let mut introductions = Set::new();
+    for f in FAMILIES {
+        assert!(names.insert(f.tag) && introductions.insert(f.wording));
+        assert!(f.operators.contains(&f.tag));
+        let example = tests::example(f.tag);
+        assert_eq!(example["where"][0], f.tag);
+        for p in family::expand(&example)? {
+            let text = language::render(&p)?;
+            assert_eq!(language::parse(&text)?, p);
+            for other in FAMILIES.iter().filter(|g| g.tag != f.tag) {
+                assert!(language::parse(&text.replacen(f.wording, other.wording, 1)).is_err());
+            }
+        }
+    }
+    Ok(())
+}

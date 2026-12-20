@@ -118,7 +118,7 @@ fn rule(e: &V, x: &str) -> Result<String> {
 }
 // Interpret the decoded arithmetic directly as partial operations on Rat.
 // No calls to the candidate evaluator or the Term compiler.
-fn fraction(v: &V) -> Result<String> {
+pub(crate) fn fraction(v: &V) -> Result<String> {
     if !v.is_array() {
         return Ok(format!("(some (Rat.ofInt {}))", atom(v)?));
     }
@@ -214,7 +214,7 @@ fn probabilities(v: &V) -> Result<String> {
     ))
 }
 
-fn column(v: &V, name: &str) -> Result<String> {
+pub(crate) fn column(v: &V, name: &str) -> Result<String> {
     let (tag, xs) = op(v)?;
     ensure!(tag == name, "unexpected column");
     Ok(format!(
@@ -274,7 +274,7 @@ fn regression(e: &V) -> Result<String> {
 
 // The independent reading expands ordered samples and tests each
 // statistic on the resulting list, before any repeated value is merged.
-fn estimation(e: &V) -> Result<String> {
+pub(crate) fn estimation(e: &V) -> Result<String> {
     fn sample(v: &V) -> Result<String> {
         let (tag, args) = op(v)?;
         Ok(match (tag, args) {
@@ -344,14 +344,14 @@ fn estimation(e: &V) -> Result<String> {
 }
 
 fn rationals(p: &V) -> Result<String> {
-    let values = if p["where"][0] == "probabilities" {
+    let values = if let Some(f) = fragments::find(&p["where"]) {
+        (f.reading)(&p["where"])?
+    } else if p["where"][0] == "probabilities" {
         probabilities(&p["where"])?
     } else if p["where"][0] == "moments" {
         moments(&p["where"])?
     } else if p["where"][0] == "regression" {
         regression(&p["where"])?
-    } else if p["where"][0] == "estimation" {
-        estimation(&p["where"])?
     } else {
         let xs = collect(op(&p["where"])?.1.iter().map(fraction))?.join(", ");
         format!("([{xs}] : List (Option Rat))")
@@ -365,8 +365,15 @@ fn rationals(p: &V) -> Result<String> {
         q @ ("one" | "unique" | "all" | "count" | "classify") => format!(".{q}"),
         _ => bail!("invalid rational question"),
     };
+    // Reference specifications may use existence and choice. Only the compiled
+    // evaluator must be executable.
+    let prefix = if fragments::find(&p["where"]).is_some() {
+        "noncomputable "
+    } else {
+        ""
+    };
     Ok(format!(
-        "def reference := Meaning.mk (X := Rat) none (fun x => some x ∈ {values}) {question}\n"
+        "{prefix}def reference := Meaning.mk (X := Rat) none (fun x => some x ∈ {values}) {question}\n"
     ))
 }
 // Read the displayed slope, offset and divisor directly from the decoded
@@ -447,10 +454,7 @@ pub(crate) fn meaning(p: &V) -> Result<String> {
     if p["where"][0] == "ratios" {
         return proportion(p);
     }
-    if matches!(
-        p["where"][0].as_str(),
-        Some("values" | "probabilities" | "moments" | "regression" | "estimation")
-    ) {
+    if fractions::finite(&p["where"]) {
         return rationals(p);
     }
     if has(p, "sets") {

@@ -2,11 +2,11 @@ use super::*;
 use generate::propose;
 use std::fs;
 
-fn example(name: &str) -> V {
+pub(crate) fn example(name: &str) -> V {
     read(format!("examples/{name}.json")).unwrap()
 }
 
-fn certify(problems: Vec<V>) -> Result<Vec<V>> {
+pub(crate) fn certify(problems: Vec<V>) -> Result<Vec<V>> {
     let mut results = vec![];
     for chunk in problems.chunks(limits::BATCH) {
         let pairs = collect(chunk.iter().map(|p| {

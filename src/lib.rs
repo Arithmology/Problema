@@ -6,6 +6,7 @@ mod diagnostics;
 mod estimation;
 pub mod family;
 mod fractions;
+mod fragments;
 mod generate;
 pub mod language;
 mod limits;
