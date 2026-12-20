@@ -38,6 +38,7 @@ mod polynomial;
 mod recurrence;
 mod subspaces;
 mod summation;
+mod symmetry;
 mod topology;
 
 pub use diagnostics::{audit, compare};
