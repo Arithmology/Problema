@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 16
+# Mathematical coverage · Edition 17
 
-**19 of 66 target families meet the measured standard.** 20 have been assessed across the roadmap of 22 areas. 46 remain unassessed.
+**29 of 66 target families meet the measured standard.** 30 have been assessed across the roadmap of 22 areas. 36 remain unassessed.
 
-**19 complete · 19 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**29 complete · 29 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 1213/1213 checks matched expectations, including 266 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 1833/1833 checks matched expectations, including 385 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/1213 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/1833 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -28,13 +28,23 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | integer-regions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
 | rational-values | 5 · Composable | 5/5 | 77/77 | 77/77 | 77/77 | 77/77 | 1/1 | 18/18 |
 | rational-ratios | 5 · Composable | 6/6 | 91/91 | 91/91 | 91/91 | 91/91 | 1/1 | 23/23 |
+| polynomial-identities | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
+| linear-matrices | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 10/10 |
+| geometry-coordinate | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 16/16 |
+| sequence-recurrences | 5 · Composable | 5/5 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 10/10 |
+| sequence-sums | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 16/16 |
 | probability-events | 5 · Composable | 6/6 | 78/78 | 78/78 | 78/78 | 78/78 | 1/1 | 26/26 |
+| probability-distributions | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
 | probability-moments | 5 · Composable | 6/6 | 85/85 | 85/85 | 85/85 | 85/85 | 1/1 | 20/20 |
 | statistics-estimation | 5 · Composable | 6/6 | 69/69 | 69/69 | 69/69 | 69/69 | 1/1 | 22/22 |
+| statistics-inference | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 20/20 |
 | statistics-regression | 5 · Composable | 7/7 | 90/90 | 90/90 | 90/90 | 90/90 | 1/1 | 22/22 |
+| combinatorics-counting | 5 · Composable | 6/6 | 66/66 | 66/66 | 66/66 | 66/66 | 1/1 | 18/18 |
+| combinatorics-generating | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
+| topology-spaces | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 14/14 |
 | logic-entailment | 5 · Composable | 5/5 | 36/36 | 36/36 | 36/36 | 36/36 | 3/3 | 5/5 |
 
 ¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
@@ -59,13 +69,23 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | integer-regions | — | — | — | 1/1 | — | — | — | — |
 | rational-values | 7/7 | 9/9 | 10/10 | 14/14 | 10/10 | 10/10 | 6/6 | 11/11 |
 | rational-ratios | 7/7 | 11/11 | 16/16 | 16/16 | 7/7 | 10/10 | 10/10 | 14/14 |
+| polynomial-identities | 5/5 | 10/10 | 9/9 | 9/9 | 7/7 | 7/7 | 5/5 | 11/11 |
+| linear-matrices | 5/5 | 6/6 | 11/11 | 11/11 | 7/7 | 9/9 | 3/3 | 12/12 |
+| geometry-coordinate | 3/3 | 7/7 | 11/11 | 11/11 | 7/7 | 7/7 | 7/7 | 11/11 |
+| sequence-recurrences | 3/3 | 10/10 | 10/10 | 10/10 | 5/5 | 5/5 | 6/6 | 7/7 |
+| sequence-sums | 3/3 | 13/13 | 10/10 | 13/13 | 5/5 | 3/3 | 3/3 | 13/13 |
 | probability-events | 5/5 | 12/12 | 11/11 | 14/14 | 9/9 | 9/9 | 6/6 | 12/12 |
+| probability-distributions | 8/8 | 5/5 | 12/12 | 12/12 | 5/5 | 7/7 | 5/5 | 9/9 |
 | probability-moments | 7/7 | 8/8 | 12/12 | 15/15 | 12/12 | 12/12 | 7/7 | 12/12 |
 | statistics-estimation | 5/5 | 11/11 | 12/12 | 12/12 | 7/7 | 7/7 | 6/6 | 9/9 |
+| statistics-inference | 8/8 | 7/7 | 9/9 | 12/12 | 7/7 | 9/9 | 6/6 | 7/7 |
 | statistics-regression | 8/8 | 7/7 | 16/16 | 16/16 | 11/11 | 11/11 | 8/8 | 13/13 |
+| combinatorics-counting | 6/6 | 5/5 | 13/13 | 13/13 | 5/5 | 6/6 | 8/8 | 10/10 |
+| combinatorics-generating | 5/5 | 6/6 | 11/11 | 11/11 | 9/9 | 9/9 | 3/3 | 7/7 |
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
+| topology-spaces | 3/3 | 5/5 | 11/11 | 11/11 | 5/5 | 7/7 | 5/5 | 8/8 |
 | logic-entailment | 3/3 | 3/3 | 5/5 | 11/11 | 3/3 | 3/3 | 3/3 | 5/5 |
 
 ## Canonical targets
@@ -81,20 +101,20 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
 | Rational arithmetic | 2/3 | **5** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**5** Ratios, proportions and rates (`rational-ratios`)<br>**—** Rational equations with denominator restrictions (`rational-equations`) |
 | Real arithmetic | 0/3 | **—** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**—** Real polynomial and rational inequalities (`real-inequalities`)<br>**—** Piecewise and absolute-value equations (`real-absolute`) |
-| Polynomial algebra | 0/4 | **—** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**—** Division, factorization and multiplicities (`polynomial-factors`)<br>**—** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**—** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
-| Linear algebra | 0/4 | **—** Spans, independence, bases and dimensions (`linear-spaces`)<br>**—** Linear systems over fields, rank and null spaces (`linear-systems`)<br>**—** Matrix operations, determinants and inverses (`linear-matrices`)<br>**—** Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) |
-| Geometry | 0/3 | **—** Euclidean plane constructions, congruence and similarity (`geometry-plane`)<br>**—** Coordinate loci, distances and intersections (`geometry-coordinate`)<br>**—** Volumes, surfaces and spatial intersections (`geometry-solid`) |
+| Polynomial algebra | 1/4 | **5** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**—** Division, factorization and multiplicities (`polynomial-factors`)<br>**—** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**—** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
+| Linear algebra | 1/4 | **—** Spans, independence, bases and dimensions (`linear-spaces`)<br>**—** Linear systems over fields, rank and null spaces (`linear-systems`)<br>**5** Matrix operations, determinants and inverses (`linear-matrices`)<br>**—** Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) |
+| Geometry | 1/3 | **—** Euclidean plane constructions, congruence and similarity (`geometry-plane`)<br>**5** Coordinate loci, distances and intersections (`geometry-coordinate`)<br>**—** Volumes, surfaces and spatial intersections (`geometry-solid`) |
 | Trigonometry | 0/3 | **—** Triangle lengths and angles (`trigonometry-triangles`)<br>**—** Trigonometric identities on declared domains (`trigonometry-identities`)<br>**—** Periodic equations and restricted intervals (`trigonometry-equations`) |
 | Calculus | 0/3 | **—** Limits and one-sided behavior (`calculus-limits`)<br>**—** Differentiation and extrema (`calculus-derivatives`)<br>**—** Antiderivatives and definite integrals (`calculus-integrals`) |
-| Sequences and series | 0/3 | **—** Recurrences and closed forms (`sequence-recurrences`)<br>**—** Finite summation identities (`sequence-sums`)<br>**—** Infinite sums and convergence (`sequence-convergence`) |
-| Probability | 2/3 | **5** Event spaces, conditioning and independence (`probability-events`)<br>**—** Discrete and continuous distributions (`probability-distributions`)<br>**5** Expectation, variance and covariance (`probability-moments`) |
-| Statistics | 2/3 | **5** Estimators and sampling distributions (`statistics-estimation`)<br>**—** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**5** Regression and residuals (`statistics-regression`) |
-| Advanced combinatorics | 0/3 | **—** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**—** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**—** Counting up to symmetry (`combinatorics-symmetry`) |
+| Sequences and series | 2/3 | **5** Recurrences and closed forms (`sequence-recurrences`)<br>**5** Finite summation identities (`sequence-sums`)<br>**—** Infinite sums and convergence (`sequence-convergence`) |
+| Probability | 3/3 | **5** Event spaces, conditioning and independence (`probability-events`)<br>**5** Discrete and continuous distributions (`probability-distributions`)<br>**5** Expectation, variance and covariance (`probability-moments`) |
+| Statistics | 3/3 | **5** Estimators and sampling distributions (`statistics-estimation`)<br>**5** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**5** Regression and residuals (`statistics-regression`) |
+| Advanced combinatorics | 2/3 | **5** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**5** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**—** Counting up to symmetry (`combinatorics-symmetry`) |
 | Graph theory | 3/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**5** Flows, cuts and matchings (`graph-flows`) |
 | Differential equations | 0/2 | **—** Ordinary differential equations with initial or boundary data (`ode`)<br>**—** Partial differential equations with domains and boundary data (`pde`) |
 | Abstract algebra | 0/3 | **—** Group operations, subgroups and homomorphisms (`groups`)<br>**—** Rings, ideals and quotient structures (`rings`)<br>**—** Field operations and extensions (`fields`) |
 | Mathematical analysis | 0/3 | **—** Continuity and uniform convergence (`analysis-continuity`)<br>**—** Compactness in metric spaces (`analysis-compactness`)<br>**—** Measurability and integration (`analysis-measure`) |
-| Topology | 0/3 | **—** Open sets, bases and continuous maps (`topology-spaces`)<br>**—** Components and connectedness (`topology-connectedness`)<br>**—** Homeomorphisms and topological invariants (`topology-equivalence`) |
+| Topology | 1/3 | **5** Open sets, bases and continuous maps (`topology-spaces`)<br>**—** Components and connectedness (`topology-connectedness`)<br>**—** Homeomorphisms and topological invariants (`topology-equivalence`) |
 | Mathematical logic | 1/4 | **5** Propositional validity, equivalence and countermodels (`logic-entailment`)<br>**—** First-order reasoning with explicit theories (`logic-quantifiers`)<br>**—** Inductive definitions and induction proofs (`logic-induction`)<br>**—** Theorem generation and proof search in declared theories (`logic-conjectures`) |
 
 ## Workload
@@ -229,5 +249,65 @@ Probes count toward operational results. Declined probes expose limits outside t
 | statistics-estimation | composition | Compare bias, variance, squared and absolute error of a sample mean at two targets | 10/10 | — |
 | statistics-estimation | composition | Compare point mass with the inclusive cumulative probability for a shifted maximum | 12/12 | — |
 | statistics-estimation | scale | Exact probability of a mean of one half across 4,294,967,296 equally weighted ordered binary samples | 1/1 | — |
+| statistics-inference | core | Invert lower-tail tests after zero, one or two successes in two independent Bernoulli draws | 24/24 | — |
+| statistics-inference | boundary | Both extremes enter the same tail, with rejection exactly at the level | 10/10 | — |
+| statistics-inference | boundary | Invalid weights, an undefined observation and a level-zero rejection outside the null support | 9/9 | — |
+| statistics-inference | composition | Compare realized size, power and type II error as the alternative success probability changes | 8/8 | — |
+| statistics-inference | composition | Take interval endpoints of a disconnected confidence set and a singleton | 12/12 | — |
+| statistics-inference | scale | Exact two-sided tails for a sample proportion over 4,294,967,296 equally likely ordered samples | 2/2 | — |
+| sequence-sums | core | The first eight positive multiples of 1/n and their cubes have the same sum at n=6 | 24/24 | — |
+| sequence-sums | boundary | Zero length gives zero on defined input and a zero step repeats a constant | 8/8 | — |
+| sequence-sums | boundary | Ratios zero, one and a negative fraction in a geometrically weighted arithmetic progression | 12/12 | — |
+| sequence-sums | composition | A first difference of squares and the odd progression coincide on every translated interval | 8/8 | — |
+| sequence-sums | composition | Combine a reversed grid and a geometric progression before summing | 8/8 | — |
+| sequence-sums | scale | Sum the first 10³⁰ odd integers and verify their exact square | 3/3 | — |
+| geometry-coordinate | core | Read both coordinates where x = 1 meets x + ny = 3, including parallel lines and equal coordinates | 24/24 | — |
+| geometry-coordinate | boundary | Incidence and projection when 0x + 0y = n describes the whole plane or the empty locus | 8/8 | — |
+| geometry-coordinate | boundary | Coincident equations have no unique intersection, a zero divisor omits one incidence test and a circle test remains defined | 8/8 | — |
+| geometry-coordinate | composition | Intersect two bisectors to recover a squared circumradius and test the hypotenuse midpoint against a fixed circle | 8/8 | — |
+| geometry-coordinate | composition | Project the origin onto an equal-power locus, compute the squared distance and test incidence on x = 2 | 8/8 | — |
+| geometry-coordinate | scale | Recover (n,−n−1) where the two determinant products near 10⁶⁰ differ by one | 8/8 | — |
+| linear-matrices | core | Distinct components of a two-variable solution as the system passes through singular, equal and unequal cases | 24/24 | — |
+| linear-matrices | boundary | A zero leading pivot, a singular specialization and a fractional entry of the inverse | 12/12 | — |
+| linear-matrices | boundary | A missing coefficient makes the inverse and the zeroth power undefined | 8/8 | — |
+| linear-matrices | composition | A rectangular product, scaling and two diagonal shifts | 10/10 | — |
+| linear-matrices | scale | Unit determinant from adjacent 30-digit-scale coefficients and a signed inverse entry | 8/8 | — |
+| linear-matrices | scale | Recover the 64th Fibonacci number by repeated squaring | 2/2 | — |
+| polynomial-identities | core | Pure square coefficients and equality to (X + Y)² after reciprocal scaling of the two variables | 24/24 | — |
+| polynomial-identities | boundary | Cancellation removes zero coefficients from the set of nonzero coefficient values | 10/10 | — |
+| polynomial-identities | boundary | The zeroth power of zero in dimension zero has constant coefficient one, even when the comparison is undefined | 10/10 | — |
+| polynomial-identities | composition | Compare the factored and expanded difference of squares, extract a missing mixed term and evaluate at rational points | 10/10 | — |
+| polynomial-identities | composition | A perturbation breaks cancellation in X(Y − Z) + Y(Z − X) + Z(X − Y) | 8/8 | — |
+| polynomial-identities | scale | Recover the X¹²Y¹² coefficient 2,704,156 in (X + Y)²⁴ from a sparse expansion of 16,777,216 raw products | 1/1 | — |
+| sequence-recurrences | core | Consecutive Fibonacci coordinates at index eight, with an undefined, zero or positive seed | 24/24 | — |
+| sequence-recurrences | boundary | A partial update invalidates the entire system, including the seed. A valid update can fix the seed. | 12/12 | — |
+| sequence-recurrences | boundary | An undefined observation leaves a second observation of a period-two sequence intact | 8/8 | — |
+| sequence-recurrences | composition | A geometric progression, its running sum and their sum at index three for ratios of opposite signs | 10/10 | — |
+| sequence-recurrences | scale | The 209-digit thousandth Fibonacci number from a pair of coupled updates | 1/1 | — |
+| sequence-recurrences | scale | The triangular number at index 10^30 from a counter and a running sum | 1/1 | — |
+| combinatorics-counting | core | Count ordered pairs meeting two overlapping groups, with and without repeated letters | 24/24 | — |
+| combinatorics-counting | boundary | The empty word exists on every alphabet and no word can hit the empty group | 8/8 | — |
+| combinatorics-counting | boundary | An invalid label affects every query while a fractional hit count affects only its own query | 12/12 | — |
+| combinatorics-counting | composition | A repeated group counts twice, repeated labels count once and labels outside the alphabet never occur | 10/10 | — |
+| combinatorics-counting | composition | Use two or all three letters in four positions and compare with injections of two lengths | 8/8 | — |
+| combinatorics-counting | scale | Count length-sixteen words and injections required to contain both endpoints of an alphabet of size 10³⁰ | 4/4 | — |
+| combinatorics-generating | core | The first three coefficients of 1/(n−z) as its constant denominator vanishes, yields ties or separates the values | 24/24 | — |
+| combinatorics-generating | boundary | A zeroth power requires every input coefficient to exist, including one above every requested degree | 10/10 | — |
+| combinatorics-generating | boundary | Implicit zeroes beyond a polynomial, repeated requests and signed rational coefficients | 8/8 | — |
+| combinatorics-generating | composition | Multiply two infinite series for partitions into twos and threes, weighting every three by n | 10/10 | — |
+| combinatorics-generating | composition | Divide a shifted binomial cube by a sum containing an infinite geometric series | 8/8 | — |
+| combinatorics-generating | scale | Extract the coefficient of degree 128 in 1/(1−z−z²), counting tilings by unit squares and dominoes | 1/1 | — |
+| probability-distributions | core | A point mass with invalid, zero or positive uniform weight and three queries including the lower median | 24/24 | — |
+| probability-distributions | boundary | Reversed, zero and positive widths with an undefined cutoff and a quantile level of zero | 9/9 | — |
+| probability-distributions | boundary | Repeated atoms, a singleton, an empty interval and an undefined endpoint at zero or positive weight | 8/8 | — |
+| probability-distributions | composition | Compare all four endpoint conventions with atoms at both ends of a continuous interval | 10/10 | — |
+| probability-distributions | composition | Invert the cumulative probability at a breakpoint and inside the overlap of two uniforms | 8/8 | — |
+| probability-distributions | scale | The lower third quantile in a continuous interval of width 10⁻³⁰ near both signs of 10³⁰ | 4/4 | — |
+| topology-spaces | core | The subbasis isolates one point by intersection while two points share a neighborhood | 24/24 | — |
+| topology-spaces | boundary | On the empty space the empty family is a basis and the empty map is continuous, even beside an undefined threshold | 8/8 | — |
+| topology-spaces | boundary | A proper nonempty sublevel has full boundary in the indiscrete topology and the full set has empty boundary | 8/8 | — |
+| topology-spaces | composition | Complete a basis by adding the missing intersection and take the interior of a sublevel closure | 6/6 | — |
+| topology-spaces | composition | Compare continuous and discontinuous maps to a two-point space alongside a minimal open neighborhood and sublevel | 8/8 | — |
+| topology-spaces | scale | Certify the size bound for the closure of two points in a discrete space with 4,294,967,296 opens | 1/1 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.
