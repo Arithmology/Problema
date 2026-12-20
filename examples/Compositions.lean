@@ -30,6 +30,16 @@ def rootsAt (n : Int) := mirrorRoots.solve (Squares.run (n, 2))
 #guard (rootsAt (-1)).answers.one.value.isNone
 #guard (rootsAt (-1)).answers.prove.value.isSome
 
+-- Translate the roots of 2x² − 4x + n = 0 and attach the square
+-- of the translated coordinate. The two roots coincide when n = 2.
+def translatedRoots (n : Int) := decorate.solve (Quadratics.run ⟨2,-4,n,1⟩)
+example (n : Int) :
+    Verified (decorate.design (Quadratics.reference ⟨2,-4,n,1⟩)) (translatedRoots n) :=
+  (Quadratics.composable.2 ⟨2,-4,n,1⟩ _ decorate).1
+#guard (translatedRoots 0).answers.max.value == some (12,144)
+#guard (translatedRoots 2).answers.unique.value == some (11,121)
+#guard (translatedRoots 3).answers.one.value.isNone
+
 -- Restriction before and after a product. Reorder the fields without
 -- changing the cost, even though several feasible rows have the same cost.
 def menu : Products.Input (Int × Bool) :=

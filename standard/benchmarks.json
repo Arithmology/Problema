@@ -1339,5 +1339,78 @@
       "steps": [["define","boundary",["crossing",["var","side"],["arcs","Link","V",["pair","S","A"],["pair","S","B"],["pair","A","B"],["pair","A","T"],["pair","B","T"]]]]]
     },
     "expect": [{"count":0,"refute":[]},{"count":1,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "general-quadratic",
+    "family": "integer-quadratics",
+    "tier": "core",
+    "scope": "2x² − 4x + n = 0 for negative, zero, square and nonsquare discriminants",
+    "template": {
+      "parameters": {"n": [3, 2, 0, -1]},
+      "where": ["quadratic", 2, -4, "$n"],
+      "questions": [{"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"}, {"ask":"min"}, {"ask":"max"}, {"ask":"classify"}, {"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]},{"count":0,"refute":["one","unique","min","max"]}]
+  },
+  {
+    "id": "changing-degree",
+    "family": "integer-quadratics",
+    "tier": "boundary",
+    "scope": "nx² + 2x − 4 = 0 through a change in degree",
+    "template": {
+      "parameters": {"n": [-1, 0, 2]},
+      "where": ["quadratic", "$n", 2, -4],
+      "questions": [{"ask":"all"}, {"ask":"count"}, {"ask":"min"}, {"ask":"max"}]
+    },
+    "expect": [{"count":0,"refute":["min","max"]},{"count":1,"refute":[]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "constant-polynomial",
+    "family": "integer-quadratics",
+    "tier": "boundary",
+    "scope": "All integers or none when both variable coefficients vanish",
+    "template": {
+      "parameters": {"n": [0,5]},
+      "where": ["quadratic", 0, 0, "$n"],
+      "questions": [{"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"}, {"ask":"min"}, {"ask":"max"}, {"ask":"classify"}, {"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":"infinite","refute":["unique","min","max","prove"]},{"count":0,"refute":["one","unique","min","max"]}]
+  },
+  {
+    "id": "partial-divisibility",
+    "family": "integer-quadratics",
+    "tier": "boundary",
+    "scope": "One integral root or none for −6x² + nx + 2 = 0",
+    "template": {
+      "parameters": {"n": [-5,-4,4,5]},
+      "where": ["quadratic", -6, "$n", 2],
+      "questions": [{"ask":"unique"}, {"ask":"all"}, {"ask":"count"}, {"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":1,"refute":["prove"]},{"count":0,"refute":["unique"]}]
+  },
+  {
+    "id": "separated-roots",
+    "family": "integer-quadratics",
+    "tier": "scale",
+    "scope": "Two roots separated by 10³⁰ with either sign",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000,1000000000000000000000000000000]},
+      "where": ["quadratic", 1, "$n", 0],
+      "questions": [{"ask":"all"}, {"ask":"count"}, {"ask":"min"}, {"ask":"max"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "factored-roots",
+    "family": "integer-quadratics",
+    "tier": "composition",
+    "scope": "Multiply two translated factors, merging coincident roots",
+    "template": {
+      "parameters": {"n": [-11,0,9]},
+      "integers": ["x"],
+      "where": ["eq",["mul",["sub",["var","x"],"$n"],["add",["var","x"],"$n"]],0],
+      "questions": [{"ask":"count"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":1,"refute":[]},{"count":2,"refute":[]}]
   }
 ]

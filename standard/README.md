@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 7
+# Mathematical coverage standard · Edition 8
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -50,6 +50,10 @@ matching probe tests the search limit.
 The eight-symbol, five-vertex and seven-by-seven probes all exceed the
 original diagram budget. They now require certified answers in the
 [regression tests](../src/standard/tests.rs). The workloads are unchanged.
+
+Edition 8 preserves all 457 earlier checks and adds 87 for general
+integer quadratics. They include changes of degree, constant equations,
+partial divisibility, translated factors and roots separated by $10^{30}$.
 
 ## Units and denominators
 
@@ -111,6 +115,7 @@ publication. A successful replay can only promote an existing level 3 result.
 |---|---|---|
 | `integer-bands` | Every tree of affine bounds, intersection, translation, reflection and the unrestricted line | Identity and an integer upper bound |
 | `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
+| `integer-quadratics` | Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients | Identity and an integer upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |

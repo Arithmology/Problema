@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 7
+# Mathematical coverage · Edition 8
 
-**10 of 66 target families meet the measured standard.** 13 have been assessed across the roadmap of 22 areas. 53 remain unassessed.
+**11 of 66 target families meet the measured standard.** 13 have been assessed across the roadmap of 22 areas. 53 remain unassessed.
 
-**10 complete · 10 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**11 complete · 11 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 457/457 checks matched expectations, including 94 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 544/544 checks matched expectations, including 117 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 14/457 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/544 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -19,7 +19,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | integer-bands | 5 · Composable | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
 | integer-unions | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
 | integer-squares | 5 · Composable | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
-| integer-quadratics | 1 · Demonstrated | 1/1 | 1/1 | 1/1 | 1/1 | 1/1 | — | — |
+| integer-quadratics | 5 · Composable | 3/3 | 88/88 | 88/88 | 88/88 | 88/88 | 1/1 | 3/3 |
 | finite-products | 5 · Composable | 4/4 | 30/30 | 30/30 | 30/30 | 30/30 | 1/1 | 2/2 |
 | finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
 | finite-permutations | 5 · Composable | 10/10 | 61/61 | 61/61 | 61/61 | 61/61 | 2/2 | 9/9 |
@@ -43,7 +43,7 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | integer-bands | 6/6 | 6/6 | 6/6 | 8/8 | 6/6 | 6/6 | 6/6 | 6/6 |
 | integer-unions | — | — | — | 1/1 | — | — | — | — |
 | integer-squares | 3/3 | 3/3 | 3/3 | 7/7 | 3/3 | 3/3 | 3/3 | 3/3 |
-| integer-quadratics | — | — | — | 1/1 | — | — | — | — |
+| integer-quadratics | 6/6 | 10/10 | 15/15 | 19/19 | 11/11 | 11/11 | 6/6 | 10/10 |
 | finite-products | 3/3 | 3/3 | 5/5 | 7/7 | 3/3 | 3/3 | 3/3 | 3/3 |
 | finite-sets | 3/3 | 3/3 | 5/5 | 13/13 | 3/3 | 3/3 | 3/3 | 8/8 |
 | finite-permutations | 5/5 | 8/8 | 9/9 | 19/19 | 3/3 | 3/3 | 3/3 | 11/11 |
@@ -61,7 +61,7 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Area | Measured | Target families and levels |
 |---|---:|---|
 | Linear integer arithmetic | 1/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**1** Finite unions and exclusions of integer intervals (`integer-unions`) |
-| Nonlinear integer arithmetic | 1/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**1** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
+| Nonlinear integer arithmetic | 2/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**5** General quadratic equations in one integer (`integer-quadratics`)<br>**—** Higher integer powers and exact roots (`integer-powers`) |
 | Finite discrete mathematics | 3/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**5** Permutations and arrangements with repeated elements (`finite-permutations`) |
 | Multivariable linear integer arithmetic | 1/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**1** Coupled inequalities with two or more free integers (`integer-regions`)<br>**—** Quantified linear formulas and projections (`integer-quantifiers`) |
 | General integer arithmetic | 0/2 | **—** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**—** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
@@ -161,5 +161,11 @@ Probes count toward operational results. Declined probes expose limits outside t
 | graph-flows | composition | Maximize source throughput on a capacitated network with a bottleneck | 2/2 | — |
 | graph-flows | composition | Minimize capacity across a directed cut in the same network | 2/2 | — |
 | graph-flows | composition | Add the outgoing arcs of a cut without duplicating assignments | 6/6 | — |
+| integer-quadratics | core | 2x² − 4x + n = 0 for negative, zero, square and nonsquare discriminants | 32/32 | — |
+| integer-quadratics | boundary | nx² + 2x − 4 = 0 through a change in degree | 12/12 | — |
+| integer-quadratics | boundary | All integers or none when both variable coefficients vanish | 16/16 | — |
+| integer-quadratics | boundary | One integral root or none for −6x² + nx + 2 = 0 | 16/16 | — |
+| integer-quadratics | scale | Two roots separated by 10³⁰ with either sign | 8/8 | — |
+| integer-quadratics | composition | Multiply two translated factors, merging coincident roots | 3/3 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

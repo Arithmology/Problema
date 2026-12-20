@@ -4,6 +4,9 @@
 
 ### 2026-12-20
 
+- Added [general integer quadratics](GUIDE.md#integer-quadratics) across all eight
+  questions, including linear and constant cases. Edition 8 adds 87 checks.
+
 - Extended [automatic reformulation](examples/reformulation/README.md) to all eight
   question types. Added arithmetic proofs and blocked listings for the five
   remaining edition-seven probes. All 457 checks now form a regression baseline.

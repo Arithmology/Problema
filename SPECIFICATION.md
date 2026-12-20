@@ -150,6 +150,9 @@ $k=\lfloor\sqrt{\max(n,0)}\rfloor$. The condition is $k^2=n\land k\le b$,
 since $k$ is then the greatest root. For linear constraints the normalized
 band must have a finite upper endpoint $h$ satisfying the band and $h\le b$.
 The proofs are `IntSpace.square_upper` and `IntSpace.band_upper`.
+For general quadratics, `Quadratic.upper` excludes the zero polynomial
+and requires a nonempty filtered root list with every value below or equal
+to the bound.
 
 The [finite evaluator](Problema/Family.lean) uses complete, duplicate-free
 domains. It derives counts from list lengths and folds over candidates for an
@@ -514,6 +517,16 @@ sign works exactly when $k^2=n$. For negative $n$, nonnegativity excludes every
 candidate. [`square_replay`](Problema/Square.lean) proves the resulting predicate
 equality without trusting the integer square root algorithm.
 
+**Integer quadratics.** For $a\ne0$, [completing the square](Problema/Arithmetic.lean)
+gives $ax^2+bx+c=0$ iff $(2ax+b)^2=b^2-4ac$. A concrete certificate
+supplies a checked floor root for the discriminant. The remaining two
+affine equations are over integers, so a square discriminant alone need
+not give an integral solution. The [typed solver](Problema/Quadratic.lean)
+computes both candidate quotients, removes duplicates and checks the
+original equation. Every actual root occurs because the corresponding
+division is exact. When $a=0$ the linear case uses a single candidate.
+The constant case distinguishes the whole line from the empty set.
+
 **Counting.** For $[l,l+n)$ index by $i\mapsto l+i$ for $i$ in the finite type of
 size $n$. The inverse is $x\mapsto x-l$. Two isolated roots use indices 0 and 1.
 For a ray use $i\mapsto l+i$ or $i\mapsto h-i$. [Evidence](Problema/Evidence.lean)
@@ -568,9 +581,9 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [ten typed procedures](Problema/Standard.lean) separate the direct
+The [typed procedures](Problema/Standard.lean) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints,
-squares to at most two candidates, finite syntax to a duplicate-free
+squares and nondegenerate quadratics to at most two candidates, finite syntax to a duplicate-free
 enumeration, integer systems to the image of an integer interval and
 Boolean predicates to a tree of binary decisions. The set solver decodes
 a complete duplicate-free Boolean domain into a product of grids and

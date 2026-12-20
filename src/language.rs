@@ -32,6 +32,9 @@ fn integer_rule(e: &V) -> Result<V> {
         ("free", []) => j!(true),
         ("le", [a, b]) => j!(["le", ["mul", a, x()], b]),
         ("square", [n]) => j!(["eq", ["mul", x(), x()], n]),
+        ("quadratic", [a, b, c]) => {
+            j!(["eq", ["add", ["mul", a, x(), x()], ["mul", b, x()], c], 0])
+        }
         ("and", [a, b]) => j!(["and", integer_rule(a)?, integer_rule(b)?]),
         ("move", [k, a]) => j!(["shift", k, integer_rule(a)?]),
         ("reflect", [a]) => j!(["reflect", integer_rule(a)?]),
@@ -299,6 +302,11 @@ fn integer(e: &V) -> Result<V> {
     }
     Ok(match op(e)? {
         ("eq", [term, n]) if *term == j!(["mul", x(), x()]) => j!(["square", n]),
+        ("eq", [term, z]) if z == 0 => {
+            let rule = j!(["quadratic", term[1][1], term[2][1], term[3]]);
+            ensure!(integer_rule(&rule)? == *e, "invalid quadratic equation");
+            rule
+        }
         ("le", [term, b]) => {
             let ("mul", [a, var]) = op(term)? else {
                 bail!("invalid affine term")

@@ -74,12 +74,30 @@ pub(crate) fn band(e: &V) -> Result<Interval> {
         _ => bail!("invalid band"),
     })
 }
-pub(crate) fn norm(e: &V) -> Result<V> {
-    if e[0] == "square" {
-        Ok(value(int(&e[1])?.max(Z::zero()).sqrt()))
+// A quadratic region records only its endpoints. Never use interval
+// cardinality or interval membership for a pair of distinct roots.
+pub(crate) fn scalar_region(e: &V) -> Result<(V, Interval)> {
+    if e[0] == "quadratic" {
+        let (k, r) = arithmetic::endpoints(e)?;
+        Ok((value(k), r))
+    } else if e[0] == "square" {
+        let n = int(&e[1])?;
+        let k = n.clone().max(Z::zero()).sqrt();
+        let r = if &k * &k == n {
+            Interval {
+                lo: Some(-&k),
+                hi: Some(k.clone()),
+            }
+        } else {
+            Interval {
+                lo: Some(Z::one()),
+                hi: Some(Z::zero()),
+            }
+        };
+        Ok((value(k), r))
     } else {
         let b = band(e)?;
-        Ok(j!([optional(&b.lo), optional(&b.hi)]))
+        Ok((j!([optional(&b.lo), optional(&b.hi)]), b))
     }
 }
 fn observe(x: Option<V>) -> V {
@@ -106,11 +124,7 @@ pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
             }
             witness
         }
-        Kind::Scalar if e[0] == "square" => {
-            let k = int(&norm(e)?)?;
-            (&k * &k == int(&e[1])?).then(|| value(-k))
-        }
-        Kind::Scalar => band(e)?.first().map(value),
+        Kind::Scalar => scalar_region(e)?.1.first().map(value),
     }))
 }
 
@@ -212,24 +226,8 @@ pub(crate) fn propose(p: &V) -> Result<V> {
         Kind::Scalar => (),
     }
     let e = &p["where"];
-    let normal = norm(e)?;
-    let square = e[0] == "square";
-    let region = if square {
-        let k = int(&normal)?;
-        if &k * &k == int(&e[1])? {
-            Interval {
-                lo: Some(-&k),
-                hi: Some(k),
-            }
-        } else {
-            Interval {
-                lo: Some(Z::one()),
-                hi: Some(Z::zero()),
-            }
-        }
-    } else {
-        band(e)?
-    };
+    let sparse = e[0] == "square" || e[0] == "quadratic";
+    let (normal, region) = scalar_region(e)?;
     let mut out = Proposal::new(p, region.first().map(value));
     out.0["normal"] = normal;
     let shape = region.shape();
@@ -260,7 +258,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
         "all" => {
             let ans = if shape == "empty" {
                 j!(["set"])
-            } else if !square {
+            } else if !sparse || shape == "unbounded" {
                 j!(["span", l, h])
             } else if l == h {
                 j!(["set", l])
@@ -281,7 +279,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
         "count" => match shape {
             "unbounded" => out.total(j!("infinite"), j!(["ray", x, direction])),
             "empty" => out.total(j!(0), j!(["enumerate", 0])),
-            "boundedMany" if square => out.total(j!(2), j!(["pair", l, h])),
+            "boundedMany" if sparse => out.total(j!(2), j!(["pair", l, h])),
             _ => out.total(region.count(), j!(["enumerate", l])),
         },
         _ => {
