@@ -39,6 +39,7 @@ mod homeomorphism;
 mod inference;
 mod linsolve;
 mod matrices;
+mod nonlinear;
 mod polynomial;
 mod polyroots;
 mod quantified;

@@ -37,3 +37,4 @@ import Problema.Homeomorphism
 import Problema.Quantified
 import Problema.Solid
 import Problema.Divisors
+import Problema.Nonlinear
