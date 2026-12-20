@@ -2,6 +2,7 @@
 //! All public release paths replay proofs in Lean and Nanoda.
 #![forbid(unsafe_code)]
 mod arithmetic;
+mod coordinate;
 mod counting;
 mod diagnostics;
 mod estimation;

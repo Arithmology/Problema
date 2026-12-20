@@ -18,6 +18,7 @@ import Problema.Arithmetic
 import Problema.SetProof
 import Problema.Inference
 import Problema.Summation
+import Problema.Coordinate
 import Problema.Matrix
 import Problema.Recurrence
 import Problema.CountingSieve
