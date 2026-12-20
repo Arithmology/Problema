@@ -114,6 +114,16 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | [Decide whether two finite spaces are homeomorphic](GUIDE.md#homeomorphisms-of-finite-spaces) | `problema family examples/homeomorphism.json` |
 | [Count models of a first-order theory](GUIDE.md#first-order-logic-on-finite-domains) | `problema family examples/quantified.json` |
 | [Measure unions and differences of solids](GUIDE.md#axis-aligned-solids) | `problema family examples/solids.json` |
+| [Count and index bounded integer tuples](GUIDE.md#integer-tuples-with-a-bounded-sum) | `problema family examples/regions.json` |
+| [Eliminate unbounded integer quantifiers](GUIDE.md#quantified-integer-projections) | `problema family examples/projections.json` |
+| [Find common divisors and multiples](GUIDE.md#integer-divisibility) | `problema family examples/divisors.json` |
+| [Solve coupled conics over integer pairs](GUIDE.md#coupled-nonlinear-integer-equations) | `problema family examples/nonlinear.json` |
+| [Solve rational equations while excluding poles](GUIDE.md#rational-equations-with-denominator-restrictions) | `problema family examples/equations.json` |
+| [Project solutions of triangular polynomial systems](GUIDE.md#triangular-polynomial-systems) | `problema family examples/polysys.json` |
+| [Test triangle similarity and construct circumcenters](GUIDE.md#plane-constructions-and-triangle-similarity) | `problema family examples/plane.json` |
+| [Compare quadratic radicals exactly](GUIDE.md#exact-quadratic-radicals) | `problema family examples/radicals.json` |
+| [Solve factored real inequalities](GUIDE.md#real-polynomial-and-rational-inequalities) | `problema family examples/signs.json` |
+| [Find roots of piecewise affine functions](GUIDE.md#piecewise-and-absolute-value-equations) | `problema family examples/piecewise.json` |
 | Compute [sampling probabilities and estimation error](GUIDE.md#estimators-and-sampling-distributions) | `problema family examples/estimation.json` |
 | Fit [weighted lines and certify residuals](GUIDE.md#weighted-linear-regression) | `problema family examples/regression.json` |
 | Compute [expectation, variance and covariance](GUIDE.md#population-moments) | `problema family examples/moments.json` |

@@ -1060,3 +1060,352 @@ example : Verified (decorate.design (Solids.reference sample)) result :=
 #guard (cube 1 0).surface == 0
 
 end SolidTests
+
+namespace RegionTests
+open Problema Problema.Standard
+
+def sample : Regions.Input :=
+  ⟨[some (-1),some 1,some 0],[some 1,some 3,some 2],some 0,some 1,
+    [.population,.extremum false [true,false,true],.extremum true [true,false,true],
+     .position [some (-1),some 2,some 0],.unrank (some 2) 1,.unrank (some 4) 0],some 4⟩
+
+#guard IntegerRegion.reading sample.lower sample.upper sample.lo sample.hi sample.queries ==
+  [some 4,some (-1),some 0,some 2,some 2,none]
+#guard IntegerRegion.solve sample.lower sample.upper sample.lo sample.hi sample.queries ==
+  [some 4,some (-1),some 0,some 2,some 2,none]
+#guard IntegerRegion.unrank [(-1,1),(1,3),(0,2)] 0 1 2 == some [-1,2,0]
+#guard IntegerRegion.rank [(-1,1),(1,3),(0,2)] 0 1 [-1,2,0] == some 2
+#guard IntegerRegion.solve [some 1,some 0] [some 0,some 0] (some 0) (some 2)
+  [.population,.extremum true [true,true]] == [some 0,none]
+#guard IntegerRegion.count [(0,10^30),(0,10^30)] 0 (10^30) == (10^30+1)*(10^30+2)/2
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Regions.run sample)
+example : Verified (decorate.design (Regions.reference sample)) result :=
+  (Regions.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (-1,-1)
+#guard result.answers.max.value == some (4,4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RegionTests
+
+namespace IntProjectionTests
+
+open Problema Problema.Standard
+
+-- For every z there must be a y in [z+t,z+2]. Remove t = 0 and restrict t ≥ -2.
+-- Recover y directly for z = 10³⁰, or prove that no such y exists.
+def fiber : IntProjection.Formula :=
+  let y : IntProjection.Term := ⟨some 0,0,0⟩
+  .conj (.cmp .le ⟨some 1,1,0⟩ y) (.cmp .le y ⟨some 1,0,2⟩)
+#guard fiber.findWitness 1 (fun _ => 10^30) == some (10^30+1)
+#guard fiber.findWitness 3 (fun _ => 10^30) == none
+
+def shift : IntProjection.Formula := .univ (.ex fiber)
+def sample : Projections.Input :=
+  let t : IntProjection.Term := ⟨none,1,0⟩
+  ⟨some (.conj shift (.conj (.cmp .ne t ⟨none,0,0⟩) (.cmp .ge t ⟨none,0,-2⟩))),
+   [.least,.greatest,.above (some 0),.below (some 0),.size],some 4⟩
+
+#guard IntProjection.solve sample.formula sample.queries ==
+  [some (-2),some 2,some 1,some (-1),some 4]
+#guard IntProjection.solve (some shift) [.least,.greatest,.size,.possible,.necessary] ==
+  [none,some 2,none,some 1,some 0]
+#guard IntProjection.solve (some shift) [.among [none,some (1/2),some 2,some 3]] ==
+  [none,none,some 2,none]
+#guard IntProjection.solve none [.necessary,.size] == []
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Projections.run sample)
+example : Verified (decorate.design (Projections.reference sample)) result :=
+  (Projections.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (-2,-2)
+#guard result.answers.max.value == some (4,4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end IntProjectionTests
+
+namespace DivisorTests
+
+open Problema Problema.Standard
+
+def literal (n : Int) : Divisors.Expr := .scalar (some (Rat.ofInt n))
+def sample : Divisibility.Input :=
+  ⟨[.within .multiple (literal (-6)) 13 [literal (-2),literal 3],
+    .value (.binary .exactdiv (.binary .lcm (literal (-8)) (literal 6))
+      (.binary .gcd (literal 6) (literal (-8)))),
+    .value (.binary .exactdiv (literal 0) (literal 0)),
+    .value (.binary .coprime (.scalar (some (1/2))) (literal 1))],some 6⟩
+#guard Divisors.solve sample.queries == [some (-6),some 0,some 6,some 12,none,none]
+#guard Divisors.solve [.within .divisor (literal (-1)) 3 [literal 0],
+  .within .multiple (literal (-1)) 3 [literal 0],
+  .within .divisor (literal 3) 2 [], .within .multiple (literal 7) 0 [],
+  .value (.binary .divides (literal 0) (literal 0)),
+  .value (.binary .coprime (literal (-1)) (literal 0))] ==
+  [some (-1),some 0,some 1,some 0,some 3,some 4,some 1,some 1]
+
+def decorate : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => x*x)) .swap
+def result := decorate.solve (Divisibility.run sample)
+example : Verified (decorate.design (Divisibility.reference sample)) result :=
+  (Divisibility.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (36,-6)
+#guard result.answers.max.value == some (144,12)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end DivisorTests
+
+namespace NonlinearChecks
+open Problema Problema.Standard
+
+def sample : NonlinearSystems.Input :=
+  ⟨[some 1,some 0,some 25],[[some 1,some 0,some 1,some 0,some 0,some 13]],
+    [.project (some 1) (some 0) (some 0)],some 2⟩
+example : Nonlinear.reading sample.level sample.rows sample.queries =
+    [some (-3),some (-2),some 2,some 3] := by
+  rw [Nonlinear.exact]
+  decide +kernel
+
+-- For these four solutions uv = 6. Restore v and exchange the two coordinates.
+def exchange : Steps Rat (Rat × Rat) :=
+  .thenDo (.thenDo .start (.define (fun u => 6/u))) .swap
+def result := exchange.solve (NonlinearSystems.run sample)
+example : Verified (exchange.design (NonlinearSystems.reference sample)) result :=
+  (NonlinearSystems.composable.2 sample _ exchange).1
+
+#guard result.answers.one.value == some (-2,-3)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (-2,-3)
+#guard result.answers.max.value == some (2,3)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+def product : Nonlinear.Column := [some 0,some 1,some 0,some 0,some 0,some 0]
+#guard Nonlinear.solve [some 0,some (-1),some 0] [product]
+  [.pairs,.infinite,.contains (some 1000000000000) (some 0),.contains (some 0) (some 1),
+    .contains (some 2) (some 1)] == [none,some 1,some 1,some 1,some 0]
+#guard Nonlinear.solve [some 1,some 0,some (-1)] [product]
+  [.pairs,.infinite] == [some 0,some 0]
+#guard Nonlinear.solve [some 1,some 0] [product]
+  [.pairs,.infinite,.contains (some 0) (some 0)] == [some 1,some 0,some 1]
+#guard Nonlinear.solve [some (1/2),some 1] [product] [.infinite] == []
+#guard Nonlinear.solve [some 1,some 0] [[none]] [.pairs] == []
+
+end NonlinearChecks
+
+namespace RationalEquationChecks
+open Problema Problema.Standard
+
+-- (4x²−1)/(x−1) = 0/(x+1) has two rational solutions and no integer solution.
+def halves : Equation.Equality (Option Rat) :=
+  ⟨[some (-1),some 0,some 4],[some (-1),some 1],[],[some 1,some 1]⟩
+def sample : Equations.Input := ⟨[(.rational,halves),(.integral,halves)],some (1/2)⟩
+def decorate : Steps Rat (Rat × Rat) :=
+  .thenDo (.thenDo .start (.define (fun x => 1/(x-1)))) .swap
+def result := decorate.solve (Equations.run sample)
+example : Verified (decorate.design (Equations.reference sample)) result :=
+  (Equations.composable.2 sample _ decorate).1
+
+#guard Equation.solve sample.queries == [some (1/2),some (-1/2)]
+#guard Equation.solve [(.integral,halves)] == []
+#guard result.answers.one.value == some (-2,1/2)
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 2)
+#guard result.answers.min.value == some (-2/3,-1/2)
+#guard result.answers.max.value == some (-2,1/2)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+def hole : Equation.Equality (Option Rat) :=
+  ⟨[some (-1),some 0,some 1],[some (-1),some 1],[some 1,some 1],[some 1]⟩
+#guard Equation.solve [(.rational,hole),(.infinite,hole),(.infinite,{hole with b := []}),
+  (.infinite,{hole with d := [none]})] == [some 1,some 0]
+#guard Equation.solve [(.rational,{hole with c := [some 2]})] == []
+#guard Equation.solve [(.rational,{hole with c := [some 0]})] == [some (-1)]
+
+end RationalEquationChecks
+
+namespace PolySystemTests
+
+open Problema Problema.Standard
+
+-- x³ = x, y² = xy, z = xy, z = 1. Only the two equal nonzero sign pairs survive.
+def coupled : PolySystem.System :=
+  ⟨[[[],[(-1,[])],[]], [[],[(-1,[1])]], [[(-1,[1,1])]]],
+    [[(1,[0,0,1]),(-1,[])]], [(1,[1,0,0]),(2,[0,1,0])]⟩
+def sample : PolySystems.Input := ⟨some coupled, some 3⟩
+def decorate : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun y => y/3)) .swap
+def result := decorate.solve (PolySystems.run sample)
+example : Verified (decorate.design (PolySystems.reference sample)) result :=
+  (PolySystems.composable.2 sample _ decorate).1
+
+#guard PolySystem.solve (some coupled) == [some 3, some (-3)]
+#guard PolySystem.reading (some coupled) == PolySystem.solve (some coupled)
+#guard PolySystem.solve (some ⟨[],[],[(2,[])]⟩) == [some 2]
+#guard PolySystem.solve (some ⟨[[[(-2,[])],[]]],[],[(1,[1])]⟩) == []
+#guard PolySystem.solve none == []
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 2)
+#guard result.answers.min.value == some (-1,-3)
+#guard result.answers.max.value == some (1,3)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PolySystemTests
+
+namespace PlaneTests
+open Problema Problema.Standard
+
+def p (x y : Rat) := Plane.Construction.given (some x) (some y)
+def t : Plane.Figure := ⟨p 0 0,p 1 0,p 0 1⟩
+def opposite := Plane.Construction.transfer true t.a t.b t.c (p 1 3) (p 5 3)
+def center := Plane.Construction.circumcenter (p 1 3) (p 5 3) opposite
+def image : Plane.Figure := ⟨p 1 3,p 5 3,opposite⟩
+def sample : Planes.Input :=
+  ⟨[.abscissa center,.ordinate center,.congruent t image,.similar t image,
+    .scalesquared t image,.distancesquared center opposite],some 10⟩
+#guard Plane.solve sample.queries == [some 3,some 1,some 0,some 1,some 16,some 8]
+def singleton : Plane.Figure := ⟨p 2 3,p 2 3,p 2 3⟩
+#guard Plane.solve [.congruent singleton singleton,.similar singleton singleton,
+    .scalesquared singleton singleton,.similar t singleton,.scalesquared t singleton,
+    .ordinate (.reflect t.c t.a t.a),.abscissa (.circumcenter t.a t.b (p 2 0)),
+    .ordinate (.given none (some 1))] == [some 1,some 1,none,some 0,none,none,none,none]
+#guard Plane.solve [.similar ⟨t.a,t.a,t.b⟩ ⟨t.c,t.c,t.a⟩,
+    .scalesquared ⟨t.a,t.a,t.b⟩ ⟨t.c,t.c,t.a⟩,
+    .distancesquared (.reflect (.reflect t.c t.a t.b) t.a t.b) t.c] == [some 1,some 1,some 0]
+
+def decorate : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => 10-x)) .swap
+def result := decorate.solve (Planes.run sample)
+example : Verified (decorate.design (Planes.reference sample)) result :=
+  (Planes.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (10,0)
+#guard result.answers.max.value == some (-6,16)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PlaneTests
+
+namespace RadicalTests
+
+open Problema Problema.Standard
+
+def u := Radical.Expr.surd (some 1) (some 1)
+def v := Radical.Expr.conjugate u
+def sample : Radicals.Input :=
+  ⟨some 2, [.value u, .value (.mul u v), .trace u, .norm u, .sign v,
+     .compare u v, .coefficient (.power u 3), .constant (.power v 3)], some 7⟩
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Radicals.run sample)
+example : Verified (decorate.design (Radicals.reference sample)) result :=
+  (Radicals.composable.2 sample _ decorate).1
+
+#guard Radical.solve sample.radicand sample.queries ==
+  [none,some (-1),some 2,some (-1),some (-1),some 1,some 5,some 7]
+#guard Radical.solve (some (4/9)) [.value v,.compare u (.surd (some (5/3)) (some 0))] ==
+  [some (1/3),some 0]
+#guard Radical.solve (some 0) [.value v,.coefficient v,.sign (.sub u v)] ==
+  [some 1,some (-1),some 0]
+#guard Radical.solve (some (-1)) [.value u] == []
+#guard Radical.solve none [.norm v] == []
+#guard Radical.solve (some 2) [.value (.power (.surd none (some 0)) 0)] == [none]
+#guard Radical.solve (some 2) [.sign (.power v 63),.sign (.power v 64)] ==
+  [some (-1),some 1]
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (-1,-1)
+#guard result.answers.max.value == some (7,7)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RadicalTests
+
+namespace SignChartTests
+open Problema Problema.Standard
+
+-- At 2 a common factor leaves a hole. At 5 the inequality includes equality.
+def sample : SignCharts.Input :=
+  ⟨some (.ratio .le 1 [(2,2),(5,1)] [(2,2)]),
+    [(.edge false false,some (.cut .ge 2)),(.edge false true,some (.cut .ge 2)),
+     (.edge true true,some .line),(.edge false false,some .line),
+     (.every,some (.cut .le 5)),(.possible,some (.cut .gt 2)),(.possible,none)],some 4⟩
+#guard SignChart.solve sample.predicate sample.queries ==
+  [some 2,none,some 5,none,some 0,some 1,none]
+#guard SignChart.solve (some (.ratio .gt (-1) [(0,10^30+1)] []))
+  [(.edge true false,some .line),(.edge true true,some .line)] == [some 0,none]
+#guard SignChart.solve (some (.ratio .lt 0 [] []))
+  [(.possible,some .line),(.every,some (.complement .line))] == [some 0,some 1]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (SignCharts.run sample)
+example : Verified (decorate.design (SignCharts.reference sample)) result :=
+  (SignCharts.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (5,5)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end SignChartTests
+
+namespace PiecewiseTests
+
+open Problema Problema.Standard
+
+-- At level two, |x| + |x-2| - 4 max(x-3,0) has the interval [0,2] and point 4.
+def bends : List (Option Piecewise.Knot) :=
+  [some (.absolute 1 2), some (.absolute 1 0), some ⟨3,0,-4⟩]
+def sample : PiecewiseFunctions.Input :=
+  ⟨some 0, some 0, bends, [(.points,some 2),(.starts,some 2),(.ends,some 2)], some 4⟩
+
+#guard Piecewise.solve (some 0) (some 0) bends [(.roots,some 2)] == []
+#guard Piecewise.solve (some 0) (some 0) bends [(.points,some 2)] == [some 0,some 2,some 4]
+#guard Piecewise.solve (some 0) (some 0) bends [(.flat,some 2),(.lefttail,some 2),
+  (.righttail,some 2)] == [some 1,some 0,some 0]
+#guard Piecewise.solve (some 1) (some 0) [some (.absolute 1 0)] [(.lefttail,some 0),
+  (.righttail,some 0),(.points,some 0)] == [some 1,some 0,some 0]
+#guard Piecewise.solve (some 0) (some 0) [] [(.lefttail,some 0),
+  (.righttail,some 0),(.roots,some 0)] == [some 1,some 1]
+#guard Piecewise.solve (some 0) (some 0) [none] [(.flat,some 0)] == []
+
+def decorate : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => x*x)) .swap
+def result := decorate.solve (PiecewiseFunctions.run sample)
+example : Verified (decorate.design (PiecewiseFunctions.reference sample)) result :=
+  (PiecewiseFunctions.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (16,4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PiecewiseTests

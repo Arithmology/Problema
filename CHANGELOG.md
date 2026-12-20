@@ -5,6 +5,11 @@
 ### 2026-12-21
 
 - Added ten [composable families](standard/README.md#typed-proofs) for
+  integer regions, projections, divisibility, nonlinear systems, rational
+  equations, triangular systems, plane geometry, radicals, inequalities
+  and piecewise equations. Edition 19 adds 623 checks and preserves all 2,418 earlier results.
+
+- Added ten [composable families](standard/README.md#typed-proofs) for
   linear systems, subspaces, spectra, polynomial factors and roots,
   symmetry, connectedness, homeomorphisms, first-order logic and
   solid geometry. Edition 18 adds 585 checks and preserves all

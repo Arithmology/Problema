@@ -1117,6 +1117,247 @@ agreement for every query list. The [Rust candidate](src/solids.rs)
 compresses each axis independently, clears denominators and counts both
 end faces of each occupied run. Its answers require replay.
 
+**Integer tuples with a bounded sum.** The [reference](Problema/IntegerRegion.lean)
+lists signed integer tuples in lexicographic order. `membership` and
+`distinct` prove that each tuple satisfying $a_i\le x_i\le b_i$ and
+$L\le\sum x_i\le H$ occurs exactly once. Reversed bounds yield no
+tuples. Missing or nonintegral region data invalidate all observations.
+
+For ordered bounds let $w_i=b_i-a_i+1$ and $B_d(t)=\binom{t+d}{d}$
+for $t\ge0$, zero otherwise. The population is $F(H)-F(L-1)$ where
+$$F(t)=\sum_{S\subseteq\{1,\ldots,d\}}(-1)^{|S|}
+ B_d\left(t-\sum_i a_i-\sum_{i\in S}w_i\right).$$
+`IntegerRegion.count_exact` proves this by telescoping iterated
+differences over rows. The [Rust candidate](src/regions.rs) sums signed
+simplex sizes over subsets. Both avoid traversing axis lengths.
+
+Rank sums the sizes of lexicographically earlier rows. Binary search
+locates the row for each successive coordinate. `bijection`, `ranks`
+and `indices` prove that rank and unrank are inverses between feasible
+tuples and $[0,F(H)-F(L-1))$ for ordered bounds. `assignment_count` supplies the
+typed cardinality proof with unranking as its enumeration. A JSON query
+extracts one coordinate.
+
+For any zero-one mask, selected and remaining totals fill a rectangle
+$[u,v]\times[p,q]$ before the sum constraint. `projection` proves the
+attainable selected sums form the integer interval
+$[\max(u,L-q),\min(v,H-p)]$ for ordered bounds. `optimal_witness`
+proves attainment by a feasible index for either objective direction. Rust
+allocates spare capacity greedily. `IntegerRegion.exact` proves the checked evaluator
+agrees with enumeration for every query list. The eight questions use
+distinct defined results, so only `population` counts tuples.
+
+## Quantified integer projections
+
+`IntProjection.Formula.Holds` interprets nested Boolean formulas using
+existential and universal quantification over $ℤ$. The single projected
+coordinate $t$ is free. Comparisons use terms $y_i+at+b$ or $at+b$,
+with integral $a$ and rational $b$. Each $y_i$ denotes the binder $i$
+levels out from the innermost binder. The wire grammar rejects unbound
+indices. The Lean predicate `feasible` starts with a zero environment.
+
+`comparison` reduces a non-strict comparison to
+$y_i-y_j ≤ (a_j-a_i)t+⌊b_j-b_i⌋$, allowing either variable to be zero.
+`Edge.flip_exact` reverses an integer bound and subtracts one to express
+its complement. In a conjunction, eliminating $z$ retains independent
+bounds and requires each lower bound on $z$ to lie below or equal to
+every upper bound. `witness_exact` starts at the minimum of zero and the
+upper bounds and raises it to meet all lower bounds. This works even
+when either list is empty. `existential` distributes projection over
+disjunction and `universal` eliminates counterexamples by complementation.
+`Formula.findWitness` recovers the innermost input variable of a predicate
+from a feasible clause. `extraction` proves that its result satisfies
+the predicate and that absence of a witness means infeasibility.
+`elimination` proves equivalence under every environment and
+`projection` identifies the resulting one-dimensional `Region`.
+
+`Query.read` specifies extrema by attained order, finite sizes by
+bijections and truth indicators by quantification. `Query.exact` verifies
+endpoint extraction, threshold restriction, membership and cardinality
+using normalized intervals. For example, $∀z,∃y, (z+t ≤ y ≤ z+2)$
+projects to $t ≤ 2$ with greatest element 2 and no finite size.
+`IntProjection.exact` preserves the partial result list.
+`Standard.Projections.composable` lifts distinct defined results to the
+eight rational questions and typed compositions.
+
+The wire translator checks a width bound $w$ per clause. Conjunction
+adds widths pairwise, disjunction concatenates lists and complementation
+of $m$ clauses produces at most the product of their widths in clauses
+of width $m$. Projection replaces each width by
+$\max(w,⌊w^2/4⌋)$. The limits apply before specializing parameters.
+
+**Integer divisibility.** The [reference](Problema/Divisors.lean) reads
+a scalar as $z$ exactly when its rational value is the integer $z$.
+For integers $a,b$, the gcd is the unique nonnegative $g$ satisfying
+$d\mid g\iff d\mid a\land d\mid b$ for all integers $d$. The lcm is
+the unique nonnegative $l$ satisfying
+$l\mid m\iff a\mid m\land b\mid m$ for all integers $m$. Coprimality
+requires every common divisor to divide 1. Exact division requires
+$b\ne0$ and $bz=a$. `Divisors.Expr.correct` proves these rules for
+nested expressions, including signed and zero arguments.
+
+For a finite list, Lean folds gcd from 0 or lcm from 1.
+`Divisors.Mode.mem_list` proves that one remainder test per integer
+in $[s,s+w)$ returns exactly the common divisors or common multiples.
+The [Rust candidate](src/divisors.rs) checks each operand separately.
+`Divisors.exact` proves agreement of the Lean readings for every query
+list and every finite width. `Standard.Divisibility.composable` preserves
+all eight questions on distinct defined results under the permitted
+transformations.
+
+**Coupled nonlinear integer equations.** The [reference](Problema/Nonlinear.lean)
+uses every $(u,v)\in\mathbb Z^2$ satisfying the displayed conics and
+one level equation on $z=mu+v$, either $z=t$ or $z^2+bz=c$.
+Equation coefficients must be defined integers. The reference selects
+the strictly lexicographically ordered list of all witnesses when finite.
+
+`Nonlinear.substitution` proves that setting $v=t-mu$ on each integer
+level preserves every equation. Lean skips identities, solves the first
+remaining quadratic or lower-degree equation and filters its roots against
+the others. If all rows vanish on a level, that entire line survives.
+`enumeration` proves exhaustion and `infinite_iff` characterizes infinity
+by escape from every finite list. For finite systems, `projection_iff`
+relates each affine result to an actual witness. Pair counts precede
+projection. Infinite systems expose only infinitude and membership.
+
+The [Rust candidate](src/nonlinear.rs) recovers each restricted polynomial
+from evaluations at $-1,0,1$ and tests candidate pairs in the original
+equations. `Nonlinear.exact` proves agreement of the Lean evaluator
+with its reference. `Standard.NonlinearSystems.composable` preserves
+all eight questions on distinct defined results.
+
+**Rational equations with denominator restrictions.** For arbitrary finite
+coefficient lists over $\mathbb Q$, the [reference](Problema/Equation.lean)
+requires $A/B$ and $C/D$ to have the same defined value at $x$.
+`Equation.clearing` proves equivalence to $(AD-CB)(x)=0$ together with
+$B(x)\ne0$ and $D(x)\ne0$. `Equation.infinite_iff` proves that solutions
+escape every finite list in $\mathbb Q$ or $\mathbb Z$ exactly when the
+residual vanishes identically and neither denominator does. In that case
+one can avoid both finite sets of poles and any supplied finite list.
+
+`Equation.listing_iff` characterizes all finite solutions via the original
+quotients. Infinite sets contribute no list. The separate `infinite` query
+returns 1 or 0. An undefined coefficient excludes its query.
+`Equation.identified` relates distinct results to the mathematical predicate.
+`Equation.exact` verifies the [polynomial root](Problema/PolynomialRoot.lean)
+search followed by both denominator tests. The [Rust candidate](src/equations.rs)
+uses integer convolutions and compares both partial quotients at each
+candidate. Lean and Nanoda check the certificates.
+
+**Triangular polynomial systems.** For a rational tuple $x$, row $i$
+requires $x_i^{d_i}+\sum_{j<d_i} c_{ij}(x_1,\ldots,x_{i-1})x_i^j=0$.
+Additional polynomials may constrain the whole tuple. The result set is
+the image of their common rational solutions under one polynomial.
+[PolySystem.solve_iff](Problema/PolySystem.lean) proves both directions
+of this characterization for unrestricted rational coordinates.
+
+The implicit leading coefficient stays 1 under substitution. Linear rows determine the
+next coordinate directly. For higher degrees, `PolynomialRoot.roots_iff`
+covers every rational root after substitution. `PolySystem.extend_iff`
+proves by induction that the resulting tuples satisfy precisely the
+simultaneous equations. `PolySystem.exact` proves that homogeneous
+integer testing agrees with direct rational power sums. The [Rust solver](src/polysys.rs)
+tests signed divisor pairs by summing powers after clearing denominators.
+An undefined coefficient, constraint or image gives no results.
+`Standard.PolySystems.composable` covers all eight questions on distinct
+values and the standard changes of coordinates.
+
+**Plane constructions and similarity.** The [reference](Problema/Plane.lean)
+compares ordered triples in $\mathbb Q^2$ by existence of a surjection
+$f$ on the entire plane mapping corresponding vertices and satisfying
+$d(f(x),f(y))^2=k\,d(x,y)^2$ for every $x,y$ and some $k>0$.
+Congruence requires $k=1$. The squared scale query requires a unique $k$.
+
+`Plane.sss` constructs a map from the three squared side equations.
+In the frame of a nonzero edge the dot product is determined by the
+lengths. The Gram identity determines the signed double area up to sign.
+Both signs give surjective similarities. If the first edge vanishes the
+proof uses the other incident edge. Two singletons admit both translation
+and dilation, so `Plane.one_scale` excludes this case from unique scales.
+
+`Plane.copy_exact` identifies the third vertex by its orientation and the
+global map predicate. Reflection is the reversed copy onto the same edge.
+It is an involutive isometry fixing exactly the line through that edge.
+`Plane.center_exact` identifies a unique equidistant point by intersecting
+two bisectors. `Plane.exact` proves agreement on all finite expressions,
+including undefined constructions. The [Rust candidate](src/plane.rs)
+uses Gaussian integer quotients and normalizes squared sides by their sum.
+Each released answer still requires Lean and Nanoda replay.
+
+**Exact quadratic radicals.** The [reference](Problema/Radical.lean)
+interprets $a+bT$ in $\mathbb Q[T]/(T^2-d)$ by its multiplication
+matrix $\left(\begin{smallmatrix}a&bd\\ b&a\end{smallmatrix}\right)$.
+Products compose maps, conjugation reflects both input and output,
+and powers iterate a map. The two columns give the formal coordinates,
+trace and determinant. These remain formal even at square $d$.
+
+For $d\ge0$, order uses the nonnegative root. A witness for
+$a+b\sqrt d\ge0$ is a rational $q\ge0$. For $b\ge0$, require
+$q^2\le b^2d$ and $a+q\ge0$. For $b<0$, require $q^2\ge b^2d$ and
+$a-q\ge0$. `Radical.above_iff` eliminates this existential test by
+squaring nonnegative quantities. Rational projection requires $b=0$ or
+a rational nonnegative root. `Radical.value_exact` checks the reduced
+numerator and denominator using [Spectrum](Problema/Spectrum.lean).
+The `Radical.Root` theorems establish multiplication, order, comparison
+and rational projection in any linearly ordered commutative ring with
+an ordered embedding of the rationals and a nonnegative square root
+of the embedded radicand.
+
+`Radical.exact` proves agreement of all query lists with pair arithmetic
+and binary powering. Negative or missing radicands yield the empty
+list. `Standard.Radicals.composable` transports all eight judgments.
+For $d=p/q$, the [Rust candidate](src/radicals.rs) uses integer
+coordinates with a common denominator and generator $\sqrt{pq}$.
+
+**Real polynomial and rational inequalities.** The [reference](Problema/SignChart.lean)
+interprets Boolean combinations of point and ray tests and sign tests on
+$c\prod_i(z-r_i)^{m_i}/\prod_j(z-s_j)^{n_j}$ by ordered field arithmetic.
+The scale and all roots are rational. Each atomic sign test excludes every
+denominator zero, including common roots. A complement negates the whole
+test. Regions use the same language. The fragment requires factored input.
+
+`SignChart.on_interval` proves constant truth between consecutive distinct
+cuts. Multiplicities enter the checker through zero tests and parity.
+`below_bound` eliminates a real variable under any strict bound using
+the tail, the cuts and their one-sided signs. In particular $t$ is the
+infimum exactly when for every $b$, $t<b$ iff some solution lies below $b$.
+`endpoint_exact` proves this characterization in both directions of the
+order. Checking the endpoint itself distinguishes attainment.
+
+`SignChart.field_exact` proves agreement for every linearly ordered field
+with an order- and zero-preserving rational embedding, including the reals.
+The standard reference specializes to the rational field. Existential and
+universal tests, finite bounds and attained extrema agree across all these
+fields. The eight roles concern distinct defined rational query results.
+The [Rust candidate](src/signs.rs) sorts the cuts and tests rational
+mediants between them, the cuts themselves and representatives of both tails.
+
+**Piecewise and absolute-value equations.** A rational affine function
+plus finitely many continuous bends defines $f$ on the whole real line.
+A bend through $(c,0)$ takes slopes $l,r$. Taking $l=-w$ and $r=w$ gives
+$w|x-c|$ by `Piecewise.absolute_value`. Repeated or unordered centers
+are allowed. Discontinuous branches and nonlinear pieces are outside
+this fragment.
+
+The [reference](Problema/Piecewise.lean) asks on each closed cell whether
+every rational input solves $f(x)=t$, some input solves it, or none do.
+The evaluator computes the local slope and intercept. It reports either
+the whole cell, a single rational root inside it, or nothing.
+`Piecewise.description_exact` proves agreement. `Piecewise.level_set`
+proves the union is exactly the solution set in every linearly ordered
+field with an ordered rational embedding, including irrational points
+on flat cells. `finite_iff` and `roots_exact` justify enumerating roots
+precisely for finite levels. Any proposed finite list misses a rational
+solution on a flat cell.
+
+Other queries expose nonconstant-cell roots, finite flat endpoints and
+indicators for flats and unbounded tails. `tails_exact` identifies each
+tail with an entire ray of solutions past a rational cutoff. The eight roles apply to
+distinct defined observations. `Piecewise.exact` proves agreement for
+all finite input lists. The [Rust candidate](src/piecewise.rs) sweeps
+sorted changes of slope using a common integer scale. Lean and Nanoda
+check the resulting certificates.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.

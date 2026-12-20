@@ -3428,5 +3428,725 @@
       "questions": [{"ask":"unique"}]
     },
     "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "region-truncation",
+    "family": "integer-regions",
+    "tier": "core",
+    "scope": "Vary the sum ceiling from infeasible to a singleton to a triangle and compare coordinate extrema, an origin rank and the second tuple",
+    "template": {
+      "parameters": {"n": [-1,0,3]},
+      "where": ["regions",["lowers",0,0],["uppers",4,4],0,"$n",["least",1,0],["greatest",1,0],["position",0,0],["unrank",1,1]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "region-reversed",
+    "family": "integer-regions",
+    "tier": "boundary",
+    "scope": "A signed first axis is reversed, fixed or variable under a two-sided sum constraint",
+    "template": {
+      "parameters": {"n": [-3,-2,0]},
+      "where": ["regions",["lowers",-2,1],["uppers","$n",2],-1,1,["population"],["least",1,0],["greatest",0,1],["position",-2,1]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"max"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":3,"refute":["unique"]},{"count":4,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "region-ranks",
+    "family": "integer-regions",
+    "tier": "boundary",
+    "scope": "Reject negative, fractional and past-the-end ranks on the three tuples of sum two",
+    "template": {
+      "parameters": {"n": [-1,1,3]},
+      "where": ["regions",["lowers",0,0],["uppers",2,2],2,2,["unrank","$n",0],["unrank",["div",1,2],1],["position",2,0]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "region-projections",
+    "family": "integer-regions",
+    "tier": "composition",
+    "scope": "Clip complementary objectives x+z and y against a moving two-level sum band",
+    "template": {
+      "parameters": {"n": [0,5,7]},
+      "where": ["regions",["lowers",-1,1,0],["uppers",1,3,2],"$n",["add","$n",1],["least",1,0,1],["greatest",1,0,1],["least",0,1,0],["greatest",0,1,0]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":2,"refute":["prove"]},{"count":0,"refute":[]}]
+  },
+  {
+    "id": "region-compositions",
+    "family": "integer-regions",
+    "tier": "composition",
+    "scope": "Count ordered triples of sum n with caps n−1, locate (1,n−2,1) and extract the final coordinate at rank n",
+    "template": {
+      "parameters": {"n": [1,3,4]},
+      "where": ["regions",["lowers",0,0,0],["uppers",["sub","$n",1],["sub","$n",1],["sub","$n",1]],"$n","$n",["population"],["position",1,["sub","$n",2],1],["unrank","$n",2]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"max"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":3,"refute":["unique"]},{"count":3,"refute":["unique"]}]
+  },
+  {
+    "id": "region-slab",
+    "family": "integer-regions",
+    "tier": "scale",
+    "scope": "Count tuples in [0,n]⁴ with sum from n through 2n at n = 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["regions",["lowers",0,0,0,0],["uppers","$n","$n","$n","$n"],"$n",["mul",2,"$n"],["population"]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "integer-projection-endpoints",
+    "family": "integer-quantifiers",
+    "tier": "core",
+    "scope": "Project 0 ≤ t and 2t + 1 ≤ y ≤ n onto t and return its attained endpoints",
+    "template": {
+      "parameters": {"n": [0,1,7]},
+      "where": ["projections",["exists",["and",["ge",["axis"],0],["and",["le",["affine",2,1],["bound",0]],["le",["bound",0],"$n"]]]],["least"],["greatest"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "universal-strict-cut",
+    "family": "integer-quantifiers",
+    "tier": "boundary",
+    "scope": "Least integer t bounding every integer y below n/2 and feasible neighbors of zero on the resulting ray",
+    "template": {
+      "parameters": {"n": [-3,0,3]},
+      "where": ["projections",["forall",["implies",["lt",["bound",0],["div","$n",2]],["le",["bound",0],["axis"]]]],["least"],["above",0],["below",0],["size"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"unique"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":2,"refute":["unique"]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "quantified-rational-offset",
+    "family": "integer-quantifiers",
+    "tier": "boundary",
+    "scope": "Test whether t + 1/n is integral as the offset is undefined, integral or strictly fractional",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["projections",["exists",["eq",["bound",0],["affine",1,["div",1,"$n"]]]],["possible"],["necessary"],["size"],["among",["values",-3,0,3]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"classify"}]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":4,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "alternating-integer-window",
+    "family": "integer-quantifiers",
+    "tier": "composition",
+    "scope": "For every z require some y in [z+t,z+n], exclude zero and impose t ≥ −2 before counting and extracting witnesses",
+    "template": {
+      "parameters": {"n": [-2,2]},
+      "where": ["projections",["and",["forall",["exists",["and",["le",["offset",1,1,0],["bound",0]],["le",["bound",0],["offset",1,0,"$n"]]]]],["and",["not",["eq",["axis"],0]],["ge",["axis"],-2]]],["least"],["greatest"],["above",0],["below",0],["size"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":5,"refute":["prove"]}]
+  },
+  {
+    "id": "integer-ray-gap",
+    "family": "integer-quantifiers",
+    "tier": "composition",
+    "scope": "Project a disjunction of opposite rays and detect whether the integer gap around zero has closed",
+    "template": {
+      "parameters": {"n": [-1,1]},
+      "where": ["projections",["exists",["and",["eq",["bound",0],["axis"]],["or",["le",["bound",0],"$n"],["ge",["bound",0],2]]]],["possible"],["necessary"],["above",0],["below",0],["size"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":4,"refute":["prove"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "vast-integer-window",
+    "family": "integer-quantifiers",
+    "tier": "scale",
+    "scope": "Count the 2 × 10³⁰ + 1 distinct values t with −n ≤ t ≤ y ≤ n for some integer y",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["projections",["exists",["and",["ge",["bound",0],["axis"]],["and",["le",["bound",0],"$n"],["ge",["axis"],["neg","$n"]]]]],["size"]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "divisor-window",
+    "family": "integer-divisibility",
+    "tier": "core",
+    "scope": "Common divisors of −12 and n from 2 through 6 give the empty set, {2} or {2,3,6}",
+    "template": {
+      "parameters": {"n": [5,2,6]},
+      "where": ["divisors",["commondivisors",2,5,-12,"$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "divisor-zero",
+    "family": "integer-divisibility",
+    "tier": "boundary",
+    "scope": "Every integer from −2 through 2 divides zero. Requiring divisibility of 2 removes zero",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["divisors",["commondivisors",-2,5,0,"$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":5,"refute":[]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "divisor-signed-multiples",
+    "family": "integer-divisibility",
+    "tier": "boundary",
+    "scope": "Common multiples of −2 and n between −6 and 6 include both endpoints for n = 3 and only zero for n = 0",
+    "template": {
+      "parameters": {"n": [0,3]},
+      "where": ["divisors",["commonmultiples",-6,13,-2,"$n"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "divisor-partial-quotients",
+    "family": "integer-divisibility",
+    "tier": "boundary",
+    "scope": "Test zero dividing n alongside the integer quotient −6/n and gcd(4/n,6). Omit undefined or nonintegral operands",
+    "template": {
+      "parameters": {"n": [0,2,3]},
+      "where": ["divisors",["divides",0,"$n"],["exactdiv",-6,"$n"],["gcd",["div",4,"$n"],6]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":3,"refute":["unique"]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "divisor-composed-queries",
+    "family": "integer-divisibility",
+    "tier": "composition",
+    "scope": "Combine lcm(n,12)/gcd(−12,n), the coprimality test and the multiples shared by gcd(12,n) and 10/2 from −5 through 5",
+    "template": {
+      "parameters": {"n": [-6,0,5]},
+      "where": ["divisors",["exactdiv",["lcm","$n",12],["gcd",-12,"$n"]],["coprime","$n",12],["commonmultiples",-5,11,["gcd",12,"$n"],["exactdiv",10,2]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":5}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":1,"refute":[]},{"count":5,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "divisor-full-width",
+    "family": "integer-divisibility",
+    "tier": "scale",
+    "scope": "Count the 13 divisors shared by 360, −240 and 120 across the full 32-position window starting at 1",
+    "template": {
+      "parameters": {"n": [120]},
+      "where": ["divisors",["commondivisors",1,32,360,-240,"$n"]],
+      "questions": [{"ask":"count"}]
+    },
+    "expect": [{"count":13,"refute":[]}]
+  },
+  {
+    "id": "nonlinear",
+    "family": "integer-nonlinear-systems",
+    "tier": "core",
+    "scope": "First coordinates of ordered pairs with sum 4 and product n, including tangency and a negative root",
+    "template": {
+      "parameters": {"n": [5,4,-5]},
+      "where": ["nonlinear",["line",1,4],["equations",["conic",0,1,0,0,0,"$n"]],["project",1,0,0]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "conic-components",
+    "family": "integer-nonlinear-systems",
+    "tier": "boundary",
+    "scope": "Distinguish no pairs, a whole line and two pairs for v² = n and uv = 0 by pair count, infinity and a distant witness",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["nonlinear",["split",0,0,"$n"],["equations",["conic",0,1,0,0,0,0]],["pairs"],["infinite"],["contains",1000000000000000000000000000000,0]],
+      "questions": [{"ask":"all"},{"ask":"unique"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":["prove"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "conic-integrality",
+    "family": "integer-nonlinear-systems",
+    "tier": "boundary",
+    "scope": "Reject the half-integer root of 2u² − u = 1 and require v = 2/n to be defined and integral before projecting u + v",
+    "template": {
+      "parameters": {"n": [-1,0,3,2]},
+      "where": ["nonlinear",["line",0,["div",2,"$n"]],["equations",["conic",2,0,0,-1,0,1]],["project",1,1,0]],
+      "questions": [{"ask":"count"},{"ask":"unique"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["unique"]},{"count":0,"refute":["unique"]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "conic-intersection",
+    "family": "integer-nonlinear-systems",
+    "tier": "composition",
+    "scope": "Intersect (u + v)² = 25 and u² + v² = 13 with u² = n, then project u − v/2",
+    "template": {
+      "parameters": {"n": [4,9,16]},
+      "where": ["nonlinear",["split",1,0,25],["equations",["conic",1,0,1,0,0,13],["conic",1,0,0,0,0,"$n"]],["project",1,["div",-1,2],0]],
+      "questions": [{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":[]},{"count":0,"refute":["min","max"]}]
+  },
+  {
+    "id": "conic-differences",
+    "family": "integer-nonlinear-systems",
+    "tier": "composition",
+    "scope": "Filter differences v − u in {−3, 2} by (v − u)² = u² = n and combine the shared difference with pair count and membership of (3, 0)",
+    "template": {
+      "parameters": {"n": [4,9]},
+      "where": ["nonlinear",["split",-1,1,6],["equations",["conic",1,-2,1,0,0,"$n"],["conic",1,0,0,0,0,"$n"]],["project",-1,1,0],["pairs"],["contains",3,0]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "distant-conic-roots",
+    "family": "integer-nonlinear-systems",
+    "tier": "scale",
+    "scope": "Count first coordinates for sum n − 1 and product −n, with roots −1 and 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["nonlinear",["line",1,["sub","$n",1]],["equations",["conic",0,1,0,0,0,["neg","$n"]]],["project",1,0,0]],
+      "questions": [{"ask":"count"}]
+    },
+    "expect": [{"count":2,"refute":[]}]
+  },
+  {
+    "id": "equations",
+    "family": "rational-equations",
+    "tier": "core",
+    "scope": "Solve x/(x − 1) = n/(x − 1)² over the rationals, dropping the shared pole even when n vanishes",
+    "template": {
+      "parameters": {"n": [1,0,2]},
+      "where": ["equations",["rational",["over",["values",0,1],["values",-1,1]],["over",["values","$n"],["values",1,-2,1]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "equation-identities",
+    "family": "rational-equations",
+    "tier": "boundary",
+    "scope": "Test (x² − 1)/(x − 1) = (n² + nx)/n for infinitely many solutions with a guarded coefficient, an identically zero denominator and a removable singularity",
+    "template": {
+      "parameters": {"n": [-1,0,1,2]},
+      "where": ["equations",["infinite",["over",["values",-1,0,1],["values",-1,1]],["over",["values",["when",["ge","$n",0],["mul","$n","$n"]],"$n"],["values","$n"]]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":1,"refute":["prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "integral-quotients",
+    "family": "rational-equations",
+    "tier": "boundary",
+    "scope": "Solve (x² − 1)/(x − 1) = n/2 over the integers, excluding a half-integer and the canceled point",
+    "template": {
+      "parameters": {"n": [1,2,4]},
+      "where": ["equations",["integral",["over",["values",-1,0,1],["values",-1,1]],["over",["values",["div","$n",2]],["values",1]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":0,"refute":["unique"]}]
+  },
+  {
+    "id": "shared-quotient-roots",
+    "family": "rational-equations",
+    "tier": "composition",
+    "scope": "Combine rational solutions of (x² − 1)/(x − 1) = n/2 with integer solutions of 0 = (x² − 1)/(x − 1), counting −1 once",
+    "template": {
+      "parameters": {"n": [0,3,4]},
+      "where": ["equations",["rational",["over",["values",-1,0,1],["values",-1,1]],["over",["values","$n"],["values",2]]],["integral",["over",["values"],["values",1]],["over",["values",-1,0,1],["values",-1,1]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "partial-equation-lists",
+    "family": "rational-equations",
+    "tier": "composition",
+    "scope": "Combine x = 0 with (x − 1/n)/(x − 1) = 0 and a punctured identity whose infinite solution set contributes no finite list",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["equations",["integral",["over",["values",0,1],["values",1]],["over",["values"],["values",1]]],["rational",["over",["values",["div",-1,"$n"],1],["values",-1,1]],["over",["values"],["values",1]]],["rational",["over",["values",-1,0,1],["values",-1,1]],["over",["values",1,1],["values",1]]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "degree-thirty-two-equation",
+    "family": "rational-equations",
+    "tier": "scale",
+    "scope": "Solve (x¹⁶ + n(x² − 1))/x = 1/x¹⁶ at n = 10³⁰, rejecting zero after clearing to degree 32",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["equations",["rational",["over",["values",["neg","$n"],0,"$n",0,0,0,0,0,0,0,0,0,0,0,0,0,1],["values",0,1]],["over",["values",1],["values",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1]]]],
+      "questions": [{"ask":"all"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "nested-squares",
+    "family": "polynomial-systems",
+    "tier": "core",
+    "scope": "Solve x² = n and y² = x over the rationals and project y",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["polysys",["triangular",["monic",["neg","$n"],0],["monic",["sparse",["term",-1,1]],0]],["zeros"],["sparse",["term",1,0,1]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "rational-branches",
+    "family": "polynomial-systems",
+    "tier": "boundary",
+    "scope": "Solve x² = 1/n and y = 3x, distinguishing undefined coefficients and irrational roots from coincident images xy",
+    "template": {
+      "parameters": {"n": [0,2,4,1]},
+      "where": ["polysys",["triangular",["monic",["div",-1,"$n"],0],["monic",["sparse",["term",-3,1]]]],["zeros"],["sparse",["term",1,1,1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "double-fibers",
+    "family": "polynomial-systems",
+    "tier": "boundary",
+    "scope": "The roots of y² − 2xy + n with x² = 1 split, coalesce or disappear",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["polysys",["triangular",["monic",-1,0],["monic","$n",["sparse",["term",-2,1]]]],["zeros"],["sparse",["term",1,0,1]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":["prove"]},{"count":2,"refute":[]},{"count":0,"refute":[]}]
+  },
+  {
+    "id": "cubic-coupling",
+    "family": "polynomial-systems",
+    "tier": "composition",
+    "scope": "Extend x³ = x by y² = xy and z = xy, impose z = n, then evaluate x + 2y",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["polysys",["triangular",["monic",0,-1,0],["monic",0,["sparse",["term",-1,1]]],["monic",["sparse",["term",-1,1,1]]]],["zeros",["sparse",["term",1,0,0,1],["term",["neg","$n"],0,0,0]]],["sparse",["term",1,1,0,0],["term",2,0,1,0]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":2,"refute":["prove"]},{"count":0,"refute":[]}]
+  },
+  {
+    "id": "sign-correlations",
+    "family": "polynomial-systems",
+    "tier": "composition",
+    "scope": "Among sign pairs with xy = n, opposite signs give a single mean and equal signs give two means",
+    "template": {
+      "parameters": {"n": [-1,1]},
+      "where": ["polysys",["triangular",["monic",-1,0],["monic",-1,0]],["zeros",["sparse",["term",1,1,1],["term",["neg","$n"],0,0]]],["sparse",["term",["div",1,2],1,0],["term",["div",1,2],0,1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "iterated-squaring",
+    "family": "polynomial-systems",
+    "tier": "scale",
+    "scope": "Twelve coordinates determined by a seed of 2 and eleven squarings yield 2²⁰⁴⁸",
+    "template": {
+      "parameters": {"n": [2]},
+      "where": ["polysys",["triangular",["monic",["neg","$n"]],["monic",["sparse",["term",-1,2]]],["monic",["sparse",["term",-1,0,2]]],["monic",["sparse",["term",-1,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,0,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,0,0,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,0,0,0,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,0,0,0,0,0,0,2]]],["monic",["sparse",["term",-1,0,0,0,0,0,0,0,0,0,0,2]]]],["zeros"],["sparse",["term",1,0,0,0,0,0,0,0,0,0,0,0,1]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "triangle-copies",
+    "family": "geometry-plane",
+    "tier": "core",
+    "scope": "Copy a unit right triangle onto a segment of length n and compare the resulting height with the squared scale of a reflected copy",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["plane",["ordinate",["direct",["triangle",["xy",0,0],["xy",1,0],["xy",1,1]],["xy",0,0],["xy","$n",0]]],["scalesquared",["triangle",["xy",0,0],["xy",1,0],["xy",1,1]],["triangle",["xy",0,0],["xy","$n",0],["xy","$n",["neg","$n"]]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "repeated-triangle-vertices",
+    "family": "geometry-plane",
+    "tier": "boundary",
+    "scope": "Test ordered triples with a repeated first vertex, from two singletons to a unique squared scale of four",
+    "template": {
+      "parameters": {"n": [0,1,2,3]},
+      "where": ["plane",["congruent",["triangle",["xy",0,0],["xy",0,0],["xy","$n",0]],["triangle",["xy",2,0],["xy",2,0],["xy",2,["mul","$n",["sub","$n",1]]]]],["similar",["triangle",["xy",0,0],["xy",0,0],["xy","$n",0]],["triangle",["xy",2,0],["xy",2,0],["xy",2,["mul","$n",["sub","$n",1]]]]],["scalesquared",["triangle",["xy",0,0],["xy",0,0],["xy","$n",0]],["triangle",["xy",2,0],["xy",2,0],["xy",2,["mul","$n",["sub","$n",1]]]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":[]},{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "collinear-center",
+    "family": "geometry-plane",
+    "tier": "boundary",
+    "scope": "A collinear triple has no circumcenter. A zero denominator also suppresses the coordinate of the reflected point",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["plane",["ordinate",["circumcenter",["triangle",["xy",0,0],["xy",2,0],["xy",4,"$n"]]]],["abscissa",["reflect",["xy",["div",1,"$n"],5],["xy",0,0],["xy",2,0]]]],
+      "questions": [{"ask":"count"},{"ask":"all"},{"ask":"max"}]
+    },
+    "expect": [{"count":0,"refute":["max"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "reflected-vertex",
+    "family": "geometry-plane",
+    "tier": "composition",
+    "scope": "Compare a unit right triangle with an ordered target and measure the squared gap from its third vertex to the reflected direct copy",
+    "template": {
+      "parameters": {"n": [2,3,4]},
+      "where": ["plane",["congruent",["triangle",["xy",0,0],["xy",1,0],["xy",0,1]],["triangle",["xy",2,2],["xy",2,3],["xy",3,"$n"]]],["similar",["triangle",["xy",0,0],["xy",1,0],["xy",0,1]],["triangle",["xy",2,2],["xy",2,3],["xy",3,"$n"]]],["distancesquared",["xy",3,"$n"],["reflect",["direct",["triangle",["xy",0,0],["xy",1,0],["xy",0,1]],["xy",2,2],["xy",2,3]],["xy",2,2],["xy",2,3]]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "opposite-circumcenter",
+    "family": "geometry-plane",
+    "tier": "composition",
+    "scope": "Construct the opposite copy on a variable base and read both coordinates of its circumcenter, including a zero base and a center on the diagonal",
+    "template": {
+      "parameters": {"n": [1,3,5]},
+      "where": ["plane",["abscissa",["circumcenter",["triangle",["xy",1,3],["xy","$n",3],["opposite",["triangle",["xy",0,0],["xy",1,0],["xy",0,1]],["xy",1,3],["xy","$n",3]]]]],["ordinate",["circumcenter",["triangle",["xy",1,3],["xy","$n",3],["opposite",["triangle",["xy",0,0],["xy",1,0],["xy",0,1]],["xy",1,3],["xy","$n",3]]]]]],
+      "questions": [{"ask":"unique"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":0,"refute":["unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "thin-triangle-center",
+    "family": "geometry-plane",
+    "tier": "scale",
+    "scope": "Recover the ordinate (1 − n² − n)/2 of a circumcenter from a triangle with determinant −1 at n = 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["plane",["ordinate",["circumcenter",["triangle",["xy",0,0],["xy","$n",1],["xy",["add","$n",1],1]]]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "radical-square",
+    "family": "real-algebraic",
+    "tier": "core",
+    "scope": "The sign of the principal square root and its squared value for negative, zero and positive radicands",
+    "template": {
+      "parameters": {"n": [-1,0,2]},
+      "where": ["radicals","$n",["sign",["surd",0,1]],["value",["power",["surd",0,1],2]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "radical-rationality",
+    "family": "real-algebraic",
+    "tier": "boundary",
+    "scope": "A square denominator gives a rational root exactly when the numerator is a square. Compare the root with two thirds",
+    "template": {
+      "parameters": {"n": [1,2,4]},
+      "where": ["radicals",["div","$n",9],["value",["surd",["div",-2,3],1]],["compare",["surd",0,1],["surd",["div",2,3],0]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":["div",-1,2]}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "radical-partial",
+    "family": "real-algebraic",
+    "tier": "boundary",
+    "scope": "An undefined coefficient propagates through the norm and even the zeroth power",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["radicals",2,["norm",["surd",["div",1,"$n"],1]],["value",["power",["surd",["div",1,"$n"],1],0]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "radical-conjugates",
+    "family": "real-algebraic",
+    "tier": "composition",
+    "scope": "Cancel the irrational parts of conjugate sums and products and compute trace and norm after squaring",
+    "template": {
+      "parameters": {"n": [2,3]},
+      "where": ["radicals","$n",["value",["mul",["surd",1,1],["conjugate",["surd",1,1]]]],["value",["add",["surd",1,1],["conjugate",["surd",1,1]]]],["trace",["power",["surd",1,1],2]],["norm",["power",["surd",1,-1],2]]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":6}]
+    },
+    "expect": [{"count":4,"refute":[]},{"count":4,"refute":["prove"]}]
+  },
+  {
+    "id": "radical-cubes",
+    "family": "real-algebraic",
+    "tier": "composition",
+    "scope": "Compare conjugation before and after cubing and separate the constant and radical terms of the resulting sum and difference",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["radicals",2,["compare",["conjugate",["power",["surd","$n",1],3]],["power",["conjugate",["surd","$n",1]],3]],["coefficient",["sub",["power",["surd","$n",1],3],["power",["surd","$n",-1],3]]],["constant",["add",["power",["surd","$n",1],3],["power",["surd","$n",-1],3]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":10}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "radical-pell",
+    "family": "real-algebraic",
+    "tier": "scale",
+    "scope": "Compare two positive quantities of order 10³⁰ whose squares differ by one",
+    "template": {
+      "parameters": {"n": [867459377074481256712011306719]},
+      "where": ["radicals",2,["compare",["surd","$n",0],["surd",0,613386407933224037990008001809]]],
+      "questions": [{"ask":"prove-le","bound":-1}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "sign-attainment",
+    "family": "real-inequalities",
+    "tier": "core",
+    "scope": "Least and greatest solutions of z(z−n)/(z+1)² ≤ 0 on [1,∞)",
+    "template": {
+      "parameters": {"n": [0,1,3]},
+      "where": ["signs",["nonpositive",1,["roots",["root",0,1],["root","$n",1]],["roots",["root",-1,2]]],["least",["atleast",1]],["greatest",["atleast",1]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "sign-hole",
+    "family": "real-inequalities",
+    "tier": "boundary",
+    "scope": "A common factor leaves a hole at 1. Restricting to [1,∞) gives a finite infimum with no least point",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["signs",["nonnegative",1,["roots",["root",1,1]],["roots",["root",1,1]]],["least",["atleast","$n"]],["infimum",["atleast","$n"]],["every",["atleast","$n"]],["possible",["at",1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "sign-partial",
+    "family": "real-inequalities",
+    "tier": "boundary",
+    "scope": "An undefined coefficient removes all results. For a defined strict inequality, check an empty region, a double root and a pole",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["signs",["negative",["div",1,"$n"],["roots",["root",2,2]],["roots",["root",3,1]]],["every",["and",["atleast",3],["below",3]]],["possible",["at",2]],["supremum",["line"]],["greatest",["line"]],["infimum",["line"]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "sign-union",
+    "family": "real-inequalities",
+    "tier": "composition",
+    "scope": "Restore a singular point by union and clip a positive quotient to obtain (−∞,−1] ∪ (n,3)",
+    "template": {
+      "parameters": {"n": [0,2]},
+      "where": ["signs",["or",["at",-1],["and",["positive",1,["roots",["root","$n",1]],["roots",["root",-1,1]]],["below",3]]],["greatest",["atmost",0]],["least",["atleast",0]],["infimum",["atleast",0]],["supremum",["line"]],["every",["below",0]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "sign-isolated",
+    "family": "real-inequalities",
+    "tier": "composition",
+    "scope": "Restrict the isolated zeros of (z−n)²(z+2) using polynomial sign tests and a complement",
+    "template": {
+      "parameters": {"n": [-2,2]},
+      "where": ["signs",["zero",1,["roots",["root","$n",2],["root",-2,1]],["roots"]],["possible",["nonpositive",1,["roots",["root",-1,1],["root",1,1]],["roots"]]],["least",["not",["above",2]]],["greatest",["not",["above",2]]],["every",["zero",1,["roots",["root",2,1]],["roots"]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":4,"refute":["prove"]}]
+  },
+  {
+    "id": "sign-multiplicity",
+    "family": "real-inequalities",
+    "tier": "scale",
+    "scope": "Find the infimum of the positive region with an odd zero and an even denominator root of multiplicity 10³⁰ separated by 1/(n(n−1))",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["signs",["positive",1,["roots",["root",["div",1,"$n"],999999999999999999999999999999]],["roots",["root",["div",1,["sub","$n",1]],1000000000000000000000000000000]]],["infimum",["line"]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "absolute-distance",
+    "family": "real-absolute",
+    "tier": "core",
+    "scope": "The real roots of 2|x − 1| = n disappear below zero and coincide at zero",
+    "template": {
+      "parameters": {"n": [-1,0,3]},
+      "where": ["piecewise",0,0,["knots",["absolute",2,1]],["roots","$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",3,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "absolute-plateau",
+    "family": "real-absolute",
+    "tier": "boundary",
+    "scope": "Two distances have minimum sum four on [−2,2]. Recover flat endpoints at that level and both roots above it",
+    "template": {
+      "parameters": {"n": [3,4,6]},
+      "where": ["piecewise",0,0,["knots",["absolute",1,2],["absolute",1,-2]],["starts","$n"],["ends","$n"],["flat","$n"],["roots","$n"]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":3,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "absolute-rays",
+    "family": "real-absolute",
+    "tier": "boundary",
+    "scope": "Check both tails of nx + |x| = 0 as n changes the solutions from a right ray to a point to a left ray",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["piecewise","$n",0,["knots",["absolute",1,0]],["lefttail",0],["righttail",0]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "absolute-cancellation",
+    "family": "real-absolute",
+    "tier": "composition",
+    "scope": "Cancel opposite terms at the same knot, then solve x/n + max(x − 2, 0) at two partially defined levels",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["piecewise",["div",1,"$n"],0,["knots",["absolute",1,1],["bend",1,1,-1],["bend",0,2,1]],["roots",3],["roots",["div",2,["sub","$n",1]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":0,"refute":["one","unique"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "absolute-mixed-level",
+    "family": "real-absolute",
+    "tier": "composition",
+    "scope": "A decreasing bend beyond two distance terms produces a flat plus an isolated root at level two, two roots at level four and one at five",
+    "template": {
+      "parameters": {"n": [2,4,5]},
+      "where": ["piecewise",0,0,["knots",["absolute",1,0],["absolute",1,2],["bend",0,3,-4]],["roots","$n"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":2,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "absolute-remote",
+    "family": "real-absolute",
+    "tier": "scale",
+    "scope": "Separate both roots of x/n + |x − n| = 2 at n = 10³⁰ with exact denominators n − 1 and n + 1",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["piecewise",["div",1,"$n"],0,["knots",["absolute",1,"$n"]],["roots",2]],
+      "questions": [{"ask":"all"}]
+    },
+    "expect": [{"count":2,"refute":[]}]
   }
 ]
