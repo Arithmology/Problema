@@ -302,7 +302,7 @@ fn declarations(
     } else {
         ""
     };
-    let fidelity = verify::fidelity_proof(&m);
+    let fidelity = verify::fidelity_proof(&m, &p);
     let (eval, reading) = (call("evaluate"), call("reference"));
     let ns = format!("Family{i}");
     let mut code = format!("namespace {ns}\n");
@@ -356,7 +356,7 @@ theorem covered{bind} :
     };
     if p["ask"] == "prove-le" {
         let e = &p["where"];
-        let rational = e[0] == "values" || e[0] == "ratios";
+        let rational = e[0] == "values" || e[0] == "ratios" || e[0] == "probabilities";
         let b = if rational {
             fractions::bound(&p)?
         } else {

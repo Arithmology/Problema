@@ -98,10 +98,13 @@ pub(crate) fn eval(e: &V) -> Result<Option<Fraction>> {
 pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
     let mut seen = Set::new();
     let mut xs = Vec::new();
-    for term in op(e)?.1.iter().rev() {
-        if let Some(q) = eval(term)?
-            && seen.insert(q.clone())
-        {
+    let raw = if e[0] == "probabilities" {
+        probability::values(e)?
+    } else {
+        collect(op(e)?.1.iter().map(eval))?
+    };
+    for q in raw.into_iter().rev().flatten() {
+        if seen.insert(q.clone()) {
             xs.push(q);
         }
     }
@@ -138,6 +141,9 @@ pub(crate) fn term(e: &V, depth: usize, n: &mut usize) -> Result<String> {
 }
 
 fn raw(e: &V) -> Result<String> {
+    if e[0] == "probabilities" {
+        return probability::raw(e);
+    }
     let ("values", xs) = op(e)? else {
         bail!("expected rational values")
     };

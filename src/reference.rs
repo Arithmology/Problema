@@ -167,9 +167,60 @@ fn fraction(v: &V) -> Result<String> {
     Ok(format!("({a}.bind (fun x => {b}.map (fun y => {op})))"))
 }
 
+// Interpret the displayed events pointwise, independently of both the
+// candidate masks and the compiler. Independence uses normalized probabilities.
+fn probabilities(v: &V) -> Result<String> {
+    fn at(e: &V) -> Result<String> {
+        Ok(match op(e)? {
+            ("event", ids) => {
+                let xs = collect(ids.iter().map(|x| Ok(int(x)?.to_string())))?;
+                format!("decide (_i ∈ [{}])", xs.join(", "))
+            }
+            ("full", []) => "true".into(),
+            ("complement", [a]) => format!("(!({}))", at(a)?),
+            ("union", [a, b]) => format!("({} || {})", at(a)?, at(b)?),
+            ("intersection", [a, b]) => format!("({} && {})", at(a)?, at(b)?),
+            ("difference", [a, b]) => format!("({} && !({}))", at(a)?, at(b)?),
+            _ => bail!("invalid event"),
+        })
+    }
+    let [space, queries @ ..] = op(v)?.1 else {
+        bail!("missing space")
+    };
+    let weights = collect(op(space)?.1.iter().map(fraction))?.join(", ");
+    let mut readings = Vec::new();
+    for q in queries {
+        let term = match op(q)? {
+            ("chance", [a]) => format!(".chance (fun _i => {}) (fun _ => true)", at(a)?),
+            ("chance", [a, g]) => format!(".chance (fun _i => {}) (fun _i => {})", at(a)?, at(g)?),
+            ("independent", [a, b]) => format!(
+                ".independent (fun _i => {}) (fun _i => {}) (fun _ => true)",
+                at(a)?,
+                at(b)?
+            ),
+            ("independent", [a, b, g]) => format!(
+                ".independent (fun _i => {}) (fun _i => {}) (fun _i => {})",
+                at(a)?,
+                at(b)?,
+                at(g)?
+            ),
+            _ => bail!("invalid probability query"),
+        };
+        readings.push(term);
+    }
+    Ok(format!(
+        "(Probability.reading [{weights}] [{}])",
+        readings.join(", ")
+    ))
+}
+
 fn rationals(p: &V) -> Result<String> {
-    let xs = collect(op(&p["where"])?.1.iter().map(fraction))?.join(", ");
-    let values = format!("([{xs}] : List (Option Rat))");
+    let values = if p["where"][0] == "probabilities" {
+        probabilities(&p["where"])?
+    } else {
+        let xs = collect(op(&p["where"])?.1.iter().map(fraction))?.join(", ");
+        format!("([{xs}] : List (Option Rat))")
+    };
     let question = match string(&p["ask"])? {
         q @ ("min" | "max") => format!("(.{q} (Fraction.rank (Fraction.domain {values}).values))"),
         "prove-le" => format!(
@@ -261,7 +312,7 @@ pub(crate) fn meaning(p: &V) -> Result<String> {
     if p["where"][0] == "ratios" {
         return proportion(p);
     }
-    if p["where"][0] == "values" {
+    if p["where"][0] == "values" || p["where"][0] == "probabilities" {
         return rationals(p);
     }
     if has(p, "sets") {

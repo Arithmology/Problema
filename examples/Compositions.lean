@@ -232,3 +232,22 @@ example (n : Int) :
 #guard (durationAt 160).answers.unique.value == some (4, Rat.mk' 9 4)
 #guard (durationAt 160).answers.prove.value.isSome
 #guard (durationAt 0).answers.count.value == some (some 0)
+
+-- Either of two fair coins can land heads. Given at least one head,
+-- a particular coin has probability 2/3 of heads. The coins cease to
+-- be independent in that conditional space.
+def firstHead : Probability.Event := fun i => i == 0 || i == 1
+def secondHead : Probability.Event := fun i => i == 0 || i == 2
+def anyHead : Probability.Event := fun i => firstHead i || secondHead i
+def coins : Events.Input :=
+  ⟨[some 1,some 1,some 1,some 1], [.chance firstHead anyHead,
+    .independent firstHead secondHead Probability.whole,
+    .independent firstHead secondHead anyHead], some (2/3)⟩
+def tosses := withDenominator.solve (Events.run coins)
+example : Verified (withDenominator.design (Events.reference coins)) tosses :=
+  (Events.composable.2 coins _ withDenominator).1
+#guard tosses.answers.one.value == some (3, Rat.mk' 2 3)
+#guard tosses.answers.count.value == some (some 3)
+#guard tosses.answers.min.value == some (1,0)
+#guard tosses.answers.max.value == some (1,1)
+#guard tosses.answers.prove.value.isNone

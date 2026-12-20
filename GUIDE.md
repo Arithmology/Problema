@@ -215,7 +215,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all fifteen families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all sixteen families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -933,6 +933,68 @@ budget. Comparisons between two ratios that both contain the unknown,
 nonlinear terms in the unknown and systems with multiple unknowns are
 outside this family.
 
+## Finite probability events
+
+Two fair coins are tossed. Given at least one head, what is the probability
+that the first coin shows heads? Are the two events still independent?
+
+Number the outcomes HH, HT, TH and TT from 0 to 3. Condition on outcomes
+0, 1 and 2. Two of them have a head on the first coin.
+
+```json
+{
+  "where": ["probabilities", ["weights",1,1,1,1],
+    ["chance", ["event",0,1], ["event",0,1,2]]],
+  "ask": "unique"
+}
+```
+
+The certified answer is `[2,3]`. Replace the `chance` query with
+`["independent",["event",0,1],["event",0,2],["event",0,1,2]]`.
+The answer becomes `[0,1]`, meaning false. The joint probability is
+$1/3$ while the product of the two conditional probabilities is $4/9$.
+Omitting the final conditioning event gives `[1,1]`, meaning true.
+[The composition example](examples/Compositions.lean) checks all three results.
+
+| Expression | Meaning |
+|---|---|
+| `["probabilities",["weights",w,…],q,…]` | Distinct defined rational results of the queries |
+| `["event",0,2]`, `["event"]`, `["full"]` | Selected outcome indices, no outcomes, all outcomes |
+| `["union",a,b]`, `["intersection",a,b]` | Either event, both events |
+| `["difference",a,b]`, `["complement",a]` | In $a$ only, outside $a$ |
+| `["chance",a]`, `["chance",a,g]` | Probability of $a$, optionally given $g$ |
+| `["independent",a,b]`, `["independent",a,b,g]` | Independence indicator for $a$ and $b$, optionally given $g$ |
+
+Weights and the upper bound are [exact rational expressions](#exact-rational-values).
+Weights need not sum to one. Each position represents a separate outcome,
+even for equal weights. Repeating an index within an event has no effect.
+A negative or undefined weight invalidates the space and leaves no results.
+A query with zero conditioning mass contributes no result. This includes
+unconditional queries when the total weight is zero. A zero probability
+or false indicator is a defined result. Use `--require-coverage` to rule
+out a vacuous upper bound.
+
+All eight rational questions apply to the set of values. Equal results
+count once, including a probability and an indicator with the same value.
+Use a single query with `unique` to retain its identity.
+
+```sh
+problema family examples/events.json
+problema family examples/events.json --symbolic
+```
+
+[This family](examples/events.json) uses weights $1,n,n^2$ and conditions
+on the last two outcomes. At $n=0$ neither conditional probability exists.
+At $n=1$ both are $1/2$. At $n=3$ the values are $1/4$ and $3/4$, so
+the second value refutes the proposed upper bound of $1/2$.
+
+The CLI accepts up to 64 outcomes, 64 queries and 64 indices per event
+literal. Indices must be fixed, zero-based and in range for symbolic
+verification. Weight terms, queries and event expressions share a budget
+of 127 nodes with depth 12 per weight or event. The bound has its own
+budget. The typed proof allows arbitrary finite lists. Continuous spaces
+and inference from observations are outside this family.
+
 ## Single-variable integer constraints
 
 | Form | Meaning at integer x |
@@ -1062,7 +1124,8 @@ three-color counts against direct function enumeration on all 512 directed
 graphs on three vertices (loops included), checks reachability, connectivity,
 cycles, trees and simple path counts on the same graphs, counts words of length zero
 through five over three symbols, compares two interpretations at 131,000
-points and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
+points, checks all 512 triples of events on a three-outcome space against
+six equiprobable tickets and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
 deliberately change bounds, operators, coordinates, question roles, objectives,
 claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
 assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish

@@ -155,3 +155,25 @@ fn recover_duration_from_rate() {
     fs::write(b, bundle.to_string()).unwrap();
     cli(&["verify", p, b], 1);
 }
+
+#[test]
+fn conditional_independence_roundtrip() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("coins.json");
+    let proof = dir.path().join("indicator.json");
+    let (p, b) = (input.to_str().unwrap(), proof.to_str().unwrap());
+    fs::write(
+        p,
+        r#"{"where":["probabilities",["weights",1,1,1,1],
+        ["independent",["event",0,1],["event",0,2],["event",0,1,2]]],"ask":"unique"}"#,
+    )
+    .unwrap();
+    let mut bundle: Value =
+        serde_json::from_slice(&cli(&["generate", p, "--require-coverage"], 0).stdout).unwrap();
+    assert_eq!(bundle["answer"], serde_json::json!([0, 1]));
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 0);
+    bundle["answer"] = serde_json::json!([1, 1]);
+    fs::write(b, bundle.to_string()).unwrap();
+    cli(&["verify", p, b], 1);
+}

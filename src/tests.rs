@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 274);
+    assert_eq!(names.len(), 289);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -634,6 +634,14 @@ fn universal_evaluators_outside_the_sample_grids() -> Result<()> {
                 ("Family3.evaluate 49", "(some (-7), some (some 2))"),
                 ("Family7.evaluate 47", "(none, some ())"),
                 ("Family7.evaluate 49", "(some (-7), none)"),
+            ],
+        ),
+        (
+            "events",
+            [
+                ("Family3.evaluate 6", "(some (1 / 7), some (some 2))"),
+                ("Family5.evaluate 4", "(some (1 / 5), some (4 / 5))"),
+                ("Family7.evaluate (-1)", "(none, some ())"),
             ],
         ),
         (
@@ -1361,6 +1369,151 @@ fn ratio_fractional_coefficients_and_claims() -> Result<()> {
         j!(["or", tree]),
     ] {
         assert!(propose(&j!({"where":["ratios",tree],"ask":"count"})).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn probabilities_against_equiprobable_tickets() -> Result<()> {
+    // Replace weights 1/2, 1, 3/2 by six equiprobable tickets. Compare
+    // every triple of events, including zero and full conditioning sets.
+    let sets: Vec<Vec<i32>> = (0..8)
+        .map(|s| (0..3).filter(|i| s & (1 << i) != 0).collect())
+        .collect();
+    let event = |xs: &[i32]| {
+        let mut v = vec![j!("event")];
+        v.extend(xs.iter().map(|x| j!(x)));
+        V::Array(v)
+    };
+    for a in &sets {
+        for b in &sets {
+            for g in &sets {
+                let w = j!(["weights", ["div", 1, 2], 1, ["div", 3, 2]]);
+                let e = j!([
+                    "probabilities",
+                    w,
+                    ["chance", event(a), event(g)],
+                    ["independent", event(a), event(b), event(g)]
+                ]);
+                let tickets: Vec<_> = [0, 1, 1, 2, 2, 2]
+                    .into_iter()
+                    .filter(|x| g.contains(x))
+                    .collect();
+                let n = tickets.len();
+                let x = tickets.iter().filter(|i| a.contains(i)).count();
+                let y = tickets.iter().filter(|i| b.contains(i)).count();
+                let z = tickets
+                    .iter()
+                    .filter(|i| a.contains(i) && b.contains(i))
+                    .count();
+                let values = probability::values(&e)?;
+                if n == 0 {
+                    assert_eq!(values, [None, None]);
+                } else {
+                    let d = x.gcd(&n);
+                    assert_eq!(values[0].as_ref().unwrap().pair(), j!([x / d, n / d]));
+                    assert_eq!(
+                        values[1].as_ref().unwrap().pair(),
+                        j!([usize::from(z * n == x * y), 1])
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn probabilities_conditioning_and_independence() -> Result<()> {
+    let a = j!(["event", 0, 1]);
+    let b = j!(["event", 0, 2]);
+    let g = j!(["union", a, b]);
+    let fair = j!(["weights", 1, 1, 1, 1]);
+    let ps = vec![
+        j!({"where":["probabilities",fair,["chance",a,g],["chance",b,g],
+             ["independent",a,b],["independent",a,b,g]],"ask":"all"}),
+        j!({"where":["probabilities",fair,["chance",a,g]],"ask":"unique"}),
+        j!({"where":["probabilities",fair,["chance",a]],"ask":"unique"}),
+        j!({"where":["probabilities",fair,["independent",a,b,["event"]]],"ask":"one"}),
+        j!({"where":["probabilities",["weights"],["chance",["full"]]],"ask":"all"}),
+        j!({"where":["probabilities",fair],"ask":"count"}),
+        j!({"where":["probabilities",fair,["chance",b]],"ask":"prove-le","bound":["div",1,0]}),
+    ];
+    let bs = certify(ps.clone())?;
+    assert_eq!(bs[0]["answer"], j!([[2, 3], [1, 1], [0, 1]]));
+    assert_eq!(bs[1]["answer"], j!([2, 3]));
+    assert_eq!(bs[2]["answer"], j!([1, 2]));
+    assert_eq!(bs[3]["refutation"], j!(["empty"]));
+    assert_eq!(bs[4]["answer"], j!([]));
+    assert_eq!(bs[5]["answer"], 0);
+    assert_eq!(bs[6]["refutation"], j!(["counterexample", [1, 2]]));
+    assert_eq!(compare(&ps[1], &ps[2], None)?["assignment"], j!([2, 3]));
+    for (i, key, val, only) in [
+        (0, "answer", j!([[2, 3], [1, 1]]), Judgment::Validity),
+        (1, "answer", j!([1, 2]), Judgment::Validity),
+        (
+            3,
+            "coverage",
+            j!({"status":"inhabited","witness":[0,1]}),
+            Judgment::Coverage,
+        ),
+        (
+            6,
+            "refutation",
+            j!(["counterexample", [2, 3]]),
+            Judgment::Coherence,
+        ),
+    ] {
+        let mut bad = bs[i].clone();
+        bad[key] = val;
+        let c = verify::prepare(&ps[i], bad, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    // Changing the conditioning event preserves the number of answers
+    // but changes its probability. Fidelity has to catch this independently.
+    let c = verify::prepare(&ps[1], bs[1].clone(), Judgment::Fidelity, 0)?;
+    reject_lean(&c.code.replacen("||", "&&", 1), &c.targets);
+    let mut bad = bs[1].clone();
+    bad["fidelity"] = j!(bad["fidelity"]
+        .as_str()
+        .unwrap()
+        .replace("union", "intersection"));
+    assert!(verify::prepare(&ps[1], bad, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn probability_space_boundaries() -> Result<()> {
+    let mut ws = vec![j!("weights")];
+    ws.extend(vec![j!(1); 64]);
+    let edge = j!({"where":["probabilities",ws,["chance",["event",63,63]]],"ask":"unique"});
+    assert_eq!(certify(vec![edge])?[0]["answer"], j!([1, 64]));
+    ws.push(j!(1));
+    for e in [
+        j!(["probabilities"]),
+        j!(["probabilities", ws]),
+        j!(["probabilities", ["weights", 1], ["chance", ["event", 1]]]),
+        j!(["probabilities", ["weights", 1], ["chance", ["event", -1]]]),
+        j!(["probabilities", ["weights", 1], ["chance", ["event", true]]]),
+        j!(["probabilities", ["weights", 1], ["chance", ["full", 0]]]),
+        j!([
+            "probabilities",
+            ["weights", 1],
+            ["chance", ["intersection", ["full"]]]
+        ]),
+        j!(["probabilities", ["weights", 1], ["independent", ["full"]]]),
+        j!([
+            "probabilities",
+            ["weights", 1],
+            ["chance", ["full"], ["full"], ["full"]]
+        ]),
+        j!([
+            "probabilities",
+            ["weights", ["div", 1]],
+            ["chance", ["full"]]
+        ]),
+    ] {
+        assert!(propose(&j!({"where":e,"ask":"one"})).is_err());
     }
     Ok(())
 }

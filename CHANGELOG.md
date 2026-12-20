@@ -4,6 +4,10 @@
 
 ### 2026-12-20
 
+- Added [finite probability events](GUIDE.md#finite-probability-events),
+  including conditioning and independence across all eight questions.
+  Edition 13 adds 78 checks and retains all 891 previous results.
+
 - Added [ratios, proportions and rates](GUIDE.md#ratios-proportions-and-rates)
   over one rational unknown, including identities with excluded points.
   Edition 12 adds 91 checks and retains all 800 previous results.

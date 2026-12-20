@@ -8,6 +8,7 @@ import Problema.Power
 import Problema.Unions
 import Problema.Fractions
 import Problema.Ratios
+import Problema.Probability
 
 namespace Problema.Standard
 
@@ -60,13 +61,14 @@ def reference (i : Input) : Spec Rat :=
   ⟨none, fun x => ∃ t ∈ i.terms, t.denotes x, rank d.values,
     fun x => ∃ y, i.bound.denotes y ∧ x ≤ y, .finite⟩
 
-def run (i : Input) : Engine Rat :=
-  let d := domain (i.terms.map Term.eval)
+def solve (d : Domain Rat) (b : Option Rat) : Engine Rat :=
   let score := rank d.values
-  let claim := upper i.bound.eval
+  let claim := upper b
   ⟨⟨none, d.holds, score, fun x => claim x = true, .finite⟩,
     d.choose, d.single, d.enumerate, d.cardinality, d.optimum score,
     d.optimum (fun x => -score x), d.checkAll claim, d.shape⟩
+
+def run (i : Input) := solve (domain (i.terms.map Term.eval)) i.bound.eval
 
 theorem composable : Composable reference run :=
   certify fun i => by
@@ -78,6 +80,34 @@ theorem composable : Composable reference run :=
 theorem complete : Complete reference run := composable.1
 
 end Rationals
+
+namespace Events
+
+open Probability Fraction
+
+structure Input where
+  weights : List (Option Rat)
+  queries : List Query
+  bound : Option Rat
+
+def reference (i : Input) : Spec Rat :=
+  let xs := reading i.weights i.queries
+  ⟨none, fun x => some x ∈ xs, rank (domain xs).values,
+    fun x => ∃ y, i.bound = some y ∧ x ≤ y, .finite⟩
+
+def run (i : Input) := Rationals.solve (domain (Probability.solve i.weights i.queries)) i.bound
+
+theorem composable : Composable reference run :=
+  certify fun i => by
+    unfold reference
+    rw [Probability.exact, show (fun x => ∃ y, i.bound = some y ∧ x ≤ y) =
+      (fun x => upper i.bound x = true) from by
+        funext x; simp [upper,Option.any_eq_true]]
+    rfl
+
+theorem complete : Complete reference run := composable.1
+
+end Events
 
 namespace Ratios
 

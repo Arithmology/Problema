@@ -238,3 +238,36 @@ def axis : List Int := [-1,0,1]
   axis.all fun r => grid a b c d r
 
 end Proportions
+
+namespace Weighted
+
+def a : Probability.Event := fun i => i == 0 || i == 1
+def b : Probability.Event := fun i => i == 0 || i == 2
+def slice : Probability.Event := fun i => i < 4
+def sample : Events.Input :=
+  ⟨[some (1/3),some (2/3),some (1/6),some (1/3),some 1,some 0],
+    [.chance a slice, .chance a Probability.whole, .independent a b Probability.whole,
+      .independent a b slice, .chance b (fun i => i == 5)], some (2/3)⟩
+def decorate : Steps Rat (Int × Rat) :=
+  .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 5))
+def result := decorate.solve (Events.run sample)
+example : Verified (decorate.design (Events.reference sample)) result :=
+  (Events.composable.2 sample _ decorate).1
+#guard Probability.reading sample.weights sample.queries ==
+  [some (2/3),some (2/5),some 0,some 1,none]
+#guard result.answers.one.value == some (3, Rat.mk' 2 3)
+#guard result.answers.unique.value.isNone
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (5,0)
+#guard result.answers.max.value == some (4,1)
+#guard result.answers.prove.value.isNone
+#guard result.answers.all.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (Events.run {sample with weights := []}).answers.count.value == some (some 0)
+#guard (Events.run {sample with weights := [none,some 1]}).answers.one.value.isNone
+#guard (Events.run {sample with weights := [some 1,some (-1/2)]}).answers.one.value.isNone
+#guard (Events.run {sample with bound := none}).answers.prove.value.isNone
+#guard (Events.run ⟨List.replicate 257 (some 1), [.chance a Probability.whole],
+  some (2/257)⟩).answers.unique.value == some (Rat.mk' 2 257)
+
+end Weighted

@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 12
+# Mathematical coverage standard · Edition 13
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -75,6 +75,11 @@ proportions and rates. The six suites cover alternative rates, recovery
 of an unknown denominator, zero divisors, intersecting identities,
 restoring an excluded value and a solution with a 60-digit denominator.
 
+Edition 13 preserves the previous 891 results and adds 78 checks for
+finite probability spaces. Six suites cover conditional probabilities,
+null events, partial weights, Boolean event operations, independence
+before and after conditioning, and weights of $10^{30}$ and $10^{30}+1$.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -140,6 +145,7 @@ publication. A successful replay can only promote an existing level 3 result.
 | `integer-quadratics` | Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients | Identity and an integer upper bound |
 | `rational-values` | Every finite list of exact rational expressions with arithmetic, order tests, guards, extrema and partial division | Order of the rational values and an upper bound given by another expression |
 | `rational-ratios` | Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates | Rational order and an exact or undefined upper bound |
+| `probability-events` | Every finite list of optional rational weights and queries for probabilities and pairwise independence of events, optionally conditioned on another event | Rational order on defined probabilities and indicators, with an exact or undefined upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
@@ -219,7 +225,7 @@ and proof sizes separately with [reformulate](../examples/reformulation/README.m
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined
-input or proposal. All 457 cells of the first 72 suites (editions 1–7)
+input or proposal. All 891 cells of the first 101 suites (editions 1–12)
 must remain matched, including probes. Only later `probe` cases can decline.
 `wrong-input`, `mismatch`, `timeout` and `unverified` fail the run at any tier.
 A stage prefix identifies earlier failures. A failed verification batch

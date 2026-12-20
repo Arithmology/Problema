@@ -20,6 +20,7 @@ const INFIX: [(&str, &str); 14] = [
 ];
 const RATIOS: &str =
     "Let $x be any rational number. An equation with an undefined quotient is false.";
+const PROBABILITY: &str = "Choose $x from distinct defined probabilities and independence indicators (1 if true, 0 if false). Weights must be defined and nonnegative. Conditioning requires positive mass.";
 const RATIONAL: &str =
     "Choose $x from the distinct defined rational values. Division by zero gives no value.";
 const QUESTIONS: [(&str, &str); 5] = [
@@ -129,6 +130,9 @@ pub(crate) fn wording(p: &V) -> Result<String> {
     } else if p["where"][0] == "ratios" {
         lines.push(RATIOS.into());
         p["where"][1].clone()
+    } else if p["where"][0] == "probabilities" {
+        lines.push(PROBABILITY.into());
+        p["where"].clone()
     } else if p["where"][0] == "values" {
         lines.push(RATIONAL.into());
         p["where"].clone()
@@ -239,6 +243,10 @@ fn parse_expr(text: &str) -> Result<V> {
                     first,
                     "allowed"
                         | "values"
+                        | "probabilities"
+                        | "chance"
+                        | "independent"
+                        | "event"
                         | "when"
                         | "neg"
                         | "pow"
@@ -419,14 +427,14 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
                 };
             }
         }
-        "Let $x be any integer." | RATIONAL | RATIOS if domains.is_empty() => (),
+        "Let $x be any integer." | RATIONAL | RATIOS | PROBABILITY if domains.is_empty() => (),
         _ => bail!("unknown problem language"),
     }
     let named = has(&p, "sets") || has(&p, "booleans") || has(&p, "domains") || has(&p, "integers");
     let e = parse_expr(between(rule, "Require ", ".")?)?;
     p["where"] = if *start == RATIOS {
         j!(["ratios", e])
-    } else if named || *start == RATIONAL {
+    } else if named || *start == RATIONAL || *start == PROBABILITY {
         e
     } else {
         integer(&e)?
