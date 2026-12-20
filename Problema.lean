@@ -58,3 +58,4 @@ import Problema.Ring
 import Problema.Field
 import Problema.ODE
 import Problema.PDE
+import Problema.Continuous
