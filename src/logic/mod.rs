@@ -283,3 +283,40 @@ pub(super) fn distinguish(a: &V, b: &V) -> Result<Vec<V>> {
 }
 #[cfg(test)]
 mod tests;
+
+// Reuse the primary circuit, before diagram construction or search. Each
+// conditional has exactly one value for each input assignment.
+pub(crate) fn manifest_space(p: &V) -> Result<manifest::Space> {
+    let pr = Program::new(p)?;
+    let mut s = manifest::Space::default();
+    for i in 0..pr.names.len() {
+        s.range(&format!("b{i}"), 0, 1)
+    }
+    let mut nodes: Vec<String> = vec![];
+    for (i, g) in pr.gates.iter().enumerate() {
+        let node = match g {
+            Gate::Literal(b) | Gate::Guard(_, Some(b)) => u8::from(*b).to_string(),
+            Gate::Bit(k) => format!("b{}", pr.names.len() - 1 - k),
+            Gate::Guard(_, None) => bail!("unbound Boolean guard"),
+            Gate::If(x, y, z) => {
+                let (x, y, z) = (&nodes[*x], &nodes[*y], &nodes[*z]);
+                let name = format!("g{i}");
+                s.gates.push((name.clone(), format!("{z}+{x}*({y}-{z})")));
+                name
+            }
+        };
+        nodes.push(node);
+    }
+    s.tests
+        .push(format!("{}=1", nodes[pr.violation.unwrap_or(pr.root)]));
+    if has(p, "cost") {
+        s.cost = manifest::sum(
+            weights(p)?
+                .iter()
+                .enumerate()
+                .map(|(i, w)| format!("({w})*b{i}"))
+                .collect(),
+        );
+    }
+    Ok(s)
+}
