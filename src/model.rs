@@ -42,6 +42,7 @@ use Kind::*;
 
 pub(crate) struct Model {
     pub kind: Kind,
+    pub rational: Option<std::sync::Arc<fractions::Prepared>>,
     pub sets: Option<logic::sets::Layout>,
     pub defs: String,
     pub stmt: String,
@@ -213,6 +214,14 @@ pub(crate) fn expression(e: &V, vars: &Vars, ty: Ty) -> Result<String> {
 
 impl Model {
     pub fn new(p: &V, symbolic: bool) -> Result<Self> {
+        Self::compile(p, symbolic, &mut None)
+    }
+
+    pub(crate) fn compile(
+        p: &V,
+        symbolic: bool,
+        cached: &mut Option<std::sync::Arc<fractions::Prepared>>,
+    ) -> Result<Self> {
         if has(p, "booleans") || has(p, "sets") {
             return logic::model(p);
         }
@@ -220,13 +229,7 @@ impl Model {
             return ratios::model(p);
         }
         if fractions::finite(&p["where"]) {
-            let model = fractions::model(p)?;
-            if !symbolic
-                && let Some(check) = fragments::find(&p["where"]).and_then(|f| f.check_size)
-            {
-                check(&p["where"])?;
-            }
-            return Ok(model);
+            return fractions::model(p, symbolic, cached);
         }
         let q = string(&p["ask"])?;
         let kind = if has(p, "integers") {
@@ -260,6 +263,7 @@ impl Model {
         fields(p, &keys)?;
         let mut m = Model {
             kind,
+            rational: None,
             sets: None,
             vars: Vars::new(),
             defs: String::new(),

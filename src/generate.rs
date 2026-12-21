@@ -2,6 +2,7 @@
 use super::*;
 use linear::{Interval, Line, optional};
 use model::{Kind, Model};
+mod finite;
 
 pub(crate) fn evaluate(e: &V, row: &V) -> Result<V> {
     if !e.is_array() {
@@ -17,6 +18,10 @@ pub(crate) fn evaluate(e: &V, row: &V) -> Result<V> {
         _ => (),
     }
     let xs = collect(args.iter().map(|x| evaluate(x, row)))?;
+    apply(name, &xs)
+}
+
+fn apply(name: &str, xs: &[V]) -> Result<V> {
     let first = &xs[0];
     Ok(match name {
         "if" => xs[if first == true { 1 } else { 2 }].clone(),
@@ -164,18 +169,15 @@ pub(crate) fn support(p: &V, m: &Model) -> Result<V> {
     Ok(observe(match m.kind {
         Kind::Logic => logic::support(p)?,
         Kind::System => Line::eliminate(p)?.support()?,
-        Kind::Finite => {
-            let mut witness = None;
-            for row in cartesian(&m.axes) {
-                if evaluate(e, &row)? == true {
-                    witness = Some(row);
-                    break;
-                }
-            }
-            witness
-        }
+        Kind::Finite => finite::support(e, m)?,
         Kind::Ratio => ratios::solve(e)?.first().map(|x| x.pair()),
-        Kind::Rational => fractions::values(e)?.first().map(fractions::Fraction::pair),
+        Kind::Rational => m
+            .rational
+            .as_ref()
+            .unwrap()
+            .values()?
+            .first()
+            .map(fractions::Fraction::pair),
         Kind::Scalar if unions::active(e) => unions::runs(e)?
             .first()
             .and_then(Interval::first)
@@ -251,86 +253,14 @@ fn ratio(p: &V, q: &str) -> Result<V> {
     })
 }
 
-fn finite(p: &V, m: &Model, q: &str) -> Result<V> {
-    let mut good = vec![];
-    if m.kind == Kind::Rational {
-        let xs = fractions::values(&p["where"])?;
-        good.extend(xs.iter().map(fractions::Fraction::pair));
-        let out = Proposal::new(p, good.first().cloned());
-        if q == "prove-le" {
-            let b = fractions::eval(&p["bound"])?;
-            for x in xs {
-                if b.as_ref().is_none_or(|y| x > *y) {
-                    return Ok(out.refute(j!(["counterexample", x.pair()])));
-                }
-            }
-            return Ok(out.issue(j!(true), j!(["universal"]), j!(["universal"])));
-        }
-        if matches!(q, "min" | "max") && !xs.is_empty() {
-            let x = if q == "min" {
-                xs.iter().min()
-            } else {
-                xs.iter().max()
-            };
-            let best = x.context("empty rational set")?.pair();
-            return Ok(out.issue(best.clone(), j!(["optimal"]), j!(["optimum", best])));
-        }
-    } else {
-        for row in cartesian(&m.axes) {
-            if evaluate(&p["where"], &row)? == true {
-                good.push(row);
-            }
-        }
-    }
-    let out = Proposal::new(p, good.first().cloned());
-    let f = || good[0].clone();
-    Ok(match q {
-        "one" | "unique" | "min" | "max" if good.is_empty() => out.refute(j!(["empty"])),
-        "one" => out.issue(f(), j!(["member"]), j!(["exists", f()])),
-        "unique" if good.len() > 1 => out.refute(j!(["two", f(), good[1]])),
-        "unique" => out.issue(f(), j!(["member"]), j!(["unique"])),
-        "count" => out.total(j!(good.len()), j!(["count"])),
-        "all" => {
-            let rule = if good.len() > limits::LIST {
-                j!(["blocks", limits::LIST])
-            } else {
-                j!(["extensional"])
-            };
-            out.total(V::Array(good), rule)
-        }
-        "classify" => match good.len() {
-            0 => out.total(j!("empty"), j!(["empty"])),
-            1 => out.total(j!("singleton"), j!(["unique"])),
-            _ => out.total(j!("boundedMany"), j!(["two", f(), good[1]])),
-        },
-        "min" | "max" => {
-            let mut best = &good[0];
-            let cost = |r| int(&evaluate(&p["cost"], r)?);
-            let mut current = cost(best)?;
-            for row in &good[1..] {
-                let next = cost(row)?;
-                if (q == "min" && next < current) || (q == "max" && next > current) {
-                    best = row;
-                    current = next;
-                }
-            }
-            out.issue(best.clone(), j!(["optimal"]), j!(["optimum", best]))
-        }
-        _ => {
-            for row in good {
-                if evaluate(&p["claim"], &row)? != true {
-                    return Ok(out.refute(j!(["counterexample", row])));
-                }
-            }
-            out.issue(j!(true), j!(["universal"]), j!(["universal"]))
-        }
-    })
+#[cfg(test)]
+pub(crate) fn propose(p: &V) -> Result<V> {
+    candidate(p, &Model::new(p, false)?)
 }
 
-pub(crate) fn propose(p: &V) -> Result<V> {
-    let m = Model::new(p, false)?;
+pub(crate) fn candidate(p: &V, m: &Model) -> Result<V> {
     let q = string(&p["ask"])?;
-    if let Some(plan) = arithmetic::plan(p, &m)? {
+    if let Some(plan) = arithmetic::plan(p, m)? {
         return Ok(Proposal::new(p, plan.witness).total(plan.answer, plan.rule));
     }
     match m.kind {
@@ -350,7 +280,7 @@ pub(crate) fn propose(p: &V) -> Result<V> {
             return Ok(out.issue(answer, code, j!(["reduce"])));
         }
         Kind::Ratio => return ratio(p, q),
-        Kind::Finite | Kind::Rational => return finite(p, &m, q),
+        Kind::Finite | Kind::Rational => return finite::search(p, m, q),
         Kind::Scalar => (),
     }
     let e = &p["where"];

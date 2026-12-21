@@ -1,6 +1,39 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
+#[test]
+fn failed_combination_replays_original_batches() -> Result<()> {
+    let mut worker = Worker::default();
+    for suite in 0..2 {
+        let p = j!({"where":["square",9],"ask":"count"});
+        let mut case = verify::prepare(&p, generate::propose(&p)?, Judgment::All, suite)?;
+        if suite == 1 {
+            case.code += "theorem not_valid : False := True.intro\n";
+        }
+        worker.results.push((
+            suite,
+            j!({"roles":["count"],"expect":[{"count":2,"refute":[]}],"rows":[["unverified"]]}),
+        ));
+        worker.enqueue(Batch {
+            entries: vec![Entry {
+                suite,
+                row: 0,
+                col: 0,
+                p,
+            }],
+            bytes: case.code.len(),
+            volume: 1,
+            cases: vec![case],
+            ends: vec![],
+        });
+    }
+    assert_eq!(worker.batch.ends, [1, 2]);
+    worker.flush();
+    assert_eq!(worker.results[0].1["rows"][0][0], "answer");
+    assert_eq!(worker.results[1].1["rows"][0][0], "unverified");
+    Ok(())
+}
+
 // Like the workload, the register is a collection of separate inputs.
 // Use the strict decoder without imposing the single-problem file limit.
 fn published_results() -> Result<V> {

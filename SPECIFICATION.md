@@ -441,7 +441,14 @@ procedure for all finite arities. Evaluating it can cost exponential time.
 
 The [Rust solver](src/logic/diagram.rs) shares identical subproblems and
 collapses nodes with identical children. Each gate supplies a proof that
-its reduced function agrees with the original on **every** environment.
+its reduced function agrees with the original on **every** environment
+under the chosen coordinate order. For a conjunction the solver groups
+connected sets of variables, retaining declaration order within each group.
+It includes claim dependencies when forming these groups. Lean verifies
+the permutation of conjuncts, both inverse laws for the bit mapping and
+the correspondence between environments. Optimization also requires
+equality of the weighted scores for every assignment. The public `all`
+diagram keeps its original coordinate order.
 The count at a node with $k$ remaining bits is the sum of the counts at
 its two children with $k-1$ bits. A skipped bit uses the same child twice.
 Consequently the cache key includes both the node and $k$. A terminal
@@ -664,7 +671,12 @@ absolute error are expectations of the corresponding losses.
 `Estimation.bias_variance` proves that mean squared error equals variance
 plus squared bias for every nonempty law and every target.
 
-The checker combines equal estimates after each step. For every statistic
+The checker combines equal estimates after each step. For $k>0$ independent
+draws, a maximum is at most $x$ precisely when all draws are at most $x$.
+If the cumulative weight changes from $u$ to $v$ at $x$, the maximum
+has weight $v^k-u^k$ there. Minima use the reverse order. Lean proves
+the scan agrees with the ordered sample space and returns ascending support.
+For every statistic
 $f$ on rational estimates, `Estimation.Design.preserve` proves that the
 sum of $w f(x)$ is unchanged. Taking $f=1$ gives total mass and taking an
 indicator gives each point mass. Strict ordering and equality of reachable
@@ -2012,8 +2024,9 @@ resulting declarations and checks them again with Nanoda. Only `propext`,
 every requested theorem. A negative judgment requires a proof of negation. A bad
 certificate, timeout or missing checker leaves the requested judgment unverified.
 
-For each theorem the verifier runs Lean’s `collectAxioms` on its compiled
-declaration, following dependencies of both types and proof terms. The report
+The same Lean invocation elaborates the submission and runs `collectAxioms`
+on each declaration, following dependencies of both types and proof terms.
+The exporter independently reads the resulting module. The report
 records the Lean version and commit and sorted lists of names, including
 explicit empty lists. These are dependencies of the particular derivations.
 They give no lower bound for other proofs of the same claim.

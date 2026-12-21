@@ -4,6 +4,7 @@ use super::*;
 use model::{Kind, Model, Ty};
 mod diagram;
 mod evidence;
+mod schedule;
 pub(crate) mod sets;
 pub(crate) use diagram::DiagramLimit;
 pub(crate) use evidence::{proofs, propose, propose_diagram, support};
@@ -223,6 +224,7 @@ pub(super) fn model(p: &V) -> Result<Model> {
     let axes = program.names.into_iter().map(|k| (k, vec![])).collect();
     Ok(Model {
         kind: Kind::Logic,
+        rational: None,
         sets: layout(p)?,
         vars,
         defs,

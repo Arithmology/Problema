@@ -708,7 +708,7 @@ The [100-bit example](examples/no-adjacent.json) has **927,372,692,193,078,999,1
 assignments with no adjacent true bits. Its reduced ordered decision diagram
 has 198 reachable decision nodes. Keep the count as an exact integer.
 
-- `booleans` lists the variables in decision order. Use `true`, `false`,
+- `booleans` lists the variables in public order. Use `true`, `false`,
   `["var","p"]`, `not`, `and`, `or`, `implies`, `if`, `iff` and `xor`.
   `eq` and `ne` are Boolean synonyms for `iff` and `xor`. Integer guards
   `lt`, `le`, `gt` and `ge` compare literals or family parameters.
@@ -736,8 +736,11 @@ The symbolic report includes both statements and the proof of the mapping.
 The JSON interface accepts 0–128 bits, expression depth up to 20, at most
 2,048 gates and up to 12 design steps. Finite seeds retain their 12-axis
 limit. Diagram construction allows 8,192 nodes, 8,192 conditional applications
-and 8,192 counting states, including intermediates. Size can depend sharply
-on variable order. A resource limit leaves a question unresolved.
+and 8,192 counting states, including intermediates. Independent conjuncts
+can use separate contiguous groups of bits internally. Witnesses and
+weights retain public order. The `all` diagram uses declaration order,
+so its size can still depend sharply on that order. A resource limit
+leaves a question unresolved.
 See the [proof and performance boundary](SPECIFICATION.md#propositional-logic).
 
 ## Solve integer systems without enumerating assignments
@@ -1253,8 +1256,10 @@ The CLI accepts fixed draw counts from 0 through 64, at most 64 outcomes
 per sample and 64 queries. Design depth and rational term depth each have
 a limit of 12. Each column or query argument allows 127 term nodes, with
 256 nodes shared across designs and terms. Concrete evaluation allows
-64 distinct estimates per stage, 4,096 pair combinations across the design
-and bounded exact arithmetic. Verification can still exhaust its budget.
+64 distinct estimates per stage and 4,096 operations across the design.
+Each pair in a join costs one operation. Repeated minima and maxima use
+exact cumulative weights and charge one operation per distinct outcome for
+two or more draws. Exact arithmetic and proof verification remain bounded.
 The [typed interface](Problema/Estimation.lean) also accepts arbitrary total
 rational transformations and binary functions.
 

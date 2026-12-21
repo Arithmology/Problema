@@ -155,10 +155,20 @@ pub(crate) struct Case {
     pub bundle: V,
 }
 
-pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case> {
+pub(crate) fn prepare(p: &V, b: V, only: Judgment, i: usize) -> Result<Case> {
     external(p)?;
+    prepare_model(p, Model::new(p, false)?, b, only, i)
+}
+
+// The model is compiled from p before search and only borrowed by the proposer.
+pub(crate) fn prepare_model(
+    p: &V,
+    mut m: Model,
+    mut b: V,
+    only: Judgment,
+    i: usize,
+) -> Result<Case> {
     external(&b)?;
-    let mut m = Model::new(p, false)?;
     if let Some(f) = fragments::find(&p["where"]) {
         m.defs.insert_str(0, f.options);
     }
@@ -273,8 +283,9 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
         if !has(&b, "fidelity") {
             b["fidelity"] = j!(language::wording(p)?);
         }
-        let reading = language::parse(string(&b["fidelity"])?)?;
-        ensure!(&reading == p, "fidelity wording changes the public problem");
+        // Decode independently. Equality with the validated public input
+        // makes a second compilation of this same question redundant.
+        let reading = language::decode_checked(string(&b["fidelity"])?, false, Some(p))?;
         m.defs += &reference::meaning(&reading)?;
         add(
             "faithful",
@@ -348,23 +359,29 @@ pub(crate) fn prepare(p: &V, mut b: V, only: Judgment, i: usize) -> Result<Case>
 }
 
 pub(crate) fn batch(pairs: Vec<(V, V)>, options: Check<'_>) -> Result<Vec<Outcome>> {
+    let mut cases = collect(
+        pairs
+            .into_iter()
+            .enumerate()
+            .map(|(i, (p, b))| prepare(&p, b, options.only, i)),
+    )?;
+    release(&mut cases, options)
+}
+
+pub(crate) fn release(cases: &mut [Case], options: Check<'_>) -> Result<Vec<Outcome>> {
     ensure!(
         !options.require_coverage || matches!(options.only, All | Coverage),
         "coverage check required"
     );
     let mut source = replay::HEADER.to_owned();
-    let mut cases = vec![];
     let mut names = vec![];
-    for (i, (p, b)) in pairs.into_iter().enumerate() {
-        let case = prepare(&p, b, options.only, i)?;
+    for case in cases.iter() {
         source += &case.code;
-        names.extend(case.targets.clone());
-        cases.push(case);
+        names.extend_from_slice(&case.targets);
     }
     let report = replay::check(&source, &names)?;
-    let mut out = vec![];
-    for case in cases {
-        let mut b = case.bundle;
+    for case in cases.iter_mut() {
+        let b = &mut case.bundle;
         let mut deps = j!({});
         for name in &case.targets {
             deps[name.rsplit('.').next().unwrap()] = report["axioms"][name].clone();
@@ -393,30 +410,37 @@ pub(crate) fn batch(pairs: Vec<(V, V)>, options: Check<'_>) -> Result<Vec<Outcom
             serde_json::to_vec(&b)?.len() <= limits::BYTES,
             "certificate too large"
         );
-        out.push(Outcome {
-            certificate: b,
-            status: case.status,
-        });
     }
     replay::emit(options.emit, source, &names)?;
-    Ok(out)
+    // Keep the prepared cases intact on failure for isolated replay.
+    Ok(cases
+        .iter_mut()
+        .map(|case| Outcome {
+            certificate: case.bundle.take(),
+            status: std::mem::take(&mut case.status),
+        })
+        .collect())
 }
 
 /// Check an untrusted submission against an independently supplied problem.
 /// Missing evidence, a failed proof or a tool failure returns an error.
 pub fn verify(p: &V, bundle: &V, options: Check<'_>) -> Result<Outcome> {
-    Ok(batch(vec![(p.clone(), bundle.clone())], options)?.remove(0))
+    let case = prepare(p, bundle.clone(), options.only, 0)?;
+    Ok(release(&mut [case], options)?.remove(0))
 }
 /// Search for an answer or refutation and check the full release contract.
 /// Set `require_coverage` to reject even certified empty solution spaces.
 pub fn generate(p: &V, require_coverage: bool) -> Result<Outcome> {
     external(p)?;
-    verify(
-        p,
-        &generate::propose(p)?,
+    let m = Model::new(p, false)?;
+    let proposal = generate::candidate(p, &m)?;
+    let case = prepare_model(p, m, proposal, All, 0)?;
+    Ok(release(
+        &mut [case],
         Check {
             require_coverage,
             ..Check::default()
         },
-    )
+    )?
+    .remove(0))
 }

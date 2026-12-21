@@ -3,6 +3,7 @@
 use super::*;
 use model::{Kind, Model};
 use std::cmp::Ordering;
+use std::sync::{Arc, OnceLock};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Fraction(pub(crate) Z, pub(crate) Z);
@@ -104,8 +105,6 @@ pub(crate) fn finite(e: &V) -> bool {
 }
 
 pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
-    let mut seen = Set::new();
-    let mut xs = Vec::new();
     let raw = if let Some(f) = fragments::find(e) {
         (f.values)(e)?
     } else if e[0] == "probabilities" {
@@ -117,13 +116,19 @@ pub(crate) fn values(e: &V) -> Result<Vec<Fraction>> {
     } else {
         collect(op(e)?.1.iter().map(eval))?
     };
+    Ok(distinct(raw))
+}
+
+fn distinct(raw: Vec<Option<Fraction>>) -> Vec<Fraction> {
+    let mut seen = Set::new();
+    let mut xs = Vec::new();
     for q in raw.into_iter().rev().flatten() {
         if seen.insert(q.clone()) {
             xs.push(q);
         }
     }
     xs.reverse();
-    Ok(xs)
+    xs
 }
 
 pub(crate) fn term(e: &V, depth: usize, n: &mut usize) -> Result<String> {
@@ -191,14 +196,61 @@ pub(crate) fn criterion(e: &V, b: &str) -> Result<(String, String)> {
     ))
 }
 
-pub(crate) fn model(p: &V) -> Result<Model> {
+// A grid varies the question while keeping the same finite domain. Only
+// successful preparation is shared, never a submission or a proof result.
+pub(crate) struct Prepared {
+    expression: V,
+    symbolic: bool,
+    raw: String,
+    distribution: Option<estimation::Table>,
+    values: OnceLock<Vec<Fraction>>,
+}
+
+impl Prepared {
+    pub fn values(&self) -> Result<&[Fraction]> {
+        if let Some(xs) = self.values.get() {
+            return Ok(xs);
+        }
+        let xs = match &self.distribution {
+            Some(table) => distinct(estimation::answers(&self.expression, table)?),
+            None => values(&self.expression)?,
+        };
+        Ok(self.values.get_or_init(|| xs))
+    }
+}
+
+pub(crate) fn model(p: &V, symbolic: bool, cached: &mut Option<Arc<Prepared>>) -> Result<Model> {
     let q = string(&p["ask"])?;
     if q == "prove-le" {
         fields(p, &["where", "ask", "bound"])?;
     } else {
         fields(p, &["where", "ask"])?;
     }
-    let raw = raw(&p["where"])?;
+    let e = &p["where"];
+    if cached
+        .as_ref()
+        .is_none_or(|prev| prev.symbolic != symbolic || prev.expression != *e)
+    {
+        let raw = raw(e)?;
+        let distribution = if symbolic {
+            None
+        } else if e[0] == "estimation" {
+            Some(estimation::table(&e[1], &mut 0)?)
+        } else {
+            if let Some(check) = fragments::find(e).and_then(|f| f.check_size) {
+                check(e)?;
+            }
+            None
+        };
+        *cached = Some(Arc::new(Prepared {
+            expression: e.clone(),
+            symbolic,
+            raw,
+            distribution,
+            values: OnceLock::new(),
+        }));
+    }
+    let raw = &cached.as_ref().unwrap().raw;
     let mut defs = format!("def solutions := Fraction.domain {raw}\n");
     let (query, stmt) = match q {
         "one" | "unique" | "all" | "count" => {
@@ -229,6 +281,7 @@ pub(crate) fn model(p: &V) -> Result<Model> {
     defs += &format!("def compiled := Meaning.mk (X := Rat) none solutions.holds {query}\n");
     Ok(Model {
         kind: Kind::Rational,
+        rational: cached.clone(),
         defs,
         stmt,
         sets: None,

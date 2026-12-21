@@ -73,6 +73,58 @@ fn every_three_bit_function_with_a_free_coordinate() -> Result<()> {
 }
 
 #[test]
+fn independent_components_and_conjunction_order() -> Result<()> {
+    let names = ["x", "y"]
+        .into_iter()
+        .flat_map(|side| (0..32).map(move |i| format!("{side}{i}")))
+        .collect::<Vec<_>>();
+    let mut rule = vec![j!("and")];
+    rule.extend((0..32).map(|i| j!(["iff", ["var", names[i]], ["var", names[32 + i]]])));
+    let p = j!({"booleans":names,"where":rule,"ask":"count"});
+    let mut d = Diagram::build(&p)?;
+    assert_eq!(d.solve()?, Z::one() << 32);
+    assert!(d.code.is_empty());
+    assert_eq!(generate(&p, false)?.certificate["answer"], 4294967296u64);
+
+    let mut chain = read("examples/no-adjacent.json")?;
+    chain["where"].as_array_mut().unwrap()[1..].reverse();
+    assert_eq!(
+        int(&propose(&chain)?["answer"])?,
+        Z::from(927372692193078999176u128)
+    );
+
+    // Both the gate order and the bit order differ from the public input.
+    let mut p = j!({"booleans":["a","b","c","d","free"],"where":["and",
+        ["xor",["var","b"],["var","d"]],["iff",["var","a"],["var","c"]]],
+        "ask":"min","cost":["weights",-3,2,1,2,-1]});
+    let b = generate(&p, false)?.certificate;
+    assert_eq!(
+        b["answer"],
+        j!({"a":true,"b":false,"c":true,"d":true,"free":true})
+    );
+    assert_eq!(
+        b["coverage"]["witness"],
+        j!({"a":false,"b":false,"c":false,"d":true,"free":false})
+    );
+    assert_eq!(
+        obj(&b["answer"])?.keys().collect::<Vec<_>>(),
+        ["a", "b", "c", "d", "free"]
+    );
+    p.as_object_mut().unwrap().shift_remove("cost");
+    p["ask"] = j!("prove");
+    p["claim"] = j!(["var", "a"]);
+    assert_eq!(
+        generate(&p, false)?.certificate["refutation"][1],
+        b["coverage"]["witness"]
+    );
+    p.as_object_mut().unwrap().shift_remove("claim");
+    p["ask"] = j!("all");
+    let all = generate(&p, false)?.certificate;
+    assert!(accepts(&all["answer"], &b["answer"]));
+    Ok(())
+}
+
+#[test]
 fn scale_and_limits() -> Result<()> {
     let p = read("examples/no-adjacent.json")?;
     let mut d = Diagram::build(&p)?;

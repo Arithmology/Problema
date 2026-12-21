@@ -111,6 +111,7 @@ pub(crate) fn model(p: &V) -> Result<Model> {
     defs += &format!("def compiled := Meaning.mk (X := Rat) none expr.holds {query}\n");
     Ok(Model {
         kind: Kind::Ratio,
+        rational: None,
         defs,
         stmt,
         sets: None,
