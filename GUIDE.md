@@ -349,6 +349,39 @@ Run `lake env lean examples/Compositions.lean` for [all sixty-six families](exam
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
+### How short can a solution or refutation be?
+
+Fix the rules and the unit of cost. For a minimum of $k$, exhibit a legal
+answer costing $k$ and prove empty coverage for every cheaper answer.
+[Hardness.lean](examples/Hardness.lean) connects these two obligations to
+`Ask.optimize`, including when $k=0$.
+
+- **Rotations.** One move applies associativity at any single subexpression.
+  The shortest path from `a((bc)(de))` to `(((ab)(cd))e)` takes four moves.
+  Four is maximal across the 14 bracketings. From the fully left-associated
+  start, each of the 13 other bracketings takes at most three moves. Pair
+  the four-move task with a one-move task and the cost is five moves or
+  four parallel rounds.
+- **Refutations.** Query one bit per node and name a violated input clause
+  at every reachable leaf. Give two impossible alternatives a fresh selector
+  bit. The minimum leaf count for the choice is the sum of the two minima.
+  The minimum depth is one plus the larger minimum depth. Even two copies
+  of the same task double the leaves. On $d$ bits the maxima are $2^d$
+  leaves and $d$ queries. The example attaining both uses $2^d$ clauses.
+  These bounds concern trees without sharing. They give no estimate of
+  diagram size, Lean proof length or human effort.
+
+[Impossibility.lean](examples/Impossibility.lean) asks for 26 rows of five
+bits with 13 ones per column and 16 disagreements per pair of columns.
+The ten pairs demand 160 disagreements. Each row contributes at most six,
+so the total cannot exceed 156. Any nine demands can hold together.
+Keeping the column totals fixed, changing any one target to 12 minimizes
+the sum of absolute changes. Deleting a demand has a separate minimum of one.
+
+Run both examples through Lean and Nanoda with
+`cargo test --locked --lib 'replay_' -- --test-threads=2` after `lake build`.
+These are standalone Lean examples using the existing questions.
+
 ## Prove an entire family
 
 ```sh

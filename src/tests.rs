@@ -112,6 +112,87 @@ fn replay_public_library_and_foundations() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn replay_hardness_examples() -> Result<()> {
+    // Pin the conclusions separately from the example's proof terms.
+    let source = concat!(
+        "import Problema.Standard\n",
+        include_str!("../examples/Hardness.lean"),
+        r#"
+open Problema Problema.Standard Hardness Hardness.Rotation Hardness.Cases
+#guard (Squares.run (15,2)).answers.one.value.isNone
+#guard (Squares.run (15,2)).answers.unique.value.isNone
+#guard (Squares.run (15,2)).answers.prove.value.isSome
+#guard (Squares.run (15,2)).answers.count.value == some (some 0)
+#guard (Squares.run (16,2)).answers.one.value.isSome
+#guard (Squares.run (16,2)).answers.unique.value.isNone
+#guard (Squares.run (16,2)).answers.count.value == some (some 2)
+#guard (Squares.run (0,2)).answers.one.value == some 0
+#guard (Squares.run (0,2)).answers.unique.value == some 0
+#guard (Squares.run (0,2)).answers.count.value == some (some 1)
+theorem controls : (Ask.one (square 16)).coherent ∧ ¬ (Ask.one (square 16)).valid 3 ∧
+    ¬ Step lhs rhs :=
+  ⟨⟨4,rfl⟩,show (3 : Int) * 3 ≠ 16 by decide,fun h => absurd ((moves_iff _ _).mpr h) (by decide)⟩
+theorem rotationCheck : word lhs = letters ∧ word rhs = letters ∧ Exact (Chain lhs rhs) List.length 4 ∧
+    (∀ x y, word x = letters → word y = letters → ∃ xs, Chain x y xs ∧ xs.length ≤ 4) ∧
+    (∀ t, t ∈ refs → ∃ xs, Chain base t xs ∧ ∀ ys, Chain lhs rhs ys → xs.length < ys.length) :=
+  ⟨rfl,rfl,four,diameter.coherence,Rotation.strict⟩
+theorem boundaries : Profile (full 0) 1 0 ∧ Profile (full 1) 2 1 ∧
+    Profile (full 2) 4 2 ∧ Profile (full 3) 8 3 :=
+  ⟨maximum 0,maximum 1,maximum 2,maximum 3⟩
+theorem choiceCheck : Profile together 2 1 ∧ Profile guarded 4 2 ∧
+    (∀ i, Certified (Ask.count (without i)) (some 2)) ∧
+    (∀ n, Coverage (Models (full n)) none ∧ Profile (full n) (2^n) n) :=
+  ⟨contrast.1,contrast.2.1,deletion,fun n => ⟨(maximal n).1,maximum n⟩⟩
+"#
+    );
+    let targets = [
+        "boundaries",
+        "controls",
+        "rotationCheck",
+        "choiceCheck",
+        "Hardness.exact_iff",
+        "Hardness.Rotation.catalog",
+        "Hardness.Rotation.reverse_chain",
+        "Hardness.Rotation.Step.preserves",
+        "Hardness.Rotation.work",
+        "Hardness.Rotation.rounds",
+        "Hardness.Rotation.noGain",
+        "Hardness.Cases.feasible",
+        "Hardness.Cases.sound",
+        "Hardness.Cases.strict",
+        "Hardness.Cases.maximal",
+        "Hardness.Cases.emptyList",
+        "Hardness.Cases.lateValid",
+        "Hardness.Cases.wrongLabel",
+    ];
+    replay::check(source, &targets.map(String::from))?;
+    Ok(())
+}
+
+#[test]
+fn replay_impossibility_examples() -> Result<()> {
+    let source = concat!(
+        include_str!("../examples/Impossibility.lean"),
+        r#"
+open Problema Impossibility
+theorem repairCheck : Coverage (fits (fun _ => True)) none ∧
+    (∀ keep, Coverage (fits keep) none ↔ ∀ i, keep i) ∧
+    (∀ i, Certified (Ask.optimize deletes (fun w => w.1.length)) ([i],repair i)) ∧
+    (∀ i, balanced (repair i) ∧ ∀ j, distance (repair i) j = if j = i then 12 else 16) ∧
+    (∀ i, changeCost (repair i) = 4 ∧
+      Certified (Ask.optimize balanced (fun t => changeCost t)) (repair i)) :=
+  ⟨impossible,essential,oneDeletion,repaired,fourUnits⟩
+"#
+    );
+    replay::check(
+        source,
+        &["repairCheck".into(), "Impossibility.allPairs".into()],
+    )?;
+    Ok(())
+}
+
 #[test]
 fn external_kernel_rejects_an_extra_axiom() {
     let source =
