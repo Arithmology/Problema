@@ -112,6 +112,16 @@ enum Action {
         #[arg(long, conflicts_with = "symbolic")]
         require_coverage: bool,
     },
+    /// Certify a Collatz descent partition or a uniform exception bound.
+    Collatz {
+        request: PathBuf,
+        /// Recheck a report against the independently supplied request.
+        #[arg(long)]
+        check: Option<PathBuf>,
+        /// Write the checked Lean source to a new file.
+        #[arg(long)]
+        emit: Option<PathBuf>,
+    },
     /// Replay the coverage standard and check or publish the register.
     Measure {
         #[arg(long, group = "mode")]
@@ -297,6 +307,17 @@ fn run(cmd: Action) -> Result<bool> {
                     println!("{r}");
                 }
             }
+        }
+        Action::Collatz {
+            request,
+            check,
+            emit,
+        } => {
+            let expected = check.map(read).transpose()?;
+            println!(
+                "{}",
+                problema::collatz::certify(&read(request)?, expected.as_ref(), emit.as_deref())?
+            );
         }
         Action::Measure {
             check,

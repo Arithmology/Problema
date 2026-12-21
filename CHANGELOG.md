@@ -4,6 +4,10 @@
 
 ### 2026-12-21
 
+- Added [Collatz descent](GUIDE.md#collatz-descent) with exact first
+  descents on residue classes, follow-up problems and a uniform bound
+  on the fraction of starts still unresolved at a given horizon.
+
 - Added [manifest series](GUIDE.md#stream-a-series-of-problems) for a
   requested number of parameter values and a reproducible comparison of
   native Nietslov replay with independently certified Problema answers.
