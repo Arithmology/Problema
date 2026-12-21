@@ -1,5 +1,7 @@
 use super::*;
+mod declaration;
 mod graph;
+mod graph_count;
 mod network;
 
 struct Table {

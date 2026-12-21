@@ -11,7 +11,8 @@ use linear::{
 pub(super) fn square_image(p: &V) -> Result<bool> {
     Ok(matches!(p["ask"].as_str(), Some("count" | "classify"))
         && p["where"][0] == "square"
-        && int(&p["where"][1])?.bits() > 24)
+        && (Z::one() << int(&p["where"][1])?.bits().div_ceil(2) as usize) * 2 - 1
+            > Z::from(limits::STATES))
 }
 
 pub(super) fn space(p: &V) -> Result<Space> {

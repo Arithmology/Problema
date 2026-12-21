@@ -290,6 +290,28 @@ mod tests;
 // conditional has exactly one value for each input assignment.
 pub(crate) fn manifest_space(p: &V) -> Result<manifest::Space> {
     let pr = Program::new(p)?;
+    let mut s = if matches!(
+        p["ask"].as_str(),
+        Some("count" | "classify" | "min" | "max")
+    ) && let Some(layout) = layout(p)?
+        && let Some(space) = layout.declaration_space(p)
+    {
+        space
+    } else {
+        selector_space(&pr)?
+    };
+    if has(p, "cost") {
+        s.cost = manifest::sum(
+            weights(p)?
+                .iter()
+                .enumerate()
+                .map(|(i, w)| format!("({w})*b{i}"))
+                .collect(),
+        );
+    }
+    Ok(s)
+}
+fn selector_space(pr: &Program) -> Result<manifest::Space> {
     let mut s = manifest::Space::default();
     for i in 0..pr.names.len() {
         s.range(&format!("b{i}"), 0, 1)
@@ -334,14 +356,5 @@ pub(crate) fn manifest_space(p: &V) -> Result<manifest::Space> {
     }
     s.gates.reverse();
     s.tests.push(format!("{output}=1"));
-    if has(p, "cost") {
-        s.cost = manifest::sum(
-            weights(p)?
-                .iter()
-                .enumerate()
-                .map(|(i, w)| format!("({w})*b{i}"))
-                .collect(),
-        );
-    }
     Ok(s)
 }

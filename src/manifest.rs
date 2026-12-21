@@ -33,6 +33,22 @@ pub(crate) fn declaration(p: &V) -> Result<V> {
 }
 
 fn space(p: &V) -> Result<Space> {
+    if has(p, "booleans")
+        && matches!(p["ask"].as_str(), Some("count" | "classify"))
+        && p["where"][0] == "and"
+    {
+        // Keep conjuncts separate so independent clauses can leave the frontier.
+        let mut symbols = Symbols::default();
+        let mut s = Space::default();
+        for (i, key) in array(&p["booleans"])?.iter().enumerate() {
+            let name = format!("b{i}");
+            symbols.names.insert(string(key)?.into(), name.clone());
+            s.range(&name, 0, 1);
+        }
+        if symbols.require(&p["where"], &mut s).is_ok() {
+            return Ok(s);
+        }
+    }
     if has(p, "sets") || has(p, "booleans") {
         logic::manifest_space(p)
     } else if has(p, "domains") {
