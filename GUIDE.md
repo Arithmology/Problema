@@ -294,7 +294,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all thirty-nine families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all forty-nine families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -2186,6 +2186,415 @@ in total, with scalar depth at most 12. A box contributes one signed term.
 For operands with $m,n$ terms, intersection uses $mn$, difference $m+mn$
 and union $m+n+mn$. The total budget is 128 terms, counting a surface
 query with $k$ terms as $k^2$.
+
+## Integer tuples with a bounded sum
+
+How many integer triples in $[0,2]^3$ sum to 3? The six permutations
+of $(0,1,2)$ and the tuple $(1,1,1)$ give seven.
+
+```json
+{
+  "where": ["regions",["lowers",0,0,0],["uppers",2,2,2],3,3,["population"]],
+  "ask": "unique"
+}
+```
+
+Use `["regions",["lowers",a,…],["uppers",b,…],L,H,query,…]`. All
+coordinate bounds and the two bounds on the sum are inclusive. Signed
+bounds are allowed. Reversed bounds give an empty region.
+
+| Query | Result |
+|---|---|
+| `["population"]` | Number of feasible tuples, including zero |
+| `["position",x,…]` | Rank of a feasible tuple in ascending lexicographic order |
+| `["unrank",r,j]` | Coordinate $j$ of the tuple at rank $r$ |
+| `["least",m,…]`, `["greatest",m,…]` | Minimum or maximum sum of coordinates marked 1 |
+
+Ranks and axes start at zero. In the example, `["position",1,1,1]`
+returns 3 and `["unrank",3,2]` returns 1. Use a separate question per
+axis to recover a tuple in order. All eight [rational questions](#exact-rational-values)
+operate on the distinct defined results. The outer `count` counts those
+results. Use `population` with `unique` to count assignments.
+
+Bounds, tuple entries and ranks accept rational expressions that yield
+integers. A missing or nonintegral bound removes all results. Invalid
+ranks, infeasible points and extrema on empty regions give no result.
+Axis indices and mask bits must be fixed literals.
+Run `problema family examples/regions.json --symbolic` to check the
+[example family](examples/regions.json) for every integer parameter.
+
+The CLI permits 2–8 axes, 32 queries and 127 scalar nodes of depth at most
+12. The 4,096-unit budget charges $2^d$ for population, $2^{d+1}$ for
+position and $d$ per objective. Unranking costs
+$\sum_{j=0}^{d-1}2^{d-j}(2+B_j)$ where $B_j$ is the larger bit estimate
+of the two bounds for axis $j$. Count magnitude bits (at least one) for
+signed 64-bit literals, 100 for larger literals or parameters, and one
+plus the sum of child estimates for each operator.
+
+## Quantified integer projections
+
+For which integers $t ≥ 0$ does an integer $y$ satisfy $2t + 1 ≤ y ≤ 7$?
+The projection is $[0,3]$ in the integers. This request returns its two
+endpoints, so the answer is `[[0,1],[3,1]]`.
+
+```json
+{"where":["projections",
+  ["exists",["and",["ge",["axis"],0],
+    ["and",["le",["affine",2,1],["bound",0]],["le",["bound",0],7]]]],
+  ["least"],["greatest"]],"ask":"all"}
+```
+
+Use `["projections",formula,query,...]`. Each `["exists",p]` or
+`["forall",p]` binds an integer over the whole number line. Index 0 is
+the innermost binder, 1 the next out. Combine comparisons
+`eq ne lt le gt ge` with binary `and or implies` and unary `not`.
+
+| Operand | Meaning |
+| --- | --- |
+| Rational expression | Constant |
+| `["axis"]`, `["affine",a,b]` | $t$, $at+b$ |
+| `["bound",i]`, `["offset",i,a,b]` | $y_i$, $y_i+at+b$ |
+
+Slopes $a$ must evaluate to integers. Offsets $b$ can be fractional.
+An undefined formula scalar or nonintegral slope gives no results.
+
+| Query | Result |
+| --- | --- |
+| `["least"]`, `["greatest"]` | Attained extrema of feasible $t$ |
+| `["above",r]`, `["below",r]` | Least feasible $t ≥ r$, greatest feasible $t ≤ r$ |
+| `["among",["values",r,...]]` | Listed values that are feasible integers |
+| `["size"]` | Number of feasible integers if finite, including zero |
+| `["possible"]`, `["necessary"]` | 1 if some, respectively every, integer $t$ is feasible, else 0 |
+
+Missing extrema, infinite sizes and undefined query arguments contribute
+no value. All eight questions operate on the distinct defined results.
+For example, the outer `count` above is 2. A `size` query would return 4.
+
+Limits are formula depth 12, 127 formula and scalar nodes combined,
+16 queries and 64 output slots. Expansion is checked before evaluation.
+Each intermediate disjunctive normal form allows 32 clauses, 32 bounds
+per clause and 64 bounds total, using conservative width estimates.
+
+## Integer divisibility
+
+The common multiples of $-2$ and $3$ from $-6$ through $6$ are
+$-6,0,6$. The width is 13 because the window includes both endpoints.
+
+```json
+{
+  "where": ["divisors",["commonmultiples",-6,13,-2,3]],
+  "ask": "all"
+}
+```
+
+Use `["divisors",query,…]`. All eight [rational questions](#exact-rational-values)
+apply to the distinct defined results. A query is an integer expression
+or a window. An integer expression is a rational term with an integral
+value or a binary operation below on two integer expressions. Undefined
+or nonintegral operands omit the affected query.
+
+| Expression | Result |
+|---|---|
+| `["gcd",a,b]`, `["lcm",a,b]` | Nonnegative gcd or lcm. Both give zero at $(0,0)$ |
+| `["divides",a,b]` | 1 if $b=ak$ for some integer $k$, otherwise 0 |
+| `["coprime",a,b]` | 1 if the gcd is 1, otherwise 0 |
+| `["exactdiv",a,b]` | $a/b$ when $b$ is nonzero and divides $a$, otherwise undefined |
+
+Use `["commondivisors",s,w,a,…]` or `["commonmultiples",s,w,a,…]`
+to list integers in $[s,s+w)$ dividing every operand or divisible by
+every operand, respectively. The start and operands are integer expressions.
+With no operands both windows return the whole interval. Every integer
+divides zero, and zero divides only zero.
+
+The CLI permits 32 queries and 32 positions in total, charging each
+window its fixed nonnegative literal width and each expression query
+one position. Integer expressions have depth at most 8, counting a
+rational term as one leaf. Rational terms have depth at most 12.
+The queries share a budget of 127 rational nodes and binary operations.
+Run `problema family examples/divisors.json --symbolic` to check the
+[common divisor example](examples/divisors.json) for all integers.
+
+## Coupled nonlinear integer equations
+
+The ordered pairs with $u+v=4$ and $uv=-5$ are $(-1,5)$ and $(5,-1)$.
+Projecting onto $u$ returns $-1$ and $5$.
+
+```json
+{
+  "where": ["nonlinear",["line",1,4],
+    ["equations",["conic",0,1,0,0,0,-5]],["project",1,0,0]],
+  "ask": "all"
+}
+```
+
+Use `["nonlinear",level,["equations",row,…],query,…]`. For $z=mu+v$,
+`["line",m,t]` sets $z=t$ and `["split",m,b,c]` sets $z^2+bz=c$.
+Every `["conic",a,b,c,d,e,f]` requires $au^2+buv+cv^2+du+ev=f$.
+The level and rows must evaluate to integers or the system yields no results.
+
+| Query | Result |
+|---|---|
+| `["project",a,b,c]` | Values of $au+bv+c$ with rational coefficients |
+| `["pairs"]` | Number of distinct ordered pairs |
+| `["infinite"]` | 1 for infinitely many pairs, otherwise 0 |
+| `["contains",u,v]` | 1 if this integer pair satisfies every equation, otherwise 0 |
+
+An infinite system contributes only indicators. Invalid query arguments
+drop that query. The [eight rational questions](#exact-rational-values)
+act on distinct defined results. For example, projecting both pairs above
+onto $u+v$ gives one value, while `pairs` returns 2.
+
+The CLI accepts 1–8 rows, up to 16 queries and 127 scalar nodes in
+total at depth up to 12. Reduced projections allow 8,192 bits per
+numerator and denominator. Replay the [family](examples/nonlinear.json)
+with `problema family examples/nonlinear.json` or add `--symbolic` to
+check all integer parameter values.
+
+## Rational equations with denominator restrictions
+
+Solve $x/(x-1)=2/(x-1)^2$. Clearing denominators gives
+$(x-1)(x-2)(x+1)=0$. Both quotients exclude $1$, leaving $-1$ and $2$.
+
+```json
+{
+  "where": ["equations",
+    ["rational",
+      ["over",["values",0,1],["values",-1,1]],
+      ["over",["values",2],["values",1,-2,1]]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["equations",query,…]`. Each query has the form
+`[kind,["over",A,B],["over",C,D]]` for $A/B=C/D$ in one variable.
+Each polynomial is `["values",c0,c1,…]` in ascending powers with exact
+rational terms. An empty column represents zero. An undefined coefficient
+drops the query. A zero denominator excludes the point even if a common
+factor cancels.
+
+| Kind | Result |
+|---|---|
+| `rational` | All rational solutions when finite |
+| `integral` | All integer solutions when finite |
+| `infinite` | 1 for infinitely many solutions in either domain, 0 otherwise |
+
+Infinite solution sets contribute no list. For example, $(x^2-1)/(x-1)=x+1$
+returns 1 under `infinite`. An identically zero denominator leaves no solutions.
+All eight [rational questions](#exact-rational-values) act on the distinct
+defined results across queries. The [example](examples/equations.json)
+varies the right numerator to give zero, one and two solutions.
+
+The CLI allows eight queries, 17 coefficients per polynomial, 640 coefficient
+products across both cross products and all queries, and 127 scalar nodes
+of depth at most 12. The input coefficient denominators in each defined
+equation must have a least common multiple of at most 2,048 bits. Concrete
+lists share 256 divisor trials and 1,024 coefficient visits under the
+[polynomial root limits](#rational-and-integer-polynomial-roots), counting
+the residual and both original denominators for each candidate.
+
+## Triangular polynomial systems
+
+Solve $x^3=x$, $y^2=xy$ and $xy=1$ over the rationals. The solutions
+$(1,1)$ and $(-1,-1)$ give two values of $x+2y$, namely $3$ and $-3$.
+
+```json
+{
+  "where": ["polysys",
+    ["triangular",["monic",0,-1,0],["monic",0,["sparse",["term",-1,1]]]],
+    ["zeros",["sparse",["term",1,1,1],["term",-1,0,0]]],
+    ["sparse",["term",1,1,0],["term",2,0,1]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["polysys",["triangular",row,…],["zeros",P,…],image]`.
+Each `["monic",c0,…,c(d-1)]` introduces the next coordinate $t$ and
+imposes $t^d+\sum_{j=0}^{d-1} c_j t^j=0$. Each coefficient is a
+[rational term](#exact-rational-values) or a polynomial
+`["sparse",["term",a,e1,…,ek],…]` summing $a x_1^{e_1}\cdots x_k^{e_k}$.
+Include one nonnegative literal exponent per earlier coordinate.
+The extra equations under `zeros` and the image use all coordinates.
+Every extra equation must vanish. With no rows there is one empty tuple.
+
+All eight questions concern distinct image values. An undefined scalar in
+the system gives no results. The [example](examples/polysys.json) solves
+$x^2=n$ and $y^2=x$ for an integer parameter.
+
+The CLI allows 12 rows, degrees 1–16 with product at most 64, eight extra
+equations, 1–32 terms per sparse polynomial and term degree at most 32.
+Scalar depth is at most 12 with 127 scalar nodes in total. Concrete runs
+allow 1,024 term evaluations and 8,192 bits per reduced numerator,
+denominator and estimated coordinate power. Nonlinear rows share the
+[polynomial root](#rational-and-integer-polynomial-roots) budgets of 256
+divisor trials and 1,024 coefficient visits across all substitutions.
+
+## Plane constructions and triangle similarity
+
+What is the squared distance between the two possible third vertices
+when a unit right triangle is copied onto the segment from $(2,2)$ to $(2,5)$?
+
+```json
+{
+  "where": ["plane",
+    ["distancesquared",
+      ["direct",["triangle",["xy",0,0],["xy",1,0],["xy",0,1]],["xy",2,2],["xy",2,5]],
+      ["opposite",["triangle",["xy",0,0],["xy",1,0],["xy",0,1]],["xy",2,2],["xy",2,5]]]
+  ],
+  "ask": "unique"
+}
+```
+
+The two images are $(-1,2)$ and $(5,2)$. Their squared distance is $36$.
+
+Use `["plane",query,…]` with all eight [rational questions](#exact-rational-values).
+Write ordered triangles $T,U$ as `["triangle",A,B,C]`. Each point may be
+`["xy",x,y]` with rational terms or another construction.
+
+| Construction | Result |
+| --- | --- |
+| `["direct",T,P,Q]`, `["opposite",T,P,Q]` | Send $A,B$ to $P,Q$ and return the image of $C$, preserving or reversing orientation. Both segments must have positive length. |
+| `["reflect",X,A,B]` | Reflection of $X$ across the line through distinct points $A,B$ |
+| `["circumcenter",T]` | Unique point equidistant from all three vertices |
+
+Read `["abscissa",P]`, `["ordinate",P]` or `["distancesquared",P,Q]`.
+The queries `["congruent",T,U]` and `["similar",T,U]` return 1 for a match
+in the given order and 0 otherwise. Both allow reflection and repeated
+vertices. `["scalesquared",T,U]` returns the unique squared scale from $T$
+to $U$. Two singletons are congruent and similar with no unique scale.
+Undefined inputs or constructions omit only affected results.
+
+The [example](examples/plane.json) varies the target segment. The JSON
+client accepts 32 queries, 256 scalar expression nodes in total and
+three nested constructions per path. Individual terms allow depth 12
+and 127 nodes. Concrete point coordinates in common denominator form
+and reduced results have an 8,192-bit limit per integer.
+
+## Exact quadratic radicals
+
+For $u=1+\sqrt2$, the conjugate product is $-1$ and the coefficient
+of $\sqrt2$ in $u^3$ is 5. The value of $u$ itself is irrational, so
+the two rational answers are $-1$ and 5.
+
+```json
+{
+  "where": ["radicals",2,
+    ["value",["surd",1,1]],
+    ["value",["mul",["surd",1,1],["conjugate",["surd",1,1]]]],
+    ["coefficient",["power",["surd",1,1],3]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["radicals",d,query,…]` with one shared rational radicand.
+A negative or undefined $d$ gives no results. Write `["surd",a,b]` for
+$a+bT$ with $T^2=d$. The inputs $d,a,b$ are rational expressions.
+Combine terms with `["add",u,v]`, `["sub",u,v]`, `["mul",u,v]`,
+`["conjugate",u]` (replace $T$ by $-T$) or `["power",u,k]`.
+
+| Query on $u=a+bT$ | Result |
+|---|---|
+| `["sign",u]` or `["compare",u,v]` | Sign of $u$ or $u-v$ at $T=\sqrt d$, as $-1,0,1$ |
+| `["value",u]` | $a+b\sqrt d$ if rational |
+| `["constant",u]` or `["coefficient",u]` | $a$ or $b$ in the formal basis, even for square $d$ |
+| `["trace",u]` or `["norm",u]` | $2a$ or $a^2-b^2d$ |
+
+Undefined coefficients omit the affected query, even under a zeroth
+power. All eight [rational questions](#exact-rational-values) apply to
+the distinct defined results. Run
+`problema family examples/radicals.json --symbolic` for the
+[parameterized example](examples/radicals.json).
+
+The CLI permits 32 queries, radical depth 10, scalar depth 12 and fixed
+integer exponents from 0 to 64. Count the scalar nodes of $d,a,b$
+at each surd, at most 127 per surd and 384 overall after charging
+each powered subtree $\max(1,k)$ times. Reduced result numerators
+and denominators may each use up to 8,192 bits.
+
+## Real polynomial and rational inequalities
+
+Solve $(z-2)^2(z-5)/(z-2)^2 \le 0$ for real $z\ge2$. The denominator
+excludes 2. The solution interval $(2,5]$ has infimum 2, no least element
+and greatest element 5. The query results are `[[2,1],[5,1]]`.
+
+```json
+{
+  "where": ["signs",
+    ["nonpositive",1,["roots",["root",2,2],["root",5,1]],["roots",["root",2,2]]],
+    ["infimum",["atleast",2]], ["least",["atleast",2]], ["greatest",["atleast",2]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["signs",P,query,…]`. A predicate `[test,c,N,D]` tests the sign of
+$cN(z)/D(z)$. Use `positive`, `negative`, `nonnegative`, `nonpositive`,
+`zero` or `nonzero`. Each product `["roots",["root",r,n],…]` multiplies
+factors $(z-r)^n$. The empty product is 1. A denominator zero makes
+the atomic test false before cancellation. Supply rational terms for
+$c,r$ and fixed integer multiplicities from 1 to $10^{30}$.
+
+Build regions with `["line"]`, `["at",r]`, `["above",r]`, `["below",r]`,
+`["atleast",r]` and `["atmost",r]`. Both $P$ and each region $Q$ allow
+all predicates, binary `and` and `or`, and unary `not` (set complement).
+
+- `["possible",Q]` and `["every",Q]` give 1 when $P$ holds somewhere
+  or everywhere in $Q$, respectively, and 0 otherwise.
+- `["infimum",Q]` and `["supremum",Q]` return finite bounds of $P\cap Q$
+  when they exist. `["least",Q]` and `["greatest",Q]` require attainment.
+
+An undefined scalar in $P$ omits all results. One in $Q$ omits that query.
+All eight [rational questions](#exact-rational-values) apply to the distinct
+defined results. Run `problema family examples/signs.json --symbolic`
+to check the [endpoint example](examples/signs.json) for all integers.
+
+The CLI allows 16 queries and 127 predicate and rational expression nodes
+combined. Predicate depth is at most 8 and scalar depth at most 12.
+For each query count $k$ root factors and point or ray tests in $P$ and $Q$
+together, including repeats. The sum of $(1+k)^2$ over queries is at most 512.
+
+## Piecewise and absolute-value equations
+
+Solve $2|x-1|=3$ over the real line. The two roots are $-1/2$ and $5/2$.
+
+```json
+{
+  "where": ["piecewise",0,0,["knots",["absolute",2,1]],["roots",3]],
+  "ask": "all"
+}
+```
+
+Use `["piecewise",a,b,["knots",term,…],query,…]`. Start with $ax+b$ and add
+each term. `["absolute",w,c]` adds $w|x-c|$. `["bend",l,c,r]` adds
+$l(x-c)$ to the left of $c$ and $r(x-c)$ to the right, with value zero at
+$c$. All scalar inputs are [rational expressions](#exact-rational-values).
+The distinct centers cut the line into closed cells, including the two
+outer rays. With no knots the only cell is the whole line.
+
+Each query takes a level $t$ and describes solutions of $f(x)=t$.
+
+| Query | Result |
+|---|---|
+| `["roots",t]` | All roots if there are finitely many. No values for an infinite level set |
+| `["points",t]` | Roots on nonconstant cells, including shared endpoints |
+| `["starts",t]`, `["ends",t]` | Finite left or right endpoints of cells identically equal to $t$ |
+| `["flat",t]` | 1 if infinitely many roots exist, otherwise 0 |
+| `["lefttail",t]`, `["righttail",t]` | 1 if the level extends to negative or positive infinity respectively, otherwise 0 |
+
+For $|x-2|+|x+2|=4$, the solution is $[-2,2]$. Here `flat` gives 1,
+`starts` gives $-2$ and `ends` gives $2$. Redundant knots still split
+flat cells. Undefined coefficients or centers suppress the whole result.
+An undefined level skips only its query. All eight questions act on
+distinct returned rationals. A count of endpoints measures endpoints,
+even when the solution set is infinite.
+
+Run `problema family examples/piecewise.json` or add `--symbolic` for the
+all-integer proof. The CLI allows 16 knots, 32 queries and at most 64
+pairs of a query and a potential cell, counting one more cell than
+the number of knots. Scalar depth is at most 12 with 127 nodes across
+the expression. Returned numerators and denominators allow 8,192 bits.
 
 ## Single-variable integer constraints
 

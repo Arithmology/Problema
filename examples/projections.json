@@ -1,0 +1,13 @@
+{
+  "parameters": {"n": [0,1,7]},
+  "where": ["projections",
+    ["exists",["and",["ge",["axis"],0],
+      ["and",["le",["affine",2,1],["bound",0]],["le",["bound",0],"$n"]]]],
+    ["least"],["greatest"]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":2}
+  ]
+}

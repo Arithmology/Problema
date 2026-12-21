@@ -1,0 +1,13 @@
+{
+  "parameters": {"n": [5,4,-5]},
+  "where": ["nonlinear",
+    ["line",1,4],
+    ["equations",["conic",0,1,0,0,0,"$n"]],
+    ["project",1,0,0]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":2}
+  ]
+}

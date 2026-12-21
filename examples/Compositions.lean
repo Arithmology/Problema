@@ -762,3 +762,255 @@ example (d : Rat) :
 #guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
 
 end SolidExample
+
+namespace RegionExample
+open Problema Problema.Standard
+
+-- Allocate at most n units to two bins with capacity four each.
+-- Record the budget left after filling the first bin to each extreme.
+def bins (n : Int) : Regions.Input :=
+  ⟨[some 0,some 0],[some 4,some 4],some 0,some n,
+    [.extremum false [true,false],.extremum true [true,false]],some 2⟩
+def remaining (n : Int) : Steps Rat (Rat × Rat) :=
+  .thenDo .start (.define fun x => Rat.ofInt n - x)
+def result (n : Int) := (remaining n).solve (Regions.run (bins n))
+example (n : Int) :
+    Verified ((remaining n).design (Regions.reference (bins n))) (result n) :=
+  (Regions.composable.2 (bins n) _ (remaining n)).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 3).answers.all.value.isSome
+#guard (result 3).answers.count.value == some (some 2)
+#guard (result 3).answers.min.value == some (0,3)
+#guard (result 3).answers.max.value == some (3,0)
+#guard (result 3).answers.prove.value.isNone
+#guard (match (result 3).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RegionExample
+
+namespace IntProjectionExample
+
+open Problema Problema.Standard
+
+-- For t ≥ 0, can an integer y satisfy 2t + 1 ≤ y ≤ n?
+-- Record the least admissible y alongside each attained endpoint t.
+def window (n : Int) : Projections.Input :=
+  let t : IntProjection.Term := ⟨none,1,0⟩
+  let y : IntProjection.Term := ⟨some 0,0,0⟩
+  ⟨some (.ex (.conj (.cmp .ge t ⟨none,0,0⟩)
+    (.conj (.cmp .le ⟨none,2,1⟩ y) (.cmp .le y ⟨none,0,n⟩)))), [.least,.greatest],some 2⟩
+
+def withWitness : Steps Rat (Rat × Rat) :=
+  .thenDo .start (.define fun t => 2*t+1)
+def result (n : Int) := withWitness.solve (Projections.run (window n))
+example (n : Int) :
+    Verified (withWitness.design (Projections.reference (window n))) (result n) :=
+  (Projections.composable.2 (window n) _ withWitness).1
+
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (0,1)
+#guard (result 7).answers.all.value.isSome
+#guard (result 7).answers.count.value == some (some 2)
+#guard (result 7).answers.min.value == some (0,1)
+#guard (result 7).answers.max.value == some (3,7)
+#guard (result 7).answers.prove.value.isNone
+#guard (match (result 7).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end IntProjectionExample
+
+namespace DivisorExample
+
+open Problema Problema.Standard
+
+-- Pair each common divisor of −12 and n in [2,6] with its positive cofactor in 12.
+def choices (n : Int) : Divisibility.Input :=
+  ⟨[.within .divisor (.scalar (some 2)) 5
+      [.scalar (some (-12)),.scalar (some (Rat.ofInt n))]],some 3⟩
+def factors : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => 12/x)
+def result (n : Int) := factors.solve (Divisibility.run (choices n))
+example (n : Int) :
+    Verified (factors.design (Divisibility.reference (choices n))) (result n) :=
+  (Divisibility.composable.2 (choices n) _ factors).1
+#guard (result 5).answers.one.value.isNone
+#guard (result 2).answers.unique.value == some (2,6)
+#guard (result 2).answers.prove.value.isSome
+#guard (result 6).answers.all.value.isSome
+#guard (result 6).answers.count.value == some (some 3)
+#guard (result 6).answers.min.value == some (2,6)
+#guard (result 6).answers.max.value == some (6,2)
+#guard (result 6).answers.prove.value.isNone
+#guard (match (result 6).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end DivisorExample
+
+namespace SumProductExample
+open Problema Problema.Standard
+
+-- Recover both integer coordinates from u + v = 4 and uv = n.
+def input (n : Int) : NonlinearSystems.Input :=
+  ⟨[some 1,some 4],[[some 0,some 1,some 0,some 0,some 0,some n]],
+    [.project (some 1) (some 0) (some 0)],some 2⟩
+def recover : Steps Rat (Rat × Rat) := .thenDo .start (.define fun u => 4-u)
+def result (n : Int) := recover.solve (NonlinearSystems.run (input n))
+example (n : Int) : Verified (recover.design (NonlinearSystems.reference (input n))) (result n) :=
+  (NonlinearSystems.composable.2 (input n) _ recover).1
+
+#guard (result 5).answers.one.value.isNone
+#guard (result 4).answers.unique.value == some (2,2)
+#guard (result 4).answers.prove.value.isSome
+#guard (result (-5)).answers.all.value.isSome
+#guard (result (-5)).answers.count.value == some (some 2)
+#guard (result (-5)).answers.min.value == some (-1,5)
+#guard (result (-5)).answers.max.value == some (5,-1)
+#guard (result (-5)).answers.prove.value.isNone
+#guard (match (result (-5)).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end SumProductExample
+
+namespace QuotientExample
+open Problema Problema.Standard
+
+-- Display the common value beside every solution of x/(x−1) = n/(x−1)².
+def input (n : Rat) : Equations.Input :=
+  ⟨[(.rational,⟨[some 0,some 1],[some (-1),some 1],
+    [some n],[some 1,some (-2),some 1]⟩)],some 0⟩
+def display : Steps Rat (Rat × Rat) :=
+  .thenDo (.thenDo .start (.define (fun x => x/(x-1)))) .swap
+def result (n : Rat) := display.solve (Equations.run (input n))
+example (n : Rat) : Verified (display.design (Equations.reference (input n))) (result n) :=
+  (Equations.composable.2 (input n) _ display).1
+
+#guard (result 1).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (1/2,-1)
+#guard (result 2).answers.max.value == some (2,2)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end QuotientExample
+
+namespace PolySystemExample
+
+open Problema Problema.Standard
+
+-- Solve x² = n and y² = x over the rationals. Keep y and recover x.
+def fourth (n : Rat) : PolySystems.Input :=
+  ⟨some ⟨[[[(-n,[])],[]], [[(-1,[1])],[]]], [], [(1,[0,1])]⟩, some 0⟩
+def recover : Steps Rat (Rat × Rat) := .thenDo .start (.define fun y => y*y)
+def result (n : Rat) := recover.solve (PolySystems.run (fourth n))
+example (n : Rat) :
+    Verified (recover.design (PolySystems.reference (fourth n))) (result n) :=
+  (PolySystems.composable.2 (fourth n) _ recover).1
+
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 16).answers.all.value.isSome
+#guard (result 16).answers.count.value == some (some 2)
+#guard (result 16).answers.min.value == some (-2,4)
+#guard (result 16).answers.max.value == some (2,4)
+#guard (result 16).answers.prove.value.isNone
+#guard (match (result 16).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PolySystemExample
+
+namespace PlaneExample
+open Problema Problema.Standard
+
+-- Copy onto the horizontal segment of length n and record its height
+-- alongside the squared scale. Attach the square of each answer.
+def copies (n : Rat) : Planes.Input :=
+  let p := fun x y => Plane.Construction.given (some x) (some y)
+  let t : Plane.Figure := ⟨p 0 0,p 1 0,p 1 1⟩
+  let image := Plane.Construction.transfer false t.a t.b t.c (p 0 0) (p n 0)
+  ⟨[.ordinate image,.scalesquared t ⟨p 0 0,p n 0,p n (-n)⟩],some 2⟩
+def withSquare : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Rat) := withSquare.solve (Planes.run (copies n))
+example (n : Rat) : Verified (withSquare.design (Planes.reference (copies n))) (result n) :=
+  (Planes.composable.2 (copies n) _ withSquare).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (1,1)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (2,4)
+#guard (result 2).answers.max.value == some (4,16)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PlaneExample
+
+namespace RadicalExample
+
+open Problema Problema.Standard
+
+-- For a nonnegative n, collect the sign and the square of √n.
+-- Keep the square of each rational answer as a second coordinate.
+def input (n : Int) : Radicals.Input :=
+  let t := Radical.Expr.surd (some 0) (some 1)
+  ⟨some (Rat.ofInt n), [.sign t, .value (.power t 2)], some 1⟩
+def decorate : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Int) := decorate.solve (Radicals.run (input n))
+example (n : Int) : Verified (decorate.design (Radicals.reference (input n))) (result n) :=
+  (Radicals.composable.2 (input n) _ decorate).1
+
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (1,1)
+#guard (result 2).answers.max.value == some (2,4)
+#guard (result 0).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RadicalExample
+
+namespace SignChartExample
+open Problema Problema.Standard
+
+-- Endpoints attained by z(z-n)/(z+1)² ≤ 0 on [1,∞).
+def bounds (n : Rat) : SignCharts.Input :=
+  ⟨some (.ratio .le 1 [(0,1),(n,1)] [(-1,2)]),
+    [(.edge false true,some (.cut .ge 1)),(.edge true true,some (.cut .ge 1))],some 1⟩
+def square : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Rat) := square.solve (SignCharts.run (bounds n))
+example (n : Rat) : Verified (square.design (SignCharts.reference (bounds n))) (result n) :=
+  (SignCharts.composable.2 (bounds n) _ square).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (1,1)
+#guard (result 3).answers.all.value.isSome
+#guard (result 3).answers.count.value == some (some 2)
+#guard (result 3).answers.min.value == some (1,1)
+#guard (result 3).answers.max.value == some (3,9)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 3).answers.prove.value.isNone
+#guard (match (result 3).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end SignChartExample
+
+namespace PiecewiseExample
+
+open Problema Problema.Standard
+
+-- Attach the signed displacement from the center to each root of 2|x-1| = n.
+def distances (n : Int) : PiecewiseFunctions.Input :=
+  ⟨some 0, some 0, [some (.absolute 2 1)], [(.roots, some (Rat.ofInt n))], some (3/2)⟩
+def displace : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x-1)
+def result (n : Int) := displace.solve (PiecewiseFunctions.run (distances n))
+example (n : Int) :
+    Verified (displace.design (PiecewiseFunctions.reference (distances n))) (result n) :=
+  (PiecewiseFunctions.composable.2 (distances n) _ displace).1
+
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (1,0)
+#guard (result 3).answers.all.value.isSome
+#guard (result 3).answers.count.value == some (some 2)
+#guard (result 3).answers.min.value == some (-1/2,-3/2)
+#guard (result 3).answers.max.value == some (5/2,3/2)
+#guard (result 0).answers.prove.value.isSome
+#guard (result 3).answers.prove.value.isNone
+#guard (match (result 3).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PiecewiseExample

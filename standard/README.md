@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 18
+# Mathematical coverage standard · Edition 19
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -105,6 +105,11 @@ families. Each has a symbolic template covering all eight questions,
 separate completeness and composition proofs, and concrete tests of
 boundaries, composition and scale.
 
+Edition 19 preserves all 2,418 earlier checks and adds 623 across ten
+families. Each has a symbolic template covering all eight questions,
+separate completeness and composition proofs, and concrete tests of
+boundaries, composition and scale.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -194,6 +199,16 @@ publication. A successful replay can only promote an existing level 3 result.
 | [`topology-equivalence`](../Problema/Homeomorphism.lean) | Homeomorphisms of finite spaces via comparison of specialization orders, possible images and separation and neighborhood invariants | Rational order on distinct defined results and an optional upper bound |
 | [`logic-quantifiers`](../Problema/Quantified.lean) | Finite relational structures with partially specified tables, equality, nested quantifiers, model counting, witnesses and consequence | Rational order on distinct defined results and an optional upper bound |
 | [`geometry-solid`](../Problema/Solid.lean) | Unions, intersections and differences of half-open rational boxes in three dimensions, with exact volume and surface area | Rational order on distinct defined results and an optional upper bound |
+| [`integer-regions`](../Problema/IntegerRegion.lean) | Integer boxes with lower and upper bounds on the sum, exact population, lexicographic ranks and inverse ranks, and extrema of subset sums | Rational order on distinct defined results and an optional upper bound |
+| [`integer-quantifiers`](../Problema/IntProjection.lean) | Nested quantification over integer difference constraints with affine dependence on a projected integer coordinate | Rational order on distinct defined results and an optional upper bound |
+| [`integer-divisibility`](../Problema/Divisors.lean) | Signed divisibility expressions, gcd, lcm, exact division and simultaneous divisor and multiple sets in finite windows | Rational order on distinct defined results and an optional upper bound |
+| [`integer-nonlinear-systems`](../Problema/Nonlinear.lean) | Conics in two integer coordinates restricted by a linear or monic quadratic equation on one integral linear form, with membership, infinitude and finite projections | Rational order on distinct defined results and an optional upper bound |
+| [`rational-equations`](../Problema/Equation.lean) | Rational or integer solutions of equalities between two polynomial quotients, retaining every pole exclusion and detecting infinite solution sets | Rational order on distinct defined results and an optional upper bound |
+| [`polynomial-systems`](../Problema/PolySystem.lean) | Rational solutions of monic triangular systems with coefficients polynomial in earlier coordinates, extra polynomial equalities and polynomial projections | Rational order on distinct defined results and an optional upper bound |
+| [`geometry-plane`](../Problema/Plane.lean) | Ordered triples in the rational plane, congruence and similarity, reflection, oriented copies and unique circumcenters | Rational order on distinct defined results and an optional upper bound |
+| [`real-algebraic`](../Problema/Radical.lean) | Arithmetic and exact comparisons in one quadratic extension with a nonnegative rational radicand, including square radicands in the formal algebra | Rational order on distinct defined results and an optional upper bound |
+| [`real-inequalities`](../Problema/SignChart.lean) | Boolean combinations of signs of factored univariate rational functions over ordered fields, with open and closed endpoints, poles and extrema | Rational order on distinct defined results and an optional upper bound |
+| [`real-absolute`](../Problema/Piecewise.lean) | Continuous piecewise affine functions with rational knots and coefficients, absolute values, isolated roots and flat intervals | Rational order on distinct defined results and an optional upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
@@ -273,7 +288,7 @@ and proof sizes separately with [reformulate](../examples/reformulation/README.m
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined
-input or proposal. All 1,833 cells of the first 186 suites (editions 1–17)
+input or proposal. All 2,418 cells of the first 246 suites (editions 1–18)
 must remain matched, including probes. Only later `probe` cases can decline.
 `wrong-input`, `mismatch`, `timeout` and `unverified` fail the run at any tier.
 A stage prefix identifies earlier failures. A failed verification batch

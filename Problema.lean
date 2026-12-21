@@ -36,3 +36,13 @@ import Problema.Connected
 import Problema.Homeomorphism
 import Problema.Quantified
 import Problema.Solid
+import Problema.IntegerRegion
+import Problema.IntProjection
+import Problema.Divisors
+import Problema.Nonlinear
+import Problema.Equation
+import Problema.PolySystem
+import Problema.Plane
+import Problema.Radical
+import Problema.SignChart
+import Problema.Piecewise

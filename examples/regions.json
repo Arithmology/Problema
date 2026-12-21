@@ -1,0 +1,11 @@
+{
+  "parameters": {"n": [-1,0,3]},
+  "where": ["regions",["lowers",0,0],["uppers",4,4],0,"$n",
+    ["least",1,0],["greatest",1,0],["position",0,0],["unrank",1,1]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":2}
+  ]
+}

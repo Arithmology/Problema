@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,3]},
+  "where": ["signs",
+    ["nonpositive",1,["roots",["root",0,1],["root","$n",1]],["roots",["root",-1,2]]],
+    ["least",["atleast",1]], ["greatest",["atleast",1]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}
