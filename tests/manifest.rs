@@ -128,6 +128,7 @@ fn all_published_questions_use_native_vocabulary() {
             );
             assert!(d["unknowns"].as_object().unwrap().values().all(|v| {
                 v == "rational"
+                    || v == "natural"
                     || v.as_str().is_some_and(|s| s.contains(".."))
                     || v.as_array()
                         .is_some_and(|vs| !vs.is_empty() && vs.iter().all(Value::is_i64))

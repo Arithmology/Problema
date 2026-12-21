@@ -31,6 +31,17 @@ pub(super) fn image(e: &V) -> Result<V> {
     Ok(j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}}))
 }
 
+// Products of input coefficients can exceed the 48-digit literal bound.
+// Write integers in base 10^30 without rounding or evaluating a query.
+fn coefficient(n: &Z) -> String {
+    if n.to_string().len() <= 48 {
+        return n.to_string();
+    }
+    let base = Z::from(10).pow(30);
+    let (a, b) = n.div_mod_floor(&base);
+    format!("({}*10^30+{b})", coefficient(&a))
+}
+
 fn image_factors(terms: Vec<Q>) -> Result<Vec<String>> {
     let mut factors = vec![];
     let mut bytes = 0;
@@ -72,7 +83,7 @@ fn nonzero(x: &str) -> String {
 }
 fn denominator(a: &str, b: &str) -> String {
     if let (Ok(x), Ok(y)) = (a.parse::<Z>(), b.parse::<Z>()) {
-        (x * y).to_string()
+        coefficient(&(x * y))
     } else {
         product(a, b)
     }
@@ -171,8 +182,8 @@ fn term(e: &V) -> Result<Q> {
                 n
             };
             Q(
-                product(&sign, &f.1.to_string()),
-                denominator(&d, &f.0.abs().to_string()),
+                product(&sign, &coefficient(&f.1)),
+                denominator(&d, &coefficient(&f.0.abs())),
             )
         }
         (name, [a, b]) => term(a)?.combine(name, &term(b)?)?,

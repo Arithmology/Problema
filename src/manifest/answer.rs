@@ -12,25 +12,27 @@ pub fn manifest_answer(p: &V, a: &V) -> Result<V> {
     let model = Model::new(p, false)?;
     let ask = string(&p["ask"])?;
     let kind = string(&a["kind"])?;
-    if matches!(model.kind, model::Kind::Ratio | model::Kind::Rational) {
-        ensure!(kind == "image", "expected a rational image");
-        let mut xs = Set::new();
-        for v in array(&a["values"])? {
+    if matches!(model.kind, model::Kind::Ratio | model::Kind::Rational) || integer::square_image(p)?
+    {
+        let outside = kind == "cofinite" && model.kind == model::Kind::Ratio;
+        ensure!(outside || kind == "image", "expected a rational image");
+        let mut points = Set::new();
+        for v in array(&a[if outside { "excluded" } else { "values" }])? {
             let s = string(v)?;
             let (n, d) = s.split_once('/').unwrap_or((s, "1"));
-            xs.insert(Fraction::new(n.parse()?, d.parse()?).context("invalid image value")?);
+            points.insert(Fraction::new(n.parse()?, d.parse()?).context("invalid image value")?);
         }
-        let first = || xs.first().map_or(V::Null, Fraction::pair);
+        let s = ratios::Space { outside, points };
         return Ok(match ask {
-            "count" | "classify" => size(ask, j!(xs.len())),
-            "all" => V::Array(xs.iter().map(Fraction::pair).collect()),
-            "one" | "min" => first(),
-            "max" => xs.last().map_or(V::Null, Fraction::pair),
-            "unique" if xs.len() == 1 => first(),
-            "prove-le" => {
-                let bound = fractions::eval(&p["bound"])?;
-                truth(xs.last().is_none_or(|x| Some(x) <= bound.as_ref()))
+            "count" | "classify" => size(ask, s.count()),
+            "all" => s.listing(),
+            "one" => s.first().map_or(V::Null, |x| x.pair()),
+            "min" if !outside => s.points.first().map_or(V::Null, Fraction::pair),
+            "max" if !outside => s.points.last().map_or(V::Null, Fraction::pair),
+            "unique" if !outside && s.points.len() == 1 => {
+                s.points.first().map_or(V::Null, Fraction::pair)
             }
+            "prove-le" => truth(s.violates(fractions::eval(&p["bound"])?.as_ref()).is_none()),
             _ => V::Null,
         });
     }

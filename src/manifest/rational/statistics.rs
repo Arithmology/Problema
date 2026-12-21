@@ -87,9 +87,9 @@ fn mean(w: &Weights, x: &Column) -> Q {
         .entries
         .iter()
         .zip(&x.0)
-        .map(|(m, a)| format!("{m}*({a})"))
+        .map(|(m, a)| format!("{m}*({})", coefficient(a)))
         .collect();
-    Q(format!("({})", sum(terms)), (&w.total * &x.1).to_string())
+    Q(format!("({})", sum(terms)), coefficient(&(&w.total * &x.1)))
 }
 fn cov(w: &Weights, x: &Column, y: &Column) -> Result<Q> {
     let xy = (
@@ -225,7 +225,20 @@ fn estimates(d: &V, qs: &[V]) -> Result<Vec<Q>> {
         }
         let mut acc = if terms.iter().all(|t| t.1 == terms[0].1) {
             Q(
-                format!("({})", sum(terms.iter().map(|t| t.0.clone()).collect())),
+                format!(
+                    "({})",
+                    sum(terms
+                        .chunks(12)
+                        .map(|part| {
+                            let block = sum(part.iter().map(|t| t.0.clone()).collect());
+                            if terms.len() > 12 {
+                                format!("({block})")
+                            } else {
+                                block
+                            }
+                        })
+                        .collect())
+                ),
                 terms[0].1.clone(),
             )
         } else {

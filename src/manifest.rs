@@ -20,6 +20,8 @@ pub fn manifest(problem: &V) -> Result<V> {
 pub(crate) fn declaration(p: &V) -> Result<V> {
     let doc = if fractions::finite(&p["where"]) || p["where"][0] == "ratios" {
         rational::image(&p["where"])?
+    } else if integer::square_image(p)? {
+        j!({"version":1,"unknowns":{"x":"rational"},"constraints":[format!("x^2={}",number_text(&p["where"][1]))],"goal":{"image":"x"}})
     } else {
         space(p)?.document(string(&p["ask"])?)?
     };
@@ -338,6 +340,18 @@ fn number_text(v: &V) -> String {
 fn finite(p: &V) -> Result<Space> {
     let mut s = Space::default();
     let mut syms = Symbols::default();
+    // A single interval is in bijection with (offset, slack) in N².
+    if matches!(p["ask"].as_str(), Some("count" | "classify"))
+        && p["where"] == true
+        && let [name] = sorted(&p["domains"])?.as_slice()
+        && let Some(r) = p["domains"][name].get("range")
+        && let width = int(&r[1])? - int(&r[0])?
+        && width >= Z::from(limits::STATES)
+    {
+        s.axes = vec![("x".into(), j!("natural")), ("y".into(), j!("natural"))];
+        s.tests.push(format!("x+y={width}"));
+        return Ok(s);
+    }
     for k in sorted(&p["domains"])? {
         let x = syms.name(k);
         let d = &p["domains"][k];

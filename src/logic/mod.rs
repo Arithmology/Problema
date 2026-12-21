@@ -294,6 +294,8 @@ pub(crate) fn manifest_space(p: &V) -> Result<manifest::Space> {
     for i in 0..pr.names.len() {
         s.range(&format!("b{i}"), 0, 1)
     }
+    let mut gates = vec![];
+    let mut shared = Map::new();
     let mut nodes: Vec<String> = vec![];
     for (i, g) in pr.gates.iter().enumerate() {
         let node = match g {
@@ -302,15 +304,36 @@ pub(crate) fn manifest_space(p: &V) -> Result<manifest::Space> {
             Gate::Guard(_, None) => bail!("unbound Boolean guard"),
             Gate::If(x, y, z) => {
                 let (x, y, z) = (&nodes[*x], &nodes[*y], &nodes[*z]);
-                let name = format!("g{i}");
-                s.gates.push((name.clone(), format!("{z}+{x}*({y}-{z})")));
-                name
+                match (x.as_str(), y.as_str(), z.as_str()) {
+                    ("0", _, _) => z.clone(),
+                    ("1", _, _) => y.clone(),
+                    (_, "1", "0") => x.clone(),
+                    _ if y == z => y.clone(),
+                    _ => shared
+                        .entry((x.clone(), y.clone(), z.clone()))
+                        .or_insert_with_key(|args| {
+                            let name = format!("g{i}");
+                            gates.push((name.clone(), args.clone()));
+                            name
+                        })
+                        .clone(),
+                }
             }
         };
         nodes.push(node);
     }
-    s.tests
-        .push(format!("{}=1", nodes[pr.violation.unwrap_or(pr.root)]));
+    // Always retain free input bits, even when the query does not use them.
+    // Only the functional auxiliaries can disappear without changing counts.
+    let output = &nodes[pr.violation.unwrap_or(pr.root)];
+    let mut live = Set::from([output.clone()]);
+    for (name, (x, y, z)) in gates.into_iter().rev() {
+        if live.remove(&name) {
+            s.gates.push((name, format!("{z}+{x}*({y}-{z})")));
+            live.extend([x, y, z]);
+        }
+    }
+    s.gates.reverse();
+    s.tests.push(format!("{output}=1"));
     if has(p, "cost") {
         s.cost = manifest::sum(
             weights(p)?
