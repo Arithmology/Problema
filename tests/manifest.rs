@@ -217,3 +217,16 @@ fn registered_systems_declare_auxiliary_coordinates() {
     let invalid = json!({"where":["polyroots",["rational",["values",1]],["invented"]],"ask":"one"});
     assert!(manifest(&invalid).is_err());
 }
+
+#[test]
+fn last_component_representative_uses_an_unsigned_mask() {
+    let p = json!({"where":["components",["space",32],["points",31],["clopencount"]],"ask":"all"});
+    let doc = manifest(&p).unwrap();
+    // The singleton subspace has one component and two clopen sets.
+    assert!(
+        doc["constraints"][0]
+            .as_str()
+            .unwrap()
+            .contains("2147483648-2147483648")
+    );
+}

@@ -117,7 +117,7 @@ pub(super) fn components(args: &[V]) -> Result<Vec<String>> {
     let roots = blocks
         .iter()
         .enumerate()
-        .map(|(i, b)| zero(&format!("{}-{}", b & (u32::MAX >> (31 - i)), 1 << i)))
+        .map(|(i, b)| zero(&format!("{}-{}", b & (u32::MAX >> (31 - i)), 1u32 << i)))
         .collect::<Vec<_>>();
     let count = sum(roots.clone());
     let mut out = vec![];
