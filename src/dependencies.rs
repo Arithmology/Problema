@@ -118,7 +118,7 @@ impl Search {
     }
 }
 
-fn propose(input: &V) -> Result<(V, String, Vec<String>)> {
+pub(crate) fn propose(input: &V) -> Result<(V, String, Vec<String>)> {
     let mut keys = vec!["mul", "add", "base", "stride", "split", "depth"];
     let exhaustive = if has(input, "exhaustive") {
         keys.push("exhaustive");

@@ -421,3 +421,48 @@ fn dependencies_replay_only_the_verified_frontier() {
         1,
     );
 }
+
+#[test]
+fn compression_replays_original_problems() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("stored.json");
+    let file = path.to_str().unwrap();
+    let lean = dir.path().join("test.lean");
+    for name in ["routing", "collatz"] {
+        let q = format!("examples/compression/{name}.json");
+        let out = cli(&["compress", &q], 0);
+        fs::write(file, &out.stdout).unwrap();
+        let mut v = read(file).unwrap();
+        let checked = cli(&["compress", &q, "--check", file], 0);
+        assert_eq!(checked.stdout, out.stdout);
+        if name == "routing" {
+            let a = &v["answer"];
+            assert_eq!(a["count"], "18446744073709551616");
+            assert_eq!(a["compressed"], 64);
+            assert_eq!(a["minimum"]["cost"], 64);
+            assert_eq!(a["maximum"]["cost"], 571);
+            assert_eq!(a["selected"]["cost"], 435);
+            v["answer"]["layers"][0]["references"][1][1] = Value::from(0);
+        } else {
+            assert_eq!(
+                v["answer"]["histogram"],
+                serde_json::json!([38, 60, 35, 10, 1])
+            );
+            assert_eq!(v["answer"]["count"].as_str().unwrap().len(), 290);
+            v["answer"]["histogram"][0] = Value::from(39);
+        }
+        fs::write(file, v.to_string()).unwrap();
+        cli(
+            &[
+                "compress",
+                &q,
+                "--check",
+                file,
+                "--emit",
+                lean.to_str().unwrap(),
+            ],
+            1,
+        );
+        assert!(!lean.exists());
+    }
+}

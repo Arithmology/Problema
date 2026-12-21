@@ -1973,3 +1973,38 @@ example : Verified (decorate.design (Conjectures.reference sample)) result :=
 #guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
 
 end ConjectureTests
+
+namespace CompressionChecks
+open Problema.Compression
+
+-- Both transitions reach the same state and have the same price.
+-- They must still contribute two different words.
+def graph : Machine := [(true,[(0,7),(0,7)])]
+def good : Layer := ⟨[(1,7)],[[],[(1,0),(1,0)]]⟩
+example : check graph [good] := by decide
+example : result graph [good] 0 = (2,7,7) := by decide
+example : ¬ check graph [⟨[(1,7)],[[],[(1,0)]]⟩] := by decide
+example : ¬ check graph [⟨[(1,6)],good.rows⟩] := by decide
+example : ordinal graph 0 [0] = 0 ∧ ordinal graph 0 [1] = 1 := by decide
+
+-- A common offset can hide a permutation. A single altered cost breaks it.
+def reordered : Machine := [(true,[(0,2),(1,3)]),(true,[(1,5),(0,4)])]
+def shifted : Layer := ⟨[(1,2),(1,4)],[[],[(1,0),(1,1)]]⟩
+example : check reordered [shifted] := by decide
+example : ¬ check reordered [⟨[(1,2),(1,3)],shifted.rows⟩] := by decide
+
+open Problema.Prefix Problema.Profile Problema.Packed
+
+-- The two children of 27 refine opposite parities. The radix is larger
+-- than the maximum number of leaves even if no branch is removed.
+example : (representatives [27] 10 5).length = count 64 10 5 (bins 10 [27]) := by
+  rw [sum_count]
+  exact correct rfl (by decide) _ _ (by decide)
+
+-- Arithmetic from the 23-step study. The independent census additionally
+-- checks the origin of these frequencies and the small initial cases.
+set_option exponentiation.threshold 2048 in
+set_option maxRecDepth 8192 in
+example : count (2^1025) 23 1001 [21764,33703,24775,12169,4273,1083,189,21,1] =
+    14895293972625419506170655133248403237282757627529045341270172042986747414889963184211474825014128992625897434299120359013035182879464598362675800390932372185164308975973930928952135987434008002195678062361008974128488572967972654369715498529311575872778532621792110114139820714126396336535 := by decide +kernel
+end CompressionChecks

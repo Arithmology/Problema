@@ -68,3 +68,7 @@ import Problema.Links
 import Problema.Exclusion
 import Problema.Pages
 import Problema.Filters
+import Problema.Profile
+import Problema.Prefix
+import Problema.Packed
+import Problema.Compression

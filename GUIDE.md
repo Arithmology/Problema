@@ -1779,6 +1779,82 @@ polynomial depth 10 and 256 expression and scalar nodes. Rational terms
 allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
 factors before cancellation. Verification can still exhaust its budget.
 
+## Compressing a search
+
+`problema compress` accepts a weighted machine or a binary Collatz
+dependency request. The two forms use different proofs. Supply `--check`
+to replay a report against its original input and `--emit` to save the
+checked Lean source to a new file.
+
+### Paths with prices
+
+```sh
+q=examples/compression/routing.json
+problema compress "$q" > paths.json
+problema compress "$q" --check paths.json --emit Routes.lean
+```
+
+The [routing example](examples/compression/routing.json) has exactly
+18,446,744,073,709,551,616 accepting paths of length 64. Their prices
+range from 64 to 571. The path at zero-based rank
+10,000,000,000,000,000,000 costs 435. The solver uses one nonempty
+shared state per layer and reconstructs the paths in the original machine.
+
+A small input with two distinct paths of the same price is
+
+```json
+{"states":[[true,[[0,7],[0,7]]]],"start":0,"steps":1,"rank":"1"}
+```
+
+A state is an acceptance flag and an ordered list of edges. Each edge
+contains a destination state and a nonnegative price. States and edges
+are indexed from zero. A word gives the outgoing edge index at each
+step. Acceptance is tested only at the end. Rank is optional and uses
+lexicographic order of words. Counts and ranks use canonical decimal
+strings so that large integers round-trip. Here the second word is
+`[1]`, the count is `"2"` and both prices are 7. A rank outside the
+solution set fails. Without a rank an empty answer has count zero and
+null extrema.
+
+The report lists layers from one remaining step up to the requested
+horizon. Each reference gives a block index and a price offset.
+Block zero is empty. At depth zero block one accepts the empty word.
+Each later block contains a multiset of edges to previous blocks.
+The solver removes dead continuations and shares rows after subtracting
+the common minimum price and sorting. Repetition matters. Equal total
+counts alone would be insufficient to share a block.
+
+The limits are 64 states, 256 edges, 128 steps and prices up to
+4,294,967,295. Steps times the sum of states and edges must fit 4,096.
+The 64 KiB wire and generated source limits and the usual proof checker
+timeouts can require smaller requests.
+
+### Counting Collatz continuations
+
+```sh
+problema compress examples/compression/collatz.json --emit Continuations.lean
+```
+
+The [input](examples/compression/collatz.json) runs binary dependency
+discovery from the root to depth 12. It groups the 144 remaining
+progressions by number of odd updates. The group sizes are
+38, 60, 35, 10 and 1 starting at eight odd updates. The additional test
+checks every subsequent prefix through 1,024 accelerated steps. Its
+answer is an exact count of the retained binary classes.
+
+`dependencies` must specify a binary 3n+1 page whose final period is a
+power of two. `steps` is the absolute depth, from the end of that page
+through 2,048. Every starting class must meet the initial cutoff.
+The theorem retains obligations outside the page and handles starts
+below 100,000 separately. The answer gives a necessary filter for a
+least counterexample. A surviving progression may still converge.
+
+The [composition rules](Problema/Prefix.lean) let a larger experiment
+join independently certified pages, discharge the small cases and
+combine the result with a coprime filter. The command checks one page.
+The [specification](SPECIFICATION.md#certified-compression) explains the
+arithmetic and the meaning of the counts.
+
 ## Discovering dependencies
 
 `problema dependencies` looks for whole progressions whose answers follow
