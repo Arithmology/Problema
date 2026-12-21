@@ -402,3 +402,91 @@ fn integer_flow_keeps_unit_prefixes_and_vertex_balances() {
         json!(["b1<=b0", "b3<=b2", "b0+b1=0+1", "b2+b3=b0+b1"])
     );
 }
+
+#[test]
+fn signed_image_plans_keep_every_branch_and_the_original_export() {
+    use problema::{manifest_parts, manifest_parts_answer};
+    let plan = |e: Value| {
+        let q = json!({"where":e,"ask":"all"});
+        let docs = manifest_parts(&q).unwrap();
+        let original = manifest(&q).unwrap();
+        assert_eq!(original["constraints"].as_array().unwrap().len(), 1);
+        assert!(
+            docs.iter()
+                .all(|d| d["unknowns"].as_object().unwrap().len() == 1)
+        );
+        (q, docs)
+    };
+    let (_, ds) = plan(json!([
+        "spectrum",
+        ["matrix", ["row", 7, 1], ["row", 0, 3]],
+        ["diagonal", 0],
+        ["diagonal", 1]
+    ]));
+    assert_eq!(ds.len(), 2);
+    assert_eq!(ds[0]["constraints"][0], ds[1]["constraints"][0]);
+    assert!(ds[0]["constraints"][1].as_str().unwrap().ends_with("<=0"));
+    assert!(ds[1]["constraints"][1].as_str().unwrap().ends_with(">=0"));
+    let (_, ds) = plan(json!(["radicals", 9, ["value", ["surd", 4, -2]]]));
+    assert_eq!(ds.len(), 1);
+    assert!(ds[0]["constraints"][1].as_str().unwrap().ends_with(">=0"));
+    let (q, ds) = plan(json!([
+        "piecewise",
+        0,
+        0,
+        ["knots", ["absolute", 3, 7]],
+        ["roots", 0]
+    ]));
+    assert_eq!(ds.len(), 2);
+    assert_eq!(ds[0]["constraints"][1], "x*1<=7");
+    assert_eq!(ds[1]["constraints"][1], "x*1>=7");
+    // A shared endpoint is one answer. A missing branch or altered sign fails binding.
+    let mut records = ds
+        .iter()
+        .map(|m| json!({"manifest":m,"answer":{"kind":"image","values":["7"]}}))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        manifest_parts_answer(&q, &records).unwrap(),
+        json!([[7, 1]])
+    );
+    assert!(manifest_parts_answer(&q, &records[..1]).is_err());
+    records[0]["manifest"]["constraints"][1] = json!("x*1<7");
+    assert!(manifest_parts_answer(&q, &records).is_err());
+    let (_, ds) = plan(json!([
+        "piecewise",
+        0,
+        0,
+        ["knots", ["bend", 0, 3, 2]],
+        ["roots", 0],
+        ["points", 0]
+    ]));
+    assert_eq!(ds.len(), 2);
+    assert_eq!(ds[0]["constraints"].as_array().unwrap().len(), 3);
+    assert_eq!(ds[1]["constraints"].as_array().unwrap().len(), 2);
+    let (_, ds) = plan(json!([
+        "triangles",
+        ["triangle", ["xy", 1, 1], ["xy", 1, 1], ["xy", 2, 4]],
+        ["cosine", 0]
+    ]));
+    assert_eq!(ds[0]["constraints"].as_array().unwrap().len(), 3);
+    assert!(ds[0]["constraints"][2].as_str().unwrap().contains("abs("));
+    let (q, ds) = plan(json!([
+        "derivatives",
+        ["values", 5, 0, 0, 0, 1],
+        ["minvalues"],
+        ["maxima"]
+    ]));
+    assert_eq!(ds.len(), 4);
+    assert_eq!(ds[0]["unknowns"], json!({"y":"rational"}));
+    assert_eq!(ds[1]["constraints"].as_array().unwrap().len(), 4);
+    assert!(ds[1]["constraints"][3].as_str().unwrap().ends_with(">0"));
+    assert!(ds[1]["goal"]["image"].as_str().unwrap().contains("y^4"));
+    assert_eq!(ds[3]["goal"]["image"], "x");
+    assert!(
+        ds[3]["constraints"][3]
+            .as_str()
+            .unwrap()
+            .starts_with("(-1)*")
+    );
+    assert_eq!(manifest(&q).unwrap()["unknowns"]["z"], "rational");
+}

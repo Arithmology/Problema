@@ -169,6 +169,16 @@ assignments. A plan with no applicable split returns a single declaration.
 The original listing limit remains 4,096 positions. Finite splits are
 bounded to 64 pages and all split documents together to 2 MiB.
 
+For finite rational images the plan can expose guarded equations.
+A radical keeps its sign, diagonal entries keep their ordering, triangle
+measurements keep their sign and denominator tests, and each affine cell
+keeps its endpoints. A flat solution interval suppresses finite roots.
+Extremum parts require all lower derivatives to vanish and the first
+nonzero derivative to have even order and the required strict sign.
+A value query maps the surviving location through the polynomial.
+An older receiver may reject these comparisons. The original single
+declaration remains available without `--parts`.
+
 Replay each certificate against its own declaration. Save the verified
 `{"manifest": ..., "answer": ...}` records in order, then use
 `manifest_parts_answer(&problem, &records)` or

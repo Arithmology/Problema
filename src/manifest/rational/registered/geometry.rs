@@ -195,11 +195,11 @@ pub(super) fn plane(q: &V) -> Result<Q> {
     Ok(expression(text))
 }
 
-pub(super) fn triangles(args: &[V]) -> Result<Vec<String>> {
+pub(super) fn triangles(args: &[V]) -> Result<Factors> {
     let mut pts = vec![];
     for p in op(&args[0])?.1 {
         let Some(v) = coefficients(p)? else {
-            return Ok(vec![]);
+            return Ok(Factors::default());
         };
         pts.push(v);
     }
@@ -215,7 +215,7 @@ pub(super) fn triangles(args: &[V]) -> Result<Vec<String>> {
             .map(|i| format!("{}*({}-{})", p[i][0], p[(i + 1) % 3][1], p[(i + 2) % 3][1]))
             .collect())
     );
-    let mut out = vec![];
+    let mut out = Factors::default();
     for q in &args[1..] {
         let (tag, i) = crate::triangles::query(q)?;
         let (a, b, c) = (&sides[i], &sides[(i + 1) % 3], &sides[(i + 2) % 3]);
@@ -240,9 +240,22 @@ pub(super) fn triangles(args: &[V]) -> Result<Vec<String>> {
             } else {
                 "x".into()
             };
-            out.push(format!("((x^2*{d}-{n})^2+min(0,{sign})^2+{})", zero(&d)));
+            out.split(
+                format!("((x^2*{d}-{n})^2+min(0,{sign})^2+{})", zero(&d)),
+                vec![Branch::new(vec![
+                    format!("x^2*{d}={n}"),
+                    format!("{sign}>=0"),
+                    format!("{}=0", zero(&d)),
+                ])],
+            );
         } else {
-            out.push(format!("((x*{d}-{n})^2+{})", zero(&d)))
+            out.split(
+                format!("((x*{d}-{n})^2+{})", zero(&d)),
+                vec![Branch::new(vec![
+                    format!("x*{d}={n}"),
+                    format!("{}=0", zero(&d)),
+                ])],
+            );
         }
     }
     Ok(out)

@@ -1,20 +1,20 @@
 use super::*;
 use algebra::derivative;
 
-pub(super) fn derivatives(args: &[V], vars: &mut V) -> Result<Vec<String>> {
+pub(super) fn derivatives(args: &[V], vars: &mut V) -> Result<Factors> {
     let Some(mut cs) = coefficients(&args[0])? else {
-        return Ok(vec![]);
+        return Ok(Factors::default());
     };
     while cs.last().is_some_and(|c| c.0.is_zero()) {
         cs.pop();
     }
-    let mut out = vec![];
+    let mut out = Factors::default();
     for q in &args[1..] {
         let (tag, _) = op(q)?;
         match tag {
             "differentiate" => {
                 if let Some(x) = fractions::eval(&q[2])? {
-                    out.push(format!(
+                    out.scalar(format!(
                         "(x-({}))",
                         derivative(&cs, fixed(&q[1])?, &scalar(&x))
                     ));
@@ -23,7 +23,7 @@ pub(super) fn derivatives(args: &[V], vars: &mut V) -> Result<Vec<String>> {
             "tangent" => {
                 if let (Some(a), Some(b)) = (fractions::eval(&q[1])?, fractions::eval(&q[2])?) {
                     let a = scalar(&a);
-                    out.push(format!(
+                    out.scalar(format!(
                         "(x-({})-({})*({}-{a}))",
                         derivative(&cs, 0, &a),
                         derivative(&cs, 1, &a),
@@ -33,7 +33,7 @@ pub(super) fn derivatives(args: &[V], vars: &mut V) -> Result<Vec<String>> {
             }
             "stationary" => {
                 if cs.len() > 1 {
-                    out.push(format!("(0*x+{})", derivative(&cs, 1, "x")));
+                    out.scalar(format!("(0*x+{})", derivative(&cs, 1, "x")));
                 }
             }
             _ => {
@@ -41,9 +41,14 @@ pub(super) fn derivatives(args: &[V], vars: &mut V) -> Result<Vec<String>> {
                 // A reciprocal witness enforces strict sign without an epsilon.
                 let at = if tag.ends_with("values") { "y" } else { "x" };
                 let mut tests = vec![];
-                if at == "y" {
-                    tests.push(format!("(x-({}))^2", derivative(&cs, 0, at)));
-                }
+                let mut vanish = vec![];
+                let image = if at == "y" {
+                    let value = derivative(&cs, 0, at);
+                    tests.push(format!("(x-({value}))^2"));
+                    value
+                } else {
+                    at.to_string()
+                };
                 for k in 1..cs.len() {
                     let v = derivative(&cs, k, at);
                     if k % 2 == 0 {
@@ -52,11 +57,19 @@ pub(super) fn derivatives(args: &[V], vars: &mut V) -> Result<Vec<String>> {
                         }
                         vars["z"] = j!("rational");
                         let sign = if tag.starts_with("min") { "1" } else { "(-1)" };
-                        out.push(format!(
-                            "({}+(z*max(0,{sign}*({v}))-1)^2+0*x)",
-                            tests.join("+")
-                        ));
+                        // Exists z with z*max(0,u)=1 exactly when u>0.
+                        let mut constraints = vanish.clone();
+                        constraints.push(format!("{sign}*({v})>0"));
+                        out.split(
+                            format!("({}+(z*max(0,{sign}*({v}))-1)^2+0*x)", tests.join("+")),
+                            vec![Branch {
+                                coordinate: at,
+                                constraints,
+                                image: image.clone(),
+                            }],
+                        );
                     }
+                    vanish.push(format!("({v})=0"));
                     tests.push(format!("({v})^2"));
                 }
             }
@@ -188,15 +201,15 @@ pub(super) fn quotients(qs: &[V], vars: &mut V) -> Result<Vec<String>> {
     Ok(out)
 }
 
-pub(super) fn piecewise(args: &[V]) -> Result<Vec<String>> {
+pub(super) fn piecewise(args: &[V]) -> Result<Factors> {
     let (Some(a), Some(b)) = (fractions::eval(&args[0])?, fractions::eval(&args[1])?) else {
-        return Ok(vec![]);
+        return Ok(Factors::default());
     };
     let mut knots = vec![];
     let mut scale = a.1.lcm(&b.1);
     for v in op(&args[2])?.1 {
         let Some(row) = coefficients(v)? else {
-            return Ok(vec![]);
+            return Ok(Factors::default());
         };
         for f in &row {
             scale = scale.lcm(&f.1);
@@ -221,7 +234,7 @@ pub(super) fn piecewise(args: &[V]) -> Result<Vec<String>> {
         intercept -= &l * &c;
         *jumps.entry(c).or_default() += r - l;
     }
-    let mut out = vec![];
+    let mut out = Factors::default();
     for q in &args[3..] {
         let Some(y) = fractions::eval(&q[1])? else {
             continue;
@@ -229,25 +242,56 @@ pub(super) fn piecewise(args: &[V]) -> Result<Vec<String>> {
         let (mut m, mut b) = (slope.clone(), intercept.clone());
         let mut lo = None;
         let mut flats = vec![];
+        let mut flat_tests = vec![];
         let mut points = vec![];
+        let mut intervals = vec![];
         let tag = string(&q[0])?;
         for hi in jumps.keys().map(Some).chain([None]) {
-            let offset = format!("({}*{}-{}^2*{})", lit(&b), y.1, scale, lit(&y.0));
+            // Clearing the common grid can produce much wider coefficients
+            // than any single input. Use the exact integer writer in parts.
+            let difference = |show: fn(&Z) -> String| {
+                format!(
+                    "({}*{}-{}^2*{})",
+                    show(&b),
+                    show(&y.1),
+                    show(&scale),
+                    show(&y.0)
+                )
+            };
+            let offset = difference(lit);
+            let delta = difference(coefficient);
             if m.is_zero() {
                 if let ("starts", Some(c), _) | ("ends", _, Some(c)) = (tag, lo, hi) {
-                    out.push(format!("((x*{scale}-{})^2+{offset}^2)", lit(c)));
+                    out.split(
+                        format!("((x*{scale}-{})^2+{offset}^2)", lit(c)),
+                        vec![Branch::new(vec![
+                            format!("x*{}={}", coefficient(&scale), coefficient(c)),
+                            format!("{delta}=0"),
+                        ])],
+                    );
                 }
                 if (tag != "lefttail" || lo.is_none()) && (tag != "righttail" || hi.is_none()) {
-                    flats.push(nonzero(&offset))
+                    flats.push(nonzero(&offset));
+                    flat_tests.push(nonzero(&delta));
                 }
             } else if matches!(tag, "points" | "roots") {
-                let mut tests = vec![format!("({}*{scale}*{}*x+{offset})^2", lit(&m), y.1)];
+                let line = format!("{}*{scale}*{}*x+{offset}", lit(&m), y.1);
+                let mut tests = vec![format!("({line})^2")];
+                let grid = coefficient(&scale);
+                let mut constraints = vec![format!(
+                    "{}*{grid}*{}*x+{delta}=0",
+                    coefficient(&m),
+                    coefficient(&y.1)
+                )];
                 if let Some(c) = lo {
-                    tests.push(format!("min(0,x*{scale}-{})^2", lit(c)))
+                    tests.push(format!("min(0,x*{scale}-{})^2", lit(c)));
+                    constraints.push(format!("x*{grid}>={}", coefficient(c)));
                 }
                 if let Some(c) = hi {
-                    tests.push(format!("max(0,x*{scale}-{})^2", lit(c)))
+                    tests.push(format!("max(0,x*{scale}-{})^2", lit(c)));
+                    constraints.push(format!("x*{grid}<={}", coefficient(c)));
                 }
+                intervals.push(Branch::new(constraints));
                 points.push(format!("({})", sum(tests)));
             }
             if let Some(c) = hi {
@@ -256,13 +300,32 @@ pub(super) fn piecewise(args: &[V]) -> Result<Vec<String>> {
             }
             lo = hi;
         }
-        let absent = flats
-            .into_iter()
-            .fold("1".to_string(), |a, b| product(&a, &b));
+        let absence = |tests: Vec<String>| {
+            tests
+                .into_iter()
+                .fold("1".to_string(), |a, b| product(&a, &b))
+        };
+        let absent = absence(flats);
+        let finite = absence(flat_tests);
         match tag {
-            "points" => out.extend(points),
-            "roots" if !points.is_empty() => out.push(format!("({}+1-{absent})", points.join("*"))),
-            "flat" | "lefttail" | "righttail" => out.push(format!("(x-1+{absent})")),
+            "points" => {
+                for (p, b) in points.into_iter().zip(intervals) {
+                    out.split(p, vec![b]);
+                }
+            }
+            "roots" if !points.is_empty() => {
+                // A flat solution interval suppresses the entire finite root set.
+                if finite != "1" {
+                    for b in &mut intervals {
+                        b.constraints.push(format!("{finite}=1"));
+                    }
+                }
+                out.split(format!("({}+1-{absent})", points.join("*")), intervals);
+            }
+            "flat" | "lefttail" | "righttail" => out.split(
+                format!("(x-1+{absent})"),
+                vec![Branch::new(vec![format!("(x-1+{finite})=0")])],
+            ),
             _ => (),
         }
     }
@@ -324,13 +387,13 @@ pub(super) fn divisors(qs: &[V]) -> Result<Vec<String>> {
     Ok(out)
 }
 
-pub(super) fn radicals(args: &[V]) -> Result<Vec<String>> {
+pub(super) fn radicals(args: &[V]) -> Result<Factors> {
     let Some(Fraction(num, den)) = fractions::eval(&args[0])?.filter(|x| !x.0.is_negative()) else {
-        return Ok(vec![]);
+        return Ok(Factors::default());
     };
     let m = num * &den;
     let get = |v| crate::radicals::evaluate(v, &m, &den, 1);
-    let mut out = vec![];
+    let mut out = Factors::default();
     for q in &args[1..] {
         let Some(mut v) = get(&q[1])? else { continue };
         if q[0] == "compare" {
@@ -340,12 +403,20 @@ pub(super) fn radicals(args: &[V]) -> Result<Vec<String>> {
         let (a, b, h) = (lit(&v.a), lit(&v.b), lit(&v.h));
         let norm = format!("({a}^2-{m}*{b}^2)");
         let sign = |z: &str| format!("min(1,max(-1,{z}))");
+        if q[0] == "value" {
+            let eq = format!("(x*{h}-{a})^2-{m}*{b}^2");
+            let sign = format!("(x*{h}-{a})*{b}");
+            out.split(
+                format!("(({eq})^2+min(0,{sign})^2)"),
+                vec![Branch::new(vec![format!("{eq}=0"), format!("{sign}>=0")])],
+            );
+            continue;
+        }
         out.push(match string(&q[0])? {
             "constant" => format!("(x*{h}-{a})"),
             "coefficient" => format!("(x*{h}-{b}*{den})"),
             "norm" => format!("(x*{h}^2-{norm})"),
             "trace" => format!("(x*{h}-2*{a})"),
-            "value" => format!("(((x*{h}-{a})^2-{m}*{b}^2)^2+min(0,(x*{h}-{a})*{b})^2)"),
             _ => {
                 let s = if m.is_zero() || v.b.is_zero() {
                     sign(&a)
@@ -361,15 +432,15 @@ pub(super) fn radicals(args: &[V]) -> Result<Vec<String>> {
     Ok(out)
 }
 
-pub(super) fn spectrum(args: &[V]) -> Result<Vec<String>> {
+pub(super) fn spectrum(args: &[V]) -> Result<Factors> {
     let Some(p) = crate::spectrum::Plane::new([&args[0][1], &args[0][2]])? else {
-        return Ok(vec![]);
+        return Ok(Factors::default());
     };
     let (a, b, c, d, s) = (lit(&p.a), lit(&p.b), lit(&p.c), lit(&p.d), &p.scale);
     let poly = |z: &str| format!("(({z}-{a})*({z}-{d})-{b}*{c})");
     let scalar = p.a == p.d && p.b.is_zero() && p.c.is_zero();
     let roots = p.roots();
-    let mut out = vec![];
+    let mut out = Factors::default();
     for q in &args[1..] {
         let tag = string(&q[0])?;
         if tag == "eigenvalues" {
@@ -417,11 +488,17 @@ pub(super) fn spectrum(args: &[V]) -> Result<Vec<String>> {
             continue;
         }
         if tag == "diagonal" {
-            let f = if q[1] == 0 { "max" } else { "min" };
-            out.push(format!(
-                "({}^2+{f}(0,2*x*{s}-{a}-{d})^2)",
-                poly(&format!("x*{s}"))
-            ));
+            let (f, op) = if q[1] == 0 {
+                ("max", "<=")
+            } else {
+                ("min", ">=")
+            };
+            let eq = poly(&format!("x*{s}"));
+            let half = format!("2*x*{s}-{a}-{d}");
+            out.split(
+                format!("({eq}^2+{f}(0,{half})^2)"),
+                vec![Branch::new(vec![format!("{eq}=0"), format!("{half}{op}0")])],
+            );
             continue;
         }
         let cols = if scalar {
