@@ -250,7 +250,7 @@ fn sign(xs: &[(Fraction, bool)], x: &Fraction) -> i8 {
     value
 }
 
-fn compile<'a>(v: &'a V, cuts: &mut Vec<Fraction>) -> Result<Option<Predicate<'a>>> {
+pub(crate) fn compile<'a>(v: &'a V, cuts: &mut Vec<Fraction>) -> Result<Option<Predicate<'a>>> {
     Ok(Some(match op(v)? {
         ("line", []) => Box::new(|_| true),
         ("not", [p]) => {
@@ -318,7 +318,7 @@ fn compile<'a>(v: &'a V, cuts: &mut Vec<Fraction>) -> Result<Option<Predicate<'a
 
 // Even indices represent open cells, odd indices their separating points.
 // Use a mediant in each bounded open cell and unit offsets on both tails.
-fn samples(cuts: &[Fraction]) -> Result<Vec<Fraction>> {
+pub(crate) fn samples(cuts: &[Fraction]) -> Result<Vec<Fraction>> {
     let mut points = vec![];
     for (i, t) in cuts.iter().enumerate() {
         let sample = if i == 0 {

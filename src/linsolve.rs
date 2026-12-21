@@ -138,7 +138,7 @@ fn subtract(x: &Fraction, c: &Fraction, y: &Fraction) -> Result<Fraction> {
 
 // Reduce the augmented system [b | A] in place. Each pivot column
 // contains a single 1 after reduction. All nonpivot rows have A = 0.
-fn reduce(rows: &mut [Row], n: usize) -> Result<(Vec<Option<usize>>, usize)> {
+pub(crate) fn reduce(rows: &mut [Row], n: usize) -> Result<(Vec<Option<usize>>, usize)> {
     let mut pivots = vec![None; n];
     let mut rank = 0;
     for (j, slot) in pivots.iter_mut().enumerate() {

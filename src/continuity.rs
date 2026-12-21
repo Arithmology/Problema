@@ -13,7 +13,7 @@ pub(crate) const OPERATORS: &[&str] = &[
     "uniformvalue",
 ];
 
-enum Query<'a> {
+pub(crate) enum Query<'a> {
     Join(&'a V, Option<&'a V>, &'a [V]),
     Sequence {
         uniform: bool,
@@ -25,7 +25,7 @@ enum Query<'a> {
     },
 }
 
-fn parse(v: &V) -> Result<Query<'_>> {
+pub(crate) fn parse(v: &V) -> Result<Query<'_>> {
     Ok(match op(v)? {
         ("extendat", [a, fs @ ..]) if (1..=2).contains(&fs.len()) => Query::Join(a, None, fs),
         ("continuousat", [a, z, fs @ ..]) if (1..=2).contains(&fs.len()) => {

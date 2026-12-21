@@ -152,14 +152,14 @@ fn div(a: &Fraction, b: &Fraction) -> Result<Fraction> {
     ratio(&a.0 * &b.1, &a.1 * &b.0)
 }
 
-struct Knot {
-    x: Fraction,
-    before: Fraction,
-    after: Fraction,
-    slope: Fraction,
+pub(crate) struct Knot {
+    pub(crate) x: Fraction,
+    pub(crate) before: Fraction,
+    pub(crate) after: Fraction,
+    pub(crate) slope: Fraction,
 }
 
-fn sweep(parts: &[V]) -> Result<Vec<Knot>> {
+pub(crate) fn sweep(parts: &[V]) -> Result<Vec<Knot>> {
     // At each breakpoint record the jump and change in density.
     let mut events = Map::new();
     for r in parts {

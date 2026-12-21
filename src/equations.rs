@@ -14,7 +14,7 @@ fn coefficients(v: &V) -> Result<&[V]> {
     Ok(cs)
 }
 
-fn operands(v: &V) -> Result<(&str, [&[V]; 4])> {
+pub(crate) fn operands(v: &V) -> Result<(&str, [&[V]; 4])> {
     let (kind @ ("rational" | "integral" | "infinite"), [left, right]) = op(v)? else {
         bail!("expected an equation between two quotients")
     };
@@ -84,7 +84,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     Ok(format!("(Equation.reading [{}])", rows.join(", ")))
 }
 
-fn convolution(p: &[Z], q: &[Z], subtract: bool, out: &mut Vec<Z>) {
+pub(crate) fn convolution(p: &[Z], q: &[Z], subtract: bool, out: &mut Vec<Z>) {
     if p.is_empty() {
         return;
     }
@@ -101,7 +101,7 @@ fn convolution(p: &[Z], q: &[Z], subtract: bool, out: &mut Vec<Z>) {
     }
 }
 
-fn divisors(c: &Z, trials: &mut usize) -> Result<Vec<u32>> {
+pub(crate) fn divisors(c: &Z, trials: &mut usize) -> Result<Vec<u32>> {
     let n = c
         .abs()
         .to_u32()

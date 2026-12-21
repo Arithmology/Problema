@@ -8,6 +8,7 @@ mod integer;
 mod rational;
 
 pub use answer::manifest_answer;
+pub(crate) use rational::registered;
 
 /// Declare a question for Nietslov. Reject unsupported reductions atomically.
 pub fn manifest(problem: &V) -> Result<V> {

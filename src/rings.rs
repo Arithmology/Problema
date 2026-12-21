@@ -45,15 +45,15 @@ fn subset(v: &V, n: usize) -> Result<Vec<usize>> {
     collect(xs.iter().map(|x| index_of(x, n)))
 }
 
-struct Tables {
-    zero: usize,
-    one: usize,
-    add: Vec<Vec<usize>>,
-    mul: Vec<Vec<usize>>,
-    ideal: Vec<bool>,
+pub(crate) struct Tables {
+    pub(crate) zero: usize,
+    pub(crate) one: usize,
+    pub(crate) add: Vec<Vec<usize>>,
+    pub(crate) mul: Vec<Vec<usize>>,
+    pub(crate) ideal: Vec<bool>,
 }
 
-fn data(e: &V) -> Result<(Tables, &[V])> {
+pub(crate) fn data(e: &V) -> Result<(Tables, &[V])> {
     let ("rings", [ring, ideal, qs @ ..]) = op(e)? else {
         bail!("expected a ring and a subset")
     };
@@ -193,7 +193,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 }
 
 impl Tables {
-    fn ring(&self) -> bool {
+    pub(crate) fn ring(&self) -> bool {
         let (a, m) = (&self.add, &self.mul);
         let n = a.len();
         // Each additive translation has to permute the carrier.
@@ -214,7 +214,7 @@ impl Tables {
         })
     }
 
-    fn two_sided(&self) -> bool {
+    pub(crate) fn two_sided(&self) -> bool {
         let i = &self.ideal;
         i[self.zero]
             && (0..i.len()).filter(|&x| i[x]).all(|x| {
@@ -223,12 +223,12 @@ impl Tables {
             })
     }
 
-    fn label(&self, q: &V) -> Result<Option<usize>> {
+    pub(crate) fn label(&self, q: &V) -> Result<Option<usize>> {
         Ok(fractions::eval(q)?
             .and_then(|Fraction(a, b)| a.to_usize().filter(|&k| b.is_one() && k < self.add.len())))
     }
 
-    fn eval(&self, p: &V, x: usize, depth: usize) -> Result<Option<usize>> {
+    pub(crate) fn eval(&self, p: &V, x: usize, depth: usize) -> Result<Option<usize>> {
         ensure!(depth <= 8, "ring expression too deep");
         Ok(match op(p)? {
             ("indeterminate", []) => Some(x),

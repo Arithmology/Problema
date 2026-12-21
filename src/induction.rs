@@ -22,7 +22,7 @@ pub(crate) const OPERATORS: &[&str] = &[
     "positive",
 ];
 
-fn system(e: &V) -> Result<(usize, &[V], &[V])> {
+pub(crate) fn system(e: &V) -> Result<(usize, &[V], &[V])> {
     let ("induction", [s, qs @ ..]) = op(e)? else {
         bail!("expected an inductive system")
     };

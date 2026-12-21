@@ -1,11 +1,12 @@
 //! Finite rational families share the eight question operators and the
-//! release boundary. Only the two translators and candidate solver vary.
+//! release boundary. Registration requires a native manifest translation.
 use super::*;
 
 pub(crate) struct Family {
     tag: &'static str,
     pub wording: &'static str,
     pub operators: &'static [&'static str],
+    pub manifest: fn(&V, &mut V) -> Result<Vec<String>>,
     pub raw: fn(&V) -> Result<String>,
     pub reading: fn(&V) -> Result<String>,
     pub values: fn(&V) -> Result<Vec<Option<fractions::Fraction>>>,
@@ -24,6 +25,7 @@ macro_rules! family {
             tag: stringify!($module),
             wording: $module::WORDING,
             operators: $module::OPERATORS,
+            manifest: manifest::registered::$module,
             raw: $module::raw,
             reading: $module::reading,
             values: $module::values,
@@ -112,6 +114,8 @@ fn registered_examples_roundtrip() -> Result<()> {
         let example = tests::example(f.tag);
         assert_eq!(example["where"][0], f.tag);
         for p in family::expand(&example)? {
+            let doc = manifest(&p)?;
+            assert_eq!(doc["goal"], j!({"image": "x"}), "{}", f.tag);
             let text = language::render(&p)?;
             assert_eq!(language::parse(&text)?, p);
             for other in FAMILIES.iter().filter(|g| g.tag != f.tag) {

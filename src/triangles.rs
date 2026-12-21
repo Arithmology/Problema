@@ -49,7 +49,7 @@ fn vertex(v: &V) -> Result<usize> {
     }
 }
 
-fn query(q: &V) -> Result<(&str, usize)> {
+pub(crate) fn query(q: &V) -> Result<(&str, usize)> {
     match op(q)? {
         (tag @ ("area" | "signedarea" | "circumradius" | "circumradiussquared"), []) => {
             Ok((tag, 0))

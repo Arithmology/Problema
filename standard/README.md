@@ -271,7 +271,16 @@ and [runnable examples](../examples/Compositions.lean).
 3. Prove agreement with the reference. For this question profile,
    `Standard.certify` supplies the common composition argument. Any additional
    transformations need their own closure and preservation laws.
-4. Register the actual theorem signatures, test the executable behavior and
+4. For a finite rational family, add the matching translation in
+   [registered.rs](../src/manifest/rational/registered.rs). The
+   [family registry](../src/fragments.rs) binds it by module name at build
+   time. Each expression must vanish exactly on its branch of the image.
+   Return no branches for an empty image. Use only the family input, never
+   a proposed answer. The registry test checks the example, and the
+   [manifest test](../tests/manifest.rs) checks every published question.
+   Run it with `NIETSLOV=/path/to/nietslov cargo test --test manifest` to
+   compile the declarations in the receiving engine.
+5. Register the actual theorem signatures, test the executable behavior and
    regenerate the table. Preserve the earlier benchmarks and review changes
    to the denominator separately.
 

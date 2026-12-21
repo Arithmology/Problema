@@ -28,20 +28,20 @@ fn fixed(v: &V) -> Result<usize> {
         .context("expected a fixed natural number")
 }
 
-fn hole(v: &V) -> bool {
+pub(crate) fn hole(v: &V) -> bool {
     matches!(op(v), Ok(("hole", [])))
 }
 
-struct Problem<'a> {
-    n: usize,
-    tables: Vec<(usize, &'a [V])>,
-    theory: &'a [V],
-    queries: &'a [V],
-    worlds: usize,
+pub(crate) struct Problem<'a> {
+    pub(crate) n: usize,
+    pub(crate) tables: Vec<(usize, &'a [V])>,
+    pub(crate) theory: &'a [V],
+    pub(crate) queries: &'a [V],
+    pub(crate) worlds: usize,
 }
 
 impl<'a> Problem<'a> {
-    fn new(e: &'a V) -> Result<Self> {
+    pub(crate) fn new(e: &'a V) -> Result<Self> {
         let ("quantified", [size, ts, t, queries @ ..]) = op(e)? else {
             bail!("expected a finite domain, tables and theory")
         };

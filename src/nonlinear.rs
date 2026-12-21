@@ -100,7 +100,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn integer_term(v: &V) -> Result<Option<Z>> {
+pub(crate) fn integer_term(v: &V) -> Result<Option<Z>> {
     Ok(fractions::eval(v)?.and_then(|x| x.1.is_one().then_some(x.0)))
 }
 
@@ -108,7 +108,7 @@ fn whole(n: impl Into<Z>) -> Option<Fraction> {
     Some(Fraction(n.into(), Z::one()))
 }
 
-fn roots(a: Z, b: Z, c: Z) -> Vec<Z> {
+pub(crate) fn roots(a: Z, b: Z, c: Z) -> Vec<Z> {
     if a.is_zero() {
         return if !b.is_zero() && c.is_multiple_of(&b) {
             vec![-c / b]
@@ -137,7 +137,7 @@ fn roots(a: Z, b: Z, c: Z) -> Vec<Z> {
 
 type Conic = [Z; 6];
 
-fn residual([a, b, c, d, e, f]: &Conic, u: &Z, v: &Z) -> Z {
+pub(crate) fn residual([a, b, c, d, e, f]: &Conic, u: &Z, v: &Z) -> Z {
     (a * u + b * v + d) * u + (c * v + e) * v - f
 }
 

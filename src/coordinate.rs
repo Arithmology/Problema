@@ -196,7 +196,7 @@ fn cross([x, y, w]: Triple, [u, v, t]: Triple) -> Triple {
     [&y * &t - &w * &v, &w * &u - &x * &t, x * v - y * u]
 }
 
-fn pair(e: &V) -> Result<Option<Triple>> {
+pub(crate) fn pair(e: &V) -> Result<Option<Triple>> {
     let ("xy", [x, y]) = op(e)? else {
         bail!("invalid point")
     };
@@ -225,7 +225,7 @@ fn axis(p: &V, r: Option<&V>, q: &V, s: Option<&V>) -> Result<Option<Triple>> {
         .map(|(([a, b, c], d), ([u, v, w], t))| [a * &t - u * &d, b * &t - v * &d, c * t - w * d]))
 }
 
-fn locus(e: &V) -> Result<Option<Triple>> {
+pub(crate) fn locus(e: &V) -> Result<Option<Triple>> {
     Ok(match op(e)? {
         ("line", [a, b, c]) => {
             let (Some(a), Some(b), Some(c)) = (
@@ -244,7 +244,7 @@ fn locus(e: &V) -> Result<Option<Triple>> {
     })
 }
 
-fn construct(e: &V) -> Result<Option<Triple>> {
+pub(crate) fn construct(e: &V) -> Result<Option<Triple>> {
     Ok(match op(e)? {
         ("xy", _) => pair(e)?,
         ("midpoint", [p, q]) => pair(p)?

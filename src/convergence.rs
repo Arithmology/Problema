@@ -23,7 +23,7 @@ fn exponent(k: &V) -> Result<u32> {
     Ok(n as u32)
 }
 
-fn request(q: &V) -> Result<(bool, bool, &[V])> {
+pub(crate) fn request(q: &V) -> Result<(bool, bool, &[V])> {
     let (test, q) = match op(q)? {
         ("converges", [inner]) => (true, inner),
         _ => (false, q),

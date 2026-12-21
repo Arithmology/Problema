@@ -1,6 +1,7 @@
 //! Request the exact image of a single rational coordinate. Products encode
 //! unions, so neither repeated observations nor multiple witnesses add values.
 use super::*;
+pub(crate) mod registered;
 mod statistics;
 
 pub(super) fn image(e: &V) -> Result<V> {
@@ -11,40 +12,16 @@ pub(super) fn image(e: &V) -> Result<V> {
             .map(|x| format!("{x}=0"))
             .collect()
     } else {
-        let terms = if e[0] == "values" {
-            collect(op(e)?.1.iter().map(term))?
-        } else {
-            ensure!(
-                matches!(
-                    e[0].as_str(),
-                    Some("estimation" | "regression" | "probabilities" | "moments")
-                ),
-                "no native manifest translation for {}",
-                e[0]
-            );
-            statistics::observations(e)?
-        };
-        let mut factors = vec![];
-        let mut bytes = 0;
-        for Q(n, d) in terms {
-            // A zero denominator must give a nonzero constant polynomial,
-            // even in the indeterminate 0/0 case.
-            if d == "0" {
-                continue;
+        let factors = match e[0].as_str() {
+            Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?,
+            Some("regression" | "probabilities" | "moments") => {
+                image_factors(statistics::observations(e)?)?
             }
-            let f = if d == "1" {
-                format!("(x-{n})")
-            } else if d.bytes().all(|c| c.is_ascii_digit())
-                || n.parse::<Z>().is_ok_and(|x| !x.is_zero())
-            {
-                format!("(x*{d}-{n})")
-            } else {
-                format!("(x*{d}-({}*{n}+{}))", nonzero(&d), zero(&d))
-            };
-            bytes += f.len();
-            ensure!(bytes <= 1_900_000, "rational image exceeds manifest limits");
-            factors.push(f);
-        }
+            _ => {
+                let f = fragments::find(e).context("unregistered rational family")?;
+                (f.manifest)(e, &mut vars)?
+            }
+        };
         vec![if factors.is_empty() {
             "0*x+1=0".into()
         } else {
@@ -52,6 +29,31 @@ pub(super) fn image(e: &V) -> Result<V> {
         }]
     };
     Ok(j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}}))
+}
+
+fn image_factors(terms: Vec<Q>) -> Result<Vec<String>> {
+    let mut factors = vec![];
+    let mut bytes = 0;
+    for Q(n, d) in terms {
+        // A zero denominator must give a nonzero constant polynomial,
+        // even in the indeterminate 0/0 case.
+        if d == "0" {
+            continue;
+        }
+        let f = if d == "1" {
+            format!("(x-{n})")
+        } else if d.bytes().all(|c| c.is_ascii_digit())
+            || n.parse::<Z>().is_ok_and(|x| !x.is_zero())
+        {
+            format!("(x*{d}-{n})")
+        } else {
+            format!("(x*{d}-({}*{n}+{}))", nonzero(&d), zero(&d))
+        };
+        bytes += f.len();
+        ensure!(bytes <= 1_900_000, "rational image exceeds manifest limits");
+        factors.push(f);
+    }
+    Ok(factors)
 }
 
 // A term is an integer expression divided by a nonnegative integer
