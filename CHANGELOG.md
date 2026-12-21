@@ -5,6 +5,11 @@
 ### 2026-12-21
 
 - Added ten [composable families](standard/README.md#typed-proofs) for
+  triangle measurements, trigonometric identities and equations,
+  limits, differentiation, integration, convergence, groups, rings
+  and fields. Edition 20 adds 607 checks and preserves all 3,041 earlier results.
+
+- Added ten [composable families](standard/README.md#typed-proofs) for
   integer regions, projections, divisibility, nonlinear systems, rational
   equations, triangular systems, plane geometry, radicals, inequalities
   and piecewise equations. Edition 19 adds 623 checks and preserves all 2,418 earlier results.

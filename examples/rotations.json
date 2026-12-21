@@ -1,0 +1,11 @@
+{
+  "parameters": {"n": [1,2,4]},
+  "where": ["rotations",["closed",["div",1,4],["div","$n",4]],
+    ["eq",["sin",1,0],["sin",0,0]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div",1,2]}
+  ]
+}

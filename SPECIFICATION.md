@@ -1358,6 +1358,242 @@ all finite input lists. The [Rust candidate](src/piecewise.rs) sweeps
 sorted changes of slope using a common integer scale. Lean and Nanoda
 check the resulting certificates.
 
+**Triangle measurements.** The [reference](Problema/Triangle.lean)
+takes an optional ordered triple in $\mathbb Q^2$ and a finite list of
+measurements. Cycle the selected vertex to $A$. Write $a,b,c$ for the
+squared lengths opposite $A,B,C$ and $D$ for signed twice-area.
+The angle is represented by a rational unit pair $(x,y)$ with
+$2rx=b+c-a$ and $ry=|D|$ for some positive rational $r$.
+`Triangle.direction_exact` derives $r^2=bc$ and checks a single rational
+square root. The cosine is $x$ and the sine is $y$. Tangent and cotangent
+use the ratios of $2|D|$ and $b+c-a$ directly. Zero denominators give no
+value. The spread $D^2/(bc)$ and its complement remain available even
+when the unit pair is irrational. `Triangle.sine_squared` connects these
+representations and `Triangle.sine_law` relates spreads at two vertices.
+For rational side lengths, `Triangle.cosine_law` and `Triangle.sines`
+recover the usual cosine and sine laws.
+
+`Triangle.height_exact` proves that $D^2/a$ is the minimum squared
+distance to the opposite line for $a\ne0$. `Triangle.radius_exact`
+identifies $abc/(4D^2)$ with squared distance to a unique equidistant
+point, which exists exactly when $D\ne0$. Lengths require nonnegative
+rational roots. `Triangle.exact` proves agreement on all queries, including
+missing coordinates. The [candidate solver](src/triangles.rs) clears
+coordinate denominators, computes integer quadrances and tests reduced
+squares separately. Every release requires Lean and Nanoda replay.
+
+**Trigonometric identities.** Each angle is a rational unit complex number
+$z=c+is$, where $c^2+s^2=1$. The [reference](Problema/TrigIdentity.lean)
+interprets addition by the sine and cosine addition laws. The two components
+of $\chi_k(z)=\prod_j z_j^{k_j}$ give the cosine and sine of the signed
+integer combination of angles. Negative powers use conjugation. Identity
+quantifies over every independent assignment of rational unit points.
+An offset $r$ must satisfy $P(z)-Q(z)=r$ on that entire domain. Evaluation
+uses the original expression at a supplied tuple of unit points.
+
+The checker replaces cosine by $(\chi_k+\chi_{-k})/2$ and sine by
+$(\chi_k-\chi_{-k})/(2i)$. It multiplies by convolution and groups equal
+frequencies. The point $(3+4i)/5$ has infinite order because the imaginary
+numerator of its positive $m$th power over $5^m$ is 4 modulo 5.
+Consequently any two frequencies differ on some rational assignment.
+Translating a vanishing sum and subtracting a scaled copy eliminates one
+frequency at a time. `TrigIdentity.independent` proves that every grouped
+coefficient must vanish. `Expr.identity_iff` and `Expr.counterexample`
+give equivalence and existence of a separating point on failure.
+`Expr.offset_iff` checks the only possible offset, obtained at the origin.
+`TrigIdentity.exact` proves all query results agree with the reference.
+The [Rust solver](src/trigpoly.rs) independently uses real product-to-sum
+formulas. The formal domain excludes irrational circle coordinates.
+
+**Periodic sine and cosine equations.** The [reference](Problema/Rotation.lean)
+specifies the strictly increasing list of all rational turns satisfying the
+endpoint tests and every equation. Each side is a sine or cosine of $ax+b$.
+For cosine the reference compares the shorter arc to turn zero. For sine
+it first subtracts a quarter turn. `Rotation.Problem.unit_circle` proves
+agreement with coordinate equality in every unit-circle model over a field
+with reflection symmetry, the quarter-turn law and points equal precisely
+modulo whole turns. This requires no numerical trigonometric evaluations.
+
+`Rotation.arc_eq` proves that two such projections agree exactly when the
+sum or difference of their adjusted phases is integral. `Equation.period`
+proves invariance under every shift advancing both angles by whole turns.
+Unequal absolute rates in the first equation make both branch slopes
+nonzero. The checker uses ceilings and floors of the two endpoint images
+to bound the integers, solves each affine equation, tests open ends and
+all further equations, and inserts roots in strict order. `Problem.coverage`
+and `Problem.roots_exact` cover both signs of each slope. `Rotation.exact`
+establishes list equality even when the branches share roots.
+
+Lean allows any rational rates meeting the first-pair condition. The
+CLI fixes the first two rates to integer literals and accepts rational
+terms elsewhere. Undefined inputs give the empty set. All eight roles
+concern distinct roots. The [Rust solver](src/rotations.rs) clears
+denominators and checks each candidate by Euclidean remainders. Lean
+and Nanoda check the certificates.
+
+**Function limits.** Each `approach` query selects the left side, right
+side or both sides of a rational point $a$. A polynomial quotient on
+each side gives a partial function $f(a+h)$. The
+[reference](Problema/FunctionLimit.lean) asks for $z$ such that for every
+rational $\varepsilon>0$ there is a rational $\delta>0$ for which every
+rational offset $h$ on the selected side with $0<|h|<\delta$ has a
+defined value satisfying $|f(a+h)-z|<\varepsilon$.
+
+`FunctionLimit.shift_eq` translates coefficients to the offset variable.
+On a punctured neighborhood the strict inequality
+$|P-zQ|<\varepsilon|Q|$ enforces $Q\ne0$ and allows cancellation of
+common powers of $h$. A coefficient bound on $|h|<1$ proves that
+$P(0)=zQ(0)$ is necessary and, when $Q(0)\ne0$, sufficient after
+cancellation. `FunctionLimit.rational_limit` proves this decision for
+each quotient, including the zero denominator. `FunctionLimit.both_iff`
+combines two one-sided limits using the smaller radius.
+`FunctionLimit.Query.limit_iff` and `FunctionLimit.exact` give agreement
+for every query and every finite list. The [Rust solver](src/approach.rs)
+compares successive formal derivatives at $a$ using exact fractions.
+The [interface](GUIDE.md#function-limits) covers finite limits at finite
+points on the rational line.
+
+**Polynomial derivatives and strict local extrema.** For $P\in\mathbb Q[t]$,
+[`Derivative.HasDerivative`](Problema/Derivative.lean) requires a two-sided
+$\varepsilon$–$\delta$ limit of $(P(a+h)-P(a))/h$ along nonzero rational
+increments. Translating $P$ gives $P(a+h)-P(a)=hQ(h)$ exactly.
+Continuity at zero and uniqueness of the limit identify $Q(0)$ with
+the symbolic derivative evaluated at $a$ (`derivative_iff`). The theorem
+`iterate` extends this to every order, starting at order zero with $P$.
+The tangent query evaluates $P(a)+P'(a)(b-a)$.
+
+For nonconstant $P$, `stationary_iff` identifies the result with every
+rational point of derivative zero by the rational root theorem. For
+constants this infinite list is undefined. A strict local extremum
+compares $P(a)$ with all $P(a\pm h)$ for sufficiently small positive
+rational $h$. The first nonzero term of $hQ(h)$ determines both signs,
+including when $P''(a)=0$. Theorems `fermat` and `extrema_iff` prove that
+filtering the stationary points this way finds exactly the strict local
+extrema. A constant has none. Queries may return locations or their
+images under $P$.
+
+`Derivative.exact` proves agreement for every finite list, including
+undefined data. The [Rust solver](src/derivatives.rs) evaluates monomials
+using falling factorials and classifies stationary points by the first
+nonzero higher derivative. Lean and Nanoda check the certificates.
+
+**Polynomial integrals.** The [reference](Problema/Integral.lean) defines
+a signed Riemann integral over the rationals. For $a\le b$ and every
+positive rational tolerance, all finite tagged partitions of sufficiently
+small mesh must give sums within that tolerance of the result. Endpoints,
+tags and values are rational. `Integral.partition` constructs a partition
+for every positive mesh bound. `Integral.unique` proves uniqueness.
+Reversing the endpoints changes the sign.
+
+For $P(x)=\sum_k c_kx^k$ the solver evaluates
+$F_C(x)=C+\sum_k c_kx^{k+1}/(k+1)$ by Horner's rule.
+`Integral.antiderivative` proves $F_C'=P$ by the two-sided rational
+difference quotient. For each subinterval $[x,y]$ with tag $t$, the
+polynomial secant slope of $F_C$ differs from $P(t)$ by at most $K$
+times the mesh, with $K$ uniform on the interval. Summing the increments
+telescopes. `Integral.fundamental` bounds the total error by
+$K(b-a)$ times the mesh. `Integral.hasIntegral_iff` identifies the result
+with $F_0(b)-F_0(a)$. `Integral.additive` permits any rational split point.
+
+`Integral.exact` covers finite lists of definite integrals, primitives
+anchored at zero, sums and differences. An undefined operand excludes
+the affected result. The [Rust candidate](src/integrals.rs) clears the
+endpoint denominators and sums the signed monomial integrals. Lean and
+Nanoda check the release. The fragment excludes improper integrals
+and nonpolynomial integrands.
+
+**Sequence limits and infinite sums.** The [reference](Problema/Convergence.lean)
+defines a rational limit $L$ by $\forall\varepsilon\in\mathbb Q_{>0}\,\exists N\,\forall n\ge N,\ |u_n-L|<\varepsilon$. It applies this condition
+to the sequence itself or to the partial sums of its first $n$ terms.
+The typed input admits finite sums of $a q^i$ and any $t_i$ proved to
+tend to zero. For series the extra summand is $t_i-t_{i+1}$.
+The CLI constructs $t_i$ from sums of $a/(i+b)^k$ with $b,k>0$.
+
+Combine coefficients at equal ratios and discard zero coefficients.
+For limits every remaining ratio must satisfy $|q|<1$ or $q=1$.
+Only the constant modes contribute. For series every remaining ratio
+must satisfy $|q|<1$ and the sum is $t_0+\sum a/(1-q)$.
+`Convergence.wave_zero_iff` proves necessity for a vanishing sum of
+distinct modes by eliminating one ratio $q$ at a time with the operator
+$u_{i+1}-q u_i$. Applying the criterion to first differences detects
+divergence. The bound $r^n(1+n(1-r))\le1$ for $0\le r<1$ proves decay.
+`Convergence.evaluation` proves the exact limit equivalence and
+`Convergence.exact` covers all query lists, including convergence indicators.
+The [Rust candidate](src/convergence.rs) groups only potentially divergent
+modes. Lean and Nanoda check each release.
+
+**Finite groups.** The [reference](Problema/Group.lean) requires
+associativity, a two-sided identity and two-sided inverses for a binary
+operation on $\mathrm{Fin}\,n$. `left_iff` derives the right laws from
+the left laws and associativity by cancellation. `check_iff` proves
+that the checker finds precisely the identity of a group, including
+when the identity has a nonzero label. A label expression must equal
+the rational value of an index, as shown by `label_iff`.
+
+The subgroup generated by $A$ is the intersection of all subgroups
+containing $A$. The checker joins $x$ to $xa$ in both directions for
+$a\in A$ and adds loops for the empty word. Left translation preserves
+walks. The identity component therefore contains products and inverses,
+and every subgroup containing $A$ contains that component. `generated_iff`
+identifies the intersection with reachability computed by `Graph.paths`.
+By `subgroup_iff`, $A$ is a subgroup exactly when it contains that component.
+
+For two groups, `hom_iff` proves that preserving products suffices to
+preserve the identity and inverses. `kernel_subgroup` and `image_subgroup`
+verify the resulting subgroups. The [candidate solver](src/finitegroups.rs)
+checks associative Latin squares with an identity and iterates products
+to saturation. `Group.exact` proves checker agreement with the reference
+for arbitrary finite tables and query lists. `Standard.Groups.composable`
+transports all eight judgments on distinct defined labels, orders and
+indicators through the allowed coordinate changes.
+
+**Finite rings and quotients.** The [reference](Problema/Ring.lean)
+checks an abelian additive group, associative multiplication with identity,
+both distributive laws and a two-sided ideal $I$. It allows the zero ring
+and $I=R$. If either check fails, only the two indicators can contribute.
+For valid inputs it constructs $R/I$ by identifying $x$ and $y$ when
+$y=x+k$ for some $k\in I$. `Ring.Valid.quotient_laws` proves the induced
+operations satisfy the ring laws. `Ring.Valid.kernel` and
+`Ring.Valid.universal` identify the projection kernel with $I$ and prove
+that each unital homomorphism annihilating $I$ factors uniquely through
+the projection.
+
+The reference interprets products, sums, equations and two-sided unit
+witnesses in the quotient. `Ring.representatives` proves each class has
+one least label. The evaluator tests $x\le x+k$ for every $k\in I$ to
+find these labels. It evaluates expressions in the original ring and
+compares their values up to translation by an ideal element.
+`Ring.Expr.map` proves transport of expression values. Constants must
+denote defined source labels. The [Rust solver](src/rings.rs) computes
+coset minima and compares them directly.
+
+`Ring.exact` proves agreement for every finite table size, subset and
+query list. `Standard.Rings.complete` and `Standard.Rings.composable`
+cover all eight questions on distinct defined results, rational order
+and an optional rational upper bound through the permitted compositions.
+
+**Finite fields and extensions.** [Field.lean](Problema/Field.lean) takes two binary operations and designated
+zero and one on any finite carrier $\mathrm{Fin}\,n$. `Field.IsField`
+requires distinct identities, associativity, commutativity, distributivity,
+additive inverses and multiplicative inverses for nonzero elements.
+`Field.valid_iff` proves that checking cancellation for addition and for
+nonzero multipliers suffices in place of the two inverse axioms. An injective
+self-map of a finite subset is surjective, so the same argument derives
+zero and both inverse laws from closure under addition and multiplication
+and the presence of one (`Field.subfield_iff`).
+
+`Field.embedding_iff` proves that preserving one and both operations
+between fields forces preservation of zero and injectivity.
+`Field.Embedding.range` proves that the image is a subfield.
+`Field.Expr.Denotes` interprets a difference by $y+z=x$ and a quotient by
+$y\ne0$ and $yz=x$. A lift requires a source field, an embedding and a
+denotation in the source. `Field.Expr.correct` identifies this relation
+with evaluation by inverse search. Invalid ambient fields yield zero
+indicators and undefined expressions. `Field.exact` proves agreement on
+the entire query list. `Standard.Fields.complete` and
+`Standard.Fields.composable` cover all eight questions on distinct defined
+rational labels and indicators with an optional rational upper bound.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.

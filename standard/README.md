@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 19
+# Mathematical coverage standard · Edition 20
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -110,6 +110,11 @@ families. Each has a symbolic template covering all eight questions,
 separate completeness and composition proofs, and concrete tests of
 boundaries, composition and scale.
 
+Edition 20 preserves all 3,041 earlier checks and adds 607 across ten
+families. Each has a symbolic template covering all eight questions,
+separate completeness and composition proofs, and concrete tests of
+boundaries, composition and scale.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -209,6 +214,16 @@ publication. A successful replay can only promote an existing level 3 result.
 | [`real-algebraic`](../Problema/Radical.lean) | Arithmetic and exact comparisons in one quadratic extension with a nonnegative rational radicand, including square radicands in the formal algebra | Rational order on distinct defined results and an optional upper bound |
 | [`real-inequalities`](../Problema/SignChart.lean) | Boolean combinations of signs of factored univariate rational functions over ordered fields, with open and closed endpoints, poles and extrema | Rational order on distinct defined results and an optional upper bound |
 | [`real-absolute`](../Problema/Piecewise.lean) | Continuous piecewise affine functions with rational knots and coefficients, absolute values, isolated roots and flat intervals | Rational order on distinct defined results and an optional upper bound |
+| [`trigonometry-triangles`](../Problema/Triangle.lean) | Ordered rational plane triangles with exact rational lengths, ratios, angles represented by sine and cosine, areas and radii where defined | Rational order on distinct defined results and an optional upper bound |
+| [`trigonometry-identities`](../Problema/TrigIdentity.lean) | Polynomial expressions in sines and cosines of signed integer combinations of independent rational unit-circle points, identities and constant offsets | Rational order on distinct defined results and an optional upper bound |
+| [`trigonometry-equations`](../Problema/Rotation.lean) | Simultaneous sine and cosine equations on bounded intervals of rational turns, with affine phases and unequal absolute rates in the first equation | Rational order on distinct defined results and an optional upper bound |
+| [`calculus-limits`](../Problema/FunctionLimit.lean) | Finite left, right and two-sided limits of rational polynomial quotients at rational points, with separate left and right branches | Rational order on distinct defined results and an optional upper bound |
+| [`calculus-derivatives`](../Problema/Derivative.lean) | Iterated derivatives of univariate rational polynomials at rational points, rational stationary points and strict local extrema | Rational order on distinct defined results and an optional upper bound |
+| [`calculus-integrals`](../Problema/Integral.lean) | Oriented tagged Riemann integrals and anchored antiderivatives of polynomials over rational intervals with rational partitions | Rational order on distinct defined results and an optional upper bound |
+| [`sequence-convergence`](../Problema/Convergence.lean) | Rational limits and sums of signed geometric modes with a certified vanishing tail or a telescoping difference | Rational order on distinct defined results and an optional upper bound |
+| [`groups`](../Problema/Group.lean) | Finite multiplication tables, generated subgroups and homomorphisms with their kernels and images | Rational order on distinct defined results and an optional upper bound |
+| [`rings`](../Problema/Ring.lean) | Finite associative unital rings with two-sided ideals, quotient classes, order, units and univariate equations | Rational order on distinct defined results and an optional upper bound |
+| [`fields`](../Problema/Field.lean) | Finite field tables, nested arithmetic, subfields, embeddings and evaluation across field extensions | Rational order on distinct defined results and an optional upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
@@ -288,7 +303,7 @@ and proof sizes separately with [reformulate](../examples/reformulation/README.m
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined
-input or proposal. All 2,418 cells of the first 246 suites (editions 1–18)
+input or proposal. All 3,041 cells of the first 306 suites (editions 1–19)
 must remain matched, including probes. Only later `probe` cases can decline.
 `wrong-input`, `mismatch`, `timeout` and `unverified` fail the run at any tier.
 A stage prefix identifies earlier failures. A failed verification batch

@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["approach",
+    ["limit",1,["over",["values",-1,0,1],["values",["neg","$n"],"$n"]]],
+    ["rightlimit",0,["values",-1],["values",["when",["gt","$n",0],2]]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":"$n"}
+  ]
+}

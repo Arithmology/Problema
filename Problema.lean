@@ -46,3 +46,13 @@ import Problema.Plane
 import Problema.Radical
 import Problema.SignChart
 import Problema.Piecewise
+import Problema.Triangle
+import Problema.TrigIdentity
+import Problema.Rotation
+import Problema.FunctionLimit
+import Problema.Derivative
+import Problema.Integral
+import Problema.Convergence
+import Problema.Group
+import Problema.Ring
+import Problema.Field

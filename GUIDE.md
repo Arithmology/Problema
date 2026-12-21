@@ -294,7 +294,7 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all forty-nine families](examples/Compositions.lean).
+Run `lake env lean examples/Compositions.lean` for [all fifty-nine families](examples/Compositions.lean).
 The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
@@ -2595,6 +2595,399 @@ all-integer proof. The CLI allows 16 knots, 32 queries and at most 64
 pairs of a query and a potential cell, counting one more cell than
 the number of knots. Scalar depth is at most 12 with 127 nodes across
 the expression. Returned numerators and denominators allow 8,192 bits.
+
+## Triangle lengths and angles
+
+The rays from the origin to $(1,1)$ and $(-1,7)$ have lengths $\sqrt2$
+and $\sqrt{50}$. Their product is 10, so the sine and cosine are rational.
+This returns $4/5$, $3/5$ and $16/25$. The two irrational side lengths
+contribute no values.
+
+```json
+{
+  "where": ["triangles",
+    ["triangle",["xy",0,0],["xy",1,1],["xy",-1,7]],
+    ["side",1], ["side",2], ["sine",0], ["cosine",0], ["spread",0]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["triangles",["triangle",A,B,C],query,…]`. Each vertex is
+`["xy",x,y]` with rational expressions. A missing coordinate makes every
+measurement undefined. The fixed index $i$ is 0 for $A$, 1 for $B$ or 2 for $C$.
+
+| Query | Measurement |
+|---|---|
+| `["side",i]`, `["quadrance",i]` | Length of the opposite side and its square |
+| `["sine",i]`, `["cosine",i]`, `["tangent",i]`, `["cotangent",i]` | Interior angle ratios at vertex $i$ |
+| `["spread",i]`, `["cosinesquared",i]` | Squared sine and squared cosine |
+| `["altitude",i]`, `["altitudesquared",i]` | Distance to the opposite line and its square |
+| `["area"]`, `["signedarea"]` | Unsigned area and oriented area, positive counterclockwise |
+| `["circumradius"]`, `["circumradiussquared"]` | Radius of the unique circumcircle and its square |
+
+Two nonzero rays determine an angle, including zero and straight angles.
+A right angle has no tangent. Collinear rays have no cotangent.
+An altitude needs distinct base points. A circumcircle needs noncollinear
+vertices. Each query contributes its exact rational value when defined.
+The [family](examples/triangles.json) exercises all eight questions.
+The client accepts 64 queries, depth 12 and 127 arithmetic nodes across
+the coordinates. Reduced result integers are limited to 8,192 bits.
+
+## Trigonometric identities on the rational unit circle
+
+Does $\cos(x-y)=\cos x\cos y+\sin x\sin y$ for every permitted pair
+of angles? The answer is `[1,1]`, the rational number one.
+
+```json
+{
+  "where": ["trigpoly",2,["cos",1,-1],
+    ["identity",["add",["mul",["cos",1,0],["cos",0,1]],
+                       ["mul",["sin",1,0],["sin",0,1]]]]
+  ],
+  "ask": "unique"
+}
+```
+
+In `["trigpoly",d,P,query,…]`, each angle independently ranges over all
+rational pairs $(c,s)$ with $c^2+s^2=1$. The pair gives its cosine and
+sine. Use `["cos",k₁,…,k_d]` or `["sin",k₁,…,k_d]` for the angle
+$\sum_i k_i x_i$. An empty sum is zero. Combine these expressions and
+[rational terms](#exact-rational-values) with binary `add`, `sub`, `mul`,
+unary `neg` and `["pow",P,m]`. Division is available within scalars.
+The language uses circle coordinates throughout. It has no radian inputs,
+angle intervals or tangent.
+
+| Query | Result |
+| --- | --- |
+| `["identity",Q]` | 1 if $P=Q$ everywhere, 0 otherwise |
+| `["offset",Q]` | Constant $P-Q$ if it exists |
+| `["evaluate",["circle",c₁,s₁],…]` | $P$ at one rational unit point per angle |
+
+All eight questions apply to distinct defined results. An undefined scalar
+invalidates its expression, including a zeroth power. Otherwise power zero
+gives one. An undefined source gives no results. A missing offset, an invalid
+point or an undefined query argument omits that query. The [symbolic
+example](examples/trigpoly.json) compares $n+\sin^2 x$ with $1-\cos^2 x$.
+
+The CLI requires fixed $d$ from 0 to 8, integer frequencies of magnitude
+at most $10^{30}$ and fixed powers from 0 to 32. It allows 64 queries,
+expression depth 10 and 256 expression and scalar nodes. Each scalar allows
+depth 12 and 127 nodes. Before cancellation it allows 32 signed frequencies
+per stage, 512 frequency products and an 8,192-bit estimate for coefficients,
+comparisons and evaluations. Evaluation requires every resulting frequency
+component to have magnitude at most 40. The sum of their absolute values
+across evaluations cannot exceed 4,096. Verification may exhaust its budget.
+
+## Periodic sine and cosine equations
+
+Find the points in $[0,1)$ turns where the first and second sine harmonics
+agree and the cosine equals its value at one sixth of a turn.
+
+```json
+{
+  "where": ["rotations",["rightopen",0,1],
+    ["eq",["sin",2,0],["sin",1,0]],
+    ["eq",["cos",1,0],["cos",0,["div",1,6]]]
+  ],
+  "ask": "all"
+}
+```
+
+The first equation gives $0,1/6,1/2,5/6$. The second leaves $1/6,5/6$.
+
+Use `["rotations",interval,equation,…]`. The interval is `["closed",l,r]`
+for $[l,r]$, `["open",l,r]` for $(l,r)$, `["leftopen",l,r]` for $(l,r]$
+or `["rightopen",l,r]` for $[l,r)$. Each `["eq",u,v]` compares two sides
+of the form `["sin",a,b]` or `["cos",a,b]` at $ax+b$ turns. A zero rate
+gives a constant. The first pair of rates must be integer literals of
+different absolute values. All other inputs are [rational expressions](#exact-rational-values).
+An undefined scalar or reversed interval leaves no solutions. The eight
+questions apply to distinct rational solutions.
+
+Run `problema family examples/rotations.json --symbolic` to verify the
+[example](examples/rotations.json) for all integers. The CLI allows 1–16
+equations and 127 scalar nodes in total, with depth at most 12. Concrete
+requests allow 64 integer phases across the two branches of the first
+equation, counted before removing shared roots or open endpoints.
+The phase count times the number of equations must be at most 256.
+
+## Function limits
+
+At 1, the left branch $(x^2-1)/(x-1)$ tends to 2 and the right
+branch $3-x$ tends to 2. The unique two-sided limit is 2 even though
+the quotient has a hole at 1.
+
+```json
+{
+  "where": ["approach",
+    ["limit",1,["over",["values",-1,0,1],["values",-1,1]],["values",3,-1]]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["approach",query,…]`. Each query has the form `["limit",a,f]`
+or `["limit",a,left,right]`. Replace `limit` with `leftlimit` or
+`rightlimit` to use only that side. A single formula applies on both
+sides. Use `["values",c0,c1,…]` for $c_0+c_1x+\cdots$ and
+`["over",p,q]` for a quotient of two such polynomials. An empty
+`values` list represents zero. Points and coefficients accept
+[rational expressions](#exact-rational-values).
+
+All eight questions use the distinct finite limits on the rational line.
+Undefined points or required coefficients, identically zero denominators
+and poles give no result. A jump gives no two-sided limit. The unused
+side of a one-sided query may be undefined.
+
+The CLI allows 32 queries and 17 entries per polynomial. Across the
+queries, scalar expressions share 127 nodes with depth at most 12.
+For each list of length $m$, let $d=\max(0,m-1)$. The product of $d$
+and the point expression's node count is at most 48. The sum of
+$md/2$ over all lists is at most 512. Each reduced result has at most
+8,192 bits per component. See the [example family](examples/approach.json).
+
+## Polynomial derivatives and strict local extrema
+
+Where does $(2t-1)^4$ have a strict local minimum? Save this as
+`minimum.json` and run `problema generate minimum.json --require-coverage`.
+
+```json
+{
+  "where": ["derivatives",["values",1,-8,24,-32,16],["minima"]],
+  "ask": "unique"
+}
+```
+
+The answer is `[1,2]`. At $t=1/2$ the first three derivatives vanish.
+The positive fourth derivative gives a strict local minimum.
+
+Write `["derivatives",["values",c0,c1,...],query,...]` for
+$P(t)=c_0+c_1t+\cdots$ over the rationals. An empty coefficient list
+means zero. Coefficients and query arguments other than the order accept
+rational terms. An undefined coefficient excludes the whole polynomial.
+An undefined query argument excludes just its query.
+
+| Query | Result |
+| --- | --- |
+| `["differentiate",k,a]` | $P^{(k)}(a)$, with order zero giving $P(a)$ |
+| `["tangent",a,b]` | $P(a)+P'(a)(b-a)$ |
+| `["stationary"]` | All rational zeros of $P'$. A constant gives no finite list |
+| `["minima"]`, `["maxima"]` | All rational strict local minimum or maximum locations |
+| `["minvalues"]`, `["maxvalues"]` | Values of $P$ at those locations |
+
+The eight questions apply to the distinct defined results.
+Run `problema family examples/derivatives.json` to vary $t^3-3nt$.
+Add `--symbolic` to prove the [family](examples/derivatives.json)
+for every integer $n$.
+
+The CLI accepts up to 17 coefficients and 16 queries, fixed orders
+0 through 32 and 127 rational term nodes at depth up to 12.
+Stationary and extremum queries share the polynomial root search
+limits of 256 divisor trials and 1,024 evaluation terms.
+Computed fractions allow 8,192 bits per component.
+
+## Polynomial integrals
+
+The integral of $x^2$ from $-1$ to $2$ is $3$. Subtracting the values of
+$5+x^3/3$ at the same endpoints gives the same answer, so the result is
+unique.
+
+```json
+{
+  "where": ["integrals",
+    ["integral",-1,2,["values",0,0,1]],
+    ["sub",["primitive",5,2,["values",0,0,1]],["primitive",5,-1,["values",0,0,1]]]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["integrals",q,…]` with any of the eight
+[rational questions](#exact-rational-values). Answers range over distinct
+defined results. Write $P(x)=c_0+c_1x+\cdots$ as `p = ["values",c0,c1,…]`.
+An empty coefficient list represents zero.
+
+| Query | Value |
+|---|---|
+| `["integral",a,b,p]` | Signed integral of $P$ from $a$ to $b$ |
+| `["primitive",c,t,p]` | $c+\int_0^t P(x)\,dx$, the antiderivative with value $c$ at zero |
+| `["add",q,r]`, `["sub",q,r]` | Sum or difference of two queries |
+
+Reversing the endpoints negates the integral. Endpoints, constants and
+coefficients take rational expressions. They must all be defined, even
+on a point interval. Run `problema family examples/integrals.json --symbolic`
+to check the [example family](examples/integrals.json) for every integer $n$.
+
+The CLI allows 32 queries, 32 coefficients per polynomial, query depth 8,
+scalar depth 12 and 127 query and scalar nodes in total. For each polynomial
+the coefficient count times the combined node count of its two scalar
+arguments must be at most 192. Reduced sums and differences allow 8,192
+bits each for numerator and denominator. The [Lean proof](Problema/Integral.lean)
+covers every finite degree and arbitrary rational intervals.
+
+## Sequence limits and infinite sums
+
+The alternating geometric series with first term 3 and ratio $-1/2$
+sums to 2. The telescoping differences $4/(i+2)^2-4/(i+3)^2$ add 1.
+The unique result is $3$.
+
+```json
+{
+  "where": ["convergence",
+    ["infinitesum",["mode",3,["div",-1,2]],["telescope",4,2,2]]
+  ],
+  "ask": "unique"
+}
+```
+
+Use `["convergence",query,…]`. Each query adds its terms pointwise from
+index $i=0$. An empty list of terms denotes the zero sequence.
+
+| Query | Permitted terms |
+|---|---|
+| `["limit",term,…]` | `["mode",a,q]` for $a q^i$ and `["reciprocal",a,b,k]` for $a/(i+b)^k$ |
+| `["infinitesum",term,…]` | `["mode",a,q]` and `["telescope",a,b,k]` for $a/(i+b)^k-a/(i+1+b)^k$ |
+| `["converges",query]` | Either query above. Returns 1 for convergence and 0 for divergence |
+
+Take $0^0=1$. Equal ratios combine before the convergence test.
+A divergent limit or sum contributes no value. Undefined scalars and
+$b\le 0$ suppress the affected query, including a test. All eight
+[rational questions](#exact-rational-values) apply to the distinct
+defined results. [The example](examples/convergence.json) compares
+the limit of $1+(n/2)^i$ with the sum of $(n/2)^i$.
+
+The CLI accepts up to 32 queries with up to 16 terms each. The exponent $k$
+is a fixed integer from 1 through 16. Rational expressions for $a,b,q$
+allow depth 12 and 80 nodes in total, counting each node of $b$ with
+weight $k$. Reduced accumulators allow 8,192 bits per component.
+
+## Finite groups
+
+Parity maps the cyclic group of order four onto the group of order two.
+The kernel consists of the labels $0$ and $2$.
+
+```json
+{
+  "where": ["finitegroups",
+    ["cayley",["row",0,1,2,3],["row",1,2,3,0],["row",2,3,0,1],["row",3,0,1,2]],
+    ["kernel",["cayley",["row",0,1],["row",1,0]],["map",0,1,0,1]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["finitegroups",G,query,…]`. Each table `["cayley",["row",i,…],…]`
+has $k$ rows of $k$ fixed labels from $0$ through $k-1$. Row $x$, column
+$y$ gives $xy$. The checker finds the identity. Only `["isgroup"]`
+contributes a result when the source fails the group axioms.
+
+| Query | Result |
+| --- | --- |
+| `["isgroup"]`, `["abelian"]` | Group and commutativity tests, respectively |
+| `["identity"]`, `["center"]` | Identity label or all central labels |
+| `["subgroup",A]` | Whether the listed elements form a subgroup |
+| `["generated",A]`, `["generatedsize",A]` | All labels in the subgroup generated by $A$, or its order |
+| `["homomorphism",H,F]` | Whether the map from $G$ to $H$ preserves products |
+| `["kernel",H,F]`, `["image",H,F]` | Source labels sent to the identity, or target labels attained |
+
+Use `A = ["elements",q,…]` and `F = ["map",q,…]` with one map entry per
+source label in order. Repeated generators have no effect. The empty
+list generates the identity subgroup. Each $q$ is a rational expression
+that must evaluate to a label in the relevant table. An invalid label
+or a target that fails the group axioms omits that query. Kernels and
+images also require a homomorphism.
+
+Tests yield $1$ for true and $0$ for false. All eight
+[rational questions](#exact-rational-values) apply to the distinct
+defined results. The CLI allows 0–8 rows per table, up to 8 queries and
+up to 8 labels per element list. Rational entries share 127 nodes with
+depth at most 12. Verify [the cyclic example](examples/finitegroups.json)
+for every integer generator label with
+`problema family examples/finitegroups.json --symbolic`.
+
+## Finite rings and quotients
+
+In the ring of residues modulo four, take the quotient by $\{0,2\}$.
+Both classes solve $x^2=x+2$. Their least labels are 0 and 1.
+
+```json
+{
+  "where": ["rings",
+    ["ring",0,1,
+      ["addition",["row",0,1,2,3],["row",1,2,3,0],["row",2,3,0,1],["row",3,0,1,2]],
+      ["multiplication",["row",0,0,0,0],["row",0,1,2,3],["row",0,2,0,2],["row",0,3,2,1]]],
+    ["subset",0,2],
+    ["roots",["times",["indeterminate"],["indeterminate"]],["plus",["indeterminate"],["label",2]]]
+  ],
+  "ask": "all"
+}
+```
+
+Use `["rings",["ring",z,e,A,M],["subset",i,…],query,…]`. Labels run
+from $0$ to $N-1$. Supply the zero and identity labels $z,e$ and square
+tables `["addition",row,…]` and `["multiplication",row,…]`. In each
+`["row",v,…]`, the row index is the left operand and the column index
+is the right operand. These indices, table entries and subset labels
+are fixed integers. Repeated subset labels have no effect.
+
+| Query | Result |
+|---|---|
+| `["isring"]` | 1 for an associative ring with identity, otherwise 0 |
+| `["ideal"]` | 1 for a ring with a two-sided ideal as given, otherwise 0 |
+| `["order"]` | Number of quotient classes |
+| `["coset",t]` | Every label in the class of $t$ |
+| `["units"]` | Least label of each invertible class |
+| `["roots",p,q]` | Least label of each class satisfying $p(x)=q(x)$ |
+
+The last four queries require both checks to pass. The zero ring and
+whole ideal are allowed. Build expressions from `["indeterminate"]`,
+`["label",t]`, `["plus",p,q]` and `["times",p,q]`. Multiplication need
+not commute. Each $t$ is a [rational expression](#exact-rational-values)
+that must evaluate to a label. A missing, nonintegral or out-of-range
+label skips that query. The eight questions use distinct results.
+
+Run `problema family examples/rings.json --symbolic` for all integer
+parameters. The CLI allows $1\le N\le8$, at most $N$ subset entries,
+16 queries and 127 combined ring and rational expression nodes. Maximum
+depth is 8 for ring expressions and 12 for each rational expression.
+
+## Finite fields and extensions
+
+In the field of four elements, labels 2 and 3 stand for $t$ and $t+1$
+with $t^2=t+1$. Lift the unit of the two-element field and divide by $t$.
+
+```json
+{"where":["extensions",
+  ["field",4,
+    ["plus",0,1,2,3,1,0,3,2,2,3,0,1,3,2,1,0],
+    ["times",0,0,0,0,0,1,2,3,0,2,3,1,0,3,1,2]],
+  ["value",["fdiv",
+    ["lift",["field",2,["plus",0,1,1,0],["times",0,0,0,1]],["map",0,1],1],
+    2]]],"ask":"unique"}
+```
+
+The answer is label 3, since $t(t+1)=1$.
+`["field",n,["plus",...],["times",...]]` lists both tables in row-major
+order on labels 0 through $n-1$, with identities 0 and 1.
+After the ambient field, give up to 16 queries.
+
+- `["isfield"]`, `["subfield",["points",...]]` and
+  `["embedding",F,["map",...]]` return 1 for true and 0 for false.
+  A map lists the image in the ambient field of each element of $F$ in label order.
+- `["value",e]` accepts rational label expressions and binary
+  `fadd`, `fsub`, `fmul` and `fdiv`. Use `["lift",F,["map",...],e]` to
+  evaluate $e$ in $F$ and apply the checked embedding. A failed lift,
+  a zero denominator or a missing, fractional or out-of-range label
+  leaves the expression undefined.
+
+Invalid ambient fields make every test false and every value undefined.
+All eight questions concern distinct defined rational labels and indicators.
+The ordering is on labels. Field sizes are fixed integers from 2 through 8.
+Tables, maps and point lists use fixed labels. Point lists allow up to
+8 entries and ignore duplicates. The sum of cubed sizes across all field
+occurrences may reach 640. Value expressions allow 127 nodes in total and
+depth 12, including rational terms.
 
 ## Single-variable integer constraints
 

@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 19
+# Mathematical coverage · Edition 20
 
-**49 of 66 target families meet the measured standard.** 49 have been assessed across the roadmap of 22 areas. 17 remain unassessed.
+**59 of 66 target families meet the measured standard.** 59 have been assessed across the roadmap of 22 areas. 7 remain unassessed.
 
-**49 complete · 49 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**59 complete · 59 composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 3041/3041 checks matched expectations, including 633 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 3648/3648 checks matched expectations, including 764 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/3041 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · 17/3648 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
 
 These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
 
@@ -46,8 +46,15 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | geometry-plane | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
 | geometry-coordinate | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 16/16 |
 | geometry-solid | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
+| trigonometry-triangles | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
+| trigonometry-identities | 5 · Composable | 6/6 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 16/16 |
+| trigonometry-equations | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
+| calculus-limits | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
+| calculus-derivatives | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
+| calculus-integrals | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 16/16 |
 | sequence-recurrences | 5 · Composable | 5/5 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 10/10 |
 | sequence-sums | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 16/16 |
+| sequence-convergence | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 16/16 |
 | probability-events | 5 · Composable | 6/6 | 78/78 | 78/78 | 78/78 | 78/78 | 1/1 | 26/26 |
 | probability-distributions | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
 | probability-moments | 5 · Composable | 6/6 | 85/85 | 85/85 | 85/85 | 85/85 | 1/1 | 20/20 |
@@ -60,6 +67,9 @@ Each stage shows successes over all planned checks, including probes beyond the 
 | graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
+| groups | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
+| rings | 5 · Composable | 6/6 | 60/60 | 60/60 | 60/60 | 60/60 | 1/1 | 21/21 |
+| fields | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 17/17 |
 | topology-spaces | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 14/14 |
 | topology-connectedness | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 14/14 |
 | topology-equivalence | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
@@ -106,8 +116,15 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | geometry-plane | 6/6 | 11/11 | 12/12 | 9/9 | 6/6 | 8/8 | 3/3 | 10/10 |
 | geometry-coordinate | 3/3 | 7/7 | 11/11 | 11/11 | 7/7 | 7/7 | 7/7 | 11/11 |
 | geometry-solid | 3/3 | 10/10 | 14/14 | 9/9 | 5/5 | 5/5 | 3/3 | 14/14 |
+| trigonometry-triangles | 6/6 | 7/7 | 12/12 | 9/9 | 6/6 | 6/6 | 3/3 | 12/12 |
+| trigonometry-identities | 3/3 | 9/9 | 12/12 | 9/9 | 5/5 | 5/5 | 3/3 | 10/10 |
+| trigonometry-equations | 6/6 | 9/9 | 16/16 | 9/9 | 6/6 | 6/6 | 3/3 | 6/6 |
+| calculus-limits | 6/6 | 13/13 | 12/12 | 6/6 | 6/6 | 6/6 | 3/3 | 12/12 |
+| calculus-derivatives | 3/3 | 11/11 | 16/16 | 9/9 | 6/6 | 7/7 | 3/3 | 9/9 |
+| calculus-integrals | 3/3 | 14/14 | 13/13 | 13/13 | 3/3 | 3/3 | 3/3 | 13/13 |
 | sequence-recurrences | 3/3 | 10/10 | 10/10 | 10/10 | 5/5 | 5/5 | 6/6 | 7/7 |
 | sequence-sums | 3/3 | 13/13 | 10/10 | 13/13 | 5/5 | 3/3 | 3/3 | 13/13 |
+| sequence-convergence | 3/3 | 14/14 | 8/8 | 13/13 | 6/6 | 5/5 | 3/3 | 13/13 |
 | probability-events | 5/5 | 12/12 | 11/11 | 14/14 | 9/9 | 9/9 | 6/6 | 12/12 |
 | probability-distributions | 8/8 | 5/5 | 12/12 | 12/12 | 5/5 | 7/7 | 5/5 | 9/9 |
 | probability-moments | 7/7 | 8/8 | 12/12 | 15/15 | 12/12 | 12/12 | 7/7 | 12/12 |
@@ -120,6 +137,9 @@ Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
+| groups | 3/3 | 6/6 | 10/10 | 11/11 | 3/3 | 7/7 | 3/3 | 10/10 |
+| rings | 4/4 | 10/10 | 14/14 | 10/10 | 6/6 | 6/6 | 3/3 | 7/7 |
+| fields | 7/7 | 8/8 | 13/13 | 13/13 | 3/3 | 5/5 | 3/3 | 6/6 |
 | topology-spaces | 3/3 | 5/5 | 11/11 | 11/11 | 5/5 | 7/7 | 5/5 | 8/8 |
 | topology-connectedness | 4/4 | 6/6 | 12/12 | 12/12 | 6/6 | 6/6 | 6/6 | 11/11 |
 | topology-equivalence | 3/3 | 7/7 | 11/11 | 11/11 | 5/5 | 5/5 | 3/3 | 12/12 |
@@ -142,15 +162,15 @@ The number beside each family is its cumulative level. **—** means unassessed.
 | Polynomial algebra | 4/4 | **5** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**5** Division, factorization and multiplicities (`polynomial-factors`)<br>**5** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**5** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
 | Linear algebra | 4/4 | **5** Spans, independence, bases and dimensions (`linear-spaces`)<br>**5** Linear systems over fields, rank and null spaces (`linear-systems`)<br>**5** Matrix operations, determinants and inverses (`linear-matrices`)<br>**5** Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) |
 | Geometry | 3/3 | **5** Euclidean plane constructions, congruence and similarity (`geometry-plane`)<br>**5** Coordinate loci, distances and intersections (`geometry-coordinate`)<br>**5** Volumes, surfaces and spatial intersections (`geometry-solid`) |
-| Trigonometry | 0/3 | **—** Triangle lengths and angles (`trigonometry-triangles`)<br>**—** Trigonometric identities on declared domains (`trigonometry-identities`)<br>**—** Periodic equations and restricted intervals (`trigonometry-equations`) |
-| Calculus | 0/3 | **—** Limits and one-sided behavior (`calculus-limits`)<br>**—** Differentiation and extrema (`calculus-derivatives`)<br>**—** Antiderivatives and definite integrals (`calculus-integrals`) |
-| Sequences and series | 2/3 | **5** Recurrences and closed forms (`sequence-recurrences`)<br>**5** Finite summation identities (`sequence-sums`)<br>**—** Infinite sums and convergence (`sequence-convergence`) |
+| Trigonometry | 3/3 | **5** Triangle lengths and angles (`trigonometry-triangles`)<br>**5** Trigonometric identities on declared domains (`trigonometry-identities`)<br>**5** Periodic equations and restricted intervals (`trigonometry-equations`) |
+| Calculus | 3/3 | **5** Limits and one-sided behavior (`calculus-limits`)<br>**5** Differentiation and extrema (`calculus-derivatives`)<br>**5** Antiderivatives and definite integrals (`calculus-integrals`) |
+| Sequences and series | 3/3 | **5** Recurrences and closed forms (`sequence-recurrences`)<br>**5** Finite summation identities (`sequence-sums`)<br>**5** Infinite sums and convergence (`sequence-convergence`) |
 | Probability | 3/3 | **5** Event spaces, conditioning and independence (`probability-events`)<br>**5** Discrete and continuous distributions (`probability-distributions`)<br>**5** Expectation, variance and covariance (`probability-moments`) |
 | Statistics | 3/3 | **5** Estimators and sampling distributions (`statistics-estimation`)<br>**5** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**5** Regression and residuals (`statistics-regression`) |
 | Advanced combinatorics | 3/3 | **5** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**5** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**5** Counting up to symmetry (`combinatorics-symmetry`) |
 | Graph theory | 3/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**5** Flows, cuts and matchings (`graph-flows`) |
 | Differential equations | 0/2 | **—** Ordinary differential equations with initial or boundary data (`ode`)<br>**—** Partial differential equations with domains and boundary data (`pde`) |
-| Abstract algebra | 0/3 | **—** Group operations, subgroups and homomorphisms (`groups`)<br>**—** Rings, ideals and quotient structures (`rings`)<br>**—** Field operations and extensions (`fields`) |
+| Abstract algebra | 3/3 | **5** Group operations, subgroups and homomorphisms (`groups`)<br>**5** Rings, ideals and quotient structures (`rings`)<br>**5** Field operations and extensions (`fields`) |
 | Mathematical analysis | 0/3 | **—** Continuity and uniform convergence (`analysis-continuity`)<br>**—** Compactness in metric spaces (`analysis-compactness`)<br>**—** Measurability and integration (`analysis-measure`) |
 | Topology | 3/3 | **5** Open sets, bases and continuous maps (`topology-spaces`)<br>**5** Components and connectedness (`topology-connectedness`)<br>**5** Homeomorphisms and topological invariants (`topology-equivalence`) |
 | Mathematical logic | 2/4 | **5** Propositional validity, equivalence and countermodels (`logic-entailment`)<br>**5** First-order reasoning with explicit theories (`logic-quantifiers`)<br>**—** Inductive definitions and induction proofs (`logic-induction`)<br>**—** Theorem generation and proof search in declared theories (`logic-conjectures`) |
@@ -467,5 +487,65 @@ Probes count toward operational results. Declined probes expose limits outside t
 | real-absolute | composition | Cancel opposite terms at the same knot, then solve x/n + max(x − 2, 0) at two partially defined levels | 12/12 | — |
 | real-absolute | composition | A decreasing bend beyond two distance terms produces a flat plus an isolated root at level two, two roots at level four and one at five | 9/9 | — |
 | real-absolute | scale | Separate both roots of x/n + |x − n| = 2 at n = 10³⁰ with exact denominators n − 1 and n + 1 | 1/1 | — |
+| trigonometry-triangles | core | Compare squared sine and cosine at the origin as a ray collapses, bisects a right angle or lies closer to the horizontal | 24/24 | — |
+| trigonometry-triangles | boundary | Distinguish a missing ray, a zero angle with a collapsed base and a straight angle. All three triples lack a unique circumcenter | 9/9 | — |
+| trigonometry-triangles | boundary | Recover rational tangents and spreads when normalization is irrational, a right angle with no tangent, and the 3/5 and 4/5 components of two irrational rays | 9/9 | — |
+| trigonometry-triangles | composition | Scale a 3–4–5 triangle by 1/n and compare its hypotenuse, altitude to that side and circumradius, including an undefined scale | 9/9 | — |
+| trigonometry-triangles | composition | Translate a right triangle, guard its nonzero height and reverse its orientation. Compare both area conventions with squared side, altitude and radius | 9/9 | — |
+| trigonometry-triangles | scale | Resolve the spread 1/((n²+1)((n+1)²+1)) between two nearly parallel rays at n = 10³⁰ | 1/1 | — |
+| trigonometry-identities | core | Compare n + sin² x with 1 − cos² x for nonnegative n, recover the offset from −cos² x and evaluate at a quarter turn | 24/24 | — |
+| trigonometry-identities | boundary | Evaluate cosine at (n,0), (0,n) and (1,n), omitting points off the circle and including (−1,0) | 9/9 | — |
+| trigonometry-identities | boundary | Check the zeroth power of the sine of the empty sum against its cosine, omit undefined comparisons and collapse repeated results | 6/6 | — |
+| trigonometry-identities | composition | Distinguish the sum and difference formulas for cos(x−y), test a half-unit shift and evaluate at a Pythagorean point and a signed quarter turn | 8/8 | — |
+| trigonometry-identities | composition | Compare sin(3x) with n sin x − 4 sin³ x and recover the shift by n only when the linear coefficient is correct | 8/8 | — |
+| trigonometry-identities | scale | Check 2 sin(A) cos(B) = sin(A+B) + sin(A−B) for two independent angles multiplied by 10³⁰ | 1/1 | — |
+| trigonometry-equations | core | Find sine zeros in [1/4,n/4] turns as the right endpoint crosses two consecutive zeros | 24/24 | — |
+| trigonometry-equations | boundary | Count cosine maxima at integer turns strictly between −1 and n once each despite coincident phase branches | 9/9 | — |
+| trigonometry-equations | boundary | An undefined shift removes every point. A signed quarter turn moves sine maxima onto or off the ends of (−1,0] | 9/9 | — |
+| trigonometry-equations | composition | Intersect equal first and second sine harmonics on [0,1) with the cosine level at n/6 turns | 9/9 | — |
+| trigonometry-equations | composition | Restrict cos(−2x) = sin(x) on [−1,1] to zeros of the sine with frequency n/2 and offset 1/8 turn | 9/9 | — |
+| trigonometry-equations | scale | Isolate both cosine zeros in a single period of length 10⁻³⁰ starting at 10³⁰ turns | 1/1 | — |
+| calculus-limits | core | Cancel x − 1 in (x² − 1)/(n(x − 1)) at 1 and compare the result with a guarded right limit of 2 | 24/24 | — |
+| calculus-limits | boundary | Test whether x from the left and −x from the right meet at n | 9/9 | — |
+| calculus-limits | boundary | At 1/2 cancel (2x − 1)² against (2x − 1)²(2x − 1 + n), leaving a pole when n is zero. Also test zero divided by n | 9/9 | — |
+| calculus-limits | composition | At 1/2 cancel a double factor on the left and compare with x + n − 1 on the right. Ignore an undefined coefficient on the unused side | 12/12 | — |
+| calculus-limits | composition | Let a = 1/n. Match (x² − a²)/(x − a) with x + a at a and exclude an undefined point | 9/9 | — |
+| calculus-limits | scale | Cancel twelve common factors at x = 1 in 5(x − 1)¹² / (3(x − 1)¹²) | 1/1 | — |
+| calculus-derivatives | core | The stationary points of t³ − 3nt range from none to a stationary inflection at zero to two distinct points | 24/24 | — |
+| calculus-derivatives | boundary | At t = 1/2 the first three derivatives of n(2t − 1)⁴ vanish. Recover the maximum value, no strict extremum or the minimum location | 9/9 | — |
+| calculus-derivatives | boundary | For 1 + t²/n compare a missing coefficient with a missing tangent argument and evaluate a derivative above the degree | 9/9 | — |
+| calculus-derivatives | composition | Combine rational minimum locations of (t² − n)² with strict local maximum values. One value coincides with a location at n = 1 and both minima lie outside the rationals at n = 2 | 12/12 | — |
+| calculus-derivatives | composition | Exclude the stationary inflection at zero in t⁵ − 5nt³/3. Combine strict maximum locations with strict minimum values | 9/9 | — |
+| calculus-derivatives | scale | Evaluate the eighth derivative of t¹⁶ at 10³⁰ exactly, producing a 249-digit integer | 1/1 | — |
+| calculus-integrals | core | At 2/n the integral of 2x from zero and the zero-anchored primitive of 3x² agree at n = 2 | 24/24 | — |
+| calculus-integrals | boundary | Reversing the interval negates the integral of 3x², including the point interval | 12/12 | — |
+| calculus-integrals | boundary | A zero polynomial preserves the integration constant. A point interval still requires a defined coefficient | 12/12 | — |
+| calculus-integrals | composition | Split the integral of x³ − x from −1 to 2 at n/2, once outside and once inside the interval | 8/8 | — |
+| calculus-integrals | composition | Subtract two evaluations of the primitive of 1 + 2x with constant 4/3 and compare with the signed integral | 8/8 | — |
+| calculus-integrals | scale | Integrate 32x³¹ from zero to 10³⁰ to obtain 10⁹⁶⁰ | 1/1 | — |
+| sequence-convergence | core | The limit of 1+(n/2)^i and the sum of (n/2)^i both diverge at -2, coincide at zero and differ at one | 24/24 | — |
+| sequence-convergence | boundary | A constant unit sequence converges but its series diverges. Alternation and positive growth fail both tests | 12/12 | — |
+| sequence-convergence | boundary | Distinguish a false convergence test from an undefined coefficient or a nonpositive reciprocal shift | 12/12 | — |
+| sequence-convergence | composition | Two growing modes with equal rational ratios cancel exactly at n=1, leaving the sum of a decaying geometric mode | 8/8 | — |
+| sequence-convergence | composition | Add a telescoping difference of reciprocal squares to a signed geometric series and compare with a shifted reciprocal limit | 8/8 | — |
+| sequence-convergence | scale | Sum the unit geometric series with ratio 1−10⁻³⁰ exactly | 1/1 | — |
+| groups | core | The label −1 is undefined in the cyclic group of order four, while 0 and 2 generate subgroups of orders one and two | 24/24 | — |
+| groups | boundary | A multiplication with an identity and self-inverse elements fails associativity, leaving only the group indicator | 4/4 | — |
+| groups | boundary | The empty set generates the identity labeled 1 but is not a subgroup. A second generator 0/n is undefined at n = 0 | 8/8 | — |
+| groups | composition | Changing one map entry gives parity from the order-four cyclic group to the order-two group. Its kernel is {0, 2} and its image is {0, 1} | 8/8 | — |
+| groups | composition | Two identical reflections of a triangle generate a subgroup of order two. Distinct reflections generate all six symmetries with trivial center | 8/8 | — |
+| groups | scale | Certify the eight symmetries generated by two reflections across adjacent symmetry axes of a square | 1/1 | — |
+| rings | core | Solve x² = n in the three-element ring modulo the zero ideal | 24/24 | — |
+| rings | boundary | Solve x(n/2) = x in the one-element ring. A nonintegral or absent label contributes no roots | 9/9 | — |
+| rings | boundary | In the ring of residues modulo four the subset {0,1} fails additive closure. Check both indicators and suppress the coset | 5/5 | — |
+| rings | composition | Combine the order and units of the quotient by {0,2} with every source label in the coset of n, skipping the absent label 4 | 12/12 | — |
+| rings | composition | In the two-class quotient of the residues modulo four, take the union of solutions to x + n = x² and x = n | 9/9 | — |
+| rings | scale | Find the four elements commuting with the first diagonal matrix unit among the eight upper triangular two-by-two matrices over the two-element field | 1/1 | — |
+| fields | core | Collect 1/n and n/n in the field of three elements, including n = 0 | 24/24 | — |
+| fields | boundary | The residue ring modulo four fails the field laws. Its tests return false and its value query contributes nothing | 4/4 | — |
+| fields | boundary | Only in-range integer labels are defined. Evaluate rational n/2 before multiplying by 2 in the field of three elements | 12/12 | — |
+| fields | composition | Test the two-element subfield and its inclusion, add a lifted element to label 2, and reject a lift sending 1 to 3 | 8/8 | — |
+| fields | composition | Conjugation exchanges labels 2 and 3. Combine each element with its conjugate by subtraction and multiplication | 9/9 | — |
+| fields | scale | Check both tables over eight elements and evaluate (n+1)/n with labels given by polynomial coefficients modulo t³+t+1 | 1/1 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every push and pull request.

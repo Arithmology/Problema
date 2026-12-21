@@ -4148,5 +4148,725 @@
       "questions": [{"ask":"all"}]
     },
     "expect": [{"count":2,"refute":[]}]
+  },
+  {
+    "id": "triangle-angle-components",
+    "family": "trigonometry-triangles",
+    "tier": "core",
+    "scope": "Compare squared sine and cosine at the origin as a ray collapses, bisects a right angle or lies closer to the horizontal",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["triangles",["triangle",["xy",0,0],["xy","$n",0],["xy","$n",1]],["spread",0],["cosinesquared",0]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "triangle-flat-angles",
+    "family": "trigonometry-triangles",
+    "tier": "boundary",
+    "scope": "Distinguish a missing ray, a zero angle with a collapsed base and a straight angle. All three triples lack a unique circumcenter",
+    "template": {
+      "parameters": {"n": [0,1,-1]},
+      "where": ["triangles",["triangle",["xy",0,0],["xy",1,0],["xy","$n",0]],["sine",0],["cosine",0],["tangent",0],["cotangent",0],["altitude",0],["circumradius"]],
+      "questions": [{"ask":"all"},{"ask":"unique"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "triangle-irrational-rays",
+    "family": "trigonometry-triangles",
+    "tier": "boundary",
+    "scope": "Recover rational tangents and spreads when normalization is irrational, a right angle with no tangent, and the 3/5 and 4/5 components of two irrational rays",
+    "template": {
+      "parameters": {"n": [0,1,7]},
+      "where": ["triangles",["triangle",["xy",0,0],["xy",1,1],["xy",-1,"$n"]],["sine",0],["cosine",0],["tangent",0],["spread",0]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":[]},{"count":4,"refute":["prove"]}]
+  },
+  {
+    "id": "triangle-scaled-heights",
+    "family": "trigonometry-triangles",
+    "tier": "composition",
+    "scope": "Scale a 3–4–5 triangle by 1/n and compare its hypotenuse, altitude to that side and circumradius, including an undefined scale",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["triangles",["triangle",["xy",0,0],["xy",["div",3,"$n"],0],["xy",0,["div",4,"$n"]]],["side",0],["altitude",0],["circumradius"]],
+      "questions": [{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":3}]
+    },
+    "expect": [{"count":0,"refute":["min","max"]},{"count":3,"refute":["prove"]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "triangle-reflected-areas",
+    "family": "trigonometry-triangles",
+    "tier": "composition",
+    "scope": "Translate a right triangle, guard its nonzero height and reverse its orientation. Compare both area conventions with squared side, altitude and radius",
+    "template": {
+      "parameters": {"n": [-4,0,4]},
+      "where": ["triangles",["triangle",["xy","$n","$n"],["xy",["add","$n",3],"$n"],["xy","$n",["when",["ne","$n",0],["mul",2,"$n"]]]],["signedarea"],["area"],["quadrance",0],["altitudesquared",0],["circumradiussquared"]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":5,"refute":[]},{"count":0,"refute":["one"]},{"count":4,"refute":[]}]
+  },
+  {
+    "id": "triangle-small-spread",
+    "family": "trigonometry-triangles",
+    "tier": "scale",
+    "scope": "Resolve the spread 1/((n²+1)((n+1)²+1)) between two nearly parallel rays at n = 10³⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["triangles",["triangle",["xy",0,0],["xy","$n",1],["xy",["add","$n",1],1]],["spread",0]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "trig-radius",
+    "family": "trigonometry-identities",
+    "tier": "core",
+    "scope": "Compare n + sin² x with 1 − cos² x for nonnegative n, recover the offset from −cos² x and evaluate at a quarter turn",
+    "template": {
+      "parameters": {"n": [-1,0,3]},
+      "where": ["trigpoly",1,["add",["when",["ge","$n",0],"$n"],["pow",["sin",1],2]],["identity",["sub",1,["pow",["cos",1],2]]],["offset",["neg",["pow",["cos",1],2]]],["evaluate",["circle",0,1]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "trig-axes",
+    "family": "trigonometry-identities",
+    "tier": "boundary",
+    "scope": "Evaluate cosine at (n,0), (0,n) and (1,n), omitting points off the circle and including (−1,0)",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["trigpoly",1,["cos",1],["evaluate",["circle","$n",0]],["evaluate",["circle",0,"$n"]],["evaluate",["circle",1,"$n"]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":1,"refute":["prove"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "trig-empty-angle",
+    "family": "trigonometry-identities",
+    "tier": "boundary",
+    "scope": "Check the zeroth power of the sine of the empty sum against its cosine, omit undefined comparisons and collapse repeated results",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["trigpoly",0,["pow",["sin"],0],["identity",["cos"]],["offset",["div",1,"$n"]],["evaluate"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "trig-difference",
+    "family": "trigonometry-identities",
+    "tier": "composition",
+    "scope": "Distinguish the sum and difference formulas for cos(x−y), test a half-unit shift and evaluate at a Pythagorean point and a signed quarter turn",
+    "template": {
+      "parameters": {"n": [-1,1]},
+      "where": ["trigpoly",2,["cos",1,-1],["identity",["add",["mul",["cos",1,0],["cos",0,1]],["mul","$n",["mul",["sin",1,0],["sin",0,1]]]]],["offset",["sub",["add",["mul",["cos",1,0],["cos",0,1]],["mul","$n",["mul",["sin",1,0],["sin",0,1]]]],["div",1,2]]],["evaluate",["circle",["div",3,5],["div",4,5]],["circle",0,"$n"]]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "trig-triple",
+    "family": "trigonometry-identities",
+    "tier": "composition",
+    "scope": "Compare sin(3x) with n sin x − 4 sin³ x and recover the shift by n only when the linear coefficient is correct",
+    "template": {
+      "parameters": {"n": [3,4]},
+      "where": ["trigpoly",1,["sin",3],["identity",["sub",["mul","$n",["sin",1]],["mul",4,["pow",["sin",1],3]]]],["offset",["sub",["sub",["mul","$n",["sin",1]],["mul",4,["pow",["sin",1],3]]],"$n"]],["evaluate",["circle",0,1]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":3,"refute":["prove"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "trig-remote",
+    "family": "trigonometry-identities",
+    "tier": "scale",
+    "scope": "Check 2 sin(A) cos(B) = sin(A+B) + sin(A−B) for two independent angles multiplied by 10³⁰",
+    "template": {
+      "parameters": {"n": [2]},
+      "where": ["trigpoly",2,["mul","$n",["mul",["sin",1000000000000000000000000000000,0],["cos",0,1000000000000000000000000000000]]],["identity",["add",["sin",1000000000000000000000000000000,1000000000000000000000000000000],["sin",1000000000000000000000000000000,-1000000000000000000000000000000]]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "rotation-zeros",
+    "family": "trigonometry-equations",
+    "tier": "core",
+    "scope": "Find sine zeros in [1/4,n/4] turns as the right endpoint crosses two consecutive zeros",
+    "template": {
+      "parameters": {"n": [1,2,4]},
+      "where": ["rotations",["closed",["div",1,4],["div","$n",4]],["eq",["sin",1,0],["sin",0,0]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "rotation-extrema",
+    "family": "trigonometry-equations",
+    "tier": "boundary",
+    "scope": "Count cosine maxima at integer turns strictly between −1 and n once each despite coincident phase branches",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["rotations",["open",-1,"$n"],["eq",["cos",-1,0],["cos",0,0]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "rotation-quarter",
+    "family": "trigonometry-equations",
+    "tier": "boundary",
+    "scope": "An undefined shift removes every point. A signed quarter turn moves sine maxima onto or off the ends of (−1,0]",
+    "template": {
+      "parameters": {"n": [0,-1,1]},
+      "where": ["rotations",["leftopen",-1,0],["eq",["sin",-2,["div",1,["mul",4,"$n"]]],["cos",0,0]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"prove-le","bound":["div",-1,4]}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "rotation-harmonics",
+    "family": "trigonometry-equations",
+    "tier": "composition",
+    "scope": "Intersect equal first and second sine harmonics on [0,1) with the cosine level at n/6 turns",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["rotations",["rightopen",0,1],["eq",["sin",2,0],["sin",1,0]],["eq",["cos",1,0],["cos",0,["div","$n",6]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"max"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]},{"count":0,"refute":["unique","max"]}]
+  },
+  {
+    "id": "rotation-subharmonic",
+    "family": "trigonometry-equations",
+    "tier": "composition",
+    "scope": "Restrict cos(−2x) = sin(x) on [−1,1] to zeros of the sine with frequency n/2 and offset 1/8 turn",
+    "template": {
+      "parameters": {"n": [0,1,-3]},
+      "where": ["rotations",["closed",-1,1],["eq",["cos",-2,0],["sin",1,0]],["eq",["sin",["div","$n",2],["div",1,8]],["sin",0,0]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"min"}]
+    },
+    "expect": [{"count":0,"refute":["min"]},{"count":2,"refute":[]},{"count":6,"refute":[]}]
+  },
+  {
+    "id": "rotation-remote",
+    "family": "trigonometry-equations",
+    "tier": "scale",
+    "scope": "Isolate both cosine zeros in a single period of length 10⁻³⁰ starting at 10³⁰ turns",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["rotations",["closed","$n",["add","$n",["div",1,"$n"]]],["eq",["cos",1000000000000000000000000000000,0],["sin",0,0]]],
+      "questions": [{"ask":"all"}]
+    },
+    "expect": [{"count":2,"refute":[]}]
+  },
+  {
+    "id": "limit-removable",
+    "family": "calculus-limits",
+    "tier": "core",
+    "scope": "Cancel x − 1 in (x² − 1)/(n(x − 1)) at 1 and compare the result with a guarded right limit of 2",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["approach",["limit",1,["over",["values",-1,0,1],["values",["neg","$n"],"$n"]]],["rightlimit",0,["values",-1],["values",["when",["gt","$n",0],2]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":["prove"]},{"count":2,"refute":["unique"]}]
+  },
+  {
+    "id": "limit-jump",
+    "family": "calculus-limits",
+    "tier": "boundary",
+    "scope": "Test whether x from the left and −x from the right meet at n",
+    "template": {
+      "parameters": {"n": [-2,0,2]},
+      "where": ["approach",["limit","$n",["values",0,1],["values",0,-1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["unique"]},{"count":1,"refute":[]},{"count":0,"refute":["unique"]}]
+  },
+  {
+    "id": "limit-order",
+    "family": "calculus-limits",
+    "tier": "boundary",
+    "scope": "At 1/2 cancel (2x − 1)² against (2x − 1)²(2x − 1 + n), leaving a pole when n is zero. Also test zero divided by n",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["approach",["limit",["div",1,2],["over",["values",1,-4,4],["values",["sub","$n",1],["sub",6,["mul",4,"$n"]],["sub",["mul",4,"$n"],12],8]]],["leftlimit",["div",1,2],["over",["values"],["values","$n"]]]],
+      "questions": [{"ask":"all"},{"ask":"max"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":0,"refute":["max"]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "limit-sides",
+    "family": "calculus-limits",
+    "tier": "composition",
+    "scope": "At 1/2 cancel a double factor on the left and compare with x + n − 1 on the right. Ignore an undefined coefficient on the unused side",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["approach",["leftlimit",["div",1,2],["over",["values",1,-3,0,4],["values",3,-12,12]],["values",["div",1,0]]],["rightlimit",["div",1,2],["values",["div",1,0]],["values",["sub","$n",1],1]],["limit",["div",1,2],["over",["values",1,-3,0,4],["values",3,-12,12]],["values",["sub","$n",1],1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"min"},{"ask":"prove-le","bound":["div",1,2]}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "limit-point",
+    "family": "calculus-limits",
+    "tier": "composition",
+    "scope": "Let a = 1/n. Match (x² − a²)/(x − a) with x + a at a and exclude an undefined point",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["approach",["limit",["div",1,"$n"],["over",["values",["neg",["mul",["div",1,"$n"],["div",1,"$n"]]],0,1],["values",["neg",["div",1,"$n"]],1]],["values",["div",1,"$n"],1]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique"]},{"count":1,"refute":["prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "limit-repeated",
+    "family": "calculus-limits",
+    "tier": "scale",
+    "scope": "Cancel twelve common factors at x = 1 in 5(x − 1)¹² / (3(x − 1)¹²)",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["approach",["limit","$n",["over",["values",5,-60,330,-1100,2475,-3960,4620,-3960,2475,-1100,330,-60,5],["values",3,-36,198,-660,1485,-2376,2772,-2376,1485,-660,198,-36,3]]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "derivatives-cubic",
+    "family": "calculus-derivatives",
+    "tier": "core",
+    "scope": "The stationary points of t³ − 3nt range from none to a stationary inflection at zero to two distinct points",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["derivatives",["values",0,["mul",-3,"$n"],0,1],["stationary"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "derivatives-flat",
+    "family": "calculus-derivatives",
+    "tier": "boundary",
+    "scope": "At t = 1/2 the first three derivatives of n(2t − 1)⁴ vanish. Recover the maximum value, no strict extremum or the minimum location",
+    "template": {
+      "parameters": {"n": [-1,0,1]},
+      "where": ["derivatives",["values","$n",["mul",-8,"$n"],["mul",24,"$n"],["mul",-32,"$n"],["mul",16,"$n"]],["minima"],["maxvalues"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["unique"]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "derivatives-partial",
+    "family": "calculus-derivatives",
+    "tier": "boundary",
+    "scope": "For 1 + t²/n compare a missing coefficient with a missing tangent argument and evaluate a derivative above the degree",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["derivatives",["values",1,0,["div",1,"$n"]],["tangent",1,["div",1,["sub","$n",1]]],["differentiate",2,0],["differentiate",3,0]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":["div",3,2]}]
+    },
+    "expect": [{"count":0,"refute":[]},{"count":2,"refute":["prove"]},{"count":3,"refute":[]}]
+  },
+  {
+    "id": "derivatives-wells",
+    "family": "calculus-derivatives",
+    "tier": "composition",
+    "scope": "Combine rational minimum locations of (t² − n)² with strict local maximum values. One value coincides with a location at n = 1 and both minima lie outside the rationals at n = 2",
+    "template": {
+      "parameters": {"n": [-1,1,2,4]},
+      "where": ["derivatives",["values",["mul","$n","$n"],0,["mul",-2,"$n"],0,1],["minima"],["maxvalues"]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"max"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]},{"count":1,"refute":[]},{"count":3,"refute":["unique"]}]
+  },
+  {
+    "id": "derivatives-inflection",
+    "family": "calculus-derivatives",
+    "tier": "composition",
+    "scope": "Exclude the stationary inflection at zero in t⁵ − 5nt³/3. Combine strict maximum locations with strict minimum values",
+    "template": {
+      "parameters": {"n": [-1,1,4]},
+      "where": ["derivatives",["values",0,0,0,["div",["mul",-5,"$n"],3],0,1],["maxima"],["minvalues"]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["min"]},{"count":2,"refute":[]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "derivatives-high-order",
+    "family": "calculus-derivatives",
+    "tier": "scale",
+    "scope": "Evaluate the eighth derivative of t¹⁶ at 10³⁰ exactly, producing a 249-digit integer",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["derivatives",["values",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],["differentiate",8,"$n"]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "integral-powers",
+    "family": "calculus-integrals",
+    "tier": "core",
+    "scope": "At 2/n the integral of 2x from zero and the zero-anchored primitive of 3x² agree at n = 2",
+    "template": {
+      "parameters": {"n": [0,2,1]},
+      "where": ["integrals",["integral",0,["div",2,"$n"],["values",0,2]],["primitive",0,["div",2,"$n"],["values",0,0,3]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "integral-reversal",
+    "family": "calculus-integrals",
+    "tier": "boundary",
+    "scope": "Reversing the interval negates the integral of 3x², including the point interval",
+    "template": {
+      "parameters": {"n": [-1,0,2]},
+      "where": ["integrals",["integral","$n",0,["values",0,0,3]],["integral",0,"$n",["values",0,0,3]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":["unique"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "integral-partial",
+    "family": "calculus-integrals",
+    "tier": "boundary",
+    "scope": "A zero polynomial preserves the integration constant. A point interval still requires a defined coefficient",
+    "template": {
+      "parameters": {"n": [-1,0,2]},
+      "where": ["integrals",["primitive",["div",1,"$n"],0,["values"]],["integral",1,1,["values",["when",["gt","$n",0],1]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["unique"]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "integral-split",
+    "family": "calculus-integrals",
+    "tier": "composition",
+    "scope": "Split the integral of x³ − x from −1 to 2 at n/2, once outside and once inside the interval",
+    "template": {
+      "parameters": {"n": [-3,1]},
+      "where": ["integrals",["integral",-1,2,["values",0,-1,0,1]],["add",["integral",-1,["div","$n",2],["values",0,-1,0,1]],["integral",["div","$n",2],2,["values",0,-1,0,1]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":["div",9,4]}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "integral-difference",
+    "family": "calculus-integrals",
+    "tier": "composition",
+    "scope": "Subtract two evaluations of the primitive of 1 + 2x with constant 4/3 and compare with the signed integral",
+    "template": {
+      "parameters": {"n": [-1,2]},
+      "where": ["integrals",["sub",["primitive",["div",4,3],"$n",["values",1,2]],["primitive",["div",4,3],["div",-1,2],["values",1,2]]],["integral",["div",-1,2],"$n",["values",1,2]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":["div",1,4]}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":1,"refute":["prove"]}]
+  },
+  {
+    "id": "integral-degree",
+    "family": "calculus-integrals",
+    "tier": "scale",
+    "scope": "Integrate 32x³¹ from zero to 10³⁰ to obtain 10⁹⁶⁰",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["integrals",["integral",0,"$n",["values",0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,32]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "geometric-limits",
+    "family": "sequence-convergence",
+    "tier": "core",
+    "scope": "The limit of 1+(n/2)^i and the sum of (n/2)^i both diverge at -2, coincide at zero and differ at one",
+    "template": {
+      "parameters": {"n": [-2,0,1]},
+      "where": ["convergence",["limit",["mode",1,1],["mode",1,["div","$n",2]]],["infinitesum",["mode",1,["div","$n",2]]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "unit-circle-tests",
+    "family": "sequence-convergence",
+    "tier": "boundary",
+    "scope": "A constant unit sequence converges but its series diverges. Alternation and positive growth fail both tests",
+    "template": {
+      "parameters": {"n": [-1,1,2]},
+      "where": ["convergence",["converges",["limit",["mode",1,"$n"]]],["converges",["infinitesum",["mode",1,"$n"]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "undefined-tails",
+    "family": "sequence-convergence",
+    "tier": "boundary",
+    "scope": "Distinguish a false convergence test from an undefined coefficient or a nonpositive reciprocal shift",
+    "template": {
+      "parameters": {"n": [-1,0,2]},
+      "where": ["convergence",["infinitesum",["telescope",2,"$n",2]],["converges",["limit",["reciprocal",1,"$n",1]]],["converges",["infinitesum",["mode",["div",1,"$n"],1]]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"min"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["unique","min"]},{"count":3,"refute":["unique"]}]
+  },
+  {
+    "id": "cancel-growing-modes",
+    "family": "sequence-convergence",
+    "tier": "composition",
+    "scope": "Two growing modes with equal rational ratios cancel exactly at n=1, leaving the sum of a decaying geometric mode",
+    "template": {
+      "parameters": {"n": [1,2]},
+      "where": ["convergence",["infinitesum",["mode","$n",3],["mode",1,["div",1,2]],["mode",-1,["div",6,2]]],["converges",["limit",["mode","$n",3],["mode",-1,3]]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "mixed-infinite-sums",
+    "family": "sequence-convergence",
+    "tier": "composition",
+    "scope": "Add a telescoping difference of reciprocal squares to a signed geometric series and compare with a shifted reciprocal limit",
+    "template": {
+      "parameters": {"n": [-1,1]},
+      "where": ["convergence",["infinitesum",["mode",3,["div","$n",2]],["telescope",-4,2,2]],["limit",["mode",1,1],["reciprocal",1,2,3]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "slow-geometric-decay",
+    "family": "sequence-convergence",
+    "tier": "scale",
+    "scope": "Sum the unit geometric series with ratio 1−10⁻³⁰ exactly",
+    "template": {
+      "parameters": {"n": [1000000000000000000000000000000]},
+      "where": ["convergence",["infinitesum",["mode",1,["div",["sub","$n",1],"$n"]]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "cyclic-generator",
+    "family": "groups",
+    "tier": "core",
+    "scope": "The label −1 is undefined in the cyclic group of order four, while 0 and 2 generate subgroups of orders one and two",
+    "template": {
+      "parameters": {"n": [-1,0,2]},
+      "where": ["finitegroups",["cayley",["row",0,1,2,3],["row",1,2,3,0],["row",2,3,0,1],["row",3,0,1,2]],["generated",["elements","$n"]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "nonassociative-table",
+    "family": "groups",
+    "tier": "boundary",
+    "scope": "A multiplication with an identity and self-inverse elements fails associativity, leaving only the group indicator",
+    "template": {
+      "parameters": {"n": [2]},
+      "where": ["finitegroups",["cayley",["row",0,1,2],["row",1,0,0],["row",2,0,0]],["isgroup"],["identity"],["generated",["elements","$n"]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "empty-subgroup-generators",
+    "family": "groups",
+    "tier": "boundary",
+    "scope": "The empty set generates the identity labeled 1 but is not a subgroup. A second generator 0/n is undefined at n = 0",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["finitegroups",["cayley",["row",1,0],["row",0,1]],["identity"],["generated",["elements"]],["subgroup",["elements"]],["generatedsize",["elements",["div",0,"$n"]]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":3,"refute":["prove"]}]
+  },
+  {
+    "id": "parity-kernel",
+    "family": "groups",
+    "tier": "composition",
+    "scope": "Changing one map entry gives parity from the order-four cyclic group to the order-two group. Its kernel is {0, 2} and its image is {0, 1}",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["finitegroups",["cayley",["row",0,1,2,3],["row",1,2,3,0],["row",2,3,0,1],["row",3,0,1,2]],["homomorphism",["cayley",["row",0,1],["row",1,0]],["map",0,"$n",0,1]],["kernel",["cayley",["row",0,1],["row",1,0]],["map",0,"$n",0,1]],["image",["cayley",["row",0,1],["row",1,0]],["map",0,"$n",0,1]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":3,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "triangle-reflections",
+    "family": "groups",
+    "tier": "composition",
+    "scope": "Two identical reflections of a triangle generate a subgroup of order two. Distinct reflections generate all six symmetries with trivial center",
+    "template": {
+      "parameters": {"n": [3,4]},
+      "where": ["finitegroups",["cayley",["row",0,1,2,3,4,5],["row",1,2,0,4,5,3],["row",2,0,1,5,3,4],["row",3,5,4,0,2,1],["row",4,3,5,1,0,2],["row",5,4,3,2,1,0]],["abelian"],["center"],["subgroup",["elements",0,3,"$n"]],["generatedsize",["elements",3,"$n"]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "square-reflections",
+    "family": "groups",
+    "tier": "scale",
+    "scope": "Certify the eight symmetries generated by two reflections across adjacent symmetry axes of a square",
+    "template": {
+      "parameters": {"n": [5]},
+      "where": ["finitegroups",["cayley",["row",0,1,2,3,4,5,6,7],["row",1,2,3,0,5,6,7,4],["row",2,3,0,1,6,7,4,5],["row",3,0,1,2,7,4,5,6],["row",4,7,6,5,0,3,2,1],["row",5,4,7,6,1,0,3,2],["row",6,5,4,7,2,1,0,3],["row",7,6,5,4,3,2,1,0]],["generated",["elements",4,"$n"]]],
+      "questions": [{"ask":"count"}]
+    },
+    "expect": [{"count":8,"refute":[]}]
+  },
+  {
+    "id": "rings-squares",
+    "family": "rings",
+    "tier": "core",
+    "scope": "Solve x² = n in the three-element ring modulo the zero ideal",
+    "template": {
+      "parameters": {"n": [2,0,1]},
+      "where": ["rings",["ring",0,1,["addition",["row",0,1,2],["row",1,2,0],["row",2,0,1]],["multiplication",["row",0,0,0],["row",0,1,2],["row",0,2,1]]],["subset",0],["roots",["times",["indeterminate"],["indeterminate"]],["label","$n"]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "rings-zero",
+    "family": "rings",
+    "tier": "boundary",
+    "scope": "Solve x(n/2) = x in the one-element ring. A nonintegral or absent label contributes no roots",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["rings",["ring",0,0,["addition",["row",0]],["multiplication",["row",0]]],["subset",0],["roots",["times",["indeterminate"],["label",["div","$n",2]]],["indeterminate"]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":0,"refute":["unique"]},{"count":0,"refute":["unique"]}]
+  },
+  {
+    "id": "rings-failed-ideal",
+    "family": "rings",
+    "tier": "boundary",
+    "scope": "In the ring of residues modulo four the subset {0,1} fails additive closure. Check both indicators and suppress the coset",
+    "template": {
+      "parameters": {"n": [0]},
+      "where": ["rings",["ring",0,1,["addition",["row",0,1,2,3],["row",1,2,3,0],["row",2,3,0,1],["row",3,0,1,2]],["multiplication",["row",0,0,0,0],["row",0,1,2,3],["row",0,2,0,2],["row",0,3,2,1]]],["subset",0,1],["isring"],["ideal"],["coset","$n"]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"prove-le","bound":"$n"}]
+    },
+    "expect": [{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "rings-cosets",
+    "family": "rings",
+    "tier": "composition",
+    "scope": "Combine the order and units of the quotient by {0,2} with every source label in the coset of n, skipping the absent label 4",
+    "template": {
+      "parameters": {"n": [0,3,4]},
+      "where": ["rings",["ring",0,1,["addition",["row",0,1,2,3],["row",1,2,3,0],["row",2,3,0,1],["row",3,0,1,2]],["multiplication",["row",0,0,0,0],["row",0,1,2,3],["row",0,2,0,2],["row",0,3,2,1]]],["subset",0,2],["order"],["units"],["coset","$n"]],
+      "questions": [{"ask":"all"},{"ask":"min"},{"ask":"max"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":3,"refute":[]},{"count":3,"refute":["prove"]},{"count":2,"refute":[]}]
+  },
+  {
+    "id": "rings-equations",
+    "family": "rings",
+    "tier": "composition",
+    "scope": "In the two-class quotient of the residues modulo four, take the union of solutions to x + n = x² and x = n",
+    "template": {
+      "parameters": {"n": [1,2,4]},
+      "where": ["rings",["ring",0,1,["addition",["row",0,1,2,3],["row",1,2,3,0],["row",2,3,0,1],["row",3,0,1,2]],["multiplication",["row",0,0,0,0],["row",0,1,2,3],["row",0,2,0,2],["row",0,3,2,1]]],["subset",0,2],["roots",["plus",["indeterminate"],["label","$n"]],["times",["indeterminate"],["indeterminate"]]],["roots",["indeterminate"],["label","$n"]]],
+      "questions": [{"ask":"unique"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]},{"count":0,"refute":["unique"]}]
+  },
+  {
+    "id": "rings-triangular",
+    "family": "rings",
+    "tier": "scale",
+    "scope": "Find the four elements commuting with the first diagonal matrix unit among the eight upper triangular two-by-two matrices over the two-element field",
+    "template": {
+      "parameters": {"n": [1]},
+      "where": ["rings",["ring",0,5,["addition",["row",0,1,2,3,4,5,6,7],["row",1,0,3,2,5,4,7,6],["row",2,3,0,1,6,7,4,5],["row",3,2,1,0,7,6,5,4],["row",4,5,6,7,0,1,2,3],["row",5,4,7,6,1,0,3,2],["row",6,7,4,5,2,3,0,1],["row",7,6,5,4,3,2,1,0]],["multiplication",["row",0,0,0,0,0,0,0,0],["row",0,1,2,3,0,1,2,3],["row",0,0,0,0,2,2,2,2],["row",0,1,2,3,2,3,0,1],["row",0,0,0,0,4,4,4,4],["row",0,1,2,3,4,5,6,7],["row",0,0,0,0,6,6,6,6],["row",0,1,2,3,6,7,4,5]]],["subset",0],["roots",["times",["indeterminate"],["label","$n"]],["times",["label","$n"],["indeterminate"]]]],
+      "questions": [{"ask":"all"}]
+    },
+    "expect": [{"count":4,"refute":[]}]
+  },
+  {
+    "id": "field-quotients",
+    "family": "fields",
+    "tier": "core",
+    "scope": "Collect 1/n and n/n in the field of three elements, including n = 0",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["extensions",["field",3,["plus",0,1,2,1,2,0,2,0,1],["times",0,0,0,0,1,2,0,2,1]],["value",["fdiv",1,"$n"]],["value",["fdiv","$n","$n"]]],
+      "questions": [{"ask":"one"},{"ask":"unique"},{"ask":"all"},{"ask":"count"},{"ask":"min"},{"ask":"max"},{"ask":"classify"},{"ask":"prove-le","bound":1}]
+    },
+    "expect": [{"count":0,"refute":["one","unique","min","max"]},{"count":1,"refute":[]},{"count":2,"refute":["unique","prove"]}]
+  },
+  {
+    "id": "field-nonfield",
+    "family": "fields",
+    "tier": "boundary",
+    "scope": "The residue ring modulo four fails the field laws. Its tests return false and its value query contributes nothing",
+    "template": {
+      "parameters": {"n": [2]},
+      "where": ["extensions",["field",4,["plus",0,1,2,3,1,2,3,0,2,3,0,1,3,0,1,2],["times",0,0,0,0,0,1,2,3,0,2,0,2,0,3,2,1]],["isfield"],["subfield",["points",0,1]],["value",["fmul","$n","$n"]]],
+      "questions": [{"ask":"unique"},{"ask":"count"},{"ask":"all"},{"ask":"prove-le","bound":0}]
+    },
+    "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "field-labels",
+    "family": "fields",
+    "tier": "boundary",
+    "scope": "Only in-range integer labels are defined. Evaluate rational n/2 before multiplying by 2 in the field of three elements",
+    "template": {
+      "parameters": {"n": [-2,1,4,6]},
+      "where": ["extensions",["field",3,["plus",0,1,2,1,2,0,2,0,1],["times",0,0,0,0,1,2,0,2,1]],["value",["fmul",["div","$n",2],2]]],
+      "questions": [{"ask":"one"},{"ask":"all"},{"ask":"count"}]
+    },
+    "expect": [{"count":0,"refute":["one"]},{"count":0,"refute":["one"]},{"count":1,"refute":[]},{"count":0,"refute":["one"]}]
+  },
+  {
+    "id": "field-inclusion",
+    "family": "fields",
+    "tier": "composition",
+    "scope": "Test the two-element subfield and its inclusion, add a lifted element to label 2, and reject a lift sending 1 to 3",
+    "template": {
+      "parameters": {"n": [0,1]},
+      "where": ["extensions",["field",4,["plus",0,1,2,3,1,0,3,2,2,3,0,1,3,2,1,0],["times",0,0,0,0,0,1,2,3,0,2,3,1,0,3,1,2]],["subfield",["points",1,0,1]],["embedding",["field",2,["plus",0,1,1,0],["times",0,0,0,1]],["map",0,1]],["value",["fadd",2,["lift",["field",2,["plus",0,1,1,0],["times",0,0,0,1]],["map",0,1],"$n"]]],["value",["lift",["field",2,["plus",0,1,1,0],["times",0,0,0,1]],["map",0,3],"$n"]]],
+      "questions": [{"ask":"all"},{"ask":"count"},{"ask":"max"},{"ask":"prove-le","bound":2}]
+    },
+    "expect": [{"count":2,"refute":[]},{"count":2,"refute":["prove"]}]
+  },
+  {
+    "id": "field-conjugation",
+    "family": "fields",
+    "tier": "composition",
+    "scope": "Conjugation exchanges labels 2 and 3. Combine each element with its conjugate by subtraction and multiplication",
+    "template": {
+      "parameters": {"n": [0,1,2]},
+      "where": ["extensions",["field",4,["plus",0,1,2,3,1,0,3,2,2,3,0,1,3,2,1,0],["times",0,0,0,0,0,1,2,3,0,2,3,1,0,3,1,2]],["value",["fsub","$n",["lift",["field",4,["plus",0,1,2,3,1,0,3,2,2,3,0,1,3,2,1,0],["times",0,0,0,0,0,1,2,3,0,2,3,1,0,3,1,2]],["map",0,1,3,2],"$n"]]],["value",["fmul","$n",["lift",["field",4,["plus",0,1,2,3,1,0,3,2,2,3,0,1,3,2,1,0],["times",0,0,0,0,0,1,2,3,0,2,3,1,0,3,1,2]],["map",0,1,3,2],"$n"]]]],
+      "questions": [{"ask":"all"},{"ask":"unique"},{"ask":"count"}]
+    },
+    "expect": [{"count":1,"refute":[]},{"count":2,"refute":["unique"]},{"count":1,"refute":[]}]
+  },
+  {
+    "id": "field-eight",
+    "family": "fields",
+    "tier": "scale",
+    "scope": "Check both tables over eight elements and evaluate (n+1)/n with labels given by polynomial coefficients modulo t³+t+1",
+    "template": {
+      "parameters": {"n": [6]},
+      "where": ["extensions",["field",8,["plus",0,1,2,3,4,5,6,7,1,0,3,2,5,4,7,6,2,3,0,1,6,7,4,5,3,2,1,0,7,6,5,4,4,5,6,7,0,1,2,3,5,4,7,6,1,0,3,2,6,7,4,5,2,3,0,1,7,6,5,4,3,2,1,0],["times",0,0,0,0,0,0,0,0,0,1,2,3,4,5,6,7,0,2,4,6,3,1,7,5,0,3,6,5,7,4,1,2,0,4,3,7,6,2,5,1,0,5,1,4,2,7,3,6,0,6,7,1,5,3,2,4,0,7,5,2,1,6,4,3]],["value",["fdiv",["fadd","$n",1],"$n"]]],
+      "questions": [{"ask":"unique"}]
+    },
+    "expect": [{"count":1,"refute":[]}]
   }
 ]

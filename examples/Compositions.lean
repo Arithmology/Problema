@@ -1014,3 +1014,245 @@ example (n : Int) :
 #guard (match (result 3).answers.classify.value with | some .boundedMany => true | _ => false)
 
 end PiecewiseExample
+
+namespace TriangleExample
+open Problema Problema.Standard
+
+-- Attach the complementary squared component to each answer.
+def angles (n : Rat) : Triangles.Input :=
+  ⟨some ⟨(0,0),(n,0),(n,1)⟩,[⟨0,.spread⟩,⟨0,.cosinesquared⟩],some (1/2)⟩
+def withComplement : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => 1-x)
+def result (n : Rat) := withComplement.solve (Triangles.run (angles n))
+example (n : Rat) :
+    Verified (withComplement.design (Triangles.reference (angles n))) (result n) :=
+  (Triangles.composable.2 (angles n) _ withComplement).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (1/2,1/2)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (1/5,4/5)
+#guard (result 2).answers.max.value == some (4/5,1/5)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end TriangleExample
+
+namespace TrigIdentityExample
+open Problema Problema.Standard
+
+-- Compare cos(2x) with 1 − 2 sin²(x), then attach each result's denominator.
+def sample (r : Rat) : TrigIdentities.Input :=
+  ⟨1, some (.cos ⟨[2], by decide⟩),
+    [.identity (some (.sub (.const 1) (.mul (.const r) (.pow (.sin ⟨[1], by decide⟩) 2)))),
+     .evaluate [[some (3/5),some (4/5)]]], some 0⟩
+def attach : Steps Rat (Nat × Rat) := .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (r : Rat) := attach.solve (TrigIdentities.run (sample r))
+example (r : Rat) : Verified (attach.design (TrigIdentities.reference (sample r))) (result r) :=
+  (TrigIdentities.composable.2 (sample r) _ attach).1
+
+#guard (result 2).answers.one.value == some (1,1)
+#guard (result 2).answers.unique.value.isNone
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (25,-7/25)
+#guard (result 2).answers.max.value == some (1,1)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (result 3).answers.prove.value.isSome
+
+end TrigIdentityExample
+
+namespace RotationExample
+
+open Problema Problema.Standard
+
+-- Record a sine zero in turns and degrees on [1/4,n/4].
+def zeros (n : Int) : Rotations.Input :=
+  ⟨Rotation.problem true true (some (1/4)) (some (Rat.ofInt n/4))
+    (some ⟨⟨.sin,1,0⟩,⟨.sin,0,0⟩⟩) [],some (1/2)⟩
+
+def degrees : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => 360*x)
+def result (n : Int) := degrees.solve (Rotations.run (zeros n))
+example (n : Int) : Verified (degrees.design (Rotations.reference (zeros n))) (result n) :=
+  (Rotations.composable.2 (zeros n) _ degrees).1
+
+#guard (result 1).answers.one.value.isNone
+#guard (result 2).answers.unique.value == some (1/2,180)
+#guard (result 4).answers.all.value.isSome
+#guard (result 4).answers.count.value == some (some 2)
+#guard (result 4).answers.min.value == some (1/2,180)
+#guard (result 4).answers.max.value == some (1,360)
+#guard (result 4).answers.prove.value.isNone
+#guard (match (result 4).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RotationExample
+
+namespace FunctionLimitExample
+
+open Problema Problema.Standard
+
+-- At 1, (x²−1)/(n(x−1)) tends to 2/n for n ≠ 0.
+-- Compare with a right branch of constant value 2 and attach the difference.
+def sample (n : Rat) : FunctionLimits.Input :=
+  let hole : FunctionLimit.Branch :=
+    ⟨[some (-1),some 0,some 1],[some (-n),some n]⟩
+  let two : FunctionLimit.Branch := ⟨[some 2],[some 1]⟩
+  ⟨[⟨.both,some 1,.single hole⟩,⟨.right,some 1,.split hole two⟩],some 2⟩
+def compare : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x-2)
+def result (n : Rat) := compare.solve (FunctionLimits.run (sample n))
+example (n : Rat) : Verified (compare.design (FunctionLimits.reference (sample n))) (result n) :=
+  (FunctionLimits.composable.2 (sample n) _ compare).1
+#guard (result 0).answers.one.value == some (2,0)
+#guard (result 1).answers.unique.value == some (2,0)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (1,-1)
+#guard (result 2).answers.max.value == some (2,0)
+#guard (result 2).answers.prove.value.isSome
+#guard (result (1/2)).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FunctionLimitExample
+
+namespace DerivativeExample
+open Problema Problema.Standard
+
+-- Attach the height of t³ − 3nt to each rational stationary point.
+def cubic (n : Rat) : Derivatives.Input :=
+  ⟨[some 0, some (-3*n), some 0, some 1], [.stationary], some 0⟩
+def graph (n : Rat) : Steps Rat (Rat × Rat) :=
+  .thenDo .start (.define fun x => x*x*x - 3*n*x)
+def result (n : Rat) := (graph n).solve (Derivatives.run (cubic n))
+example (n : Rat) : Verified ((graph n).design (Derivatives.reference (cubic n))) (result n) :=
+  (Derivatives.composable.2 (cubic n) _ (graph n)).1
+
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result 1).answers.min.value == some (-1,2)
+#guard (result 1).answers.max.value == some (1,-2)
+#guard (result 0).answers.prove.value.isSome
+#guard (result 1).answers.prove.value.isNone
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end DerivativeExample
+
+namespace IntegralExample
+open Problema Problema.Standard
+
+-- Splitting at any rational point preserves the integral of x² on [0,1].
+def splitAt (t : Rat) : Integrals.Input :=
+  let area := fun a b => Integral.Query.interval (some a) (some b) [some 0,some 0,some 1]
+  ⟨[area 0 1, .add (area 0 t) (area t 1)], some (1/3)⟩
+def attach : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (t : Rat) := attach.solve (Integrals.run (splitAt t))
+example (t : Rat) : Verified (attach.design (Integrals.reference (splitAt t))) (result t) :=
+  (Integrals.composable.2 (splitAt t) _ attach).1
+#guard (result (-1/2)).answers.unique.value == some (3,1/3)
+#guard (result (2/5)).answers.prove.value.isSome
+
+end IntegralExample
+
+namespace ConvergenceExample
+
+open Problema Problema.Standard
+
+-- Compare the limit of 1 + q^i with the sum of q^i. Record each result's excess over one.
+def input (q : Rat) : ConvergentSeries.Input :=
+  ⟨[Convergence.query .limit false [some ⟨1,1⟩,some ⟨1,q⟩] [],
+    Convergence.query .series false [some ⟨1,q⟩] []], some 1⟩
+def excess : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x-1)
+def result (q : Rat) := excess.solve (ConvergentSeries.run (input q))
+example (q : Rat) : Verified (excess.design (ConvergentSeries.reference (input q))) (result q) :=
+  (ConvergentSeries.composable.2 (input q) _ excess).1
+
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (1,0)
+#guard (result (1/2)).answers.all.value.isSome
+#guard (result (1/2)).answers.count.value == some (some 2)
+#guard (result (1/2)).answers.min.value == some (1,0)
+#guard (result (1/2)).answers.max.value == some (2,1)
+#guard (result 0).answers.prove.value.isSome
+#guard (result (1/2)).answers.prove.value.isNone
+#guard (match (result (1/2)).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ConvergenceExample
+
+namespace FiniteGroupExample
+
+open Problema Problema.Standard
+
+-- Label each element generated by n in the cyclic group of order four
+-- with its image under the parity homomorphism.
+def cyclic (n : Int) : Groups.Input :=
+  ⟨4, (· + ·), [.generated (Group.elements [some (Rat.ofInt n)])], some 1⟩
+def withParity : Steps Rat (Rat × Int) := .thenDo .start (.define fun x => x.num % 2)
+def result (n : Int) := withParity.solve (Groups.run (cyclic n))
+example (n : Int) :
+    Verified (withParity.design (Groups.reference (cyclic n))) (result n) :=
+  (Groups.composable.2 (cyclic n) _ withParity).1
+
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (0,0)
+#guard (result 2).answers.max.value == some (2,0)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FiniteGroupExample
+
+namespace RingExample
+open Problema Problema.Standard
+
+-- Attach the ordinary square to each least label solving x² = n over three elements.
+def squares (n : Int) : Rings.Input :=
+  ⟨3,⟨0,1,(· + ·),(· * ·)⟩,fun x => decide (x = 0),
+    [.roots (.times .indeterminate .indeterminate) (.label (some (Rat.ofInt n)))],some 0⟩
+def decorate : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Int) := decorate.solve (Rings.run (squares n))
+example (n : Int) : Verified (decorate.design (Rings.reference (squares n))) (result n) :=
+  (Rings.composable.2 (squares n) _ decorate).1
+
+#guard (result 2).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result 1).answers.min.value == some (1,1)
+#guard (result 1).answers.max.value == some (2,4)
+#guard (result 0).answers.prove.value.isSome
+#guard (result 1).answers.prove.value.isNone
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RingExample
+
+namespace FieldExample
+open Problema Problema.Standard
+
+-- Attach the square of each label reported for 1/n and n/n in F₃.
+def three : Field.Table 3 :=
+  ⟨0,1,List.get [List.get [0,1,2],List.get [1,2,0],List.get [2,0,1]],
+    List.get [List.get [0,0,0],List.get [0,1,2],List.get [0,2,1]]⟩
+def input (n : Rat) : Fields.Input :=
+  let x := Field.Expr.label (n := 3) (some n)
+  ⟨3,three,[.value (.apply .div (.label (some 1)) x),.value (.apply .div x x)],some 1⟩
+def square : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Rat) := square.solve (Fields.run (input n))
+example (n : Rat) : Verified (square.design (Fields.reference (input n))) (result n) :=
+  (Fields.composable.2 (input n) _ square).1
+
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (1,1)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (1,1)
+#guard (result 2).answers.max.value == some (2,4)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FieldExample
