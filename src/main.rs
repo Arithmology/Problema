@@ -26,6 +26,15 @@ enum Action {
         /// Expand a family into one standalone JSON document per line.
         #[arg(long)]
         family: bool,
+        /// Select a single question (such as all) and vary the family's only parameter.
+        #[arg(long, requires = "count", conflicts_with_all = ["family", "formula", "answer"])]
+        series: Option<String>,
+        /// Number of consecutive parameter values to stream.
+        #[arg(long, requires = "series")]
+        count: Option<u64>,
+        /// First parameter value in a series (default 1).
+        #[arg(long, requires = "series", allow_negative_numbers = true)]
+        start: Option<i128>,
         /// Declare the problem constructed from a counting formula.
         #[arg(long, conflicts_with = "family")]
         formula: bool,
@@ -116,12 +125,21 @@ fn run(cmd: Action) -> Result<bool> {
         Action::Manifest {
             file,
             family,
+            series,
+            count,
+            start,
             formula,
             answer,
         } => {
             let input = read(file)?;
             if let Some(path) = answer {
                 println!("{}", problema::manifest_answer(&input, &read(path)?)?);
+            } else if let (Some(ask), Some(n)) = (series, count) {
+                for grid in family::series(&input, &ask, start.unwrap_or(1), n)? {
+                    for document in family::manifests(&grid)? {
+                        println!("{document}");
+                    }
+                }
             } else if family {
                 for document in family::manifests(&input)? {
                     println!("{document}");

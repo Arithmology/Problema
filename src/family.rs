@@ -5,6 +5,8 @@ use model::{Kind, Model, Ty, expression};
 mod boolean;
 mod design;
 
+const GRID_LIMIT: usize = 512;
+
 struct Template {
     params: Vec<(String, Vec<V>)>,
     binding: Map<String, V>,
@@ -51,8 +53,8 @@ fn templates(f: &V, symbolic: bool) -> Result<Template> {
         params.push((name.clone(), vs.to_vec()));
     }
     ensure!(
-        symbolic || size <= 512,
-        "at most 512 instantiations per grid"
+        symbolic || size <= GRID_LIMIT,
+        "at most {GRID_LIMIT} instantiations per grid"
     );
     let mut questions = vec![];
     for q in qs {
@@ -137,6 +139,34 @@ pub(crate) fn grid<T>(f: &V, mut visit: impl FnMut(V, Model) -> Result<T>) -> Re
 /// Produce one independent mathematical declaration per concrete question, in grid order.
 pub fn manifests(f: &V) -> Result<Vec<V>> {
     collect(expand(f)?.iter().map(manifest::declaration))
+}
+
+/// Stream ordinary grids for one question of a one-parameter family.
+/// Substitute consecutive integers starting at `start` instead of the sample
+/// parameter list. Each grid can be expanded, exported or certified independently.
+pub fn series(f: &V, ask: &str, start: i128, count: u64) -> Result<impl Iterator<Item = V>> {
+    let template = templates(f, false)?;
+    let [(name, _)] = template.params.as_slice() else {
+        bail!("series requires exactly one parameter")
+    };
+    let mut matches = array(&f["questions"])?.iter().filter(|q| q["ask"] == ask);
+    let q = matches.next().context("missing series question")?;
+    ensure!(matches.next().is_none(), "ambiguous series question");
+    ensure!(count > 0, "series count must be positive");
+    small(&value(start))?;
+    let end = start + i128::from(count);
+    small(&value(end - 1))?;
+
+    let mut base = f.clone();
+    base["questions"] = j!([q]);
+    let name = name.clone();
+    Ok((0..count).step_by(GRID_LIMIT).map(move |offset| {
+        let first = start + i128::from(offset);
+        let stop = end.min(first + GRID_LIMIT as i128);
+        let mut grid = base.clone();
+        grid["parameters"][&name] = V::Array((first..stop).map(value).collect());
+        grid
+    }))
 }
 
 fn evaluator(p: &V, mut m: Model) -> Result<String> {
