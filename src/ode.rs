@@ -19,7 +19,7 @@ fn order(k: &V) -> Result<usize> {
     Ok(n as usize)
 }
 
-fn width(block: &V) -> Result<usize> {
+pub(crate) fn width(block: &V) -> Result<usize> {
     match op(block)? {
         ("pin", [_, _]) => Ok(1),
         ("ends", [_, _, _, _]) => Ok(2),

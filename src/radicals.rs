@@ -130,14 +130,14 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 }
 
 // (a + b√m)/h with h positive, m = numerator(d) * denominator(d).
-struct Number {
-    a: Z,
-    b: Z,
-    h: Z,
+pub(crate) struct Number {
+    pub(crate) a: Z,
+    pub(crate) b: Z,
+    pub(crate) h: Z,
 }
 
 impl Number {
-    fn sum(self, mut y: Self, subtract: bool) -> Self {
+    pub(crate) fn sum(self, mut y: Self, subtract: bool) -> Self {
         if subtract {
             y.a = -y.a;
             y.b = -y.b;
@@ -172,7 +172,7 @@ impl Number {
     }
 }
 
-fn evaluate(e: &V, m: &Z, den: &Z, copies: usize) -> Result<Option<Number>> {
+pub(crate) fn evaluate(e: &V, m: &Z, den: &Z, copies: usize) -> Result<Option<Number>> {
     ensure!(copies <= 128, "radical power too large");
     let child = |x| evaluate(x, m, den, copies);
     let result = match op(e)? {

@@ -307,7 +307,7 @@ fn actual(t: &V, depth: usize) -> Result<Option<Term>> {
 
 // v[i] - v[j] <= a*t + b. Index zero denotes the constant zero.
 #[derive(Clone)]
-struct Edge {
+pub(crate) struct Edge {
     i: usize,
     j: usize,
     a: Z,
@@ -380,7 +380,7 @@ fn remove(d: Dnf, k: usize) -> Dnf {
         .collect()
 }
 
-fn reduce(p: &V, depth: usize) -> Result<Option<Dnf>> {
+pub(crate) fn reduce(p: &V, depth: usize) -> Result<Option<Dnf>> {
     let result = match op(p)? {
         (k @ ("and" | "or" | "implies"), [a, b]) => {
             let (Some(mut u), Some(v)) = (reduce(a, depth)?, reduce(b, depth)?) else {
@@ -422,7 +422,7 @@ fn reduce(p: &V, depth: usize) -> Result<Option<Dnf>> {
 }
 
 // Merge touching and overlapping projections in increasing order.
-fn intervals(d: Dnf) -> Vec<Interval> {
+pub(crate) fn intervals(d: Dnf) -> Vec<Interval> {
     let mut parts = vec![];
     for clause in d {
         let mut band = Interval::default();

@@ -210,7 +210,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn score(tail: &str, theta: &Fraction, x: &Fraction) -> Fraction {
+pub(crate) fn score(tail: &str, theta: &Fraction, x: &Fraction) -> Fraction {
     match tail {
         "lower" => Fraction(-&x.0, x.1.clone()),
         "twosided" => Fraction::new((&x.0 * &theta.1 - &theta.0 * &x.1).abs(), &x.1 * &theta.1)

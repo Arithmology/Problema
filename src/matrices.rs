@@ -265,7 +265,7 @@ fn product(a: &Grid, b: &Grid) -> Result<Grid> {
 
 // Row swaps reverse the sign. Pivot divisions are accounted for before
 // reducing the augmented identity to obtain the inverse.
-fn eliminate(mut a: Grid) -> Result<(Fraction, Option<Grid>)> {
+pub(crate) fn eliminate(mut a: Grid) -> Result<(Fraction, Option<Grid>)> {
     let n = a.len();
     let mut det = scalar(1);
     for (r, id) in a.iter_mut().zip(identity(n)?) {
@@ -302,7 +302,7 @@ fn eliminate(mut a: Grid) -> Result<(Fraction, Option<Grid>)> {
 }
 
 // Input has passed compile, including shape checks at every node.
-fn evaluate(e: &V) -> Result<Option<Grid>> {
+pub(crate) fn evaluate(e: &V) -> Result<Option<Grid>> {
     let (tag, args) = op(e)?;
     let value = match (tag, args) {
         ("matrix", rows) => {

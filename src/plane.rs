@@ -178,7 +178,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 }
 
 #[derive(PartialEq)]
-struct Vector(Z, Z);
+pub(crate) struct Vector(pub(crate) Z, pub(crate) Z);
 
 impl Vector {
     fn minus(&self, rhs: &Self) -> Self {
@@ -198,9 +198,9 @@ impl Vector {
 }
 
 // (x + iy) / w with positive common denominator.
-struct Point(Vector, Z);
+pub(crate) struct Point(pub(crate) Vector, pub(crate) Z);
 
-fn align<const N: usize>(points: [&Point; N]) -> ([Vector; N], Z) {
+pub(crate) fn align<const N: usize>(points: [&Point; N]) -> ([Vector; N], Z) {
     let w = points.iter().fold(Z::one(), |s, p| s.lcm(&p.1));
     let vs = points.map(|Point(Vector(x, y), d)| {
         let f = &w / d;
@@ -246,7 +246,7 @@ fn center(a: &Point, b: &Point, c: &Point) -> Option<Point> {
     offset(a, w, z, d)
 }
 
-fn point(v: &V, d: usize) -> Result<Option<Point>> {
+pub(crate) fn point(v: &V, d: usize) -> Result<Option<Point>> {
     ensure!(d <= 3, "plane construction too deep");
     let child = |e| point(e, d + 1);
     let out = match op(v)? {

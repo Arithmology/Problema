@@ -147,7 +147,7 @@ fn contains((a, b): &Pair, x: &Fraction) -> bool {
 
 // Intersect k >= 1 with (c-r-a)k < b and (a-c-r)k < -b.
 // Clearing all four positive denominators leaves strict integer inequalities.
-fn interval((a, b): &Pair, (c, r): &Pair) -> Option<(Z, Option<Z>)> {
+pub(crate) fn interval((a, b): &Pair, (c, r): &Pair) -> Option<(Z, Option<Z>)> {
     let unit = &a.1 * &c.1;
     let offset = (&c.0 * &a.1 - &a.0 * &c.1) * &r.1 * &b.1;
     let radius = &r.0 * &unit * &b.1;

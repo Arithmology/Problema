@@ -138,7 +138,7 @@ fn trim(p: &mut Poly) {
     }
 }
 
-fn polynomial(v: &V) -> Result<Option<Poly>> {
+pub(crate) fn polynomial(v: &V) -> Result<Option<Poly>> {
     let Some(mut p) = coefficients(v)?
         .iter()
         .map(fractions::eval)
@@ -150,7 +150,7 @@ fn polynomial(v: &V) -> Result<Option<Poly>> {
     Ok(Some(p))
 }
 
-fn divide(p: &Poly, d: &Poly) -> Result<(Poly, Poly)> {
+pub(crate) fn divide(p: &Poly, d: &Poly) -> Result<(Poly, Poly)> {
     let lead = d.last().context("zero factor")?;
     let mut r = p.clone();
     let mut q = vec![whole(0); (p.len() + 1).saturating_sub(d.len())];
@@ -188,7 +188,7 @@ fn order(p: &Poly, x: &Fraction) -> Result<Option<Fraction>> {
     Ok(None)
 }
 
-fn multiply(p: &Poly, q: &Poly) -> Result<Poly> {
+pub(crate) fn multiply(p: &Poly, q: &Poly) -> Result<Poly> {
     if p.is_empty() || q.is_empty() {
         return Ok(vec![]);
     }

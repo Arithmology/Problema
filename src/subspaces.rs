@@ -25,7 +25,7 @@ fn fixed(v: &V, limit: usize) -> Result<usize> {
         .context("subspace index or dimension out of range")
 }
 
-fn span(e: &V) -> Result<(usize, &[V], &[V])> {
+pub(crate) fn span(e: &V) -> Result<(usize, &[V], &[V])> {
     let ("subspaces", [s, qs @ ..]) = op(e)? else {
         bail!("expected a span and its queries")
     };
@@ -127,12 +127,12 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 }
 
 #[derive(PartialEq)]
-struct Row {
-    xs: Vec<Z>,
-    den: Z,
+pub(crate) struct Row {
+    pub(crate) xs: Vec<Z>,
+    pub(crate) den: Z,
 }
 
-fn dot(x: &[Z], y: &[Z]) -> Z {
+pub(crate) fn dot(x: &[Z], y: &[Z]) -> Z {
     x.iter().zip(y).map(|(a, b)| a * b).sum()
 }
 
@@ -146,7 +146,7 @@ fn ratio(p: Z, q: Z) -> Result<Fraction> {
 }
 
 impl Row {
-    fn read(v: &V, n: usize) -> Result<Option<Self>> {
+    pub(crate) fn read(v: &V, n: usize) -> Result<Option<Self>> {
         let mut den = Z::one();
         let mut values = vec![];
         for x in entries(v, n)? {
@@ -171,13 +171,13 @@ impl Row {
         Ok(())
     }
 
-    fn zero(&self) -> bool {
+    pub(crate) fn zero(&self) -> bool {
         self.xs.iter().all(Zero::is_zero)
     }
 
     // The direction's denominator cancels in the projection. Divide
     // out the common factor after each elimination, preserving scale.
-    fn residual(&self, basis: &[Self]) -> Result<Self> {
+    pub(crate) fn residual(&self, basis: &[Self]) -> Result<Self> {
         let mut r = Self {
             xs: self.xs.clone(),
             den: self.den.clone(),

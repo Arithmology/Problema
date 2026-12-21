@@ -139,13 +139,13 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn mask(v: &V, n: usize) -> Result<u32> {
+pub(crate) fn mask(v: &V, n: usize) -> Result<u32> {
     Ok(indices(v, n)?
         .into_iter()
         .fold(0, |bits, i| bits | (1 << i)))
 }
 
-fn selected(v: &V, n: usize) -> Result<Option<u32>> {
+pub(crate) fn selected(v: &V, n: usize) -> Result<Option<u32>> {
     Ok(Some(match op(v)? {
         ("points", _) => mask(v, n)?,
         ("whole", []) => (0..n).fold(0, |bits, i| bits | (1 << i)),
@@ -170,7 +170,7 @@ fn selected(v: &V, n: usize) -> Result<Option<u32>> {
 
 // A point's signature records its subbasic opens. Insert each selected
 // point by merging every earlier class containing a comparable signature.
-fn classes(n: usize, gs: &[V], a: u32) -> Result<Vec<u32>> {
+pub(crate) fn classes(n: usize, gs: &[V], a: u32) -> Result<Vec<u32>> {
     let mut signatures = vec![0u32; n];
     for (k, g) in gs.iter().enumerate() {
         for i in indices(g, n)? {

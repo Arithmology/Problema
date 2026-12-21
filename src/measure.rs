@@ -103,7 +103,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn column(v: &V, tag: &str, n: usize) -> Result<Option<(Vec<Z>, Z)>> {
+pub(crate) fn column(v: &V, tag: &str, n: usize) -> Result<Option<(Vec<Z>, Z)>> {
     let (name, xs) = op(v)?;
     ensure!(
         name == tag && xs.len() == n,
@@ -124,7 +124,7 @@ fn column(v: &V, tag: &str, n: usize) -> Result<Option<(Vec<Z>, Z)>> {
     )))
 }
 
-fn mask(v: &V, n: usize) -> Result<u32> {
+pub(crate) fn mask(v: &V, n: usize) -> Result<u32> {
     Ok(indices(v, n)?.into_iter().fold(0, |a, i| a | (1 << i)))
 }
 

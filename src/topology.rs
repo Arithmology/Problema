@@ -227,7 +227,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn points_mask(v: &V, n: usize) -> Result<u64> {
+pub(crate) fn points_mask(v: &V, n: usize) -> Result<u64> {
     Ok(indices(v, n)?
         .into_iter()
         .fold(0, |bits, i| bits | (1 << i)))
@@ -241,13 +241,13 @@ fn has_point(a: u64, i: usize) -> bool {
     a & (1 << i) != 0
 }
 
-struct Space {
+pub(crate) struct Space {
     full: u64,
-    neighborhoods: Vec<u64>,
+    pub(crate) neighborhoods: Vec<u64>,
 }
 
 impl Space {
-    fn new(n: usize, sets: &[V]) -> Result<Self> {
+    pub(crate) fn new(n: usize, sets: &[V]) -> Result<Self> {
         let full = (1 << n) - 1;
         let mut neighborhoods = vec![full; n];
         for s in sets {
@@ -270,7 +270,7 @@ impl Space {
         })
     }
 
-    fn select(&self, v: &V, depth: usize) -> Result<Option<u64>> {
+    pub(crate) fn select(&self, v: &V, depth: usize) -> Result<Option<u64>> {
         ensure!(depth <= 4, "topological selection too deep");
         let n = self.neighborhoods.len();
         Ok(Some(match op(v)? {

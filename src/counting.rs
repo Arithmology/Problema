@@ -6,7 +6,7 @@ use fractions::Fraction;
 pub(crate) const WORDING: &str = "Choose $x from distinct defined counts of ordered words on the letters from zero up to the alphabet size, excluding the upper endpoint. Injections forbid repeated letters. Each query gives the length and the exact number of listed groups met by at least one letter. Sizes, labels and hit counts must be nonnegative integers.";
 pub(crate) const OPERATORS: &[&str] = &["counting", "groups", "labels", "words", "injections"];
 
-fn query(q: &V) -> Result<(&str, u32, &V)> {
+pub(crate) fn query(q: &V) -> Result<(&str, u32, &V)> {
     let (mode @ ("words" | "injections"), [k, hits]) = op(q)? else {
         bail!("expected words or injections with a length and a hit count")
     };
@@ -89,7 +89,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn natural(v: &V) -> Result<Option<Z>> {
+pub(crate) fn natural(v: &V) -> Result<Option<Z>> {
     Ok(
         fractions::eval(v)?
             .and_then(|Fraction(n, d)| (d.is_one() && !n.is_negative()).then_some(n)),

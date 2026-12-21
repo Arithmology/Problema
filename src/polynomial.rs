@@ -301,7 +301,7 @@ fn product(a: &Table, b: &Table) -> Result<Table> {
     Ok(out)
 }
 
-fn expand(e: &V, n: usize) -> Result<Option<Table>> {
+pub(crate) fn expand(e: &V, n: usize) -> Result<Option<Table>> {
     let unit = || vec![0; n];
     let child = |p| expand(p, n);
     Ok(Some(match op(e) {

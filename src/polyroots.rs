@@ -46,7 +46,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     Ok(format!("(PolynomialRoot.reading [{}])", rows.join(", ")))
 }
 
-fn divisors(c: &Z, trials: &mut usize) -> Result<Vec<u32>> {
+pub(crate) fn divisors(c: &Z, trials: &mut usize) -> Result<Vec<u32>> {
     let n = c.abs().to_u32().context("root divisor search too large")?;
     let limit = n.isqrt();
     *trials += limit as usize;
