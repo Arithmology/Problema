@@ -2019,6 +2019,50 @@ smaller side. Starts one below multiples of sufficiently large powers
 of two take only maximal increasing steps throughout the window.
 The smaller trajectory cannot catch up within that budget.
 
+### Certified compression
+
+The [machine semantics](Problema/Compression.lean) unfolds all outgoing
+edge occurrences, in input order, to the requested depth. Each accepting
+leaf contributes its total price once. A word names the original local
+edge indices. A checker compares the projected live edges with a proposed
+shared row up to permutation and a uniform price offset. Block zero must
+be empty. The terminal layer separates acceptance and rejection.
+
+Induction proves a permutation of the entire price list, preserving
+multiplicity. A second induction bounds every entry and counts them
+without expanding the list. The endpoint witnesses attain the bounds.
+A ranked witness counts accepting suffixes through every earlier edge
+at the first differing position. The checker verifies the rank and the
+price at that index in the original list. The partition depends on the
+horizon. This is a sufficient equivalence test with no global minimality
+claim.
+
+For the Collatz specialization, let $d$ count accelerated steps and $h$
+odd updates. While the orbit stays at least its starting value
+$n ≥ 100000$, an odd update followed by a halving multiplies it by at
+most $300001/200000$. Thus $2^d 100000^h ≤ 300001^h$. Since
+$300001^{306} < 2^{485} 100000^{306}$, a positive depth requires
+$485h > 306d$. This rational cutoff holds at arbitrary depth.
+The [profile](Problema/Profile.lean) records multiplicities above the
+cutoff and, for a composed census, the explicit small representatives.
+
+Each binary class has one child of height $h$ and one of height $h+1$.
+[Prefix.exact_count](Problema/Prefix.lean) proves that grouping by
+depth and height gives the same number of leaves for **any** Boolean
+test of those two quantities. A separate theorem supplies the Collatz
+interpretation. It requires the predicate at every additional prefix.
+The identities of the remaining classes are defined by the original
+splits. Equal heights do not imply equal convergence outcomes.
+
+[Packed.correct](Problema/Packed.lean) encodes the multiplicities as
+digits of an integer $v$ in radix $r$, starting at the cutoff. When
+the cutoff stays fixed the new value is $v+rv$. When it rises by
+one the new value is $v+⌊v/r⌋$. The bound on all possible leaves
+must be strictly below $r-1$. This prevents carries and makes the
+final remainder modulo $r-1$ equal to the full retained population.
+Combining with a coprime page gives an upper bound per product block.
+Neither the bound nor its improvement measures a probability of convergence.
+
 ### Collatz descent
 
 The [ordinary map](Problema/Collatz.lean) halves even naturals and

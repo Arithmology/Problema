@@ -112,6 +112,14 @@ enum Action {
         #[arg(long, conflicts_with = "symbolic")]
         require_coverage: bool,
     },
+    /// Prove shared continuation counts and recover optimal original paths.
+    Compress {
+        request: PathBuf,
+        #[arg(long)]
+        check: Option<PathBuf>,
+        #[arg(long)]
+        emit: Option<PathBuf>,
+    },
     /// Discover and certify reductions to smaller instances of a recurrence.
     Dependencies {
         request: PathBuf,
@@ -318,6 +326,21 @@ fn run(cmd: Action) -> Result<bool> {
                     println!("{r}");
                 }
             }
+        }
+        Action::Compress {
+            request,
+            check,
+            emit,
+        } => {
+            let expected = check.map(read).transpose()?;
+            println!(
+                "{}",
+                problema::compression::certify(
+                    &read(request)?,
+                    expected.as_ref(),
+                    emit.as_deref()
+                )?
+            );
         }
         Action::Dependencies {
             request,

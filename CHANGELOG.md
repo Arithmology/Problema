@@ -4,6 +4,10 @@
 
 ### 2026-12-21
 
+- Added [certified compression](GUIDE.md#compressing-a-search) for
+  weighted paths and Collatz continuations. It preserves multiplicities,
+  verifies price extrema and recovers original paths by rank.
+
 - Added [ranked dependencies](GUIDE.md#discovering-dependencies) with
   automatic affine lemma discovery, certified follow-up problems,
   composition and optional exhaustive exclusion of alternatives.
