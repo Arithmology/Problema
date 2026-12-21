@@ -466,3 +466,109 @@ fn compression_replays_original_problems() {
         assert!(!lean.exists());
     }
 }
+
+#[test]
+fn inductive_research_checks_both_outcomes_and_rejects_tampering() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("report.json");
+    let file = path.to_str().unwrap();
+    let lean = dir.path().join("failure.lean");
+    for name in [
+        "escape", "cycle", "mixed", "window", "five", "resource", "pump", "small", "late",
+    ] {
+        let q = format!("examples/orbits/{name}.json");
+        let out = cli(&["orbits", &q], 0);
+        fs::write(file, &out.stdout).unwrap();
+        let mut v = read(file).unwrap();
+        assert_eq!(v["problem"], read(&q).unwrap());
+        for claim in ["faithful", "coherent", "correct", "released"] {
+            assert!(v["provenance"]["axioms"][format!("Synthesized.{claim}")].is_array());
+        }
+        let a = &v["answer"];
+        let key = match name {
+            "escape" => {
+                assert_eq!(a["max_copies"], 6);
+                "max_copies"
+            }
+            "cycle" => {
+                assert_eq!(a["max_copies"], "infinite");
+                "repeats_forever"
+            }
+            "mixed" => {
+                assert_eq!(a["affine"], serde_json::json!(["27", "23", "16"]));
+                "affine"
+            }
+            "window" => {
+                assert_eq!(a, &serde_json::json!({"distinct_prefix":33}));
+                "distinct_prefix"
+            }
+            "five" => {
+                assert_eq!(a["loop_entry"], "13");
+                assert!(a["visit_one"].is_null());
+                "word"
+            }
+            "resource" => {
+                assert_eq!(a["offsets"], serde_json::json!([9, 0, 6, 0, 0]));
+                "invariant"
+            }
+            "pump" => {
+                assert_eq!(a["gain"], 1);
+                "loop"
+            }
+            "small" => {
+                assert_eq!(a["start"], "575");
+                assert_eq!(a["ordinary_first"], 16);
+                "stride"
+            }
+            _ => {
+                assert_eq!(a["accelerated_first"], 6483);
+                assert_eq!(a["ordinary_first"], 10573);
+                "endpoint"
+            }
+        };
+        if ["late", "resource", "five"].contains(&name) {
+            assert_eq!(cli(&["orbits", &q, "--check", file], 0).stdout, out.stdout);
+        }
+        v["answer"][key] = Value::from(false);
+        fs::write(file, v.to_string()).unwrap();
+        cli(
+            &[
+                "orbits",
+                &q,
+                "--check",
+                file,
+                "--emit",
+                lean.to_str().unwrap(),
+            ],
+            1,
+        );
+        assert!(!lean.exists());
+    }
+    let mut v: Value =
+        serde_json::from_slice(&cli(&["orbits", "examples/orbits/escape.json"], 0).stdout).unwrap();
+    v["provenance"]["axioms"]["Synthesized.strict"] = serde_json::json!([]);
+    fs::write(file, v.to_string()).unwrap();
+    cli(
+        &[
+            "orbits",
+            "examples/orbits/escape.json",
+            "--check",
+            file,
+            "--emit",
+            lean.to_str().unwrap(),
+        ],
+        1,
+    );
+    assert!(!lean.exists());
+}
+
+#[test]
+fn repetition_at_the_word_limit_is_checked_without_unrolling() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("long.json");
+    let q = serde_json::json!({"mul":3,"add":1,"word":"OE".repeat(64),"at":"1"});
+    fs::write(&path, q.to_string()).unwrap();
+    let out = cli(&["orbits", path.to_str().unwrap()], 0);
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["answer"]["max_copies"], "infinite");
+}

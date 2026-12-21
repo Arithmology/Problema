@@ -4,6 +4,10 @@
 
 ### 2026-12-21
 
+- Added [inductive orbit certificates](GUIDE.md#inductive-proofs-for-repeated-processes)
+  for counter systems, exact repetition limits, infinite paths and
+  families of arbitrarily late first descents.
+
 - Added [certified compression](GUIDE.md#compressing-a-search) for
   weighted paths and Collatz continuations. It preserves multiplicities,
   verifies price extrema and recovers original paths by rank.

@@ -2019,6 +2019,72 @@ smaller side. Starts one below multiples of sufficiently large powers
 of two take only maximal increasing steps throughout the window.
 The smaller trajectory cannot catch up within that budget.
 
+### Inductive orbit certificates
+
+[Ranking](Problema/Ranking.lean) works over any relation. A forward
+invariant and a strictly decreasing natural-valued rank bound every
+finite prefix and exclude infinite paths. Conversely, an invariant
+with a successor at every member yields a single infinite path.
+[The problem contracts](Problema/Orbit.lean) compare the reference
+rules to the compiled judgments before releasing an answer.
+
+For a counter system the source semantics test available reserve,
+subtract cost and add replenishment. The compiled relation factors out
+the common unspent reserve. A checked tree proves the smallest closed
+control set containing the start. Let $W$ be its size. An edge $i\to j$
+taking $t$ and giving $g$ forces
+
+$v_i \ge \max(0, Wg+v_j+1-Wt).$
+
+Repeatedly repair violated inequalities from zero. The final repairs
+give a lower-bound derivation for any solution. Checking every original
+edge supplies the other direction. The result is a least nonnegative
+offset vector on the active controls at fixed scale $W$. Every simple
+circuit consuming at least one net unit has total constraint weight
+at most zero since its length is at most $W$. Otherwise a reachable
+non-consuming circuit can be repeated from a sufficient initial reserve.
+The checker replays the concrete path, verifies its gain, and proves
+that extra reserve preserves the path. A path into a disjoint circuit
+or an infeasible first lap fails this check.
+
+[Block](Problema/Block.lean) takes words in chronological order.
+For a word of length $L>0$, let $D=2^L$ and
+$F(x)=(Ax+B)/D$ on inputs following the word. Odd coefficients make
+$A$ odd. Divisibility of $Ax+B$ by $D$ recovers every branch guard
+by induction on the word. Put $r(x)=|Ax+B-Dx|$. Then
+
+$D^k r(F^k(x))=A^k r(x)$
+
+for any $k$ successful copies. If $r(x)>0$ the number of powers of two
+dividing the residual drops by exactly $L$ per copy. The converse follows
+from the divisibility test. The maximum number of copies is
+$\lfloor v_2(r(x))/L\rfloor$. Zero residual gives a fixed point of the
+whole block. The all-starts question restricts the answer to positive
+integers. A finite return certificate separately checks every possible
+future visit against the initial path and one lap. Unrestricted
+nonperiodic paths are outside the repetition theorem.
+
+[Delayed](Problema/Delayed.lean) constructs starts with a prescribed
+binary prefix and a simultaneous congruence of odd modulus $s$.
+After $d$ accelerated steps, increasing the input by $s2^d$ changes
+the endpoint by the odd number $s3^h$. Thus either next parity can
+be chosen while preserving both congruences. To force a run of $k$
+odd steps from $y$, arrange $y+1=2^k u$. The endpoint satisfies
+$T^k(y)+1=3^k u$. A further $e$ even steps follow if this endpoint
+equals $2^e v$. The checker compares the constants and slopes of the
+two identities over the whole parameterized line. The final
+inequalities $v<n\le 2v$ force the exact first drop once prefix
+safety has been proved. A separate theorem recovers the first ordinary
+step, including intermediate odd updates.
+
+For any $D=d+k$, $D+1$ final halvings suffice since each accelerated step
+at most doubles a positive input. The lift works above any starting
+cutoff. Without the prefix safety test a drop could already have occurred.
+The additional odd run preserves the prefix-count filter whenever the
+initial height meets its threshold. These theorems supply families of
+descending starts at every finite depth. No common bound or infinite
+trajectory follows from varying the start with depth.
+
 ### Certified compression
 
 The [machine semantics](Problema/Compression.lean) unfolds all outgoing

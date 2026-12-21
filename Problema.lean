@@ -72,3 +72,7 @@ import Problema.Profile
 import Problema.Prefix
 import Problema.Packed
 import Problema.Compression
+import Problema.Ranking
+import Problema.Block
+import Problema.Delayed
+import Problema.Orbit

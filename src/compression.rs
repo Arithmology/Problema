@@ -397,31 +397,7 @@ pub fn certify(input: &V, expected: Option<&V>, emit: Option<&Path>) -> Result<V
     } else {
         automaton(input)?
     };
-    ensure!(source.len() <= limits::BYTES, "proof source exceeds budget");
-    let mut out = j!({"problem":input,"answer":answer});
-    ensure!(
-        out.to_string().len() < limits::BYTES,
-        "report exceeds budget"
-    );
-    if let Some(v) = expected {
-        fields(v, &["problem", "answer", "provenance"])?;
-        ensure!(
-            &v["problem"] == input && v["answer"] == out["answer"],
-            "compression report mismatch"
-        );
-    }
-    out["provenance"] = replay::check(&source, &names)?;
-    ensure!(
-        out.to_string().len() < limits::BYTES,
-        "proof report exceeds budget"
-    );
-    if let Some(v) = expected {
-        ensure!(*v == out, "compression provenance mismatch");
-    }
-    if let Some(path) = emit {
-        write_new(path, &source)?;
-    }
-    Ok(out)
+    replay::report(input, expected, emit, answer, &source, &names)
 }
 
 #[cfg(test)]

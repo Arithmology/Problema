@@ -17,6 +17,7 @@ mod logic;
 mod manifest;
 mod model;
 mod moments;
+pub mod orbits;
 mod probability;
 mod ratios;
 mod reference;
