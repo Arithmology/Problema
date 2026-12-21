@@ -1699,6 +1699,79 @@ polynomial depth 10 and 256 expression and scalar nodes. Rational terms
 allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
 factors before cancellation. Verification can still exhaust its budget.
 
+## Collatz descent
+
+For an even integer take $n/2$, and for an odd integer take $3n+1$.
+A **first descent** is the first ordinary step at which the value falls
+strictly below the start. Showing that every $n>1$ eventually descends
+would prove the Collatz conjecture by strong induction. The universal
+question remains open.
+
+### Generate classes and follow up on the remainder
+
+```sh
+problema collatz examples/collatz/start.json > start-proof.json
+problema collatz examples/collatz/start.json --check start-proof.json --emit Start.lean
+```
+
+[The request](examples/collatz/start.json) is `{"base":2,"bits":0,"depth":4}`.
+It covers all starts $n≥2$. The search uses accelerated steps. `E` means
+one halving. `O` means an odd update followed by the forced halving.
+The `steps` field counts ordinary steps.
+
+Of the 16 classes modulo 16, **13 descend within four accelerated steps**.
+The open classes start at 7, 11 and 15. For example, the `OOEE` row has
+base 3, stride 16, height 2 and gain 9. Every $16k+3$ first drops to
+$9k+2$ at ordinary step 6 for $k≥0$. Even starts descend at once and
+occupy eight classes. The totals count classes at the requested horizon.
+The [12-step scan](examples/collatz/twelve.json) resolves 3,870 of
+4,096 classes and generates 226 follow-up problems.
+
+Each open row includes a `next` request while another bit fits. Copy it
+directly or extract it with jq. For instance, refine the class of 11.
+
+```sh
+jq '.answer.classes[] | select(.base == 11) | .next' start-proof.json > next.json
+problema collatz next.json
+```
+
+The two subclasses start at 11 and 27 modulo 32. The former descends at
+step 8. The latter remains open at this horizon. Increase `depth` to
+follow several levels at once. The [late example](examples/collatz/late.json)
+jumps directly to a surviving prefix. It certifies the first descent of
+**every** $27 + 2^{59} k$ at ordinary step 96, including $27 → 23$.
+
+For a new request, `base` is the least integer ≥2 in its class modulo
+$2^{\mathrm{bits}}$. That class must still be open. The next `depth`
+accelerated steps split it into $2^{\mathrm{depth}}$ subclasses. For
+each returned row, start at `base + stride*k` with $k≥0$. The endpoint is
+`height + gain*k`. If `first_drop` is false, the orbit
+stayed at or above the start through the endpoint. Nothing is asserted about later steps.
+
+Depth is 1–12, and prefix length plus depth is at most 64. Use exact
+integers when handling large JSON numbers. The 64 KiB report limit
+can require splitting a large request. A mixed comparison or failed
+replay leaves the result unverified.
+
+### Bound the exceptions without listing them
+
+```sh
+problema collatz examples/collatz/bound.json --emit Bound.lean
+```
+
+Request `{"digits":1000}` to certify that in **any block of**
+$2^{82000}$ consecutive integers the fraction of starts above 1 that
+have not descended within 164,000 ordinary steps, measured against the
+whole block, is at most $10^{-1000}$. This is a uniform upper bound.
+It gives no exact count for a smaller sample. The theorem works for every
+positive precision $p$ with block length $2^{82p}$ and time $164p$.
+The CLI accepts 1–1,000,000 decimal places.
+
+The [proof](SPECIFICATION.md#collatz-descent) also establishes natural
+density one for eventual descent. A density-zero exception set could
+still contain a counterexample. The fraction that eventually reaches
+1 is a separate question.
+
 ## Affine recurrences
 
 Starting with $(0,1)$, replace $(x,y)$ by $(y,x+y)$ at every step.

@@ -2,6 +2,7 @@
 //! All public release paths replay proofs in Lean and Nanoda.
 #![forbid(unsafe_code)]
 mod arithmetic;
+pub mod collatz;
 mod diagnostics;
 pub mod family;
 mod fractions;

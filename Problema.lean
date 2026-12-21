@@ -63,3 +63,4 @@ import Problema.Compact
 import Problema.Measure
 import Problema.Induction
 import Problema.Conjecture
+import Problema.Collatz

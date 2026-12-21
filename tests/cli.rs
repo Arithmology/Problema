@@ -326,3 +326,52 @@ fn ordered_manifest_parts_round_trip() {
     cli(&args, 1);
     cli(&["manifest", f, "--parts", "--family"], 1);
 }
+
+#[test]
+fn collatz_reports_can_be_replayed_and_refined() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = "examples/collatz/late.json";
+    let out = cli(&["collatz", input], 0);
+    let receipt = dir.path().join("late.json");
+    fs::write(&receipt, &out.stdout).unwrap();
+    let data = read(&receipt).unwrap();
+    let row = &data["answer"]["classes"][0];
+    assert_eq!(row["base"], 27);
+    assert_eq!(row["height"], 23);
+    assert_eq!(row["steps"], 96);
+    assert_eq!(row["first_drop"], true);
+    let source = dir.path().join("Replay.lean");
+    let again = cli(
+        &[
+            "collatz",
+            input,
+            "--check",
+            receipt.to_str().unwrap(),
+            "--emit",
+            source.to_str().unwrap(),
+        ],
+        0,
+    );
+    assert_eq!(out.stdout, again.stdout);
+    assert!(
+        fs::read_to_string(source)
+            .unwrap()
+            .contains("theorem exact")
+    );
+    let next = dir.path().join("next.json");
+    fs::write(&next, data["answer"]["classes"][1]["next"].to_string()).unwrap();
+    cli(&["collatz", next.to_str().unwrap()], 0);
+    cli(
+        &[
+            "collatz",
+            next.to_str().unwrap(),
+            "--check",
+            receipt.to_str().unwrap(),
+        ],
+        1,
+    );
+    let bound = cli(&["collatz", "examples/collatz/bound.json"], 0);
+    let parsed: Value = serde_json::from_slice(&bound.stdout).unwrap();
+    assert_eq!(parsed["answer"]["ordinary_steps"], 164000);
+    assert_eq!(parsed["answer"]["exception_fraction_at_most"], "10^-1000");
+}

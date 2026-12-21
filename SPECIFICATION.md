@@ -1961,6 +1961,59 @@ The typed theorems do not establish termination within a client budget or
 formalize the external JSON and text decoders. The [operational register](COVERAGE.md)
 continues to measure those paths separately.
 
+### Collatz descent
+
+The [ordinary map](Problema/Collatz.lean) halves even naturals and
+sends odd ones to $3n+1$. The search starts at 2. `descent_iff`
+proves the equivalence between eventual descent for all starts above 1
+and reaching 1 from all positive starts. `open_horizon` constructs
+arbitrarily delayed starts. No fixed time horizon suffices.
+
+**Exact partition.** Accelerate by absorbing the forced halving after
+an odd update. The Rust [generator](src/collatz.rs) simulates each chosen
+representative. Lean splits arithmetic progressions algebraically.
+For a path of $d$ accelerated steps with $o$ odd updates, `lift`
+proves that increasing the start by $2^d k$ preserves the path and
+increases the endpoint by $3^o k$. By `trace_iff`, equality of paths
+is equivalent to congruence modulo $2^d$. Odd intermediate steps increase
+the current value. The checked time includes those steps.
+
+`Cell.Report` connects the congruence question to the progression
+enumeration via `Released`, with the base as an inhabitation witness.
+The leaves partition that class disjointly. A first descent needs a
+strict drop at the base and gain no greater than stride. Continued
+survival needs the reverse weak inequalities. The proof tracks every
+earlier ordinary step. The search declines a mixed comparison.
+`Partition.representatives` characterizes the distinct survivors
+in a canonical block. `Partition.reduce` proves that solving the remaining
+classes suffices for eventual descent of the parent class and conversely.
+
+**Uniform bound.** Assign weight 4 to each accelerated even step
+and 7 to each accelerated odd step. Multiply along a path. Splitting
+each residue at the next bit adds exactly one child of each parity,
+so the total weight over residues modulo $2^d$ is $11^d$.
+For a current value $x≥16$ and accelerated successor $y$, we have
+$32y≤4^2 x$ for even $x$ and $32y≤7^2 x$ for odd $x$.
+If a start of at least 16 has not descended by $2m$ accelerated steps,
+multiplying these inequalities forces path weight at least $32^m$.
+Starts 2 through 15 are checked separately within 24 ordinary steps.
+
+Consequently at most a fraction $(121/128)^m$ of residues can be
+heavy enough. Take $m=41p$ and use $10·121^{41}≤128^{41}$.
+Reduction modulo $2^{82p}$ is injective on any block of that length.
+The [bound request](GUIDE.md#bound-the-exceptions-without-listing-them)
+therefore certifies at most $10^{-p}$ exceptions per full block within
+$164p$ ordinary steps. `initial` bounds exceptions below $N$ by
+$(N+2^{82p})/10^p$, including the last partial block.
+`density_one` gives the natural-density conclusion, and `residual`
+reduces the conjecture to eventual descent on the heavy classes.
+Heavy paths may already have descended.
+
+The density-one result is classical. See [Tao's account of the Terras
+and Everett results](https://arxiv.org/pdf/1909.03562#page=2).
+The CLI uses the same Lean and Nanoda release boundary as the catalog.
+These specialized certificates are separate from the 66-family register.
+
 ## 5. Why the verifier may return unknown
 
 Fix any indexed step relation $D(e,x,t)$ and write $K(e,x)=\exists t,D(e,x,t)$.
