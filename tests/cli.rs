@@ -375,3 +375,49 @@ fn collatz_reports_can_be_replayed_and_refined() {
     assert_eq!(parsed["answer"]["ordinary_steps"], 164000);
     assert_eq!(parsed["answer"]["exception_fraction_at_most"], "10^-1000");
 }
+
+#[test]
+fn dependencies_replay_only_the_verified_frontier() {
+    let dir = tempfile::tempdir().unwrap();
+    let report = dir.path().join("page.json");
+    let file = report.to_str().unwrap();
+    let request = "examples/dependencies/exhaustive.json";
+    let out = cli(&["dependencies", request], 0);
+    fs::write(file, &out.stdout).unwrap();
+    let answer = read(file).unwrap();
+    assert_eq!(answer["answer"]["excluded"], 16);
+    let next = cli(
+        &["dependencies", request, "--check", file, "--next", "2"],
+        0,
+    );
+    let children: Vec<Value> = std::str::from_utf8(&next.stdout)
+        .unwrap()
+        .lines()
+        .map(|s| problema::parse_json(s).unwrap())
+        .collect();
+    assert_eq!(children.len(), 16);
+    assert_eq!(children[0]["stride"], 256);
+    assert_eq!(children[0]["depth"], 2);
+    for (child, base) in children
+        .iter()
+        .zip(answer["answer"]["pending"].as_array().unwrap())
+    {
+        assert_eq!(child["base"], *base);
+    }
+    cli(
+        &[
+            "dependencies",
+            "examples/dependencies/other.json",
+            "--check",
+            file,
+        ],
+        1,
+    );
+    let mut fake = answer;
+    fake["answer"]["pending"][0] = Value::from(2);
+    fs::write(file, fake.to_string()).unwrap();
+    cli(
+        &["dependencies", request, "--check", file, "--next", "2"],
+        1,
+    );
+}

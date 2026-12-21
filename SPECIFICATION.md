@@ -1961,6 +1961,64 @@ The typed theorems do not establish termination within a client budget or
 formalize the external JSON and text decoders. The [operational register](COVERAGE.md)
 continues to measure those paths separately.
 
+### Dependencies and remaining problems
+
+[Method](Problema/Dependency.lean) accepts an arbitrary domain, proposition
+per instance and natural-number rank. A rule for an instance may assume
+the proposition on strictly lower-ranked instances in that domain.
+Strong induction proves that solving the complement of the rule domains
+is equivalent to solving the full question. If a counterexample exists,
+one exists in the complement. Methods sharing a rank can be combined
+even when their categories overlap. Any set covering the question with
+these methods must include every instance in that complement.
+
+[Links](Problema/Links.lean) applies this principle to positive integers
+and a parity-dependent affine recurrence. Given a line $b+w k$, a path
+of length $i$ requires $2^i$ to divide $w$. Thus each step has the same
+parity for all $k$. Rust searches backward from the endpoint by doubling
+or inverting an odd step when the coefficients permit. It prunes a branch
+when even the largest possible contraction cannot reduce the stride
+enough. Lean computes both paths forward, checks the entire affine
+identity, and checks strict inequality at the base and weak inequality
+of the strides. A link transfers every invariant of the recurrence.
+For Collatz, reaching one is invariant because one returns to itself.
+This use of shared trajectories is related to
+[Barina's verification sieves](https://www.vut.cz/www_base/vav_priloha.php?prilohaID=298514&vavID=197809#page=6).
+
+The contract compares a congruence with the progression and proves
+coverage, coherence and validity for its partition. Each split divides
+the free parameter by two or three with all remainders represented.
+The surviving progressions have distinct bases and a common period.
+`Report.minimal` characterizes all possible covers using the certified
+catalogue. It does not assert absolute independence of mathematical
+statements. [Pages](Problema/Pages.lean) composes verified pieces and
+intersects two full reductions. For coprime periods the pair of residues
+determines at most one start in any product-length block.
+
+[Filters](Problema/Filters.lean) treats the complement of the weighted
+mask as another method. An instance outside the mask has a proven drop
+to a smaller positive instance. The indexed union theorem applies to any
+collection of these methods, including all positive precisions. For an
+odd-period page the product bound multiplies the mask fraction by the
+remaining fraction of that page on the joint period.
+
+[Exclusion](Problema/Exclusion.lean) optionally proves that even an
+unlisted link cannot discharge any *whole* surviving progression.
+If the stride has exactly $d$ factors of two, any common endpoint can
+be extended to step $d$ on the source side. Odd multipliers ensure the
+two gains at a meeting have the same remaining factors of two. A
+positive smaller stride is bounded by the source stride, bounding the
+number of inverse steps. Lean checks the absence of all candidates by
+an independent backward recursion. The result concerns affine premises
+with a shared parameter and fixed uniform parity paths. It leaves
+nonuniform strategies and further subdivisions available.
+
+The separate `blocked` theorem excludes every fixed deadline above
+every cutoff for joining a smaller start using no more steps on the
+smaller side. Starts one below multiples of sufficiently large powers
+of two take only maximal increasing steps throughout the window.
+The smaller trajectory cannot catch up within that budget.
+
 ### Collatz descent
 
 The [ordinary map](Problema/Collatz.lean) halves even naturals and

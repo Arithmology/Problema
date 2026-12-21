@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use clap::{Parser, Subcommand};
 use problema::{
     Check, Judgment, family, language, read,
@@ -111,6 +111,17 @@ enum Action {
         emit: Option<PathBuf>,
         #[arg(long, conflicts_with = "symbolic")]
         require_coverage: bool,
+    },
+    /// Discover and certify reductions to smaller instances of a recurrence.
+    Dependencies {
+        request: PathBuf,
+        /// Replay the checked parent and emit a request per surviving class.
+        #[arg(long, requires = "check", conflicts_with = "emit")]
+        next: Option<u32>,
+        #[arg(long)]
+        check: Option<PathBuf>,
+        #[arg(long)]
+        emit: Option<PathBuf>,
     },
     /// Certify a Collatz descent partition or a uniform exception bound.
     Collatz {
@@ -306,6 +317,29 @@ fn run(cmd: Action) -> Result<bool> {
                 for r in family::certify(&f, expected.as_ref(), require_coverage)? {
                     println!("{r}");
                 }
+            }
+        }
+        Action::Dependencies {
+            request,
+            check,
+            emit,
+            next,
+        } => {
+            let request = read(request)?;
+            let expected = check.map(read).transpose()?;
+            if let Some(depth) = next {
+                for child in problema::dependencies::followups(
+                    &request,
+                    expected.as_ref().context("missing parent")?,
+                    depth,
+                )? {
+                    println!("{child}");
+                }
+            } else {
+                println!(
+                    "{}",
+                    problema::dependencies::certify(&request, expected.as_ref(), emit.as_deref())?
+                );
             }
         }
         Action::Collatz {

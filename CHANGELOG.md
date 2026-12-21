@@ -4,6 +4,10 @@
 
 ### 2026-12-21
 
+- Added [ranked dependencies](GUIDE.md#discovering-dependencies) with
+  automatic affine lemma discovery, certified follow-up problems,
+  composition and optional exhaustive exclusion of alternatives.
+
 - Added [Collatz descent](GUIDE.md#collatz-descent) with exact first
   descents on residue classes, follow-up problems and a uniform bound
   on the fraction of starts still unresolved at a given horizon.

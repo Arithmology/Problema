@@ -64,3 +64,7 @@ import Problema.Measure
 import Problema.Induction
 import Problema.Conjecture
 import Problema.Collatz
+import Problema.Links
+import Problema.Exclusion
+import Problema.Pages
+import Problema.Filters

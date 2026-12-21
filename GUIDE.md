@@ -1741,6 +1741,93 @@ polynomial depth 10 and 256 expression and scalar nodes. Rational terms
 allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
 factors before cancellation. Verification can still exhaust its budget.
 
+## Discovering dependencies
+
+`problema dependencies` looks for whole progressions whose answers follow
+from smaller inputs. Its map halves even numbers and takes
+$(a n + c)/2$ on odd numbers. Set `mul` to $a$ and `add` to $c$.
+Both coefficients must be odd integers from 1 to 9.
+
+```sh
+problema dependencies examples/dependencies/fifteen.json --emit Join.lean
+```
+
+For Collatz, the [request](examples/dependencies/fifteen.json) starts at
+$64k+15$ for all natural $k$. Six accelerated steps lead to $81k+20$.
+One step from $54k+13$ reaches the same value. Since $54k+13<64k+15$,
+no member of the first progression can be the least counterexample.
+In particular, 15 reaches 20 before it ever drops below 15. The
+certificate works even when the shared value exceeds the start.
+
+For each rule, read `base + stride*k` as the original input and
+`smaller_base + smaller_stride*k` as its premise. The two paths meet
+after `steps` and `smaller_steps` accelerated steps respectively.
+Zero steps on the smaller side certify direct descent. Each rule handles
+`period / stride` classes in the output period. The generator tries
+a rule before subdividing, allowing one lemma to replace many searches.
+
+### Continue only the remaining problems
+
+```sh
+q=examples/dependencies/binary.json
+problema dependencies "$q" > checked.json
+problema dependencies "$q" --check checked.json --next 8 > next.jsonl
+head -n 1 next.jsonl > first.json
+problema dependencies first.json
+```
+
+The first report contains 56 rules and 144 pending classes modulo 4,096.
+The third command replays the original request and report before writing
+one JSON request per pending class. Each request covers eight additional
+binary splits. Together these leave 15,870 classes modulo 1,048,576.
+Direct first-descent testing alone leaves 27,328 at the same horizon.
+The difference of 11,458 counts classes removed by smaller premises.
+It does not count new proofs of first descent by that horizon.
+
+The [ternary request](examples/dependencies/ternary.json) finds 13 rules
+and leaves 1,174 classes modulo 2,187. A least counterexample must pass
+both filters. The product bound is at most 18,631,380 candidates per
+2,293,235,712 consecutive numbers. These rules restrict the possible
+location of a least counterexample. They give no probability that the
+conjecture holds. The [composition example](tests/Dependencies.lean)
+shows how to certify a combined statement and an upper bound in Lean.
+
+The same composition works with a symbolic bound. For every $p>0$ the
+ternary rules and the [weighted mask](#bound-the-exceptions-without-listing-them)
+together leave at most $(1174/2187)\cdot 10^{-p}$ of each block of
+$2187\cdot 2^{82p}$ consecutive integers. The [filter theorems](Problema/Filters.lean)
+also allow every positive precision to be required simultaneously.
+
+### What the minimum means
+
+`pending` lists the least starts above one, with common stride `period`.
+The list is necessary and sufficient for covering the requested progression
+using the returned rules. When solving a restricted request, obligations
+outside its scope remain in force. A reduction does not independently
+prove a premise in another progression.
+
+For a stronger test, set `exhaustive` to true. The
+[example](examples/dependencies/exhaustive.json) leaves 16 classes out of
+256 and proves that none of the 16 admits **any** strictly smaller
+positive-stride affine premise with a uniform parity path on both sides.
+`excluded` counts those negative proofs. Subdivision can still help.
+The separate Collatz `obstruction` is a global example that defeats the
+stated time window when the smaller path is no longer than the original.
+The witness need not belong to a restricted request.
+
+Other maps, such as [5n+1](examples/dependencies/other.json), receive a
+reduction for every property invariant under one step. The property and
+its invariance proof are explicit parameters. In the Collatz case the
+tool supplies the proof for reaching one under the ordinary map as well.
+
+Use a positive `stride` and the least representative `base` from 2 through
+`stride + 1`. Each split divides the progression into two or three children.
+Depth ranges from 0 to 12, with at most 4,096 classes and final period
+at most $2^{30}$. The proposer allows two million inverse visits per
+request. The existing 64 KiB report and proof replay limits apply.
+Exhaustive checking can cost considerably more. Use smaller pages if a
+check exceeds a limit. A failure certifies nothing.
+
 ## Collatz descent
 
 For an even integer take $n/2$, and for an odd integer take $3n+1$.
