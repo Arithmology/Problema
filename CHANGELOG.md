@@ -4,6 +4,10 @@
 
 ### 2026-12-21
 
+- Added [manifest series](GUIDE.md#stream-a-series-of-problems) for a
+  requested number of parameter values and a reproducible comparison of
+  native Nietslov replay with independently certified Problema answers.
+
 - Extended [manifest export](GUIDE.md#manifest) to every family in edition 21.
   Registering a finite rational family now requires its translation at build
   time. The compiler check follows the full benchmark register.

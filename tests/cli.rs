@@ -280,3 +280,24 @@ fn estimation_point_probability_roundtrip() {
     fs::write(b, bundle.to_string()).unwrap();
     cli(&["verify", p, b], 1);
 }
+
+#[test]
+fn manifest_series_continues_across_grids() {
+    let file = "examples/coordinate.json";
+    let args = ["manifest", file, "--series", "all", "--count"];
+    let stream = cli(&[&args[..], &["514", "--start", "-1"]].concat(), 0);
+    let lines = String::from_utf8(stream.stdout).unwrap();
+    assert_eq!(lines.lines().count(), 514);
+    let next = cli(&[&args[..], &["2", "--start", "511"]].concat(), 0);
+    assert_eq!(
+        lines.lines().skip(512).collect::<Vec<_>>(),
+        String::from_utf8(next.stdout)
+            .unwrap()
+            .lines()
+            .collect::<Vec<_>>()
+    );
+    cli(&args[..4], 1);
+    cli(&["manifest", file, "--count", "1"], 1);
+    cli(&["manifest", file, "--start", "1"], 1);
+    cli(&[&args[..], &["2", "--family"]].concat(), 1);
+}
