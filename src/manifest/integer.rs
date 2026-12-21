@@ -6,6 +6,15 @@ use linear::{
     Key::{Constant, Variable},
 };
 
+// A rational root of a monic integer power equation is integral. Keep
+// the equation intact when its enclosing box cannot be a finite axis.
+pub(super) fn square_image(p: &V) -> Result<bool> {
+    Ok(matches!(p["ask"].as_str(), Some("count" | "classify"))
+        && p["where"][0] == "square"
+        && (Z::one() << int(&p["where"][1])?.bits().div_ceil(2) as usize) * 2 - 1
+            > Z::from(limits::STATES))
+}
+
 pub(super) fn space(p: &V) -> Result<Space> {
     let e = &p["where"];
     if let Some(vars) = p.get("integers") {
@@ -103,7 +112,13 @@ fn power(s: &mut Space, m: i128, n: &V) -> Result<()> {
     let radius = if m < 0 || d > bits {
         Z::one()
     } else {
-        (Z::one() << ((bits + d - 1) / d) as usize) - 1
+        // Bound by the entire magnitude class. A coarser power-of-two
+        // radius can force evaluation of overflowing, impossible points.
+        if d > 32 {
+            ((Z::one() << bits as usize) - Z::one()).nth_root(d as u32)
+        } else {
+            (Z::one() << ((bits + d - 1) / d) as usize) - 1
+        }
     };
     symmetric(s, radius)?;
     let exponent = if m < 0 || d > bits {
@@ -111,11 +126,21 @@ fn power(s: &mut Space, m: i128, n: &V) -> Result<()> {
     } else {
         d
     };
+    // The target grammar accepts exponents through 32. The source
+    // magnitude bound gives at most 100 factors after the unit reduction.
+    let mut remaining = exponent;
+    let mut factors = vec![];
+    while remaining > 0 {
+        let k = remaining.min(32);
+        factors.push(format!("x^{k}"));
+        remaining -= k;
+    }
+    let power = factors.join("*");
     let n = number_text(n);
     s.tests.push(if m < 0 {
-        format!("x^{exponent}*{n}=1")
+        format!("{power}*{n}=1")
     } else {
-        format!("x^{exponent}={n}")
+        format!("{power}={n}")
     });
     Ok(())
 }
@@ -131,7 +156,14 @@ fn region(e: &V, sign: Z, shift: Z, neg: bool, cuts: &mut Set<Z>) -> Result<Stri
             if m.is_negative() {
                 cuts.insert(n.div_ceil(&m));
             }
-            format!("{}*x{}{}", lit(&m), if neg { ">" } else { "<=" }, lit(&n))
+            let lhs = if m.is_one() {
+                "x".into()
+            } else if m == -Z::one() {
+                "-x".into()
+            } else {
+                format!("{}*x", lit(&m))
+            };
+            format!("{lhs}{}{}", if neg { ">" } else { "<=" }, lit(&n))
         }
         ("move", [k, a]) => region(a, sign, shift - int(k)?, neg, cuts)?,
         ("reflect", [a]) => region(a, -sign, -shift, neg, cuts)?,
@@ -166,7 +198,7 @@ fn system(p: &V, vars: &[V]) -> Result<Space> {
     }
     gather(&p["where"], &mut tests)?;
     let mut rows = vec![];
-    for e in tests {
+    for &e in &tests {
         if let Ok(forms) = linear::bounds(e) {
             rows.extend(forms)
         } else if names.len() == 1
@@ -243,6 +275,61 @@ fn system(p: &V, vars: &[V]) -> Result<Space> {
         }
         if let Some(claim) = p.get("claim") {
             linear::bounds(claim)?;
+        }
+        return Ok(s);
+    }
+    if matches!(p["ask"].as_str(), Some("count" | "classify")) {
+        // A nonnegative system of equations needs no enumeration box.
+        // Keep all equality constraints and drop only literal lower bounds.
+        let nonnegative = |x: &str| tests.iter().any(|e| **e == j!(["ge", ["var", x], 0]));
+        if bounds
+            .values()
+            .any(|b| b.hi.as_ref().unwrap() - b.lo.as_ref().unwrap() >= Z::from(limits::STATES))
+            && names
+                .iter()
+                .all(|x| nonnegative(x) && syms.name(x).len() == 1)
+            && tests
+                .iter()
+                .all(|e| e[0] == "eq" || (e[0] == "ge" && e[1][0] == "var" && e[2] == 0))
+        {
+            for x in names {
+                s.axes.push((syms.name(x), j!("natural")));
+            }
+            for e in tests.into_iter().filter(|e| e[0] == "eq") {
+                syms.require(e, &mut s)?;
+            }
+            return Ok(s);
+        }
+        // A congruence on one variable restricts its axis to an arithmetic
+        // progression. In particular retain the Euclidean residues below zero.
+        for (x, b) in bounds {
+            let (lo, hi) = (
+                limit(b.lo.as_ref().unwrap())?,
+                limit(b.hi.as_ref().unwrap())?,
+            );
+            let name = syms.name(x);
+            s.range(&name, lo, hi);
+            if lo > hi || lo.abs_diff(hi) >= limits::STATES as u64 {
+                continue;
+            }
+            if let Some(i) = tests.iter().position(|e| {
+                e[0] == "eq"
+                    && e[1][0] == "mod"
+                    && e[1][1] == j!(["var", x])
+                    && e[1][2].as_i64().is_some_and(|m| m > 0)
+                    && e[2].is_i64()
+            }) {
+                let e = tests[i];
+                let (m, r) = (e[1][2].as_i64().unwrap(), e[2].as_i64().unwrap());
+                let axis: Vec<_> = (lo..=hi).filter(|v| v.rem_euclid(m) == r).collect();
+                if !axis.is_empty() {
+                    s.axes.last_mut().unwrap().1 = j!(axis);
+                    tests.remove(i);
+                }
+            }
+        }
+        for e in tests {
+            syms.require(e, &mut s)?;
         }
         return Ok(s);
     }

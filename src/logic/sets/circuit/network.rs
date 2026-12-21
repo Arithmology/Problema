@@ -1,14 +1,14 @@
 //! An arc has a stable name even when its endpoints coincide with another arc.
 use super::*;
 
-struct Network<'a> {
+pub(super) struct Network<'a> {
     edges: &'a str,
-    vertices: &'a str,
-    arcs: Vec<(usize, usize)>,
+    pub(super) vertices: &'a str,
+    pub(super) arcs: Vec<(usize, usize)>,
 }
 
 impl Layout {
-    fn network<'a>(&self, spec: &'a V) -> Result<Network<'a>> {
+    pub(super) fn network<'a>(&self, spec: &'a V) -> Result<Network<'a>> {
         let ("arcs", [es, vs, pairs @ ..]) = op(spec)? else {
             bail!("expected named arcs")
         };

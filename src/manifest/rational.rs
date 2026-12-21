@@ -12,16 +12,7 @@ pub(super) fn image(e: &V) -> Result<V> {
             .map(|x| format!("{x}=0"))
             .collect()
     } else {
-        let factors = match e[0].as_str() {
-            Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?,
-            Some("regression" | "probabilities" | "moments") => {
-                image_factors(statistics::observations(e)?)?
-            }
-            _ => {
-                let f = fragments::find(e).context("unregistered rational family")?;
-                (f.manifest)(e, &mut vars)?
-            }
-        };
+        let factors = factors(e, &mut vars)?;
         vec![if factors.is_empty() {
             "0*x+1=0".into()
         } else {
@@ -29,6 +20,30 @@ pub(super) fn image(e: &V) -> Result<V> {
         }]
     };
     Ok(j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}}))
+}
+
+pub(super) fn factors(e: &V, vars: &mut V) -> Result<Vec<String>> {
+    Ok(match e[0].as_str() {
+        Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?,
+        Some("regression" | "probabilities" | "moments") => {
+            image_factors(statistics::observations(e)?)?
+        }
+        _ => {
+            let f = fragments::find(e).context("unregistered rational family")?;
+            (f.manifest)(e, vars)?
+        }
+    })
+}
+
+// Products of input coefficients can exceed the 48-digit literal bound.
+// Write integers in base 10^30 without rounding or evaluating a query.
+fn coefficient(n: &Z) -> String {
+    if n.to_string().len() <= 48 {
+        return n.to_string();
+    }
+    let base = Z::from(10).pow(30);
+    let (a, b) = n.div_mod_floor(&base);
+    format!("({}*10^30+{b})", coefficient(&a))
 }
 
 fn image_factors(terms: Vec<Q>) -> Result<Vec<String>> {
@@ -72,7 +87,7 @@ fn nonzero(x: &str) -> String {
 }
 fn denominator(a: &str, b: &str) -> String {
     if let (Ok(x), Ok(y)) = (a.parse::<Z>(), b.parse::<Z>()) {
-        (x * y).to_string()
+        coefficient(&(x * y))
     } else {
         product(a, b)
     }
@@ -171,8 +186,8 @@ fn term(e: &V) -> Result<Q> {
                 n
             };
             Q(
-                product(&sign, &f.1.to_string()),
-                denominator(&d, &f.0.abs().to_string()),
+                product(&sign, &coefficient(&f.1)),
+                denominator(&d, &coefficient(&f.0.abs())),
             )
         }
         (name, [a, b]) => term(a)?.combine(name, &term(b)?)?,
