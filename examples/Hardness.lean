@@ -734,6 +734,154 @@ theorem whole (d : Nat) : Exact (identifies (n := d)) List.length (2^d) := by
     exact (test_iff ts).mp h i
   simpa [len] using uniq.length_le_of_subset sub
 
+namespace Discovery
+
+-- A true entry means the corresponding ban was lifted. A verifier
+-- must handle every input, including a table with all bans in place.
+theorem verify (i : Labels n) :
+    Exact (fun t : Tree (Labels n) Bool => ∀ a,
+      t.run a = true ↔ accepts (fun j => a j = false) (bits n i)) depth 1 := by
+  simp only [observes,Bool.not_eq_false]
+  refine minimum ⟨.ask i (.leaf false) (.leaf true),fun a => by simp [run],rfl⟩ ?_
+  rintro (b|v) ok
+  · have yes := (ok (fun _ => true)).mpr rfl
+    exact (Bool.false_ne_true ((ok (fun _ => false)).mp yes)).elim
+  · simp [depth]
+
+-- Count only the questions on the actual run. A final guess is free.
+def readsUsed (a : V → Bool) : Tree V I → Nat
+  | .leaf _ => 0
+  | .ask v l r => (if a v then readsUsed a r else readsUsed a l) + 1
+
+def Finds (q : Nat) (t : Tree V V) (a : V → Bool) :=
+  readsUsed a t ≤ q ∧ a (t.run a) = true
+
+theorem finds_iff (q) (t : Tree (Labels n) (Labels n)) (a) :
+    Finds q t a ↔ readsUsed a t ≤ q ∧
+      Certified (Ask.one (accepts (fun j => a j = false))) (bits n (t.run a)) := by
+  have ok := observes (fun j => a j = false) (t.run a)
+  simp only [Bool.not_eq_false] at ok
+  exact ⟨fun h => ⟨h.1,⟨_,ok.mpr h.2⟩,ok.mpr h.2⟩,fun h => ⟨h.1,ok.mp h.2.validity⟩⟩
+
+-- Until the first yes, all successful runs use the same path. Count its
+-- first q questions and, if reached in time, its final answer.
+private theorem trace (t : Tree V V) (q : Nat) :
+    ∃ xs : List V, xs.length ≤ q+1 ∧ ∀ a, Finds q t a → ∃ i ∈ xs, a i = true := by
+  induction t generalizing q with
+  | leaf i => exact ⟨[i],by simp,fun _ h => ⟨i,by simp,h.2⟩⟩
+  | ask v l r ih =>
+    cases q with
+    | zero => exact ⟨[],by simp [Finds,readsUsed]⟩
+    | succ q =>
+      obtain ⟨xs,len,hit⟩ := ih q
+      refine ⟨v :: xs,by simpa using len,fun a h => ?_⟩
+      cases e : a v
+      · obtain ⟨i,m,hi⟩ := hit a (by simpa [Finds,readsUsed,run,e] using h)
+        exact ⟨i,List.mem_cons_of_mem _ m,hi⟩
+      · exact ⟨v,by simp,e⟩
+
+private theorem traces (ts : List (Tree V V)) (q : Nat) :
+    ∃ xs : List V, xs.length ≤ ts.length * (q+1) ∧
+      ∀ a, (∃ t ∈ ts, Finds q t a) → ∃ i ∈ xs, a i = true := by
+  induction ts with
+  | nil => exact ⟨[],by simp⟩
+  | cons t ts ih =>
+    obtain ⟨xs,len,hit⟩ := trace t q
+    obtain ⟨ys,size,rest⟩ := ih
+    refine ⟨xs ++ ys,?_,?_⟩
+    · simp only [List.length_append,List.length_cons,Nat.succ_mul]
+      omega
+    rintro a ⟨u,m,h⟩
+    rcases List.mem_cons.mp m with rfl|m
+    · obtain ⟨i,mi,hi⟩ := hit a h
+      exact ⟨i,List.mem_append_left _ mi,hi⟩
+    · obtain ⟨i,mi,hi⟩ := rest a ⟨u,m,h⟩
+      exact ⟨i,List.mem_append_right _ mi,hi⟩
+
+-- One and the same solvable input defeats every tree in the given list.
+theorem missed (ts : List (Tree (Labels n) (Labels n))) (q : Nat)
+    (small : ts.length * (q+1) < 2^n) :
+    ∃ a : Labels n → Bool, (∃ i, ∀ j, a j = true ↔ j = i) ∧ ∀ t ∈ ts, ¬ Finds q t a := by
+  classical
+  obtain ⟨xs,len,hit⟩ := traces ts q
+  obtain ⟨all,nd,size,_⟩ := labels n
+  have missing : ∃ i, i ∉ xs := by
+    apply Classical.byContradiction
+    intro no
+    have sub : all ⊆ xs := fun i _ => Classical.byContradiction fun m => no ⟨i,m⟩
+    have := nd.length_le_of_subset sub
+    omega
+  obtain ⟨i,mi⟩ := missing
+  refine ⟨fun j => decide (j = i),⟨i,by simp⟩,fun t m h => ?_⟩
+  obtain ⟨j,mj,e⟩ := hit _ ⟨t,m,h⟩
+  exact mi ((of_decide_eq_true e) ▸ mj)
+
+-- Try a block of at most q words and reserve i as the final guess.
+private theorem block (i : V) (xs : List V) :
+    ∃ t : Tree V V, ∀ a, (∃ j ∈ i :: xs, a j = true) → Finds xs.length t a := by
+  induction xs with
+  | nil => exact ⟨.leaf i,by simp [Finds,run,readsUsed]⟩
+  | cons v xs ih =>
+    obtain ⟨t,ok⟩ := ih
+    refine ⟨.ask v t (.leaf v),fun a h => ?_⟩
+    cases e : a v
+    · have h' : ∃ j ∈ i :: xs, a j = true := by
+        simpa [or_and_right,exists_or,e] using h
+      simpa [Finds,readsUsed,run,e] using ok a h'
+    · simp [Finds,readsUsed,run,e]
+
+private theorem blocks (q k : Nat) (xs : List V) (len : xs.length ≤ k * (q+1)) :
+    ∃ ts : List (Tree V V), ts.length ≤ k ∧
+      ∀ a, (∃ j ∈ xs, a j = true) → ∃ t ∈ ts, Finds q t a := by
+  induction k generalizing xs with
+  | zero => simp at len; subst xs; exact ⟨[],by simp⟩
+  | succ k ih =>
+    cases xs with
+    | nil => exact ⟨[],by simp⟩
+    | cons i xs =>
+      obtain ⟨t,ok⟩ := block i (xs.take q)
+      obtain ⟨ts,size,rest⟩ := ih (xs.drop q) (by
+        simp only [List.length_cons,Nat.succ_mul] at len
+        rw [List.length_drop]; omega)
+      refine ⟨t :: ts,by simpa using size,?_⟩
+      rintro a ⟨j,m,hj⟩
+      rw [← List.take_append_drop q xs,← List.cons_append,List.mem_append] at m
+      rcases m with left|right
+      · obtain ⟨le,yes⟩ := ok a ⟨j,left,hj⟩
+        exact ⟨t,by simp,Nat.le_trans le (by simp [Nat.min_le_left]),yes⟩
+      · obtain ⟨u,mu,h⟩ := rest a ⟨j,right,hj⟩
+        exact ⟨u,List.mem_cons_of_mem _ mu,h⟩
+
+-- The list is fixed before the input. A hint may select one of its k trees.
+def possible (d k q : Nat) :=
+  ∃ ts : List (Tree (Labels d) (Labels d)), ts.length ≤ k ∧
+    ∀ a, (∃ i, a i = true) → ∃ t ∈ ts, Finds q t a
+
+theorem possible_iff (d k q : Nat) : possible d k q ↔ 2^d ≤ k * (q+1) := by
+  constructor
+  · rintro ⟨ts,len,ok⟩
+    apply Nat.le_of_not_gt
+    intro lt
+    obtain ⟨a,⟨i,only⟩,bad⟩ := missed ts q (Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ len) lt)
+    obtain ⟨t,m,h⟩ := ok a ⟨i,(only i).mpr rfl⟩
+    exact bad t m h
+  · intro le
+    obtain ⟨xs,_,len,mem⟩ := labels d
+    obtain ⟨ts,size,ok⟩ := blocks q k xs (len ▸ le)
+    exact ⟨ts,size,fun a ⟨i,hi⟩ => ok a ⟨i,mem i,hi⟩⟩
+
+-- b bits of advice can name one of at most 2^b trees for a word of width b+r.
+theorem hints (b r : Nat) : Exact (possible (b+r) (2^b)) id (2^r-1) := by
+  have pos := Nat.two_pow_pos r
+  have fit (q) : possible (b+r) (2^b) q ↔ 2^r ≤ q+1 := by
+    rw [possible_iff,Nat.pow_add,Nat.mul_le_mul_left_iff (Nat.two_pow_pos b)]
+  apply minimum ⟨_,(fit (2^r-1)).mpr (by omega),rfl⟩
+  intro q h
+  have := (fit q).mp h
+  exact Nat.sub_le_iff_le_add.mpr this
+
+end Discovery
+
 -- Along one run, agreeing on the queried positions forces the same answer.
 private theorem path (t : Tree V I) (a : V → Bool) : ∃ qs : List V,
     qs.length ≤ t.depth ∧ ∀ b : V → Bool, (∀ v ∈ qs, b v = a v) → t.run b = t.run a := by

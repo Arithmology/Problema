@@ -164,6 +164,28 @@ theorem readingCheck : Exact Formula.equality (fun f => f.literals.length) 4 ∧
   refine ⟨Formula.four,localTests,selections.1,selections.2,maximum 8,fun h => ?_⟩
   obtain ⟨t,ok,le⟩ := h.2.2.1 (fun _ => false)
   exact (by decide : ¬ 9 ≤ 8) (Nat.le_trans ((reads _).bound ok) le)
+open Hardness.Cases.Words.Discovery
+theorem discoveryCheck (d k q : Nat) (i : Labels d) :
+    Exact (fun t : Tree (Labels d) Bool => ∀ a,
+      t.run a = true ↔ accepts (fun j => a j = false) (bits d i)) Tree.depth 1 ∧
+    ((∃ ts : List (Tree (Labels d) (Labels d)), ts.length ≤ k ∧
+      ∀ a, (∃ j, a j = true) → ∃ t ∈ ts, readsUsed a t ≤ q ∧ a (t.run a) = true)
+      ↔ 2^d ≤ k * (q+1)) :=
+  ⟨Discovery.verify i,possible_iff d k q⟩
+
+theorem hintCheck :
+    Exact (possible 0 1) id 0 ∧ Exact (possible 100 1) id (2^100-1) ∧
+    Exact (possible 100 (2^96)) id 15 ∧ Exact (possible 100 (2^100)) id 0 ∧
+    ¬ possible 3 0 8 ∧ ¬ possible 3 3 1 ∧ possible 3 3 2 :=
+  ⟨hints 0 0,hints 0 100,hints 96 4,hints 100 0,by simp only [possible_iff]; decide⟩
+
+-- The same tree may stop early, repeat a query or return a wrong answer.
+theorem runCheck :
+    let t : Tree Bool Bool := .ask false (.ask false (.leaf true) (.leaf false)) (.leaf false)
+    Finds 1 t (fun _ => true) ∧ ¬ Finds 1 t id ∧ Finds 2 t id ∧
+    ¬ Finds 2 t (fun _ => false) := by
+  simp [Finds,readsUsed,Tree.run]
+
 -- Without symmetry, observing 01 leaves 10 undetermined.
 def directed (cmp : Bool → Bool → Bool) : Probe → Prop
   | .same b => cmp b b
@@ -187,6 +209,12 @@ theorem observationLimits :
         "choiceCheck",
         "wordCheck",
         "readingCheck",
+        "discoveryCheck",
+        "hintCheck",
+        "runCheck",
+        "Hardness.Cases.Words.Discovery.finds_iff",
+        "Hardness.Cases.Words.Discovery.missed",
+        "Hardness.Cases.Words.Discovery.hints",
         "observationLimits",
         "Hardness.Cases.Words.probes_iff",
         "Hardness.exact_iff",
