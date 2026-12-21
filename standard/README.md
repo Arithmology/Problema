@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 20
+# Mathematical coverage standard · Edition 21
 
 [Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -115,6 +115,11 @@ families. Each has a symbolic template covering all eight questions,
 separate completeness and composition proofs, and concrete tests of
 boundaries, composition and scale.
 
+Edition 21 preserves all 3,648 earlier checks and adds 421 across seven
+families. Each has a symbolic template covering all eight questions,
+separate completeness and composition proofs, and concrete tests of
+boundaries, composition and scale.
+
 ## Units and denominators
 
 - **Breadth.** For the catalog $F$, count each family at most once.
@@ -224,6 +229,13 @@ publication. A successful replay can only promote an existing level 3 result.
 | [`groups`](../Problema/Group.lean) | Finite multiplication tables, generated subgroups and homomorphisms with their kernels and images | Rational order on distinct defined results and an optional upper bound |
 | [`rings`](../Problema/Ring.lean) | Finite associative unital rings with two-sided ideals, quotient classes, order, units and univariate equations | Rational order on distinct defined results and an optional upper bound |
 | [`fields`](../Problema/Field.lean) | Finite field tables, nested arithmetic, subfields, embeddings and evaluation across field extensions | Rational order on distinct defined results and an optional upper bound |
+| [`ode`](../Problema/ODE.lean) | Polynomial solutions of $y^{(n)}=P(t)$ over the rationals with derivative values or paired endpoint conditions, including definite integrals | Rational order on distinct defined results and an optional upper bound |
+| [`pde`](../Problema/PDE.lean) | Polynomial solutions of $u_t+v(t)u_x=q(t)$ with a polynomial trace at a rational time, including both first partials | Rational order on distinct defined results and an optional upper bound |
+| [`analysis-continuity`](../Problema/Continuous.lean) | Polynomial quotient branches at rational junctions and pointwise or uniform convergence of $Q(x)+P(x)x^k$ on closed rational intervals | Rational order on distinct defined results and an optional upper bound |
+| [`analysis-compactness`](../Problema/Compact.lean) | Finite unions of rational tails $a+b/k$ for positive integers $k$, including isolated points, open ball covers and first uncovered terms | Rational order on distinct defined results and an optional upper bound |
+| [`analysis-measure`](../Problema/Measure.lean) | Finite generated sigma algebras with nonnegative rational point weights, inner and outer measures and signed integrals of measurable functions | Rational order on distinct defined results and an optional upper bound |
+| [`logic-induction`](../Problema/Induction.lean) | Finite guarded rules, least inductive closures, invariants, fixed points and derivation traces | Rational order on distinct defined results and an optional upper bound |
+| [`logic-conjectures`](../Problema/Conjecture.lean) | Finite guarded Horn theories with minimal sufficient premise sets, least proof depths and countermodels | Rational order on distinct defined results and an optional upper bound |
 | `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
 | `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
 | `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
@@ -303,7 +315,7 @@ and proof sizes separately with [reformulate](../examples/reformulation/README.m
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined
-input or proposal. All 3,041 cells of the first 306 suites (editions 1–19)
+input or proposal. All 3,648 cells of the first 366 suites (editions 1–20)
 must remain matched, including probes. Only later `probe` cases can decline.
 `wrong-input`, `mismatch`, `timeout` and `unverified` fail the run at any tier.
 A stage prefix identifies earlier failures. A failed verification batch

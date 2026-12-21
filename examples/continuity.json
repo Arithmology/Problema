@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["continuity",
+    ["uniformly",0,["div",1,"$n"],["values",1]],
+    ["extendat",0,["over",["values",0,["sub","$n",1]],["values",0,"$n"]]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":["div",1,2]}
+  ]
+}

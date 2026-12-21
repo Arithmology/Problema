@@ -56,3 +56,10 @@ import Problema.Convergence
 import Problema.Group
 import Problema.Ring
 import Problema.Field
+import Problema.ODE
+import Problema.PDE
+import Problema.Continuous
+import Problema.Compact
+import Problema.Measure
+import Problema.Induction
+import Problema.Conjecture

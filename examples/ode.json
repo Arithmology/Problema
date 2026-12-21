@@ -1,0 +1,11 @@
+{
+  "parameters": {"n": [0,2,3]},
+  "where": ["ode", ["values",-2], ["conditions",["ends",0,0,"$n",0]],
+    ["differentiate",0,2], ["differentiate",1,1]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":0}
+  ]
+}

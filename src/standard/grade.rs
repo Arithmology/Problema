@@ -324,6 +324,33 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
         ("groups", "Groups", "", "Groups.reference"),
         ("rings", "Rings", "", "Rings.reference"),
         ("fields", "Fields", "", "Fields.reference"),
+        ("ode", "ODEs", "", "ODEs.reference"),
+        ("pde", "PDEs", "", "PDEs.reference"),
+        (
+            "analysis-continuity",
+            "Continuity",
+            "",
+            "Continuity.reference",
+        ),
+        (
+            "analysis-compactness",
+            "Compactness",
+            "",
+            "Compactness.reference",
+        ),
+        ("analysis-measure", "Measures", "", "Measures.reference"),
+        (
+            "logic-induction",
+            "InductiveRules",
+            "",
+            "InductiveRules.reference",
+        ),
+        (
+            "logic-conjectures",
+            "Conjectures",
+            "",
+            "Conjectures.reference",
+        ),
         ("integer-squares", "Squares", "", "Squares.reference"),
         ("integer-powers", "Powers", "", "Powers.reference"),
         (

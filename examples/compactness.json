@@ -1,0 +1,13 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["compactness",
+    ["tails",["tail",0,"$n"],["tail","$n",1]],
+    ["missinglimits"],
+    ["gaps",["ball",0,3]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":0}
+  ]
+}

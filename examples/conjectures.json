@@ -1,0 +1,15 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["conjectures",5,
+    ["theory",
+      ["horn","$n",3,0,1],
+      ["horn",1,4,3],
+      ["horn",["sub","$n",1],4,2]],
+    ["explain",["given",0,1,2],4]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":3}
+  ]
+}

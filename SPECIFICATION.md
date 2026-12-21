@@ -1594,6 +1594,179 @@ the entire query list. `Standard.Fields.complete` and
 `Standard.Fields.composable` cover all eight questions on distinct defined
 rational labels and indicators with an optional rational upper bound.
 
+**Ordinary differential equations.** The [reference](Problema/ODE.lean)
+ranges over functions $y$ represented by rational polynomials of any
+finite degree. `ODE.Meets` starts with $y$ and applies two-sided rational
+difference quotient derivatives. A pin fixes the current function at one
+point and advances one derivative. Two values at distinct points advance
+two derivatives. After $n$ advances the entire function must equal the
+given polynomial $P$, so $y^{(n)}=P$ everywhere on $\mathbb Q$.
+
+Lean integrates down from $P$. For a pin it adjusts the primitive by a
+constant. For two endpoints it adds the line interpolating the residuals
+of a double primitive. `ODE.increment` identifies each polynomial
+increment with the tagged integral of its derivative. Equal first
+derivatives thus leave only a constant difference. Equal second
+derivatives leave an affine difference fixed by two endpoint values.
+`ODE.exists_solution` and `ODE.unique` establish existence and function
+uniqueness in the polynomial class. No claim extends to arbitrary
+differentiable functions on the rational line.
+
+`ODE.exact` identifies derivative evaluations and signed integrals of
+this solution with the computed observations. Undefined forcing or
+conditions, including repeated points within a two-point condition,
+yield no observations. Undefined query arguments affect only their query.
+The [Rust candidate](src/ode.rs) solves for $y^{(i)}(0)$ by triangular
+substitution in the basis $t^i/i!$. Lean and Nanoda check all eight
+questions on the distinct defined results.
+
+**Polynomial transport.** [`PDE.Solves`](Problema/PDE.lean) requires a
+bivariate polynomial function on $\mathbb Q^2$ with trace $u(x,a)=p(x)$
+and equation $u_t+v(t)u_x=q(t)$ everywhere. The speed $v$, source $q$
+and trace $p$ have rational coefficients. Both partials use the two-sided
+rational limits of [`Derivative.HasDerivative`](Problema/Derivative.lean).
+
+Write $V(t)=\int_a^t v(s)\,ds$ and $Q(t)=\int_a^t q(s)\,ds$ using
+[signed polynomial integrals](Problema/Integral.lean). With $z=x-V(t)$,
+`solution_gradient` and `existence` certify
+$u(x,t)=p(z)+Q(t)$, $u_x=p'(z)$ and $u_t=q(t)-v(t)p'(z)$.
+
+For any polynomial solution, `Bivariate.gradient` gives the chain rule
+along the path $(y+V(t),t)$. The polynomial $u(y+V(t),t)-Q(t)$ has zero
+derivative everywhere. Its derivative polynomial vanishes identically by
+the rational root theorem, so the path value after subtracting $Q(t)$ is
+constant. Evaluating at $a$ gives $p(y)$. Theorems `characteristic` and
+`solves_iff` establish uniqueness in the bivariate polynomial class.
+
+`PDE.reading` observes a solution selected from the differential equation
+and trace. `PDE.exact` proves agreement with the evaluator for any finite
+list of values and first partials, including undefined inputs.
+The [Rust solver](src/pde.rs) combines monomial integration and
+differentiation. Lean and Nanoda check the certificates.
+
+**Continuity and uniform convergence.** The [reference](Problema/Continuous.lean)
+uses the rational metric. For each rational $\varepsilon>0$, the patched
+function must be defined and within $\varepsilon$ of its assigned value
+on some neighborhood of $a$. `Continuous.extension_iff` characterizes that value by the common
+limit of the left and right polynomial quotients. A pole, jump or identically
+zero denominator precludes an extension.
+
+For $F_k(t)=Q(t)+P(t)t^k$ on $[a,b]\cap\mathbb Q$, `Pointwise` requires a
+finite rational limit at each point. `Uniform` requires one threshold
+$N$ for each $\varepsilon>0$ that works for all $k\ge N$ and all $t$.
+At a singleton, both hold exactly when $P(t)=0$ or $-1<t\le1$.
+On a nondegenerate interval, the zero amplitude polynomial always works.
+Otherwise pointwise convergence holds exactly when the interval
+lies in $[-1,1]$ and $P(-1)=0$ if it contains $-1$. Uniform convergence
+adds the requirement $P(1)=0$ if it contains 1. The limit is $Q(t)$
+except at 1, where it is $Q(1)+P(1)$.
+
+`zero_on_interval` rules out a nonzero polynomial vanishing on an exterior
+interval. `uniform_zero` bounds the amplitude near the unit endpoints
+and uses a common geometric bound in the interior. `Uniform.continuous`
+proves preservation of continuity on arbitrary rational subspaces,
+excluding an endpoint jump. `shifted_iff` and `value_iff` cover addition
+of any fixed baseline. `Continuous.exact` proves agreement for all lists.
+The [Rust solver](src/continuity.rs) uses derivative orders at joins and
+exact rational endpoint tests. Lean and Nanoda check all eight
+[query roles](GUIDE.md#continuity-and-uniform-convergence).
+
+**Compactness on the rational line.** The [reference](Problema/Compact.lean)
+uses arbitrary open covers in the metric $d(x,y)=|x-y|$ on $\mathbb Q$.
+The input is a finite union of tails $a+b/k$ for positive integers $k$,
+including singletons when $b=0$. Each tail converges to $a$.
+An open set containing $a$ covers all but finitely many terms.
+Conversely, if an adherent point were absent from a compact set,
+the exteriors of the positive-radius closed balls about it would
+form an open cover with no finite subcover.
+
+`Compact.closure` proves that adjoining the tail limits gives the closure.
+`Compact.compact_iff` and `Compact.missing_iff` characterize compactness
+and the missing points. A limit can be supplied by any component.
+For $x\ne a$, membership in a tail requires $b/(x-a)$ to be a positive
+integer. The checker reconstructs a candidate denominator and tests equality.
+
+For a finite family of open balls, the first uncovered term either has
+$k=1$ or follows a term inside a ball. Crossing the endpoint $e$ toward
+$a$ then forces $k=\lceil b/(e-a)\rceil$. `Compact.gap_iff` and
+`Compact.covers_iff` prove the least-index and coverage tests for all
+positive denominators. The [Rust candidate](src/compactness.rs) instead
+intersects strict linear inequalities in $k$ and merges integer intervals.
+`Compact.exact` proves agreement of the Lean evaluator with the reference
+for all inputs. Lean and Nanoda check each release.
+
+**Finite measures and simple integrals.** The [reference](Problema/Measure.lean)
+takes finite intersections and arbitrary unions of generators and their
+complements on $\mathrm{Fin}\,k$. `generated`, `generator_event` and `least`
+prove this gives the least sigma algebra containing the generators, using
+the countable union axiom. `represented` covers every finite sigma algebra.
+For defined nonnegative rational point weights, $\mu(A)=\sum_{i\in A}w_i$
+is nonnegative and countably additive. `countable_additivity` proves that
+partial sums for disjoint sets eventually equal the mass of their union.
+
+`event_iff` and `measurable_iff` reduce membership and function measurability
+to constancy on classes of points with identical generator memberships.
+`preimages` proves equivalence to measurability of every rational preimage.
+`inner_max` and `outer_min` prove that taking all atoms contained in a set
+or meeting it attains the greatest inner or least outer mass respectively.
+For a measurable rational function, `integral_exact` proves
+$\sum_{z\in f(X)}z\mu(f^{-1}(\{z\}))=\sum_i f(i)w_i$ and `linear` proves
+linearity. The test includes points of zero weight.
+
+The [candidate solver](src/measure.rs) groups points by membership signatures
+and clears denominators. Lean checks pairs of points and sums individual
+contributions. `Measure.exact` proves agreement for arbitrary finite sizes
+and query lists. `Standard.Measures.composable` transports all eight judgments
+on distinct defined results through the permitted transformations.
+
+**Inductive definitions and induction proofs.** The
+[reference](Problema/Induction.lean) defines `Generated` by finite
+derivation trees for positive Horn rules. For a predicate $P$, let
+$T(P)$ collect conclusions of enabled rules with all premises in $P$.
+Theorems `fixed` and `least` show that the generated predicate $D$ is a
+fixed point contained in every $P$ with $T(P)\subseteq P$. A cycle can
+belong to a larger fixed point without having a derivation.
+
+`rule_induction` allows a different parameter at each premise.
+`induction_iff` proves that $D\subseteq P$ exactly when $D\cap P$ is
+closed. Lean checks this strengthened induction condition for invariants.
+On $n$ atoms, `construct` adds a fresh justified atom at each step and
+returns a shared proof in at most $n$ steps. `check_sound` verifies that
+accepted proofs establish their goal. `check_complete` proves that the
+constructed proof passes for every derivable goal.
+
+The [Rust solver](src/induction.rs) iterates $T$ on bit sets starting at
+the empty set. `Induction.exact` proves the Lean evaluator agrees with
+the reference for arbitrary finite carriers and query lists.
+`Standard.InductiveRules.composable` transports all eight judgments on
+distinct defined indices, labels, sizes and indicators. The CLI accepts
+finite ground instances with guarded rules and parameterized predicates.
+
+**Generating and proving Horn implications.** The
+[reference](Problema/Conjecture.lean) quantifies over all valuations on
+$\mathrm{Fin}\,k$ satisfying the assumptions and every enabled definite
+clause. A defined positive guard enables its clause. A minimal explanation is
+a sublist of the hypothesis pool entailing the goal for which every
+sufficient subcontext contains all its atoms. Thus both $\{0,1\}$ and
+$\{2\}$ can be minimal, with codes 3 and 4.
+
+`Conjecture.search_exact` equates each bit after $d$ rounds with an
+inductive derivation of height at most $d$. Every unsaturated round gains
+an atom. By round $k$ the derived atoms form a model, and soundness puts
+them in every model. This proves completeness and yields a least
+countermodel for every failed goal. `shortest` proves minimal proof
+height. `explanations_exact` covers every candidate conjunction. By
+monotonicity, checking each single deletion suffices to rule out all
+proper subsets. For each generated implication, `explanation_evidence`
+gives a shortest proof and a countermodel for each deletion.
+
+The [Rust solver](src/conjectures.rs) queues atoms by proof height and
+skips supersets of successful hypotheses. Lean checks the query list by
+synchronous derivation. `Conjecture.exact` proves agreement with the
+reference for every finite theory and query list. `Standard.Conjectures.complete`
+and `Standard.Conjectures.composable` cover the eight questions on
+distinct defined results and their permitted changes of coordinates.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.

@@ -61,7 +61,7 @@ pub(super) fn render(catalog: &V, suites: &[V], r: &V) -> Result<String> {
 
 **{supported} of {size} target families meet the measured standard.** {assessed} have been assessed across the roadmap of {areas} areas. {untested} remain unassessed.
 
-**{complete} complete · {composable} composable.** Lean and Nanoda check all eight question types for every input of the [typed families](Problema/Standard.lean) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**{complete} complete · {composable} composable.** Lean and Nanoda check all eight question types for every input of the [declared family scopes](standard/README.md#typed-proofs) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
 **Operational results** · {hits}/{attempts} checks matched expectations, including {refuted} certified refutations. Each check is one question at one parameter value.
 

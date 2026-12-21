@@ -1256,3 +1256,190 @@ example (n : Rat) : Verified (square.design (Fields.reference (input n))) (resul
 #guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
 
 end FieldExample
+
+namespace ODEExample
+
+open Problema Problema.Standard
+
+-- With y″ = −2 and y(0) = y(n) = 0, record the square of each observation.
+def input (n : Rat) : ODEs.Input :=
+  ⟨[some (-2)], [ODE.ends (some 0) (some 0) (some n) (some 0)],
+    [.jet 0 (some 2), .jet 1 (some 1)], some 0⟩
+def square : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Rat) := square.solve (ODEs.run (input n))
+example (n : Rat) : Verified (square.design (ODEs.reference (input n))) (result n) :=
+  (ODEs.composable.2 (input n) _ square).1
+
+#guard (result 0).answers.one.value.isNone
+#guard (result 2).answers.unique.value == some (0,0)
+#guard (result 3).answers.all.value.isSome
+#guard (result 3).answers.count.value == some (some 2)
+#guard (result 3).answers.min.value == some (1,1)
+#guard (result 3).answers.max.value == some (2,4)
+#guard (result 2).answers.prove.value.isSome
+#guard (result 3).answers.prove.value.isNone
+#guard (match (result 3).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ODEExample
+
+namespace PDEExample
+open Problema Problema.Standard
+
+-- With speed 2t and source n, u(x,t) = n((x − t²)² + t).
+-- Attach the squared magnitude to each observation at (3,1).
+def experiment (n : Rat) : PDEs.Input :=
+  ⟨[some 0,some 2], [some n], some 0, [some 0,some 0,some n],
+   [(.value,some 3,some 1),(.partialx,some 3,some 1),(.partialt,some 3,some 1)], some 0⟩
+def squared : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Rat) := squared.solve (PDEs.run (experiment n))
+example (n : Rat) : Verified (squared.design (PDEs.reference (experiment n))) (result n) :=
+  (PDEs.composable.2 (experiment n) _ squared).1
+
+#guard (result 2).answers.one.value.isSome
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 3)
+#guard (result 2).answers.min.value == some (-14,196)
+#guard (result 2).answers.max.value == some (10,100)
+#guard (result 0).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PDEExample
+
+namespace ContinuityExample
+open Problema Problema.Standard
+
+-- With 0 ≤ b < 1 both tests give 1. At b = 1 the pointwise limit jumps.
+def sample (b : Rat) : Continuity.Input :=
+  ⟨[some (.sequence false 0 b [1] [] none),
+     some (.sequence true 0 b [1] [] none)],some 1⟩
+def complement : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => 1-x)
+def result (b : Rat) := complement.solve (Continuity.run (sample b))
+example (b : Rat) : Verified (complement.design (Continuity.reference (sample b))) (result b) :=
+  (Continuity.composable.2 (sample b) _ complement).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result (1/2)).answers.unique.value == some (1,0)
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result 1).answers.min.value == some (0,1)
+#guard (result 1).answers.max.value == some (1,0)
+#guard (result 1).answers.prove.value.isSome
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ContinuityExample
+
+namespace CompactnessExample
+
+open Problema Problema.Standard
+
+-- Record each missing limit or first uncovered point with its distance to 3.
+def input (n : Rat) : Compactness.Input :=
+  ⟨[some ⟨0,n⟩,some ⟨n,1⟩],[some .missing,some (.gaps [⟨0,3⟩])],some 0⟩
+def distance : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => (x-3).abs)
+def result (n : Rat) := distance.solve (Compactness.run (input n))
+example (n : Rat) : Verified (distance.design (Compactness.reference (input n))) (result n) :=
+  (Compactness.composable.2 (input n) _ distance).1
+
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (0,3)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (0,3)
+#guard (result 2).answers.max.value == some (3,0)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end CompactnessExample
+
+namespace MeasureExample
+
+open Problema Problema.Standard
+
+-- On the atoms {0,1} and {2}, the two integrals are 2-n and 2+n.
+def signed (n : Int) : Measures.Input :=
+  ⟨3,[Topology.points [0,1]],[some 1,some 1,some (Rat.ofInt n)],
+    [.integrate [some 1,some 1,some (-1)],.integrate [some 1,some 1,some 1]],some 2⟩
+def withSquare : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x * x)
+def result (n : Int) := withSquare.solve (Measures.run (signed n))
+example (n : Int) :
+    Verified (withSquare.design (Measures.reference (signed n))) (result n) :=
+  (Measures.composable.2 (signed n) _ withSquare).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (2,4)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (0,0)
+#guard (result 2).answers.max.value == some (4,16)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end MeasureExample
+
+namespace InductionExample
+
+open Problema Problema.Standard
+
+-- A parameter controls the base case and the first step. The final
+-- rule needs both intermediate conclusions. Record a label with each atom.
+def guarded (k : Int) : Induction.Rules 4 :=
+  [⟨3,[1,2],true⟩,⟨2,[1],true⟩,⟨1,[0],decide (0 < k)⟩,⟨0,[],decide (-1 < k)⟩]
+def system (k : Int) : InductiveRules.Input := ⟨4,guarded k,[.members],some 1⟩
+def label : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x / 2)
+def result (k : Int) := label.solve (InductiveRules.run (system k))
+example (k : Int) :
+    Verified (label.design (InductiveRules.reference (system k))) (result k) :=
+  (InductiveRules.composable.2 (system k) _ label).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 4)
+#guard (result 1).answers.min.value == some (0,0)
+#guard (result 1).answers.max.value == some (3,3/2)
+#guard (result 1).answers.prove.value.isNone
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+
+-- Rule induction transports any derivation along an increase in the parameter.
+example {k : Int} {x : Fin 4} (d : Induction.Generated (guarded k) x) :
+    ∀ m : Int, k ≤ m → Induction.Generated (guarded m) x := by
+  refine Induction.rule_induction (guarded k)
+    (fun a m => k ≤ m → Induction.Generated (guarded m) a) ?_ d
+  intro r hr active sub m h
+  refine Induction.Generated.apply ⟨r.conclusion,r.premises,true⟩ ?_ rfl
+    (fun a ha => (sub a ha).2 m h)
+  simp only [guarded,List.mem_cons,List.not_mem_nil,or_false] at hr ⊢
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact .inl rfl
+  · exact .inr (.inl rfl)
+  · exact .inr (.inr (.inl (by simp [Int.lt_of_lt_of_le (of_decide_eq_true active) h])))
+  · exact .inr (.inr (.inr (by simp [Int.lt_of_lt_of_le (of_decide_eq_true active) h])))
+
+end InductionExample
+
+namespace ConjectureExample
+open Problema Problema.Standard
+
+-- Which hypotheses suffice for atom 4? Retain the mask and attach
+-- a flag for whether atom 2 belongs to that minimal explanation.
+def input (w : Rat) : Conjectures.Input :=
+  ⟨5,[⟨some w,3,[0,1]⟩,⟨some 1,4,[3]⟩,⟨some (w-1),4,[2]⟩],
+    [.explain [0,1,2] 4],some 3⟩
+
+def decorate : Steps Rat (Rat × Bool) :=
+  .thenDo .start (.define fun x => x.num.toNat.testBit 2)
+def result (w : Rat) := decorate.solve (Conjectures.run (input w))
+example (w : Rat) : Verified (decorate.design (Conjectures.reference (input w))) (result w) :=
+  (Conjectures.composable.2 (input w) _ decorate).1
+
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (3,false)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (3,false)
+#guard (result 2).answers.max.value == some (4,true)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ConjectureExample

@@ -4,6 +4,10 @@
 
 ### 2026-12-21
 
+- Added seven [composable families](standard/README.md#typed-proofs) for
+  ordinary and partial differential equations, continuity, compactness,
+  measure, induction and conjecture discovery. Edition 21 adds 421 checks and preserves all 3,648 earlier results.
+
 - Added ten [composable families](standard/README.md#typed-proofs) for
   triangle measurements, trigonometric identities and equations,
   limits, differentiation, integration, convergence, groups, rings

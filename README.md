@@ -13,7 +13,9 @@ givens can hold, and proves the question's promises and the answer's correctness
 separately. You can repeat those checks for a grid of inputs or prove a result
 for every integer value of a parameter.
 
-Use [structured specifications](GUIDE.md) for the [supported families](COVERAGE.md).
+All [66 catalog families](COVERAGE.md) support eight question types within
+[their stated mathematical scopes](standard/README.md#typed-proofs).
+The [guide](GUIDE.md) gives runnable specifications and CLI limits.
 Problema doesn't interpret free-form prose or solve arbitrary Lean goals.
 A failed search leaves the question open.
 
@@ -134,6 +136,13 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | [Find generated subgroups and test maps](GUIDE.md#finite-groups) | `problema family examples/finitegroups.json` |
 | [Compute in finite quotient rings](GUIDE.md#finite-rings-and-quotients) | `problema family examples/rings.json` |
 | [Check finite fields and embeddings](GUIDE.md#finite-fields-and-extensions) | `problema family examples/extensions.json` |
+| [Solve polynomial ODEs with mixed boundary data](GUIDE.md#ordinary-differential-equations) | `problema family examples/ode.json` |
+| [Recover a transport solution and its partial derivatives](GUIDE.md#polynomial-transport) | `problema family examples/pde.json` |
+| [Check continuity and uniform convergence](GUIDE.md#continuity-and-uniform-convergence) | `problema family examples/continuity.json` |
+| [Find a missing limit point or the first uncovered term](GUIDE.md#compactness-on-the-rational-line) | `problema family examples/compactness.json` |
+| [Compute measurable envelopes and exact integrals](GUIDE.md#finite-measures-and-simple-integrals) | `problema family examples/measure.json` |
+| [Verify inductive invariants and derivations](GUIDE.md#inductive-definitions-and-induction-proofs) | `problema family examples/induction.json` |
+| [Discover minimal sufficient premises and refute conjectures](GUIDE.md#generating-and-proving-horn-implications) | `problema family examples/conjectures.json` |
 | Compute [sampling probabilities and estimation error](GUIDE.md#estimators-and-sampling-distributions) | `problema family examples/estimation.json` |
 | Fit [weighted lines and certify residuals](GUIDE.md#weighted-linear-regression) | `problema family examples/regression.json` |
 | Compute [expectation, variance and covariance](GUIDE.md#population-moments) | `problema family examples/moments.json` |

@@ -1739,3 +1739,237 @@ example : Verified (decorate.design (Fields.reference sample)) result :=
 #guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
 
 end FieldTests
+
+namespace ODETests
+
+open Problema Problema.Standard
+
+-- y‴ = 6 with y(−1) = −1, y(1) = 1 and y″(1/2) = 3 gives y(t) = t³.
+def sample : ODEs.Input :=
+  ⟨[some 6], [ODE.ends (some (-1)) (some (-1)) (some 1) (some 1), ODE.pin (some (1/2)) (some 3)],
+   [.jet 0 (some 2), .jet 1 (some 2), .integral (some 2) (some 0), .jet 3 none], some 10⟩
+#guard ODE.solve sample.forcing sample.conditions sample.queries == [some 8,some 12,some (-4),none]
+#guard ODE.solve [] [ODE.pin (some 1) (some 2)] [.jet 0 (some 9),.jet 1 (some 9)] ==
+  [some 2,some 0]
+#guard ODE.solve [none] sample.conditions sample.queries == []
+#guard ODE.solve [] [ODE.ends (some 1) (some 0) (some 1) (some 0)] sample.queries == []
+
+def decorate : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => x+1)) .swap
+def result := decorate.solve (ODEs.run sample)
+example : Verified (decorate.design (ODEs.reference sample)) result :=
+  (ODEs.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (-3,-4)
+#guard result.answers.max.value == some (13,12)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ODETests
+
+namespace PDETests
+open Problema Problema.Standard
+
+-- u(x,t) = (x − t + 1/2)² + t² − 1/4. The trace time is 1/2.
+def sample : PDEs.Input :=
+  ⟨[some 1], [some 0,some 2], some (1/2), [some 0,some 0,some 1],
+   [(.value,some 1,some 0),(.partialx,some 1,some 0),(.partialt,some 1,some 0),
+    (.value,some 1,some (1/2)),(.partialx,none,some 0)], some 3⟩
+
+#guard PDE.solve sample.speed sample.source sample.start sample.profile sample.queries ==
+  [some 2,some 3,some (-3),some 1,none]
+#guard PDE.solve [none] [] (some 0) [] sample.queries == []
+#guard PDE.solve [] [none] (some 0) [] sample.queries == []
+#guard PDE.solve [] [] none [] sample.queries == []
+#guard PDE.solve [] [] (some 0) [none] sample.queries == []
+#guard PDE.solve [] [] (some 0) [] sample.queries == [some 0,some 0,some 0,some 0,none]
+
+def signed : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define Neg.neg)) .swap
+def result := signed.solve (PDEs.run sample)
+example : Verified (signed.design (PDEs.reference sample)) result :=
+  (PDEs.composable.2 sample _ signed).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (3,-3)
+#guard result.answers.max.value == some (-3,3)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end PDETests
+
+namespace ContinuityTests
+open Problema Problema.Standard
+
+def hole : FunctionLimit.Branch := ⟨[some (-1),some 0,some 1],[some (-1),some 1]⟩
+def line : FunctionLimit.Branch := ⟨[some 3,some (-1)],[some 1]⟩
+def sample : Continuity.Input :=
+  ⟨[Continuous.join (some 1) (.split hole line) none,
+    Continuous.join (some 1) (.single hole) (some (some 2)),
+    Continuous.join (some 1) (.single hole) (some (some 0)),
+    some (.sequence true (-1) 1 [1,0,-1] [0,3] (some (1/2))),
+    some (.sequence true 0 1 [1] [0,3] (some (1/2))),
+    some (.sequence false 0 1 [1] [0,3] (some 1)),
+    some (.sequence false (-1) 0 [1] [] none),
+    some (.sequence true 1 1 [1] [] none),
+    some (.sequence true 2 2 [-2,1] [] none),
+    some (.sequence true 2 3 [-2,1] [] none),
+    Continuous.sequence true (some 0) (some 1) [some 1] [] (some none)],some 3⟩
+
+#guard Continuous.solve sample.queries ==
+  [some 2,some 1,some 0,some (3/2),none,some 4,some 0,some 1,some 1,some 0,none]
+def swap : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => -x)) .swap
+def result := swap.solve (Continuity.run sample)
+example : Verified (swap.design (Continuity.reference sample)) result :=
+  (Continuity.composable.2 sample _ swap).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (-4,4)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ContinuityTests
+
+namespace CompactnessTests
+
+open Problema Problema.Standard
+
+-- Two tails with their common limit. The open balls miss the endpoints ±2.
+def balls : List Compact.Ball := [⟨6,1⟩,⟨-6,1⟩,⟨3,1⟩,⟨-3,1⟩,⟨0,2⟩]
+def sample : Compactness.Input :=
+  ⟨[some ⟨0,6⟩,some ⟨0,-6⟩,some ⟨0,0⟩],
+    [some .compact,some (.covers balls),some (.gaps balls)],some 1⟩
+#guard Compact.solve sample.tails sample.queries ==
+  [some 1,some 0,some 2,some (-2),none]
+#guard Compact.solve [some ⟨0,3⟩,some ⟨1,-2⟩] [some .compact] == [some 1]
+#guard Compact.solve [some ⟨0,3⟩,some ⟨1,-3/2⟩] [some .missing] == [some 0,none]
+#guard Compact.solve [some ⟨0,1⟩]
+  [some (.gaps [⟨1,1-1/(10 : Rat)^30⟩])] == [some (1/(10 : Rat)^30)]
+#guard Compact.solve [none] [some .compact] == []
+#guard Compact.solve [] [some .compact,none,some (.covers [])] == [some 1,some 1]
+
+def square : Steps Rat (Rat × Rat) := .thenDo (.thenDo .start (.define fun x => x*x)) .swap
+def result := square.solve (Compactness.run sample)
+example : Verified (square.design (Compactness.reference sample)) result :=
+  (Compactness.composable.2 sample _ square).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (4,-2)
+#guard result.answers.max.value == some (4,2)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end CompactnessTests
+
+namespace MeasureTests
+
+open Problema Problema.Standard
+
+def generators : Topology.Family 3 := [Topology.points [0,1]]
+def split : Topology.Region 3 := Topology.points [1,2]
+def sample : Measures.Input :=
+  ⟨3,generators,[some 1,some 2,some 1],
+    [.event split,.mass split,.atom 1,.inner split,.outer split,
+     .measurable [some 1,some 2,some 3],.integrate [some 1,some 2,some 3],
+     .measurable [some (-1),some (-1),some 2],.integrate [some (-1),some (-1),some 2]],some 4⟩
+def answers : List (Option Rat) := [some 0,none,some 3,some 1,some 4,some 0,none,some 1,some (-1)]
+#guard Measure.reading 3 generators sample.weights sample.queries == answers
+#guard Measure.solve 3 generators sample.weights sample.queries == answers
+#guard Measure.solve 0 [] [] [.integrate [],.measurable []] == [some 0,some 1]
+#guard Measure.solve 1 [] [none] [.atom 0] == []
+#guard Measure.solve 2 [] [some 0,some 0] [.integrate [some 1],.measurable [some 1,none]] == [none,none]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Measures.run sample)
+example : Verified (decorate.design (Measures.reference sample)) result :=
+  (Measures.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 5)
+#guard result.answers.min.value == some (-1,-1)
+#guard result.answers.max.value == some (4,4)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end MeasureTests
+
+namespace InductiveRuleTests
+
+open Problema Problema.Standard
+
+def cycle : Induction.Rules 5 :=
+  [⟨1,[0],true⟩,⟨0,[],true⟩,⟨3,[2],true⟩,⟨2,[3],true⟩,⟨4,[],false⟩]
+def sample : InductiveRules.Input :=
+  ⟨5,cycle,[.members,.size,.derivable 2,.project [some (-1/2),none],
+     .invariant (Induction.atoms [0,1,2]),.closed (Induction.atoms [0,1,2]),
+     .fixed (Induction.atoms [0,1,2,3]),.fixed (Induction.atoms [0,1,4]),
+     .proof 1 [0,1],.proof 1 [1,0],.proof 1 [0,1,4]],some 2⟩
+def answers : List (Option Rat) :=
+  [some 0,some 1,some 2,some 0,some (-1/2),none,some 1,some 0,some 1,some 0,some 1,some 0,some 0]
+#guard Induction.construct cycle == [0,1]
+#guard Induction.solve sample.n sample.rules sample.queries == answers
+example : Induction.reading sample.n sample.rules sample.queries = answers := by
+  rw [Induction.exact]
+  rfl
+example : Induction.Generated cycle 1 := (Induction.check_complete cycle 1).mp (by decide)
+example : ¬ Induction.Generated cycle 2 := by rw [← Induction.construct_iff]; decide
+#guard Induction.solve 0 [] [.members,.size,.fixed Fin.elim0] == [some 0,some 1]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (InductiveRules.run sample)
+example : Verified (decorate.design (InductiveRules.reference sample)) result :=
+  (InductiveRules.composable.2 sample _ decorate).1
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 4)
+#guard result.answers.min.value == some (-1,-1/2)
+#guard result.answers.max.value == some (2,2)
+#guard result.answers.prove.value.isSome
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end InductiveRuleTests
+
+namespace ConjectureTests
+open Problema Problema.Standard
+
+def theory : Conjecture.Theory 6 :=
+  [⟨some 1,3,[0,1]⟩,⟨some 1,4,[3]⟩,⟨some 1,4,[2]⟩,⟨none,5,[]⟩]
+def sample : Conjectures.Input :=
+  ⟨6,theory,[.height [0,1] 4,.refute [0,1] 5,.follows [0] 4],some 2⟩
+
+example : Conjecture.Derivation theory [0,1] 2 4 :=
+  (Conjecture.search_exact ..).mp (by decide)
+example : ¬Conjecture.Entails theory [0,1] 5 :=
+  fun p => by have := (Conjecture.entails_exact ..).mpr p; revert this; decide
+
+#guard Conjecture.solve 6 theory sample.queries == [some 2,some 27,some 0]
+#guard Conjecture.solve 6 theory [.explain [0,1,2] 4] == [some 4,some 3]
+#guard Conjecture.solve 6 theory [.height [1] 1,.height [1] 4,.refute [2] 4] == [some 0,none,none]
+#guard Conjecture.solve 2 [⟨some 1,0,[1]⟩,⟨some 1,1,[0]⟩]
+  [.refute [] 1,.theorems [0]] == [some 0,some 0,some 1]
+
+def decorate : Steps Rat (Int × Rat) := .thenDo (.thenDo .start (.define Rat.num)) .swap
+def result := decorate.solve (Conjectures.run sample)
+example : Verified (decorate.design (Conjectures.reference sample)) result :=
+  (Conjectures.composable.2 sample _ decorate).1
+
+#guard result.answers.one.value.isSome
+#guard result.answers.unique.value.isNone
+#guard result.answers.all.value.isSome
+#guard result.answers.count.value == some (some 3)
+#guard result.answers.min.value == some (0,0)
+#guard result.answers.max.value == some (27,27)
+#guard result.answers.prove.value.isNone
+#guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
+
+end ConjectureTests

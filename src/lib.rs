@@ -28,7 +28,10 @@ mod wire;
 
 // Finite rational families registered in fragments.rs.
 mod approach;
+mod compactness;
 mod components;
+mod conjectures;
+mod continuity;
 mod convergence;
 mod coordinate;
 mod counting;
@@ -42,11 +45,15 @@ mod factors;
 mod finitegroups;
 mod generating;
 mod homeomorphism;
+mod induction;
 mod inference;
 mod integrals;
 mod linsolve;
 mod matrices;
+mod measure;
 mod nonlinear;
+mod ode;
+mod pde;
 mod piecewise;
 mod plane;
 mod polynomial;
