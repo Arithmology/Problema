@@ -14,6 +14,58 @@ mod spaces;
 mod systems;
 mod tables;
 
+// A factor retains its one-document residual. When a polynomial branch
+// has sign conditions, it can also expose an equivalent union of systems.
+#[derive(Default)]
+pub(crate) struct Factors(pub(in crate::manifest) Vec<Factor>);
+
+pub(in crate::manifest) struct Factor {
+    pub residual: String,
+    pub branches: Vec<Branch>,
+}
+
+pub(in crate::manifest) struct Branch {
+    pub coordinate: &'static str,
+    pub constraints: Vec<String>,
+    pub image: String,
+}
+
+impl Branch {
+    pub(in crate::manifest) fn new(constraints: Vec<String>) -> Self {
+        Self {
+            coordinate: "x",
+            constraints,
+            image: "x".into(),
+        }
+    }
+}
+
+impl Factors {
+    fn push(&mut self, residual: String) {
+        self.split(residual, vec![]);
+    }
+
+    // A scalar factor in a product that may also bind auxiliary coordinates.
+    fn scalar(&mut self, residual: String) {
+        let branch = Branch::new(vec![format!("{residual}=0")]);
+        self.split(residual, vec![branch]);
+    }
+
+    fn split(&mut self, residual: String, branches: Vec<Branch>) {
+        self.0.push(Factor { residual, branches });
+    }
+}
+
+impl From<Vec<String>> for Factors {
+    fn from(residuals: Vec<String>) -> Self {
+        let mut out = Self::default();
+        for r in residuals {
+            out.push(r);
+        }
+        out
+    }
+}
+
 fn lit(n: &Z) -> String {
     number_text(&value(n))
 }
@@ -88,7 +140,7 @@ pub(crate) fn induction(e: &V, _: &mut V) -> Result<Vec<String>> {
 pub(crate) fn conjectures(e: &V, _: &mut V) -> Result<Vec<String>> {
     horn::conjectures(op(e)?.1)
 }
-pub(crate) fn triangles(e: &V, _: &mut V) -> Result<Vec<String>> {
+pub(crate) fn triangles(e: &V, _: &mut V) -> Result<Factors> {
     geometry::triangles(op(e)?.1)
 }
 pub(crate) fn trigpoly(e: &V, _: &mut V) -> Result<Vec<String>> {
@@ -100,7 +152,7 @@ pub(crate) fn rotations(e: &V, _: &mut V) -> Result<Vec<String>> {
 pub(crate) fn approach(e: &V, _: &mut V) -> Result<Vec<String>> {
     equations::limits(op(e)?.1)
 }
-pub(crate) fn derivatives(e: &V, vars: &mut V) -> Result<Vec<String>> {
+pub(crate) fn derivatives(e: &V, vars: &mut V) -> Result<Factors> {
     equations::derivatives(op(e)?.1, vars)
 }
 pub(crate) fn integrals(e: &V, _: &mut V) -> Result<Vec<String>> {
@@ -139,13 +191,13 @@ pub(crate) fn polysys(e: &V, vars: &mut V) -> Result<Vec<String>> {
 pub(crate) fn plane(e: &V, _: &mut V) -> Result<Vec<String>> {
     image_factors(collect(op(e)?.1.iter().map(geometry::plane))?)
 }
-pub(crate) fn radicals(e: &V, _: &mut V) -> Result<Vec<String>> {
+pub(crate) fn radicals(e: &V, _: &mut V) -> Result<Factors> {
     equations::radicals(op(e)?.1)
 }
 pub(crate) fn signs(e: &V, _: &mut V) -> Result<Vec<String>> {
     intervals::signs(op(e)?.1)
 }
-pub(crate) fn piecewise(e: &V, _: &mut V) -> Result<Vec<String>> {
+pub(crate) fn piecewise(e: &V, _: &mut V) -> Result<Factors> {
     equations::piecewise(op(e)?.1)
 }
 pub(crate) fn linsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
@@ -154,7 +206,7 @@ pub(crate) fn linsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
 pub(crate) fn subspaces(e: &V, _: &mut V) -> Result<Vec<String>> {
     systems::subspaces(e)
 }
-pub(crate) fn spectrum(e: &V, _: &mut V) -> Result<Vec<String>> {
+pub(crate) fn spectrum(e: &V, _: &mut V) -> Result<Factors> {
     equations::spectrum(op(e)?.1)
 }
 pub(crate) fn factors(e: &V, _: &mut V) -> Result<Vec<String>> {

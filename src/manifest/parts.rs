@@ -21,22 +21,31 @@ fn plan(p: &V) -> Result<(Vec<V>, Join)> {
     let single = || Ok((vec![declaration(p)?], Join::Single));
     let e = &p["where"];
     if fractions::finite(e) {
-        // The zero set of a product is the union. Retain every original
-        // factor, including guards. Leave systems with auxiliaries intact.
+        // Split a product only when every factor is a scalar equation or
+        // supplies a complete union of one-coordinate polynomial systems.
         let mut vars = j!({"x":"rational"});
-        let fs = rational::factors(e, &mut vars)?;
-        if fs.len() > 1 && obj(&vars)?.len() == 1 {
-            let mut docs = vec![];
-            let mut bytes = 0;
-            for f in fs {
-                let doc = j!({"version":1,"unknowns":vars,"constraints":[format!("{f}=0")],"goal":{"image":"x"}});
+        let fs = rational::factors(e, &mut vars)?.0;
+        let implicit = |f: &registered::Factor| f.branches.is_empty();
+        if (fs.len() < 2 && fs.iter().all(implicit))
+            || (obj(&vars)?.len() != 1 && fs.iter().any(implicit))
+        {
+            return single();
+        }
+        let mut docs = vec![];
+        let mut bytes = 0;
+        for f in fs {
+            let mut branches = f.branches;
+            if branches.is_empty() {
+                branches.push(registered::Branch::new(vec![format!("{}=0", f.residual)]));
+            }
+            for b in branches {
+                let doc = j!({"version":1,"unknowns":{(b.coordinate):"rational"},"constraints":b.constraints,"goal":{"image":b.image}});
                 bytes += serde_json::to_vec(&doc)?.len();
                 ensure!(bytes <= 2_097_152, "manifest parts exceed 2 MiB");
                 docs.push(doc);
             }
-            return Ok((docs, Join::Image));
         }
-        return single();
+        return Ok((docs, Join::Image));
     }
     if e[0] == "ratios" || integer::square_image(p)? {
         return single();

@@ -12,7 +12,11 @@ pub(super) fn image(e: &V) -> Result<V> {
             .map(|x| format!("{x}=0"))
             .collect()
     } else {
-        let factors = factors(e, &mut vars)?;
+        let factors = factors(e, &mut vars)?
+            .0
+            .into_iter()
+            .map(|f| f.residual)
+            .collect::<Vec<_>>();
         vec![if factors.is_empty() {
             "0*x+1=0".into()
         } else {
@@ -22,11 +26,11 @@ pub(super) fn image(e: &V) -> Result<V> {
     Ok(j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}}))
 }
 
-pub(super) fn factors(e: &V, vars: &mut V) -> Result<Vec<String>> {
+pub(super) fn factors(e: &V, vars: &mut V) -> Result<registered::Factors> {
     Ok(match e[0].as_str() {
-        Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?,
+        Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?.into(),
         Some("regression" | "probabilities" | "moments") => {
-            image_factors(statistics::observations(e)?)?
+            image_factors(statistics::observations(e)?)?.into()
         }
         _ => {
             let f = fragments::find(e).context("unregistered rational family")?;
