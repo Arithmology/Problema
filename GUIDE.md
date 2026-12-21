@@ -1779,6 +1779,118 @@ polynomial depth 10 and 256 expression and scalar nodes. Rational terms
 allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
 factors before cancellation. Verification can still exhaust its budget.
 
+## Inductive proofs for repeated processes
+
+`problema orbits` generates a problem and its checked answer together.
+Use `--check` with the original request to replay an answer. Use
+`--emit` with a new filename to keep the Lean source. The Rust API is
+`problema::orbits::certify`. Every report lists the dependencies of
+`faithful`, `coherent`, `correct`, `released` and the supporting theorems.
+Lean and Nanoda must accept every target. The usual 64 KiB limits and
+90-second checker timeouts apply. Failed proof search leaves the question open.
+
+### Construct a family with a late first descent
+
+```sh
+problema orbits examples/orbits/small.json > result.json
+problema orbits examples/orbits/small.json --check result.json --emit Family.lean
+```
+
+```json
+{"base":2,"bits":0,"modulus":1,"residue":0,"odd_steps":6}
+```
+
+An accelerated step sends an even input to $n/2$ and an odd input to
+$(3n+1)/2$. The [small example](examples/orbits/small.json) asks for six
+consecutive odd updates before a descent. For **every** $t≥0$ the start
+$575+1024t$ first falls below itself after 10 accelerated steps, or 16
+ordinary steps, at $410+729t$. The first six updates are odd and the
+last four are even. The output encodes the two lines as decimal strings
+`start + stride*t` and `endpoint + gain*t`.
+
+Set `bits` to $d$ between 0 and 63 and `base` to the least integer above
+one in the desired class modulo $2^d$. At each prefix of length $i≤d$
+the number $h$ of odd updates must satisfy $3^h≥2^i$. Choose any odd
+`modulus` up to $2^{32}-1$ and a nonnegative `residue` smaller than it.
+`odd_steps` requests $k$ additional odd updates, from 0 to 4,096. The
+generator chooses the final halving run. It gives one infinite family.
+Other solutions can exist.
+
+The [long example](examples/orbits/late.json) combines the class of 27
+modulo $2^{23}$ with its class modulo 19,683. After 4,073 more odd steps,
+the starts are still above their initial values. They first descend at
+accelerated step **6,483**, ordinary step **10,573**. The first
+representative has 1,956 decimal digits.
+
+The theorem `Synthesized.family` also covers **arbitrary** $k$ and any
+lower bound on the starting integer. It proves existence of starts in
+the same two classes with first accelerated descent strictly after $d+k$
+and by $2(d+k)+1$. The start can depend on $k$. A first descent rules
+out a least counterexample. Convergence of every surviving start remains
+an open question.
+
+### Which patterns can repeat forever?
+
+```sh
+problema orbits examples/orbits/escape.json
+problema orbits examples/orbits/five.json
+```
+
+```json
+{"mul":3,"add":1,"word":"O","at":"575"}
+```
+
+The general odd step is `(mul*n+add)/2` with positive odd coefficients
+up to 255. Read the word in execution order. Use 1 to 128 letters
+`O` for an odd update and `E` for halving. `affine` gives $[A,B,D]$
+for the guarded block $(Ax+B)/D$. `repeats_forever` contains **all**
+positive starts that repeat the given word indefinitely. Optional `at`
+is a positive decimal string with at most 4,096 digits and no leading
+zeros. It adds the exact number of complete repetitions or `"infinite"`.
+The example above gives six repetitions. The [cycle](examples/orbits/cycle.json)
+`OE` repeats forever from 1. The [mixed block](examples/orbits/mixed.json)
+`OOEO` has no such start.
+
+Replace `word` and `at` by `seed` (positive unsigned 64-bit integer)
+and `budget` (1 through 128) to discover a repeating block.
+For [5n+1](examples/orbits/five.json) starting from 5, one step reaches 13.
+The word `OOOEEEE` returns to 13 and the orbit never visits 1.
+`visit_one` gives a checked visit time or null for a proof of avoidance.
+If no return occurs in the budget, the only claim is `distinct_prefix`,
+the number of distinct visited states including the seed. See the
+[finite window](examples/orbits/window.json).
+
+### Discover a ranking function or an infinite run
+
+```sh
+problema orbits examples/orbits/resource.json
+problema orbits examples/orbits/pump.json
+```
+
+Use `states` from 1 through 32 with controls numbered from zero, a
+`start` control and up to 128 `edges` of the form
+`[source,target,take,give]`. A step consumes `take` reserve units and
+then adds `give`, both unsigned 32-bit amounts. Insufficient reserve
+disables the edge. The initial reserve can be any natural number.
+
+An edge escaping the current set of controls forces a new control.
+An edge violating strict descent forces a larger offset at its source.
+`discovery` records the former witnesses. `repairs_reverse` keeps the
+final necessary offset updates in reverse order. A successful rank
+`scale*reserve + offsets[control]` bounds the length of every run from
+the start. The [resource example](examples/orbits/resource.json) gives
+$4n+9$ steps for initial reserve $n$, even though one action increases
+the reserve and an unreachable control loops forever. The offsets are
+pointwise least on the invariant at the reported scale.
+
+An [infinite run](examples/orbits/pump.json) gives a sufficient initial
+reserve, a path to the loop, its entry state, a nonempty circuit and
+the reserve gained per lap. The proof constructs a single infinite
+execution from that initial state. Other runs can still terminate.
+
+See [the mathematical specification](SPECIFICATION.md#inductive-orbit-certificates)
+for the ranking, repetition and construction proofs.
+
 ## Compressing a search
 
 `problema compress` accepts a weighted machine or a binary Collatz
@@ -3933,7 +4045,7 @@ assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establis
 why a general engine must be allowed to leave a question unresolved.
 
 CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [nine Rust rules](src/limits.rs). It checks the product and batch limits
+on [ten Rust rules](src/limits.rs). It checks the product and batch limits
 over machine-sized integers and objective direction over signed 8-bit
 coefficients and endpoints. It also checks branch selection over optional
 signed 16-bit costs and distinct, in-bounds indices for relation cells on
@@ -3944,6 +4056,8 @@ direct split. The graph harness checks the full closure routine against
 walks of lengths one through three on every three-vertex directed graph.
 The capacity harness verifies that each of the 256 possible eight-unit
 rows is accepted exactly when the selected positions form an initial segment.
+The ranking harness checks that one repair is overflow-safe and gives
+the least offset forcing strict descent under the search limits.
 These checks cover those functions only.
 Kani is optional for local use of the engine.
 

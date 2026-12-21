@@ -242,3 +242,39 @@ fn export_must_agree_on_targets_and_axioms() {
     assert!(report_export(data, &j!(2), &targets, &deps).is_err());
     assert!(report_export(data, &j!(1), &["absent".into()], &deps).is_err());
 }
+
+/// Reconstruct both facets before checking a generated research report.
+pub(crate) fn report(
+    input: &V,
+    expected: Option<&V>,
+    emit: Option<&Path>,
+    answer: V,
+    source: &str,
+    names: &[String],
+) -> Result<V> {
+    ensure!(source.len() <= limits::BYTES, "proof source exceeds budget");
+    let mut out = j!({"problem":input,"answer":answer});
+    ensure!(
+        out.to_string().len() < limits::BYTES,
+        "report exceeds budget"
+    );
+    if let Some(v) = expected {
+        fields(v, &["problem", "answer", "provenance"])?;
+        ensure!(
+            &v["problem"] == input && v["answer"] == out["answer"],
+            "report mismatch"
+        );
+    }
+    out["provenance"] = check(source, names)?;
+    ensure!(
+        out.to_string().len() < limits::BYTES,
+        "proof report exceeds budget"
+    );
+    if let Some(v) = expected {
+        ensure!(*v == out, "provenance mismatch");
+    }
+    if let Some(path) = emit {
+        write_new(path, source)?;
+    }
+    Ok(out)
+}

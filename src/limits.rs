@@ -82,9 +82,31 @@ pub fn choose_high<T: Ord>(low: Option<&T>, high: Option<&T>) -> bool {
     high.is_some_and(|h| low.is_none_or(|l| h < l))
 }
 
+/// Minimum source offset making the edge strictly decrease the rank.
+/// Caller budgets at most 4,096 relaxations, each increasing the maximum
+/// offset by no more than 32 * u32::MAX + 1.
+pub fn rank_floor(scale: u64, take: u64, give: u64, target: u64) -> u64 {
+    (scale * give + target + 1).saturating_sub(scale * take)
+}
+
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    fn least_repair() {
+        let scale = u64::from(kani::any::<u8>());
+        let take = u64::from(kani::any::<u32>());
+        let give = u64::from(kani::any::<u32>());
+        let target: u64 = kani::any();
+        let delta = 32 * u64::from(u32::MAX) + 1;
+        kani::assume(scale > 0 && scale <= 32 && target <= 4095 * delta);
+        let source = rank_floor(scale, take, give, target);
+        assert!(source <= target + delta);
+        assert!(scale * take + source > scale * give + target);
+        assert!(source == 0 || scale * take + source - 1 == scale * give + target);
+    }
+
     #[kani::proof]
     #[kani::unwind(9)]
     fn canonical_units() {

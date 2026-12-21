@@ -120,6 +120,14 @@ enum Action {
         #[arg(long)]
         emit: Option<PathBuf>,
     },
+    /// Synthesize inductive invariants, repetition proofs or delayed descents.
+    Orbits {
+        request: PathBuf,
+        #[arg(long)]
+        check: Option<PathBuf>,
+        #[arg(long)]
+        emit: Option<PathBuf>,
+    },
     /// Discover and certify reductions to smaller instances of a recurrence.
     Dependencies {
         request: PathBuf,
@@ -340,6 +348,17 @@ fn run(cmd: Action) -> Result<bool> {
                     expected.as_ref(),
                     emit.as_deref()
                 )?
+            );
+        }
+        Action::Orbits {
+            request,
+            check,
+            emit,
+        } => {
+            let expected = check.map(read).transpose()?;
+            println!(
+                "{}",
+                problema::orbits::certify(&read(request)?, expected.as_ref(), emit.as_deref())?
             );
         }
         Action::Dependencies {

@@ -2008,3 +2008,47 @@ set_option maxRecDepth 8192 in
 example : count (2^1025) 23 1001 [21764,33703,24775,12169,4273,1083,189,21,1] =
     14895293972625419506170655133248403237282757627529045341270172042986747414889963184211474825014128992625897434299120359013035182879464598362675800390932372185164308975973930928952135987434008002195678062361008974128488572967972654369715498529311575872778532621792110114139820714126396336535 := by decide +kernel
 end CompressionChecks
+
+namespace OrbitChecks
+open Problema.Delayed Problema.Prefix Problema.Links
+
+-- No depth bound. The starts can exceed any user-supplied threshold
+-- while still belonging to the compressed survivor classes.
+example (delay lower : Nat) :
+    ∃ n ≥ lower, Delays 27 23 19683 27 delay n ∧
+      Pending (2^(23+delay)) (representatives [27] 23 delay) n := by
+  obtain ⟨n,h,u⟩ := unbounded (a:=27) (d:=23) (s:=19683) (by decide) (by decide)
+    27 delay (lower+27)
+  have hl : ∃ t, n=27+2^23*t := by
+    have := u.2.1
+    have := Nat.mod_add_div n (2^23)
+    exact ⟨n/2^23,by omega⟩
+  obtain ⟨z,hz,hp⟩ := retained hl (by decide) u.2.2.2.1
+  exact ⟨n,by omega,u,z,List.mem_flatMap.mpr ⟨27,List.mem_cons_self,hz⟩,hp⟩
+
+def good : Series := ⟨575,1024,9,16,410,729⟩
+example : good.check 2 0 1 0 6 4 := by decide
+example : ¬ ({good with gain := 728}).check 2 0 1 0 6 4 := by decide
+example : ¬ good.check 2 0 1 0 6 5 := by decide
+example : ¬ safe 2 1 := by decide
+example (t : Nat) : First (575+1024*t) 10 16 (410+729*t) :=
+  (Series.correct (a:=2) (d:=0) (s:=1) (b:=0) (e:=4) (k:=6) (r:=good)
+    (by decide) (by decide) t).2.2.2
+
+-- Strictness excludes an equal-price circuit. An inductive invariant
+-- cannot simply hide a reachable control.
+open Problema.Ranking
+example : ¬ passes [0] [⟨0,1,1,0⟩] 1 (fun _ => 0) := by decide
+example : ¬ passes [0] [⟨0,0,1,1⟩] 1 (fun _ => 0) := by decide
+example : passes [0] [⟨0,0,2,1⟩,⟨1,1,0,1⟩] 1 (fun _ => 0) := by decide
+example : follow [⟨0,0,3,4⟩] (0,2) [⟨0,0,3,4⟩] = none := by decide
+
+-- A large value can have a small rank. Finite and infinite repetition
+-- are separate obligations even when the map is deterministic.
+open Problema.Block
+example : ¬ copies collatz [true] 575 7 := by
+  rw [capacity (by decide)]; decide +kernel
+example : ∀ k, copies collatz [true,false] 1 k :=
+  (forever (by decide) (by decide) _).mpr (by decide)
+example : ¬ matchesWord collatz 1 [false,true] := by decide
+end OrbitChecks
