@@ -230,3 +230,18 @@ fn last_component_representative_uses_an_unsigned_mask() {
             .contains("2147483648-2147483648")
     );
 }
+
+#[test]
+fn empty_feasible_set_refutes_only_an_optimizer_promise() {
+    let empty = json!({"kind":"empty"});
+    for ask in ["one", "unique", "min", "max", "count", "all"] {
+        let p = json!({"where":["square",-1],"ask":ask});
+        let answer = manifest_answer(&p, &empty);
+        if matches!(ask, "count" | "all") {
+            assert!(answer.is_err());
+        } else {
+            assert_eq!(answer.unwrap(), Value::Null);
+        }
+        assert!(manifest_answer(&p, &json!({"kind":"unknown"})).is_err());
+    }
+}

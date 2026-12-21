@@ -129,7 +129,9 @@ integer units before forming the statistical expressions.
 
 Use `manifest_answer(&problem, &answer)` or `--answer` on a verified
 Nietslov **answer field**. Decoding returns a source value, a listing or
-a symbolic set. A refuted promise gives JSON `null`. An unknown search
+a symbolic set. A refuted promise gives JSON `null`. This includes a verified
+`{"kind":"empty"}` for `one`, `unique`, `min` or `max` over a finite
+optimizer space with no feasible assignment. An unknown search
 provides no answer to decode. Decoding is separate from verifying the
 Nietslov certificate and from Problema's own certification.
 

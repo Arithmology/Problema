@@ -76,6 +76,11 @@ pub fn manifest_answer(p: &V, a: &V) -> Result<V> {
             size(ask, value(n))
         });
     }
+    // Only the finite optimizer goals reach this point. In particular
+    // an empty product of two feasible sets cannot witness uniqueness.
+    if kind == "empty" {
+        return Ok(V::Null);
+    }
     ensure!(kind == "extremum", "expected an optimizer");
     let prefix = if ask == "unique" {
         if !natural(&a["value"])?.is_zero() {
