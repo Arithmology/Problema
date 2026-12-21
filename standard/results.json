@@ -1,5 +1,5 @@
 {
-  "edition": 17,
+  "edition": 18,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 5,
@@ -21,16 +21,16 @@
     "real-inequalities": null,
     "real-absolute": null,
     "polynomial-identities": 5,
-    "polynomial-factors": null,
-    "polynomial-roots": null,
+    "polynomial-factors": 5,
+    "polynomial-roots": 5,
     "polynomial-systems": null,
-    "linear-spaces": null,
-    "linear-systems": null,
+    "linear-spaces": 5,
+    "linear-systems": 5,
     "linear-matrices": 5,
-    "linear-spectra": null,
+    "linear-spectra": 5,
     "geometry-plane": null,
     "geometry-coordinate": 5,
-    "geometry-solid": null,
+    "geometry-solid": 5,
     "trigonometry-triangles": null,
     "trigonometry-identities": null,
     "trigonometry-equations": null,
@@ -48,7 +48,7 @@
     "statistics-regression": 5,
     "combinatorics-counting": 5,
     "combinatorics-generating": 5,
-    "combinatorics-symmetry": null,
+    "combinatorics-symmetry": 5,
     "graph-colorings": 5,
     "graph-paths": 5,
     "graph-flows": 5,
@@ -61,20 +61,20 @@
     "analysis-compactness": null,
     "analysis-measure": null,
     "topology-spaces": 5,
-    "topology-connectedness": null,
-    "topology-equivalence": null,
+    "topology-connectedness": 5,
+    "topology-equivalence": 5,
     "logic-entailment": 5,
-    "logic-quantifiers": null,
+    "logic-quantifiers": 5,
     "logic-induction": null,
     "logic-conjectures": null
   },
   "operational": {
-    "attempts": 1833,
-    "generated": 1833,
-    "proposed": 1833,
-    "certified": 1833,
-    "matched": 1833,
-    "refutations": 385
+    "attempts": 2418,
+    "generated": 2418,
+    "proposed": 2418,
+    "certified": 2418,
+    "matched": 2418,
+    "refutations": 502
   },
   "reformulation": {
     "verified": 17,
@@ -178,6 +178,46 @@
         "Register.Topologies.complete",
         "Register.Topologies.composable"
       ],
+      "linear-systems": [
+        "Register.FieldSystems.complete",
+        "Register.FieldSystems.composable"
+      ],
+      "linear-spaces": [
+        "Register.Subspaces.complete",
+        "Register.Subspaces.composable"
+      ],
+      "linear-spectra": [
+        "Register.Spectra.complete",
+        "Register.Spectra.composable"
+      ],
+      "polynomial-factors": [
+        "Register.Factorizations.complete",
+        "Register.Factorizations.composable"
+      ],
+      "polynomial-roots": [
+        "Register.PolynomialRoots.complete",
+        "Register.PolynomialRoots.composable"
+      ],
+      "combinatorics-symmetry": [
+        "Register.Orbits.complete",
+        "Register.Orbits.composable"
+      ],
+      "topology-connectedness": [
+        "Register.Connectivity.complete",
+        "Register.Connectivity.composable"
+      ],
+      "topology-equivalence": [
+        "Register.Homeomorphisms.complete",
+        "Register.Homeomorphisms.composable"
+      ],
+      "logic-quantifiers": [
+        "Register.FirstOrder.complete",
+        "Register.FirstOrder.composable"
+      ],
+      "geometry-solid": [
+        "Register.Solids.complete",
+        "Register.Solids.composable"
+      ],
       "integer-squares": [
         "Register.Squares.complete",
         "Register.Squares.composable"
@@ -240,6 +280,16 @@
         "Quot.sound",
         "propext"
       ],
+      "Register.Connectivity.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Connectivity.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "Register.Coordinates.complete": [
         "Classical.choice",
         "Quot.sound",
@@ -290,6 +340,36 @@
         "Quot.sound",
         "propext"
       ],
+      "Register.Factorizations.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Factorizations.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.FieldSystems.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.FieldSystems.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.FirstOrder.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.FirstOrder.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "Register.GeneratingFunctions.complete": [
         "Classical.choice",
         "Quot.sound",
@@ -306,6 +386,16 @@
         "propext"
       ],
       "Register.Graphs.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Homeomorphisms.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Homeomorphisms.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -356,6 +446,26 @@
         "propext"
       ],
       "Register.Networks.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Orbits.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Orbits.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.PolynomialRoots.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.PolynomialRoots.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -450,12 +560,42 @@
         "Quot.sound",
         "propext"
       ],
+      "Register.Solids.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Solids.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Spectra.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Spectra.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "Register.Squares.complete": [
         "Classical.choice",
         "Quot.sound",
         "propext"
       ],
       "Register.Squares.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Subspaces.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.Subspaces.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -682,6 +822,66 @@
     "indiscrete-boundary": {"form": "indiscrete-boundary", "family": "topology-spaces", "tier": "boundary", "roles": ["all", "count", "min", "max"], "n": [0, 1], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
     "basis-refinement": {"form": "basis-refinement", "family": "topology-spaces", "tier": "composition", "roles": ["all", "count", "prove"], "n": [0, 1], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "refuted"]]},
     "open-preimages": {"form": "open-preimages", "family": "topology-spaces", "tier": "composition", "roles": ["all", "count", "classify", "max"], "n": [0, 1], "expect": [{"count": 3, "refute": []}, {"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
-    "discrete-closure": {"form": "discrete-closure", "family": "topology-spaces", "tier": "scale", "roles": ["prove"], "n": [2], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]}
+    "discrete-closure": {"form": "discrete-closure", "family": "topology-spaces", "tier": "scale", "roles": ["prove"], "n": [2], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "coupled-coordinates": {"form": "coupled-coordinates", "family": "linear-systems", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "empty-coordinates": {"form": "empty-coordinates", "family": "linear-systems", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [0, 1], "expect": [{"count": 2, "refute": ["unique", "prove"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer"]]},
+    "singular-equations": {"form": "singular-equations", "family": "linear-systems", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [4, 5], "expect": [{"count": 4, "refute": ["unique", "prove"]}, {"count": 3, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer", "answer", "refuted"], ["refuted", "answer", "answer", "answer"]]},
+    "partial-right-side": {"form": "partial-right-side", "family": "linear-systems", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [0, 2], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["refuted", "answer", "answer", "refuted"]]},
+    "prescribed-coordinates": {"form": "prescribed-coordinates", "family": "linear-systems", "tier": "composition", "roles": ["all", "count", "min"], "n": [0, 1, 3], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": []}, {"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
+    "doubling-system": {"form": "doubling-system", "family": "linear-systems", "tier": "scale", "roles": ["unique"], "n": [1000000000000000000000000000000], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "orthogonal-remainders": {"form": "orthogonal-remainders", "family": "linear-spaces", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "empty-generators": {"form": "empty-generators", "family": "linear-spaces", "tier": "boundary", "roles": ["all", "count", "classify", "prove"], "n": [0], "expect": [{"count": 2, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "refuted"]]},
+    "partial-generators": {"form": "partial-generators", "family": "linear-spaces", "tier": "boundary", "roles": ["one", "all", "count", "classify"], "n": [0, 1], "expect": [{"count": 0, "refute": ["one"]}, {"count": 2, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "projection-onto-plane": {"form": "projection-onto-plane", "family": "linear-spaces", "tier": "composition", "roles": ["all", "count", "max", "prove"], "n": [-1, 2], "expect": [{"count": 3, "refute": ["prove"]}, {"count": 3, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer"]]},
+    "skipped-vector": {"form": "skipped-vector", "family": "linear-spaces", "tier": "composition", "roles": ["all", "count", "min", "max"], "n": [-1, 1], "expect": [{"count": 2, "refute": []}, {"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "nearly-parallel": {"form": "nearly-parallel", "family": "linear-spaces", "tier": "scale", "roles": ["unique"], "n": [1000000000000000000000000000000], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "spectrum-roots": {"form": "spectrum-roots", "family": "linear-spectra", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [2, 0, 9], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "spectrum-partial": {"form": "spectrum-partial", "family": "linear-spectra", "tier": "boundary", "roles": ["unique", "count", "all"], "n": [0, -1], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer"], ["answer", "answer", "answer"]]},
+    "spectrum-repeated": {"form": "spectrum-repeated", "family": "linear-spectra", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [0, 3], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "refuted"]]},
+    "spectrum-singular": {"form": "spectrum-singular", "family": "linear-spectra", "tier": "boundary", "roles": ["all", "count", "min"], "n": [-2, 0, 3], "expect": [{"count": 4, "refute": []}, {"count": 2, "refute": []}, {"count": 3, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
+    "spectrum-projection": {"form": "spectrum-projection", "family": "linear-spectra", "tier": "composition", "roles": ["all", "count", "max", "prove"], "n": [1, 2], "expect": [{"count": 4, "refute": []}, {"count": 4, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "spectrum-large": {"form": "spectrum-large", "family": "linear-spectra", "tier": "scale", "roles": ["unique"], "n": [1000000000000000000000000000000], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "root-orders": {"form": "root-orders", "family": "polynomial-factors", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "vanishing-divisor": {"form": "vanishing-divisor", "family": "polynomial-factors", "tier": "boundary", "roles": ["unique", "all", "count"], "n": [0, 1, 2], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 2, "refute": ["unique"]}, {"count": 3, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer", "answer"], ["refuted", "answer", "answer"], ["refuted", "answer", "answer"]]},
+    "constant-dividend": {"form": "constant-dividend", "family": "polynomial-factors", "tier": "boundary", "roles": ["unique", "count", "prove"], "n": [0, 1], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["refuted", "answer", "refuted"]]},
+    "repeated-factor": {"form": "repeated-factor", "family": "polynomial-factors", "tier": "composition", "roles": ["all", "count", "min"], "n": [2, -2], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
+    "linear-remainder": {"form": "linear-remainder", "family": "polynomial-factors", "tier": "composition", "roles": ["unique", "all", "count", "prove"], "n": [1, 2], "expect": [{"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "high-multiplicity": {"form": "high-multiplicity", "family": "polynomial-factors", "tier": "scale", "roles": ["unique"], "n": [1], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "polyroots": {"form": "polyroots", "family": "polynomial-roots", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [2, 0, 1], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "infinite-roots": {"form": "infinite-roots", "family": "polynomial-roots", "tier": "boundary", "roles": ["unique", "count", "prove"], "n": [-1, 0, 1], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 1, "refute": ["prove"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer"], ["answer", "answer", "refuted"], ["answer", "answer", "answer"]]},
+    "integer-quartic": {"form": "integer-quartic", "family": "polynomial-roots", "tier": "boundary", "roles": ["all", "unique", "count", "prove"], "n": [0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 0, "refute": ["unique"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "refuted"], ["answer", "refuted", "answer", "answer"]]},
+    "shared-rational-roots": {"form": "shared-rational-roots", "family": "polynomial-roots", "tier": "composition", "roles": ["all", "min", "max", "count"], "n": [0, 1], "expect": [{"count": 4, "refute": []}, {"count": 5, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "padded-roots": {"form": "padded-roots", "family": "polynomial-roots", "tier": "composition", "roles": ["all", "count", "prove"], "n": [0, 1, 2], "expect": [{"count": 2, "refute": ["prove"]}, {"count": 3, "refute": []}, {"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer", "refuted"], ["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
+    "degree-thirty-two": {"form": "degree-thirty-two", "family": "polynomial-roots", "tier": "scale", "roles": ["count"], "n": [1000000000000000000000000000000], "expect": [{"count": 2, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "ring-reflections": {"form": "ring-reflections", "family": "combinatorics-symmetry", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 1, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "short-rings": {"form": "short-rings", "family": "combinatorics-symmetry", "tier": "boundary", "roles": ["all", "count", "classify", "prove"], "n": [0, 2], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "partial-palettes": {"form": "partial-palettes", "family": "combinatorics-symmetry", "tier": "boundary", "roles": ["one", "all", "count", "classify"], "n": [0, 3, 2], "expect": [{"count": 0, "refute": ["one"]}, {"count": 0, "refute": ["one"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "odd-ring-pairs": {"form": "odd-ring-pairs", "family": "combinatorics-symmetry", "tier": "composition", "roles": ["all", "count", "max", "prove"], "n": [1, 3], "expect": [{"count": 2, "refute": []}, {"count": 2, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "zero-ring-product": {"form": "zero-ring-product", "family": "combinatorics-symmetry", "tier": "composition", "roles": ["unique", "all", "count", "min"], "n": [0, 2], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"]]},
+    "large-bracelets": {"form": "large-bracelets", "family": "combinatorics-symmetry", "tier": "scale", "roles": ["unique"], "n": [1000000000000000000000000000000], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "sublevel-components": {"form": "sublevel-components", "family": "topology-connectedness", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [-1, 0, 1, 2], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 1, "refute": []}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"]]},
+    "empty-subspace": {"form": "empty-subspace", "family": "topology-connectedness", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [0, 1], "expect": [{"count": 0, "refute": ["unique"]}, {"count": 2, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"]]},
+    "indiscrete-components": {"form": "indiscrete-components", "family": "topology-connectedness", "tier": "boundary", "roles": ["all", "count", "min", "max"], "n": [0, 1], "expect": [{"count": 3, "refute": []}, {"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "unions-of-components": {"form": "unions-of-components", "family": "topology-connectedness", "tier": "composition", "roles": ["all", "count", "prove"], "n": [0, 1], "expect": [{"count": 5, "refute": ["prove"]}, {"count": 4, "refute": []}], "proof": null, "rows": [["answer", "answer", "refuted"], ["answer", "answer", "answer"]]},
+    "fence-components": {"form": "fence-components", "family": "topology-connectedness", "tier": "composition", "roles": ["all", "count", "classify", "prove"], "n": [0, 1], "expect": [{"count": 2, "refute": []}, {"count": 5, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "discrete-clopens": {"form": "discrete-clopens", "family": "topology-connectedness", "tier": "scale", "roles": ["prove"], "n": [4294967296], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "possible-images": {"form": "possible-images", "family": "topology-equivalence", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, -1, 1], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "empty-bijection": {"form": "empty-bijection", "family": "topology-equivalence", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [0, 1], "expect": [{"count": 1, "refute": ["prove"]}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "refuted"], ["refuted", "answer", "answer", "refuted"]]},
+    "partial-subbasis": {"form": "partial-subbasis", "family": "topology-equivalence", "tier": "boundary", "roles": ["all", "min", "max", "count", "prove"], "n": [0, 1], "expect": [{"count": 0, "refute": ["min", "max"]}, {"count": 3, "refute": ["prove"]}], "proof": null, "rows": [["answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "refuted"]]},
+    "equal-neighborhood-sizes": {"form": "equal-neighborhood-sizes", "family": "topology-equivalence", "tier": "composition", "roles": ["all", "count", "prove"], "n": [1, 2], "expect": [{"count": 3, "refute": ["prove"]}, {"count": 3, "refute": []}], "proof": null, "rows": [["answer", "answer", "refuted"], ["answer", "answer", "answer"]]},
+    "inverse-continuity": {"form": "inverse-continuity", "family": "topology-equivalence", "tier": "composition", "roles": ["unique", "count", "all", "prove"], "n": [0, 1], "expect": [{"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "refuted"]]},
+    "discrete-reversal": {"form": "discrete-reversal", "family": "topology-equivalence", "tier": "scale", "roles": ["prove"], "n": [0], "expect": [{"count": 1, "refute": ["prove"]}], "proof": null, "rows": [["refuted"]]},
+    "possible-members": {"form": "possible-members", "family": "logic-quantifiers", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 3], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "empty-quantification": {"form": "empty-quantification", "family": "logic-quantifiers", "tier": "boundary", "roles": ["one", "all", "count", "prove"], "n": [0, 1], "expect": [{"count": 0, "refute": ["one"]}, {"count": 2, "refute": ["prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "inconsistent-theory": {"form": "inconsistent-theory", "family": "logic-quantifiers", "tier": "boundary", "roles": ["all", "count", "max", "prove"], "n": [-1, 1], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "common-witness": {"form": "common-witness", "family": "logic-quantifiers", "tier": "composition", "roles": ["unique", "all", "count", "min"], "n": [0, 1], "expect": [{"count": 2, "refute": ["unique"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "symmetric-completions": {"form": "symmetric-completions", "family": "logic-quantifiers", "tier": "composition", "roles": ["all", "count", "max", "prove"], "n": [0, 1], "expect": [{"count": 2, "refute": []}, {"count": 2, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "serial-relations": {"form": "serial-relations", "family": "logic-quantifiers", "tier": "scale", "roles": ["unique"], "n": [1], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "solid-cube": {"form": "solid-cube", "family": "geometry-solid", "tier": "core", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 2, 1], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": "verified", "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "solid-thickness": {"form": "solid-thickness", "family": "geometry-solid", "tier": "boundary", "roles": ["unique", "all", "count", "prove"], "n": [-1, 0, 1], "expect": [{"count": 1, "refute": []}, {"count": 1, "refute": []}, {"count": 4, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "refuted"]]},
+    "solid-overlap": {"form": "solid-overlap", "family": "geometry-solid", "tier": "boundary", "roles": ["unique", "all", "prove"], "n": [1, 2, 3], "expect": [{"count": 2, "refute": ["unique", "prove"]}, {"count": 1, "refute": []}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "answer", "refuted"], ["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
+    "solid-seam": {"form": "solid-seam", "family": "geometry-solid", "tier": "composition", "roles": ["all", "count", "prove"], "n": [1, 2, 3], "expect": [{"count": 2, "refute": []}, {"count": 2, "refute": []}, {"count": 2, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "answer"], ["answer", "answer", "refuted"]]},
+    "solid-cavity": {"form": "solid-cavity", "family": "geometry-solid", "tier": "composition", "roles": ["all", "min", "max", "prove"], "n": [1, 3], "expect": [{"count": 2, "refute": ["prove"]}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer"]]},
+    "solid-shell": {"form": "solid-shell", "family": "geometry-solid", "tier": "scale", "roles": ["unique"], "n": [1000000000000000000000000000000], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]}
   }
 }

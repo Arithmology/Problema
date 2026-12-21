@@ -26,3 +26,13 @@ import Problema.CountingSieve
 import Problema.Generating
 import Problema.Distribution
 import Problema.Topology
+import Problema.LinearSystem
+import Problema.Subspace
+import Problema.Spectrum
+import Problema.Factors
+import Problema.PolynomialRoot
+import Problema.Symmetry
+import Problema.Connected
+import Problema.Homeomorphism
+import Problema.Quantified
+import Problema.Solid

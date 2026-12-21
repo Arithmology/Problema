@@ -1,0 +1,9 @@
+{
+  "parameters": {"n": [2,0,1]},
+  "where": ["polyroots", ["rational", ["values","$n",0,["mul",-3,"$n"],2]]],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":0}
+  ]
+}

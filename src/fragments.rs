@@ -57,6 +57,16 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(generating, Generating, Some(generating::check_size)),
     family!(distribution, Distribution, None),
     family!(topology, Topology, None),
+    family!(linsolve, LinearSystem, Some(linsolve::check_size)),
+    family!(subspaces, Subspace, Some(subspaces::check_size)),
+    family!(spectrum, Spectrum, None),
+    family!(factors, Factors, Some(factors::check_size)),
+    family!(polyroots, PolynomialRoot, Some(polyroots::check_size)),
+    family!(symmetry, Symmetry, Some(symmetry::check_size)),
+    family!(components, Connected, None),
+    family!(homeomorphism, Homeomorphism, None),
+    family!(quantified, Quantified, None),
+    family!(solids, Solid, None),
 ];
 
 pub(crate) fn find(e: &V) -> Option<&'static Family> {

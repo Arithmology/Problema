@@ -27,16 +27,26 @@ mod verify;
 mod wire;
 
 // Finite rational families registered in fragments.rs.
+mod components;
 mod coordinate;
 mod counting;
 mod distribution;
 mod estimation;
+mod factors;
 mod generating;
+mod homeomorphism;
 mod inference;
+mod linsolve;
 mod matrices;
 mod polynomial;
+mod polyroots;
+mod quantified;
 mod recurrence;
+mod solids;
+mod spectrum;
+mod subspaces;
 mod summation;
+mod symmetry;
 mod topology;
 
 pub use diagnostics::{audit, compare};

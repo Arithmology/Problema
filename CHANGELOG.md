@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2026-12-21
+
+- Added ten [composable families](standard/README.md#typed-proofs) for
+  linear systems, subspaces, spectra, polynomial factors and roots,
+  symmetry, connectedness, homeomorphisms, first-order logic and
+  solid geometry. Edition 18 adds 585 checks and preserves all
+  1,833 earlier results.
+
 ### 2026-12-20
 
 - Added [manifest export](GUIDE.md#manifest) for concrete questions, family

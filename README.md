@@ -104,6 +104,16 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | [Extract generating function coefficients](GUIDE.md#ordinary-generating-functions) | `problema family examples/generating.json` |
 | [Find quantiles of mixed distributions](GUIDE.md#discrete-and-continuous-distributions) | `problema family examples/distribution.json` |
 | [Check continuity on a finite space](GUIDE.md#finite-topological-spaces) | `problema family examples/topology.json` |
+| [Solve a rational linear system](GUIDE.md#rational-linear-systems) | `problema family examples/linsolve.json` |
+| [Project onto a rational subspace](GUIDE.md#rational-subspaces) | `problema family examples/subspaces.json` |
+| [Diagonalize a rational 2 × 2 matrix](GUIDE.md#rational-eigenvalues-and-diagonalization) | `problema family examples/spectrum.json` |
+| [Divide polynomials and check multiplicities](GUIDE.md#polynomial-factors) | `problema family examples/factors.json` |
+| [Find all rational or integer roots](GUIDE.md#rational-and-integer-polynomial-roots) | `problema family examples/polyroots.json` |
+| [Count necklaces and bracelets](GUIDE.md#counting-up-to-symmetry) | `problema family examples/symmetry.json` |
+| [Find connected components](GUIDE.md#connected-components-of-finite-spaces) | `problema family examples/components.json` |
+| [Decide whether two finite spaces are homeomorphic](GUIDE.md#homeomorphisms-of-finite-spaces) | `problema family examples/homeomorphism.json` |
+| [Count models of a first-order theory](GUIDE.md#first-order-logic-on-finite-domains) | `problema family examples/quantified.json` |
+| [Measure unions and differences of solids](GUIDE.md#axis-aligned-solids) | `problema family examples/solids.json` |
 | Compute [sampling probabilities and estimation error](GUIDE.md#estimators-and-sampling-distributions) | `problema family examples/estimation.json` |
 | Fit [weighted lines and certify residuals](GUIDE.md#weighted-linear-regression) | `problema family examples/regression.json` |
 | Compute [expectation, variance and covariance](GUIDE.md#population-moments) | `problema family examples/moments.json` |

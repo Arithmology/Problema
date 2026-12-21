@@ -1,0 +1,13 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["subspaces",
+    ["span",3,["vector",1,1,0],["vector",0,"$n",0],
+      ["vector",0,0,["mul","$n",["sub","$n",1]]]],
+    ["basis",1,1], ["basis",2,2]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

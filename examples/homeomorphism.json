@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,-1,1]},
+  "where": ["homeomorphism",
+    ["space",3,["sublevel",0,["values","$n",["neg","$n"],1]]],
+    ["images",["space",3,["points",0]],0]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}

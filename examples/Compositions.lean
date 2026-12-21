@@ -517,3 +517,248 @@ example (n : Int) :
 #guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
 
 end TopologyExample
+
+namespace CoupledCoordinates
+open Problema Problema.Standard
+
+-- x + y = 2 and x + (1 + n)y = 3. Pair each reported coordinate
+-- with its complement to recover both coordinates in either order.
+def equations (n : Rat) : FieldSystems.Input :=
+  ⟨2, [[some 2,some 1,some 1],[some 3,some 1,some (1+n)]],
+    [.solution 0,.solution 1], some 1⟩
+def complement : Steps Rat (Rat × Rat) := .thenDo .start (.define (fun x => 2-x))
+def result (n : Rat) := complement.solve (FieldSystems.run (equations n))
+example (n : Rat) :
+    Verified (complement.design (FieldSystems.reference (equations n))) (result n) :=
+  (FieldSystems.composable.2 (equations n) _ complement).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (1,1)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (1/2,3/2)
+#guard (result 2).answers.max.value == some (3/2,1/2)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end CoupledCoordinates
+
+namespace SubspaceExample
+open Problema Problema.Standard
+
+-- Keep the denominator of each available basis entry as a new coordinate.
+def orderedBasis (t : Rat) : Subspaces.Input :=
+  ⟨3, [[some 1,some 1,some 0],[some 0,some t,some 0],[some 0,some 0,some (t*(t-1))]],
+    [.basis 1 1,.basis 2 2],some 1⟩
+def decorate : Steps Rat (Nat × Rat) := .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (t : Rat) := decorate.solve (Subspaces.run (orderedBasis t))
+
+example (t : Rat) :
+    Verified (decorate.design (Subspaces.reference (orderedBasis t))) (result t) :=
+  (Subspaces.composable.2 (orderedBasis t) _ decorate).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (2, Rat.mk' 1 2)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (1,1)
+#guard (result 2).answers.max.value == some (1,2)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end SubspaceExample
+
+namespace SpectralExample
+
+open Problema Problema.Standard
+
+-- Attach the square of each rational eigenvalue of [0 1; n 0].
+def input (n : Rat) : Spectra.Input :=
+  ⟨[[some 0,some 1],[some n,some 0]], [.eigenvalues], some 1⟩
+def decorate : Steps Rat (Rat × Rat) := .thenDo .start (.define fun t => t*t)
+def result (n : Rat) := decorate.solve (Spectra.run (input n))
+example (n : Rat) : Verified (decorate.design (Spectra.reference (input n))) (result n) :=
+  (Spectra.composable.2 (input n) _ decorate).1
+#guard (result 2).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 9).answers.all.value.isSome
+#guard (result 9).answers.count.value == some (some 2)
+#guard (result 9).answers.min.value == some (-3,9)
+#guard (result 9).answers.max.value == some (3,9)
+#guard (result 9).answers.prove.value.isNone
+#guard (match (result 9).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end SpectralExample
+
+namespace FactorExample
+
+open Problema Problema.Standard
+
+-- In n(X−1)² the orders at 1 and n may coincide. Pair each finite
+-- multiplicity with the remaining degree after removing those factors.
+def roots (n : Rat) : Factorizations.Input :=
+  ⟨[some n,some (-2*n),some n],[.multiplicity (some 1),.multiplicity (some n)],some (3-n)⟩
+def annotate : Steps Rat (Rat × Rat) :=
+  .thenDo (.thenDo .start (.define (fun m => 2-m))) .swap
+def result (n : Rat) := annotate.solve (Factorizations.run (roots n))
+example (n : Rat) : Verified (annotate.design (Factorizations.reference (roots n))) (result n) :=
+  (Factorizations.composable.2 (roots n) _ annotate).1
+
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (0,2)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (2,0)
+#guard (result 2).answers.max.value == some (0,2)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FactorExample
+
+namespace CubicRoots
+open Problema Problema.Standard
+
+-- Attach the reduced denominator to each rational root of 2x³ − 3nx² + n.
+def cubic (n : Rat) : PolynomialRoots.Input :=
+  ⟨[(.rational,[some n,some 0,some (-3*n),some 2])],some 0⟩
+def annotate : Steps Rat (Nat × Rat) :=
+  .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (n : Rat) := annotate.solve (PolynomialRoots.run (cubic n))
+example (n : Rat) : Verified (annotate.design (PolynomialRoots.reference (cubic n))) (result n) :=
+  (PolynomialRoots.composable.2 (cubic n) _ annotate).1
+
+#guard (result 2).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (1,0)
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result 1).answers.min.value == some (2,-1/2)
+#guard (result 1).answers.prove.value.isNone
+
+end CubicRoots
+
+namespace RingColorings
+open Problema Problema.Standard
+
+-- Keep each count alongside the difference from the number of labeled words.
+def rings (k : Rat) : Orbits.Input :=
+  ⟨[.ring .necklaces 6 (some k), .ring .bracelets 6 (some k)], some 13⟩
+def annotate (k : Rat) : Steps Rat (Rat × Rat) :=
+  .thenDo (.thenDo .start (.define (fun x => k^6 - x))) .swap
+def result (k : Rat) := (annotate k).solve (Orbits.run (rings k))
+
+example (k : Rat) : Verified ((annotate k).design (Orbits.reference (rings k))) (result k) :=
+  (Orbits.composable.2 (rings k) _ (annotate k)).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (0,1)
+#guard (result 2).answers.all.value.isSome
+#guard (result 2).answers.count.value == some (some 2)
+#guard (result 2).answers.min.value == some (51,13)
+#guard (result 2).answers.max.value == some (50,14)
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 2).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end RingColorings
+
+namespace ComponentExample
+
+open Problema Problema.Standard
+
+-- At threshold 1 the two endpoints form separate components. At 2
+-- the middle point enters and the least index of the merged class is 0.
+def levels (n : Int) : Connectivity.Input :=
+  ⟨3,[Topology.points [0,1], Topology.points [1,2]],
+    Topology.below (some (Rat.ofInt n)) [some 0,some 2,some 1],
+    [.representatives],some 1⟩
+def withHeight : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x / 2)
+def result (n : Int) := withHeight.solve (Connectivity.run (levels n))
+example (n : Int) :
+    Verified (withHeight.design (Connectivity.reference (levels n))) (result n) :=
+  (Connectivity.composable.2 (levels n) _ withHeight).1
+#guard (result (-1)).answers.one.value.isNone
+#guard (result 0).answers.unique.value == some (0,0)
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result 1).answers.min.value == some (0,0)
+#guard (result 1).answers.max.value == some (2,1)
+#guard (result 1).answers.prove.value.isNone
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+#guard (result 2).answers.unique.value == some (0,0)
+
+end ComponentExample
+
+namespace HomeomorphismExample
+
+open Problema Problema.Standard
+
+-- At zero the sublevel contains both 0 and 1. Away from zero it
+-- isolates one of them. Record the square of each possible target.
+def possible (n : Int) : Homeomorphisms.Input :=
+  ⟨3, [Topology.below (some 0) [some (Rat.ofInt n), some (-Rat.ofInt n), some 1]].mapM id,
+    [.images 3 (some [Topology.points [0]]) 0], some 1⟩
+def withSquare : Steps Rat (Rat × Rat) := .thenDo .start (.define fun x => x*x)
+def result (n : Int) := withSquare.solve (Homeomorphisms.run (possible n))
+example (n : Int) :
+    Verified (withSquare.design (Homeomorphisms.reference (possible n))) (result n) :=
+  (Homeomorphisms.composable.2 (possible n) _ withSquare).1
+#guard (result 0).answers.one.value.isNone
+#guard (result (-1)).answers.unique.value == some (0,0)
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result 1).answers.min.value == some (1,1)
+#guard (result 1).answers.max.value == some (2,4)
+#guard (result 1).answers.prove.value.isNone
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end HomeomorphismExample
+
+namespace FirstOrderExample
+
+open Problema Problema.Standard
+
+-- A selection may contain only points whose score is positive.
+def eligible (n : Int) : FirstOrder.Input :=
+  ⟨3,[⟨1,[.fixed (some (Rat.ofInt n)), .fixed (some (Rat.ofInt (n-1))),
+       .fixed (some (Rat.ofInt (n-2)))],rfl⟩, ⟨1,[.hole,.hole,.hole],rfl⟩],
+   [.univ (.imp (.atom ⟨1,of_decide_eq_true rfl⟩ [.bound 0] rfl) (.atom ⟨0,of_decide_eq_true rfl⟩ [.bound 0] rfl))],
+   [.witnesses (.atom ⟨1,of_decide_eq_true rfl⟩ [.bound 0] rfl)],some (1/2)⟩
+
+def scored (n : Int) : Steps Rat (Rat × Rat) :=
+  .thenDo .start (.define fun x => Rat.ofInt n - x)
+def result (n : Int) := (scored n).solve (FirstOrder.run (eligible n))
+example (n : Int) :
+    Verified ((scored n).design (FirstOrder.reference (eligible n))) (result n) :=
+  (FirstOrder.composable.2 (eligible n) _ (scored n)).1
+#guard (result 0).answers.one.value.isNone
+#guard (result 1).answers.unique.value == some (0,1)
+#guard (result 3).answers.all.value.isSome
+#guard (result 3).answers.count.value == some (some 3)
+#guard (result 3).answers.min.value == some (0,3)
+#guard (result 3).answers.max.value == some (2,1)
+#guard (result 3).answers.prove.value.isNone
+#guard (match (result 3).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end FirstOrderExample
+
+namespace SolidExample
+open Problema Problema.Standard
+
+-- Join two unit cubes, shifting the second along x. Store the exact
+-- denominator as an extra coordinate of each quantitative answer.
+def joined (d : Rat) : Solids.Input :=
+  let cube (x : Rat) : Solid.Expr := .box ⟨⟨x,x+1⟩,⟨0,1⟩,⟨0,1⟩⟩
+  let s := some (Solid.Expr.combine .union (cube 0) (cube d))
+  ⟨[.volume s,.surface s],some 10⟩
+def decorate : Steps Rat (Nat × Rat) := .thenDo (.thenDo .start (.define Rat.den)) .swap
+def result (d : Rat) := decorate.solve (Solids.run (joined d))
+example (d : Rat) :
+    Verified (decorate.design (Solids.reference (joined d))) (result d) :=
+  (Solids.composable.2 (joined d) _ decorate).1
+#guard (result 0).answers.one.value == some (1,1)
+#guard (result 1).answers.unique.value.isNone
+#guard (result 1).answers.all.value.isSome
+#guard (result 1).answers.count.value == some (some 2)
+#guard (result (1/2)).answers.min.value == some (2,Rat.mk' 3 2)
+#guard (result 1).answers.max.value == some (1,10)
+#guard (result 1).answers.prove.value.isSome
+#guard (result 2).answers.prove.value.isNone
+#guard (match (result 1).answers.classify.value with | some .boundedMany => true | _ => false)
+
+end SolidExample

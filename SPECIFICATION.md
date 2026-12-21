@@ -905,6 +905,218 @@ checks the answers using the preorder without enumerating all opens.
 `Standard.Topologies.composable` transports all eight judgments on distinct
 defined indices, sizes and indicators through the allowed coordinate changes.
 
+**Rational linear systems.** For any finite width $d$ and list of rows
+$A,b$, the [reference](Problema/LinearSystem.lean) defines solutions by
+$Ax=b$ and null vectors by $Ax=0$. Column $j$ depends on its predecessors
+if a null vector has entry one at $j$ and zero everywhere to its right.
+These free columns count toward nullity and the remaining columns toward
+rank. The reference selects a solution by prescribing its free entries.
+A kernel query uses the corresponding unit assignment in the homogeneous
+system. A unique-solution query requires exactly one solution.
+
+`LinearSystem.elimination` proves that eliminating a pivot preserves the
+equations and determines the removed coordinate. `free_iff` identifies
+the skipped columns and `rank_nullity` proves the two counts sum to $d$.
+`parametrization` proves that each free assignment extends uniquely whenever
+the system is consistent. `decomposition` reconstructs each solution from the
+particular solution and the null vectors scaled by their free coordinates.
+`consistent_iff` and `unique_iff` justify both
+indicators. `LinearSystem.exact` proves the complete query lists agree for
+every input, including empty and singular systems. The [Rust solver](src/linsolve.rs)
+uses Gauss–Jordan reduction. Lean checks the distinct defined results with
+forward elimination and back substitution.
+
+**Rational subspaces.** The [typed reference](Problema/Subspace.lean)
+defines the span in $\mathbb Q^d$ by closure under $au+v$ from zero
+and the generators. Independence requires each generator to lie outside
+the span of its predecessors. The exchange theorem `extend` and
+`IsBasis.minimal` show that independent spanning lists have a common
+length, the dimension. The residual $r$ of $x$ is characterized by
+$x-r$ in the span and $r$ perpendicular to every member.
+`IsResidual.unique` proves uniqueness and `nearest` proves that $x-r$
+alone minimizes squared distance.
+
+Lean subtracts $\sum_b (x\cdot b)/(b\cdot b)\,b$ over the current
+orthogonal basis. `gram_schmidt` and `basis_correct` establish that
+discarding zero remainders preserves the span and yields an orthogonal
+basis. The [candidate solver](src/subspaces.rs) updates integer numerators
+against one direction at a time with a common denominator.
+`Subspace.exact` proves agreement of the Lean evaluator and reference
+for arbitrary finite dimensions and query lists.
+`Standard.Subspaces.composable` transports all eight judgments on distinct
+defined rational results through the permitted coordinate changes.
+
+**Rational spectra.** The [reference](Problema/Spectrum.lean) defines
+an eigenvalue of a rational $2×2$ matrix $A$ by existence of a nonzero
+$v$ with $Av=tv$. A diagonalization requires two independent rational
+eigenvectors. The ordered pair of extreme eigenvalues describes the
+entire rational spectrum when inhabited. The reference selects a
+projector by its action on every eigenvector, fixing the specified
+eigenspace and annihilating the others. It requires a rational
+eigenbasis and an actual eigenvalue.
+
+`Spectrum.endpoints_iff` and `Spectrum.absent` prove the root computation
+complete using exact integer square roots of the reduced discriminant’s
+numerator and denominator. Rotating a nonzero row of $A-tI$ supplies
+an eigenvector. Distinct eigenvalues give independent columns, while a
+repeated root admits an eigenbasis exactly for a scalar matrix.
+`Spectrum.diagonalization` proves $A=PDP^{-1}$ with a two-sided inverse.
+For distinct roots $t,u$, `Spectrum.projection_iff` identifies
+$(A-uI)/(t-u)$ with the unique required projection. A scalar matrix
+uses the identity. `Spectrum.exact` proves equality of query lists
+including undefined observations. The [Rust solver](src/spectrum.rs)
+clears denominators, computes integer roots using trace and determinant,
+and forms projections from the eigenbasis and its adjugate.
+
+**Polynomial factors.** For $P,D\in\mathbb Q[X]$ and $D\ne0$, the
+[reference](Problema/Factors.lean) specifies the canonical pair $Q,R$
+by $P(x)=D(x)Q(x)+R(x)$ for every rational $x$ and $R=0$ or
+$\deg R<\deg D$. `Factors.division` proves long division produces
+such a pair. `Factors.division_unique` proves uniqueness by comparing
+leading powers. `Factors.divides_iff` equates zero remainder with the
+existence of a polynomial cofactor.
+
+`Factors.reconstruction` and `Factors.remainder` prove synthetic
+division gives $P(x)=(x-a)Q(x)+P(a)$. `Factors.linear_remainder`
+also identifies the Euclidean remainder coefficient with $P(a)$.
+A polynomial vanishing on a rational ray
+has zero coefficients, by successively removing roots on that ray.
+This gives pointwise equality exactly when normalized coefficients
+agree, including for supplied products (`Factors.factorization`).
+For nonzero $P$, `Factors.multiplicity` proves that $m$ successive
+exact divisions by $X-a$ before the first nonzero remainder give
+$(X-a)^k\mid P$ exactly for $k\le m$. The zero polynomial has no
+finite multiplicity. `Factors.exact` equates the two readings for
+all finite query lists, preserving undefined operands. The
+[Rust candidate](src/factors.rs) detects orders by successive formal
+derivatives. Lean and Nanoda replay the certificates.
+
+**Rational and integer polynomial roots.** For any finite vector of rational
+coefficients, [`PolynomialRoot.roots_iff`](Problema/PolynomialRoot.lean)
+identifies the list for a nonzero polynomial $P$ with all solutions of
+$P(x)=0$ in the selected domain $\mathbb Q$ or $\mathbb Z$.
+`infinite_iff` proves that the roots escape every finite list exactly when
+all coefficients vanish. In this case the list queries are undefined
+and `infinite` returns 1. Otherwise it returns 0. Undefined coefficients
+exclude the affected query. Repeated roots and shared results count once.
+
+The solver scales by the least common multiple of the denominators.
+For a nonzero root $a/b$ in lowest terms, `divisibility` proves that
+$|a|$ divides the first nonzero scaled coefficient. Applying the same
+argument to the reversed polynomial at $b/a$ gives the corresponding
+condition on $b$ and the last nonzero coefficient. The solver pairs
+divisors up to the square root with their complements, checks both signs
+and treats zero separately. `PolynomialRoot.exact` proves that integer
+Horner evaluation agrees with rational evaluation for every query list.
+The [Rust candidate](src/polyroots.rs) sums even and odd monomials
+separately. Lean and Nanoda check each release.
+
+**Counting up to symmetry.** The [reference](Problema/Symmetry.lean)
+enumerates words $w:\mathrm{Fin}(m)\to\mathrm{Fin}(k)$ and keeps the last
+word of each orbit. Necklaces allow $i\mapsto a+i$ modulo $m$. Bracelets
+also allow $i\mapsto a-i$. The empty word forms one orbit. Each palette
+must be a defined nonnegative integer, even at length zero. Sums and
+products require both counts to be defined.
+
+`Symmetry.Action.burnside` counts pairs $(g,w)$ with $g w=w$ by move and
+by orbit. Within each orbit a choice of transporters gives a bijection
+between these pairs and the moves. For $m>0$, `Symmetry.rotation_count`
+proves that a shift by $a$ fixes $k^{\gcd(m,a)}$ words by reducing their
+periods with Euclid’s algorithm. `Symmetry.reflection_count` splits a
+reflection into two reversed segments. Their independent positions give
+$k^{\lfloor(a+2)/2\rfloor+\lfloor(m-a)/2\rfloor}$ fixed words.
+`Symmetry.orbit_count` averages these counts over the $m$ or $2m$ moves,
+including distinct moves with identical effects. `Symmetry.exact` extends
+the result to all queries. The [Rust candidate](src/symmetry.rs) instead
+traces cycles of each permutation and assigns one color per cycle.
+
+**Connected components.** The [reference](Problema/Connected.lean)
+takes traces of ambient opens on a subspace $A$. A clopen subset and
+its relative complement must both be traces. Two points of $A$ belong
+to the same component precisely when no clopen separates them.
+Connectedness means this holds for every pair, vacuously on the empty space.
+
+`relative_iff` characterizes relative opens as upper sets for the
+specialization preorder restricted to $A$. By `clopen_iff`, a subset is
+clopen exactly when membership is constant along comparable pairs.
+Joining such pairs in either direction therefore preserves membership.
+Conversely, the points reachable from a given point form a clopen.
+`same_eq` and `connected_iff` identify the reference with undirected walk
+connectivity. `component_connected` and `component_maximal` prove that each
+component through a selected point is the largest connected subset of
+$A$ containing it.
+
+Each component has a unique least index. Taking unions of components gives
+a bijection between subsets of these $k$ representatives and clopen sets.
+Thus `clopen_count` gives exactly $2^k$ clopens. The [candidate solver](src/components.rs)
+merges classes by inclusion of subbasis membership signatures. Lean
+intersects generators and their complements to find comparable pairs,
+then applies Warshall's algorithm to packed bit rows. `component_iff`
+proves this computes exactly the walk relation. `Connected.exact` proves
+agreement with direct enumeration for all finite sizes. `Standard.Connectivity.composable`
+transports all eight judgments on distinct defined results.
+
+**Homeomorphisms of finite spaces.** The [reference](Problema/Homeomorphism.lean)
+requires a continuous map and a continuous two-sided inverse, with
+continuity defined by preimages of all opens. `homeomorphism_iff` proves
+that a bijection suffices exactly when it preserves and reflects
+specialization, $x\preceq y\iff f(x)\preceq f(y)$. `mem_bijections`
+proves that choosing successive unused targets enumerates every bijection.
+`mem_search` certifies the surviving maps, `search_iff` their existence
+and `images_iff` the full set of possible images of a point.
+
+`kolmogorov_invariant` and `profile_invariant` prove preservation of
+$T_0$ and the multiset of smallest open neighborhood sizes, including
+all size frequencies. Two spaces can agree on both and still fail the
+bijection test. The [Rust solver](src/homeomorphism.rs) prunes partial
+matches by comparing generator memberships. `Homeomorphism.exact` proves
+agreement of the Lean evaluator and reference at all finite sizes,
+including empty and non-$T_0$ spaces. `Standard.Homeomorphisms.composable`
+transports all eight judgments on distinct defined results through the
+allowed coordinate changes.
+
+**First-order logic on finite domains.** The
+[typed language](Problema/Quantified.lean) fixes the domain $\mathrm{Fin}\,n$
+and a finite relational signature. Its types enforce table lengths,
+arities, point indices and binder scope. `Formula.Holds` interprets
+equality, relation membership, connectives and both quantifiers as
+propositions. `Formula.correct` proves that Boolean evaluation agrees
+under every assignment, including on an empty domain.
+
+Each hole permits both truth values. Products enumerate completed tables
+in lexicographic order, false before true. `models_iff` and
+`models_distinct` prove that filtering returns each compatible model of
+the theory exactly once. Codes are zero-based ranks before filtering.
+For example, among the 256 completions of a three-point binary relation
+with one prescribed loop, $7\cdot7\cdot4=196$ give every point a successor.
+
+`Quantified.exact` covers model codes, counts, possibility, entailment and
+individual witnesses under existential or universal model quantification.
+Undefined fixed cells yield no results. The [candidate solver](src/quantified.rs)
+assigns holes from integer masks. These claims concern the specified finite
+domain and partial tables. They do not establish unrestricted first-order
+validity across all structures.
+
+**Axis-aligned solids.** The [reference](Problema/Solid.lean) interprets
+finite unions, intersections and differences of half-open rational boxes
+by point membership. It sums occupied cell volumes on an endpoint grid.
+A face contributes its area exactly when the two sides disagree. This
+includes cavity walls and excludes internal seams. Reversed or degenerate
+boxes are empty. Missing coordinates invalidate the query.
+
+`Solid.Expr.indicator` expands membership into a signed sum of box
+indicators by inclusion–exclusion. Each volume contribution is the
+product of the three nonnegative widths. For area the checker squares
+the change in membership across a plane. Each pair of boxes contributes
+the signed count of coincident endpoints times the two transverse overlap
+widths. `Expr.grid_exact` proves both formulas on every sorted grid
+containing the endpoints, including repeated cuts. `Expr.trace` identifies the left
+trace with nearby membership. `Expr.extensional` shows that solids with
+the same points have the same two measures. `Solid.exact` proves
+agreement for every query list. The [Rust candidate](src/solids.rs)
+compresses each axis independently, clears denominators and counts both
+end faces of each occupied run. Its answers require replay.
+
 **Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
 The [Lean checker](Problema/Unions.lean) works from the source predicate.
