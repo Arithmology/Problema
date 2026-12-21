@@ -161,6 +161,48 @@ A valid declaration can return `unknown`. Export rejects masks above
 4,096 positions and documents above 2 MiB. The compiler also limits
 expression expansion. No guessed search bound is imposed.
 
+#### Stream a series of problems
+
+For a family with one parameter, select one question by its `ask` field.
+The series replaces the example parameter list with consecutive integers.
+The starting value defaults to 1. For example, export 10,001 distinct
+line-intersection problems, then continue at the next value.
+
+```sh
+problema manifest examples/coordinate.json --series all --count 10001 > first.jsonl
+problema manifest examples/coordinate.json --series all --start 10002 --count 100 > next.jsonl
+```
+
+In Rust, `family::series(&template, "all", 1, n)?` yields ordinary grids
+of at most 512 questions. Each supports `expand`, `manifests` and `certify`.
+The original input and mathematical limits still apply per grid and problem.
+A failed later grid can leave a prefix on stdout. Check the exit status
+and line count. An absent or ambiguous question fails before streaming.
+
+To compare both systems, run the [integration example](examples/nietslov.rs)
+from this checkout with the [proof tools](README.md) and Nietslov on PATH.
+
+```sh
+lake build
+cargo run --locked --example nietslov -- --count 18432 > run.jsonl
+```
+
+This divides the total across 16 existing families, in file order, giving
+one extra problem to each of the first families for any remainder. Supply
+one or more family paths after the count to replace the defaults. Use
+`--start` to change the first integer in each family. Each question asks
+for the complete solution set. Only the declaration goes to compilation
+and discovery. Each found certificate must verify against that input.
+The decoded result must agree with the independent Lean and Nanoda
+certificate for the original problem. Rational image order is immaterial.
+
+Each stdout row includes the source certificate, manifest, compilation and
+discovery. Verified rows include native replay and the decoded answer.
+An `unknown` retains its diagnostic and never receives a substitute answer.
+The stderr summary counts questions, distinct declarations by JSON content,
+verified matches and unknowns. Different declarations may be mathematically
+equivalent. The example keeps one digest per distinct declaration.
+
 ### Check the meaning before solving
 
 These commands print the question, recover its public JSON and check fidelity

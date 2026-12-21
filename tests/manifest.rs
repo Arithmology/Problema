@@ -245,3 +245,38 @@ fn empty_feasible_set_refutes_only_an_optimizer_promise() {
         assert!(manifest_answer(&p, &json!({"kind":"unknown"})).is_err());
     }
 }
+
+#[test]
+fn series_preserves_grid_order_and_question_fields() {
+    let template = read("examples/polyroots.json").unwrap();
+    let grids = family::series(&template, "prove-le", -2, 513)
+        .unwrap()
+        .collect::<Vec<_>>();
+    assert_eq!(grids.len(), 2);
+    assert_eq!(grids[0]["parameters"]["n"].as_array().unwrap().len(), 512);
+    assert_eq!(grids[1]["parameters"]["n"], json!([510]));
+    for grid in grids {
+        assert_eq!(grid["questions"], json!([{"ask":"prove-le", "bound":0}]));
+        assert_eq!(grid["where"], template["where"]);
+    }
+    // A very large request only constructs the grid being consumed.
+    let first = family::series(&template, "all", 4, u64::MAX)
+        .unwrap()
+        .next()
+        .unwrap();
+    assert_eq!(first["parameters"]["n"][0], 4);
+    assert_eq!(first["parameters"]["n"][511], 515);
+}
+
+#[test]
+fn series_requires_unambiguous_parameters_and_safe_endpoints() {
+    let mut template = read("examples/polyroots.json").unwrap();
+    assert!(family::series(&template, "missing", 0, 1).is_err());
+    assert!(family::series(&template, "all", 0, 0).is_err());
+    assert!(family::series(&template, "all", 10_i128.pow(30), 2).is_err());
+    assert!(family::series(&template, "all", i128::MAX, 1).is_err());
+    template["questions"] = json!([{"ask":"all"},{"ask":"all"}]);
+    assert!(family::series(&template, "all", 1, 1).is_err());
+    template["parameters"]["m"] = json!([1]);
+    assert!(family::series(&template, "one", 1, 1).is_err());
+}
