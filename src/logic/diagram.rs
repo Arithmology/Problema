@@ -254,11 +254,18 @@ impl Diagram {
                 .map(|g| format!("{rename}_g{g}"))
                 .collect::<Vec<_>>()
                 .join(", ");
+            // Select from the remaining gates, leaving the last one in place.
             let j = plan.terms.len() - 1;
+            let mut remaining = (0..plan.terms.len()).collect::<Vec<_>>();
+            let mut picks = vec![];
+            for id in &plan.order[..j] {
+                let pos = remaining.binary_search(id).unwrap();
+                remaining.remove(pos);
+                picks.push(pos);
+            }
             emit!(
                 self,
-                "theorem e{root} : {rename}_g{root} = d{id} := (Logic.schedule [{gs}] {:?} (by decide +kernel)).trans ce{j}\n",
-                plan.order
+                "theorem e{root} : {rename}_g{root} = d{id} := (Logic.schedule [{gs}] {picks:?}).trans ce{j}\n"
             );
         }
         Ok(id)

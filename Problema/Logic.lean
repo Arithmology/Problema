@@ -271,32 +271,45 @@ def conjunction : List Test → Test
   | [p] => p
   | p :: q :: ps => mux p (conjunction (q :: ps)) (const false)
 
-private theorem conjunction_true (xs : List Test) (e : Env) :
-    conjunction xs e = true ↔ ∀ p ∈ xs, p e = true := by
-  induction xs with
-  | nil => simp [conjunction,const]
-  | cons p xs ih =>
-    cases xs with
-    | nil => simp [conjunction]
-    | cons q qs =>
-      rw [conjunction]
-      unfold mux
-      cases h : p e <;> simp [h,const,ih]
+private theorem conjunction_cons (x : Test) (xs : List Test) :
+    conjunction (x :: xs) = mux x (conjunction xs) (const false) := by
+  cases xs with
+  | nil => exact (identity x).symm
+  | cons => rfl
 
-theorem schedule (xs : List Test) (order : List Nat)
-    (ok : order.Perm (List.range xs.length)) :
-    conjunction xs = conjunction (order.map fun i => xs[i]?.getD (const false)) := by
-  have perm := ok.map (fun i => xs[i]?.getD (const false))
-  have same : ((List.range xs.length).map fun i => xs[i]?.getD (const false)) = xs := by
-    apply List.ext_getElem
-    · simp
-    · intro i _ h
-      simp [List.getElem?_eq_getElem h]
-  rw [same] at perm
-  funext e
-  apply Bool.eq_iff_iff.mpr
-  rw [conjunction_true,conjunction_true]
-  simp only [perm.mem_iff]
+-- Every selection removes its gate from the remainder. Even a bad
+-- selection can only pull out a neutral gate, never drop a constraint.
+private def pull : Nat → List Test → Test × List Test
+  | _, [] => (const true, [])
+  | 0, x :: xs => (x,xs)
+  | k+1, x :: xs => let t := pull k xs; (t.1,x :: t.2)
+
+private theorem pull_eq (xs : List Test) (i : Nat) :
+    conjunction xs = mux (pull i xs).1 (conjunction (pull i xs).2) (const false) := by
+  induction xs generalizing i with
+  | nil => cases i <;> rfl
+  | cons x xs ih =>
+    cases i with
+    | zero => exact conjunction_cons x xs
+    | succ k =>
+      change conjunction (x :: xs) =
+        mux (pull k xs).1 (conjunction (x :: (pull k xs).2)) (const false)
+      rw [conjunction_cons, ih k, conjunction_cons]
+      funext e
+      unfold mux
+      cases x e <;> cases (pull k xs).1 e <;> rfl
+
+def arrange (xs : List Test) : List Nat → List Test
+  | [] => xs
+  | i :: is => let t := pull i xs; t.1 :: arrange t.2 is
+
+theorem schedule (xs : List Test) (order : List Nat) :
+    conjunction xs = conjunction (arrange xs order) := by
+  induction order generalizing xs with
+  | nil => rfl
+  | cons i is ih =>
+    change conjunction xs = conjunction ((pull i xs).1 :: arrange (pull i xs).2 is)
+    rw [conjunction_cons, ← ih, pull_eq xs i]
 
 /-- A coordinate change is checked on all assignments, including both
     inverse laws. Enumeration and optimization still refer to the public bits. -/

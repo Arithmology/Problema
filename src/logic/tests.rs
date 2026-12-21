@@ -121,6 +121,7 @@ fn independent_components_and_conjunction_order() -> Result<()> {
     p["ask"] = j!("all");
     let all = generate(&p, false)?.certificate;
     assert!(accepts(&all["answer"], &b["answer"]));
+    assert_eq!(all["provenance"]["axioms"]["correct"], j!(["Quot.sound"]));
     Ok(())
 }
 
