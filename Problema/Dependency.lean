@@ -14,6 +14,14 @@ theorem Method.union (a : Method D rank P H) (b : Method D rank P E) :
   intro x dx h ih
   exact h.elim (fun h => a x dx h ih) (fun h => b x dx h ih)
 
+/-- Any collection of methods can be applied simultaneously when every
+    member decreases the same rank, even for an infinite index type. -/
+theorem Method.family {I : Type} {hit : I → X → Prop}
+    (ok : ∀ i, Method D rank P (hit i)) :
+    Method D rank P (fun x => ∃ i, hit i x) := by
+  rintro x dx ⟨i,h⟩ ih
+  exact ok i x dx h ih
+
 theorem Method.reduce (a : Method D rank P H) :
     (∀ x, D x → P x) ↔ ∀ x, D x → ¬ H x → P x := by
   refine ⟨fun h x dx _ => h x dx,fun rest x dx => ?_⟩

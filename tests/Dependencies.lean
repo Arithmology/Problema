@@ -1,5 +1,4 @@
 import Problema
-import Problema.Pages
 open Problema.Links
 
 namespace Control
@@ -76,5 +75,15 @@ theorem combined : (∀ n, 0 < n → Reaches n) ↔
 theorem limit (start : Nat) (xs : List Nat) (nd : xs.Nodup)
     (ok : ∀ n ∈ xs, start ≤ n ∧ n < start+6 ∧ twos.Left n ∧ threes.Left n) :
     xs.length ≤ 2 := twos.bound threes (by decide) start xs nd ok
+
+-- The surviving share of an odd-period page multiplies the old
+-- density bound. Here the share is 2/3 for every positive precision d.
+theorem stronger (d start : Nat) (xs : List Nat) (nd : xs.Nodup)
+    (live : ∀ n ∈ xs, start ≤ n ∧ n < start+3*2^(82*d) ∧ threes.Left n ∧ Survives d n) :
+    xs.length*10^d ≤ 2*2^(82*d) := threes.precision_bound rfl d start xs nd live
+
+theorem simultaneous : (∀ n, 0 < n → Reaches n) ↔
+    ∀ n, threes.Left n → (∀ d, 0 < d → Survives d n) → Reaches n :=
+  threes.scales (fun d => 0 < d) (fun _ h => h)
 
 end Control

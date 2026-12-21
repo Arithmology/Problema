@@ -369,6 +369,8 @@ mod tests {
             "Control.self",
             "Control.combined",
             "Control.limit",
+            "Control.stronger",
+            "Control.simultaneous",
         ]
         .map(str::to_owned);
         replay::check(include_str!("../tests/Dependencies.lean"), &names)?;

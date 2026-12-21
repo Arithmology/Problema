@@ -1792,6 +1792,12 @@ location of a least counterexample. They give no probability that the
 conjecture holds. The [composition example](tests/Dependencies.lean)
 shows how to certify a combined statement and an upper bound in Lean.
 
+The same composition works with a symbolic bound. For every $p>0$ the
+ternary rules and the [weighted mask](#bound-the-exceptions-without-listing-them)
+together leave at most $(1174/2187)\cdot 10^{-p}$ of each block of
+$2187\cdot 2^{82p}$ consecutive integers. The [filter theorems](Problema/Filters.lean)
+also allow every positive precision to be required simultaneously.
+
 ### What the minimum means
 
 `pending` lists the least starts above one, with common stride `period`.

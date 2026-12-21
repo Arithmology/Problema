@@ -67,10 +67,10 @@ private theorem size (s r : Nat) (x y : List Nat) :
 
 /-- Every block contains at most this many distinct surviving starts.
     Use an injection, without enumerating the product period. -/
-theorem Page.bound (p : Page f s ⟨2,1⟩ i) (q : Page f r ⟨2,1⟩ j)
+theorem product_bound {x y : List Nat}
     (cop : Nat.Coprime s r) (start : Nat) (xs : List Nat) (nd : xs.Nodup)
-    (live : ∀ n ∈ xs, start ≤ n ∧ n < start+s*r ∧ p.Left n ∧ q.Left n) :
-    xs.length ≤ i*j := by
+    (live : ∀ n ∈ xs, start ≤ n ∧ n < start+s*r ∧ Pending s x n ∧ Pending r y n) :
+    xs.length ≤ x.length*y.length := by
   let ys := xs.map fun n => (n%s,n%r)
   have no : ys.Nodup := by
     apply List.pairwise_map.mpr
@@ -86,15 +86,23 @@ theorem Page.bound (p : Page f s ⟨2,1⟩ i) (q : Page f r ⟨2,1⟩ j)
       omega
     have := Nat.le_of_dvd (show 0 < x-y by omega) e
     omega
-  have sub : ys ⊆ pairs s r p.tree.todo q.tree.todo := by
+  have sub : ys ⊆ pairs s r x y := by
     intro z hz
     obtain ⟨n,h,rfl⟩ := List.mem_map.mp hz
     obtain ⟨_,_,⟨b,hb,k,ek⟩,⟨a,ha,l,el⟩⟩ := live n h
     refine List.mem_flatMap.mpr ⟨b,hb,List.mem_map.mpr ⟨a,ha,?_⟩⟩
     exact Prod.ext (by rw [ek];simp [Line.atK]) (by rw [el];simp [Line.atK])
   have le := no.length_le_of_subset sub
-  rw [size,p.count,q.count] at le
+  rw [size] at le
   simpa [ys] using le
+
+theorem Page.bound (p : Page f s ⟨2,1⟩ i) (q : Page f r ⟨2,1⟩ j)
+    (cop : Nat.Coprime s r) (start : Nat) (xs : List Nat) (nd : xs.Nodup)
+    (live : ∀ n ∈ xs, start ≤ n ∧ n < start+s*r ∧ p.Left n ∧ q.Left n) :
+    xs.length ≤ i*j := by
+  have h := product_bound (x := p.tree.todo) (y := q.tree.todo) cop start xs nd live
+  rw [p.count,q.count] at h
+  exact h
 
 theorem Page.collatz (p : Page Links.collatz s ⟨2,1⟩ i)
     (q : Page Links.collatz r ⟨2,1⟩ j) :

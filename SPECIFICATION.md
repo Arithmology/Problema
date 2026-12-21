@@ -1995,6 +1995,13 @@ statements. [Pages](Problema/Pages.lean) composes verified pieces and
 intersects two full reductions. For coprime periods the pair of residues
 determines at most one start in any product-length block.
 
+[Filters](Problema/Filters.lean) treats the complement of the weighted
+mask as another method. An instance outside the mask has a proven drop
+to a smaller positive instance. The indexed union theorem applies to any
+collection of these methods, including all positive precisions. For an
+odd-period page the product bound multiplies the mask fraction by the
+remaining fraction of that page on the joint period.
+
 [Exclusion](Problema/Exclusion.lean) optionally proves that even an
 unlisted link cannot discharge any *whole* surviving progression.
 If the stride has exactly $d$ factors of two, any common endpoint can

@@ -67,3 +67,4 @@ import Problema.Collatz
 import Problema.Links
 import Problema.Exclusion
 import Problema.Pages
+import Problema.Filters
