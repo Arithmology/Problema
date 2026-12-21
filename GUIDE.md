@@ -437,6 +437,35 @@ so the total cannot exceed 156. Any nine demands can hold together.
 Keeping the column totals fixed, changing any one target to 12 minimizes
 the sum of absolute changes. Deleting a demand has a separate minimum of one.
 
+### How many examples identify the question?
+
+Fix the alternative readings and what each test can observe. Minimize the
+number of tests that distinguish the intended reading from every rival.
+These costs describe the stated observations. They do not measure human effort.
+
+In the balanced table example, allow any subset of the ten demands. Ask
+whether a particular table is accepted. Each repair table is accepted exactly
+when its designated demand is absent. Ten tables recover the entire subset.
+Fewer cannot suffice because no table can expose two different single deletions.
+
+In [the bit example](examples/Hardness.lean), each label bans one word of
+width $d$. Every word is banned, and removing any one ban admits its word.
+Consider two tests with the width fixed.
+
+| What can vary? | What can we ask? | Minimum |
+|---|---|---|
+| Symmetric bit comparison and request for one word or a count | Compare 00, 01, 11 or ask which output is required | 4 |
+| Which bans remain | Ask whether a complete word is allowed | $2^d$ |
+
+Complete words alone cannot distinguish equality from a comparison that always
+returns true. Both reject every word. Equality itself needs four signed literal
+occurrences in an AND/OR tree. Checking one named ban takes $d$ bit queries
+in the worst case.
+
+For widths 1 through 12, allow eight reads per named ban and four tests.
+Maximizing the minimum refutation leaf count gives width 8 with the first
+test model (256 leaves) and width 2 with the second (4 leaves).
+
 Run both examples through Lean and Nanoda with
 `cargo test --locked --lib 'replay_' -- --test-threads=2` after `lake build`.
 These are standalone Lean examples using the existing questions.

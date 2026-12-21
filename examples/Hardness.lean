@@ -645,5 +645,304 @@ theorem lateValid : Refutes guarded late := by
 theorem wrongLabel : ¬ Refutes guarded (.leaf (.inl false)) :=
   fun h => Bool.false_ne_true (h (fun _ => true)).1.symm
 
+namespace Words
+
+variable {n : Nat}
+
+-- The label of a failed clause is exactly the hidden word.
+def bits : (d : Nat) → Labels d → Bits d → Bool
+  | 0, _ => fun _ => false
+  | d+1, .inl i => extend false (bits d i)
+  | d+1, .inr i => extend true (bits d i)
+
+theorem full_iff (a : Bits n → Bool) (i : Labels n) : full n a i ↔ a = bits n i := by
+  induction n with
+  | zero => exact ⟨fun _ => funext fun v => Empty.elim v, fun _ => trivial⟩
+  | succ n ih =>
+    change Option (Bits n) → Bool at a
+    change Labels n ⊕ Labels n at i
+    cases i <;> simp only [full,choice,ih,bits] <;>
+      exact ⟨fun ⟨h,t⟩ => funext fun v => by cases v; exact h; exact congrFun t _,
+        fun h => ⟨congrFun h none,funext fun v => congrFun h (some v)⟩⟩
+
+theorem distinct (d : Nat) : Function.Injective (bits d) := by
+  induction d with
+  | zero => exact fun _ _ _ => Subsingleton.elim (α := Unit) _ _
+  | succ d ih =>
+    intro i j h
+    change Labels d ⊕ Labels d at i j
+    have head := congrFun h none
+    have tail := congrArg (fun a : Option (Bits d) → Bool => fun v => a (some v)) h
+    cases i <;> cases j <;> simp [bits,extend] at head tail <;> rw [ih tail]
+
+def accepts (keep : Labels n → Prop) (a : Bits n → Bool) :=
+  ∀ i, keep i → ¬ full n a i
+
+theorem observes (keep : Labels n → Prop) (i : Labels n) :
+    accepts keep (bits n i) ↔ ¬ keep i :=
+  ⟨fun h hi => h i hi ((full_iff _ _).mpr rfl),
+   fun hi _ hj bad => hi ((distinct n ((full_iff _ _).mp bad)).symm ▸ hj)⟩
+
+theorem oneDeletion (i : Labels n) :
+    Certified (Ask.optimize (fun ds : List (Labels n) => ∃ a, accepts (· ∉ ds) a)
+      (fun ds => ds.length)) [i] := by
+  have best : (∃ a, accepts (· ∉ [i]) a) ∧ ∀ ds : List (Labels n),
+      (∃ a, accepts (· ∉ ds) a) → (1 : Int) ≤ ds.length := by
+    refine ⟨⟨_,(observes _ i).mpr (by simp)⟩,?_⟩
+    rintro (_|⟨j,js⟩) ⟨a,h⟩
+    · exact ((maximal n).1 ⟨a,fun k => h k (by simp)⟩).elim
+    · simp; omega
+  exact ⟨⟨_,best⟩,best⟩
+
+def identifies (tests : List (Bits n → Bool)) :=
+  ∀ keep : Labels n → Prop, (∃ i, ¬ keep i) → ∃ a ∈ tests, accepts keep a
+
+-- Removing a single ban admits only its own word.
+theorem test_iff (tests : List (Bits n → Bool)) :
+    identifies tests ↔ ∀ i, bits n i ∈ tests := by
+  constructor
+  · intro h i
+    obtain ⟨a,ma,ok⟩ := h (· ≠ i) ⟨i,by simp⟩
+    have bad : full n a i := Classical.byContradiction fun no =>
+      (maximal n).1 ⟨a,fun j => by by_cases e : j = i; exact e.symm ▸ no; exact ok j e⟩
+    exact (full_iff _ _).mp bad ▸ ma
+  · rintro all keep ⟨i,hi⟩
+    exact ⟨_,all i,(observes keep i).mpr hi⟩
+
+private theorem labels (d : Nat) : ∃ xs : List (Labels d),
+    xs.Nodup ∧ xs.length = 2^d ∧ ∀ i, i ∈ xs := by
+  induction d with
+  | zero => rw [Labels]; exact ⟨[()],by simp⟩
+  | succ d ih =>
+    obtain ⟨xs,nd,len,mem⟩ := ih
+    rw [Labels]
+    refine ⟨xs.map Sum.inl ++ xs.map Sum.inr,?_,by simp [len,Nat.pow_succ,Nat.mul_two],?_⟩
+    · rw [List.nodup_append]
+      simpa [List.Nodup,List.pairwise_map] using nd
+    · rintro (_|_) <;> simp [mem]
+
+theorem whole (d : Nat) : Exact (identifies (n := d)) List.length (2^d) := by
+  obtain ⟨xs,nd,len,mem⟩ := labels d
+  have uniq : (xs.map (bits d)).Nodup :=
+    List.pairwise_map.mpr (nd.imp fun h e => h (distinct d e))
+  apply minimum ⟨xs.map (bits d),(test_iff _).mpr fun i => List.mem_map_of_mem (mem i),
+    by simp [len]⟩
+  intro ts h
+  have sub : xs.map (bits d) ⊆ ts := by
+    intro a ha
+    obtain ⟨i,_,rfl⟩ := List.mem_map.mp ha
+    exact (test_iff ts).mp h i
+  simpa [len] using uniq.length_le_of_subset sub
+
+-- Along one run, agreeing on the queried positions forces the same answer.
+private theorem path (t : Tree V I) (a : V → Bool) : ∃ qs : List V,
+    qs.length ≤ t.depth ∧ ∀ b : V → Bool, (∀ v ∈ qs, b v = a v) → t.run b = t.run a := by
+  induction t with
+  | leaf => exact ⟨[],Nat.le_refl _,fun _ _ => rfl⟩
+  | ask v l r hl hr =>
+    cases h : a v
+    · obtain ⟨qs,len,ok⟩ := hl
+      refine ⟨v :: qs,by simp [depth]; omega,fun b hb => ?_⟩
+      simp [run,h,hb v (by simp),ok b (fun w hw => hb w (by simp [hw]))]
+    · obtain ⟨qs,len,ok⟩ := hr
+      refine ⟨v :: qs,by simp [depth]; omega,fun b hb => ?_⟩
+      simp [run,h,hb v (by simp),ok b (fun w hw => hb w (by simp [hw]))]
+
+private theorem positions (d : Nat) : ∃ vs : List (Bits d), vs.Nodup ∧ vs.length = d := by
+  induction d with
+  | zero => exact ⟨[],by simp⟩
+  | succ d ih =>
+    obtain ⟨vs,nd,len⟩ := ih
+    rw [Bits]
+    refine ⟨none :: vs.map some,?_,by simp [len]⟩
+    rw [List.nodup_cons]
+    simpa [List.Nodup,List.pairwise_map] using nd
+
+def checks (a : V → Bool) (t : Tree V Bool) := ∀ b, t.run b = true ↔ b = a
+
+-- On the matching input, flipping any unread bit would change the correct answer.
+theorem reads (a : Bits n → Bool) : Exact (checks a) depth n := by
+  obtain ⟨t,ok,_,d⟩ := exhaust n (fun b z => z = true ↔ b = a) (by
+    rintro ⟨b,h⟩
+    by_cases e : b = a
+    · exact h true (by simp [e])
+    · exact h false (by simp [e]))
+  apply minimum ⟨t,ok,d⟩
+  intro u hu
+  obtain ⟨qs,len,agree⟩ := path u a
+  obtain ⟨vs,nd,sz⟩ := positions n
+  have sub : vs ⊆ qs := by
+    classical
+    intro v _
+    apply Classical.byContradiction
+    intro miss
+    let b := fun w => if w = v then !(a w) else a w
+    have e : u.run b = u.run a := agree b fun w hw =>
+      ite_eq_right (show w ≠ v from fun h => miss (h ▸ hw))
+    have same := (hu b).mp (e.trans ((hu a).mpr rfl))
+    have := congrFun same v
+    simp [b] at this
+  have bound := nd.length_le_of_subset sub
+  rw [sz] at bound
+  exact Nat.le_trans bound len
+
+-- Count signed literal occurrences in AND/OR trees with two input bits.
+inductive Formula where
+  | lit (input sign : Bool)
+  | both (l r : Formula)
+  | either (l r : Formula)
+
+namespace Formula
+
+def holds (a : Bool → Bool) : Formula → Prop
+  | lit i s => a i = s
+  | both l r => l.holds a ∧ r.holds a
+  | either l r => l.holds a ∨ r.holds a
+
+def literals : Formula → List (Bool × Bool)
+  | lit i s => [(i,s)]
+  | both l r | either l r => l.literals ++ r.literals
+
+private theorem preserve (f : Formula) (a b : Bool → Bool)
+    (h : ∀ i s, (i,s) ∈ f.literals → a i = s → b i = s) : f.holds a → f.holds b := by
+  induction f with
+  | lit i s => exact h i s (by simp [literals])
+  | both l r hl hr | either l r hl hr =>
+    have left := hl fun i s m => h i s (List.mem_append_left _ m)
+    have right := hr fun i s m => h i s (List.mem_append_right _ m)
+    first | exact And.imp left right | exact Or.imp left right
+
+def equality (f : Formula) := ∀ a, f.holds a ↔ a false = a true
+
+theorem four : Exact equality (fun f => f.literals.length) 4 := by
+  let pair := fun s => both (lit false s) (lit true s)
+  apply minimum ⟨either (pair false) (pair true),?_,rfl⟩
+  · intro f hf
+    -- If (i,s) is missing, flipping input i on (s,s) preserves truth.
+    have need (i s : Bool) : (i,s) ∈ f.literals := by
+      apply Classical.byContradiction
+      intro miss
+      let b := fun j => if j = i then !s else s
+      have hb : f.holds b := f.preserve (fun _ => s) b (by
+        rintro j _ m rfl
+        exact ite_eq_right (show j ≠ i from fun e => miss (e ▸ m))) ((hf _).mpr rfl)
+      have := (hf _).mp hb
+      cases i <;> simp [b] at this
+    exact (by decide : [(false,false),(false,true),(true,false),(true,true)].Nodup
+      ).length_le_of_subset (fun (i,s) _ => need i s)
+  · intro a
+    cases x : a false <;> cases y : a true <;> simp [holds,pair,x,y]
+
+end Formula
+
+-- Three entries specify a symmetric Boolean comparison. The fourth selects
+-- the requested output. The width and the conjunction over positions are fixed.
+inductive Probe where
+  | same (b : Bool)
+  | mixed
+  | count
+  deriving DecidableEq
+
+open Probe
+abbrev Reading := Probe → Bool
+
+def intended : Reading
+  | same _ => true
+  | _ => false
+
+def rule (d : Nat) (r : Reading) : Rules (Bits d) (Labels d) :=
+  fun a i => ∀ v, r (if a v = bits d i v then same (a v) else mixed) = true
+
+def request (d : Nat) (r : Reading) : (A : Type) × Problem A :=
+  if r count then ⟨_,Ask.count (Models (rule d r))⟩ else ⟨_,Ask.one (Models (rule d r))⟩
+
+def counting : Reading
+  | count => true
+  | q => intended q
+
+theorem meaning (d : Nat) : rule d intended = full d ∧
+    request d intended = ⟨_,Ask.one (Models (full d))⟩ ∧
+    request d counting = ⟨_,Ask.count (Models (full d))⟩ := by
+  have eq (r : Reading) (sameBits : ∀ b, r (same b) = true) (diff : r mixed = false) :
+      rule d r = full d := by
+    funext a i
+    apply propext
+    rw [full_iff,funext_iff]
+    apply forall_congr'
+    intro v
+    split <;> simp [sameBits,diff] <;> assumption
+  have target := eq intended (fun _ => rfl) rfl
+  have alternative := eq counting (fun _ => rfl) rfl
+  exact ⟨target,by simp [request,intended,target],by simp [request,counting,alternative]⟩
+
+def forces {R Q : Type} (target : R) (reply : R → Q → Prop) (qs : List Q) :=
+  ∀ r, (∀ q ∈ qs, reply r q ↔ reply target q) → r = target
+
+def localAnswer (r : Reading) (q : Probe) := r q = true
+
+theorem probes_iff (qs : List Probe) : forces intended localAnswer qs ↔ ∀ q, q ∈ qs := by
+  constructor
+  · intro h q
+    apply Classical.byContradiction
+    intro miss
+    let r := fun p => if p = q then !(intended q) else intended p
+    have e := h r (fun p hp => by
+      have ne : p ≠ q := by rintro rfl; contradiction
+      simp [localAnswer,r,ne])
+    have := congrFun e q
+    simp [r] at this
+  · exact fun all r h => funext fun q => Bool.eq_iff_iff.mpr (h q (all q))
+
+theorem localTests : Exact (forces intended localAnswer) List.length 4 := by
+  let qs := [same false,same true,mixed,count]
+  have ok : ∀ q, q ∈ qs := by rintro (_|_|_) <;> simp [qs]
+  exact minimum ⟨qs,(probes_iff _).mpr ok,rfl⟩ fun ts h =>
+    (by decide : qs.Nodup).length_le_of_subset fun q _ => (probes_iff _).mp h q
+
+-- Even all whole rows cannot distinguish equality from a comparison
+-- accepting every pair. In both readings every candidate is banned.
+theorem blind (d : Nat) : Coverage (forces intended (fun r => Models (rule d r))) none := by
+  rintro ⟨qs,h⟩
+  have e := h (fun q => q != count) (by
+    intro a _
+    simp only [(meaning d).1]
+    constructor
+    · intro ok
+      obtain ⟨t,ht,_⟩ := (maximum d).1.witness
+      exact (ok (t.run a) (by intro v; split <;> rfl)).elim
+    · exact fun ok => ((maximal d).1 ⟨a,ok⟩).elim)
+  exact Bool.false_ne_true (congrFun e mixed).symm
+
+private theorem budget {A : Type} {p : A → Prop} {c : A → Nat} {k : Nat}
+    (h : Exact p c k) (limit : Nat) : (∃ x, p x ∧ c x ≤ limit) ↔ k ≤ limit := by
+  obtain ⟨x,hx,e⟩ := h.witness
+  exact ⟨fun ⟨_,ok,le⟩ => Nat.le_trans (h.bound ok) le,fun le => ⟨x,hx,e.symm ▸ le⟩⟩
+
+-- Maximize the proved minimum leaf count. Only the interpretation test changes.
+def eligible (rows : Bool) (d : Nat) :=
+  1 ≤ d ∧ d ≤ 12 ∧ (∀ a : Bits d → Bool, ∃ t, checks a t ∧ t.depth ≤ 8) ∧
+    if rows then ∃ ts, identifies (n := d) ts ∧ ts.length ≤ 4
+    else ∃ qs, forces intended localAnswer qs ∧ qs.length ≤ 4
+
+def selectWidth (rows : Bool) :=
+  Ask.optimize (eligible rows) (fun d => -((2^d : Nat) : Int))
+
+theorem selections : Certified (selectWidth false) 8 ∧ Certified (selectWidth true) 2 := by
+  have limits (r : Bool) (d : Nat) :
+      eligible r d ↔ 1 ≤ d ∧ d ≤ (if r then 2 else 8) := by
+    have cutoff : 2^d ≤ 4 ↔ d ≤ 2 := Nat.pow_le_pow_iff_right (n := d) (m := 2) (by decide : 1 < 2)
+    cases r <;> simp [eligible,budget (reads _),budget (whole d),budget localTests,cutoff] <;> omega
+  suffices ∀ r, Certified (selectWidth r) (if r then 2 else 8) from
+    ⟨this false,this true⟩
+  intro r
+  let k := if r then 2 else 8
+  have ok : eligible r k := (limits r k).mpr ⟨by cases r <;> decide, Nat.le_refl _⟩
+  have best : ∀ j, eligible r j → -((2^k : Nat) : Int) ≤ -((2^j : Nat) : Int) :=
+    fun j h => Int.neg_le_neg (Int.ofNat_le.mpr
+      (Nat.pow_le_pow_right (by decide : 0 < 2) ((limits r j).mp h).2))
+  exact ⟨⟨k,ok,best⟩,ok,best⟩
+
+end Words
+
 end Cases
 end Hardness

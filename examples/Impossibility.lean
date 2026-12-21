@@ -80,14 +80,20 @@ theorem repaired : ∀ i, balanced (repair i) ∧
   unfold balanced
   decide
 
-theorem essential (keep : Pair → Prop) : Coverage (fits keep) none ↔ ∀ i, keep i := by
+-- Each answer recovers one bit of the retained set, even after several deletions.
+theorem observes (keep : Pair → Prop) (i : Pair) : fits keep (repair i) ↔ ¬ keep i := by
   constructor
-  · intro no i
-    apply Classical.byContradiction
-    intro hi
-    refine no ⟨repair i,(repaired i).1,fun j hj => ?_⟩
+  · intro h hi
+    have := h.2 i hi
+    simp [(repaired i).2] at this
+  · intro hi
+    refine ⟨(repaired i).1,fun j hj => ?_⟩
     have ne : j ≠ i := by rintro rfl; contradiction
     simp [(repaired i).2,ne]
+
+theorem essential (keep : Pair → Prop) : Coverage (fits keep) none ↔ ∀ i, keep i := by
+  constructor
+  · exact fun no i => Classical.byContradiction fun hi => no ⟨_,(observes keep i).mpr hi⟩
   · rintro all ⟨t,bal,h⟩
     exact impossible ⟨t,bal,fun i _ => h i (all i)⟩
 
@@ -98,9 +104,7 @@ theorem oneDeletion (i : Pair) :
     Certified (Ask.optimize deletes (fun w => w.1.length)) ([i],repair i) := by
   have h : deletes ([i],repair i) ∧ ∀ w, deletes w → ([i].length : Int) ≤ w.1.length := by
     constructor
-    · refine ⟨(repaired i).1,fun j hj => ?_⟩
-      simp at hj
-      simp [(repaired i).2,hj]
+    · exact (observes (· ∉ [i]) i).mpr (by simp)
     · rintro ⟨_|⟨j,js⟩,t⟩ ok
       · exact (impossible ⟨t,ok.1,fun k _ => ok.2 k (by simp)⟩).elim
       · simp; omega
@@ -135,5 +139,45 @@ theorem fourUnits (i : Pair) : changeCost (repair i) = 4 ∧
       ∀ t, balanced t → (changeCost (repair i) : Int) ≤ changeCost t :=
     ⟨(repaired i).1,fun t ht => Int.ofNat_le.mpr (cost.symm ▸ lower t ht)⟩
   exact ⟨cost,⟨⟨_,best⟩,best⟩⟩
+
+-- The original rejects every table. A test must expose every proper relaxation.
+def identifies (tests : List Table) :=
+  (∀ t ∈ tests, balanced t) ∧
+  ∀ keep : Pair → Prop, (∃ i, ¬ keep i) → ∃ t ∈ tests, fits keep t
+
+theorem test_iff (is : List Pair) : identifies (is.map repair) ↔ ∀ i, i ∈ is := by
+  constructor
+  · intro h i
+    obtain ⟨t,mt,ok⟩ := h.2 (· ≠ i) ⟨i,by simp⟩
+    obtain ⟨j,mj,rfl⟩ := List.mem_map.mp mt
+    have e : j = i := Classical.byContradiction ((observes _ _).mp ok)
+    exact e ▸ mj
+  · intro all
+    constructor
+    · intro t mt
+      obtain ⟨i,_,rfl⟩ := List.mem_map.mp mt
+      exact (repaired i).1
+    · rintro keep ⟨i,hi⟩
+      exact ⟨_,List.mem_map.mpr ⟨i,all i,rfl⟩,(observes keep i).mpr hi⟩
+
+theorem tenTests : Certified (Ask.optimize identifies (fun ts => ts.length))
+    ((List.finRange 10).map repair) := by
+  -- Any test of a single deletion must fail precisely the deleted demand.
+  let label := fun t => Classical.epsilon (fun i => distance t i ≠ 16)
+  have best : ∀ ts, identifies ts → 10 ≤ ts.length := by
+    intro ts h
+    have sub : List.finRange 10 ⊆ ts.map label := by
+      intro i _
+      obtain ⟨t,mt,bal,ok⟩ := h.2 (· ≠ i) ⟨i,by simp⟩
+      have bad : ∃ j, distance t j ≠ 16 := by
+        apply Classical.byContradiction
+        exact fun no => impossible ⟨t,bal,fun j _ => Classical.byContradiction fun ne => no ⟨j,ne⟩⟩
+      exact List.mem_map.mpr ⟨t,mt,Classical.byContradiction fun ne =>
+        Classical.epsilon_spec bad (ok (label t) ne)⟩
+    simpa using (List.nodup_finRange _).length_le_of_subset sub
+  let tests := (List.finRange 10).map repair
+  have win : identifies tests ∧ ∀ ts, identifies ts → (tests.length : Int) ≤ ts.length :=
+    ⟨(test_iff _).mpr List.mem_finRange,fun ts h => Int.ofNat_le.mpr (by simpa [tests] using best ts h)⟩
+  exact ⟨⟨_,win⟩,win⟩
 
 end Impossibility

@@ -145,6 +145,39 @@ theorem choiceCheck : Profile together 2 1 ∧ Profile guarded 4 2 ∧
     (∀ i, Certified (Ask.count (without i)) (some 2)) ∧
     (∀ n, Coverage (Models (full n)) none ∧ Profile (full n) (2^n) n) :=
   ⟨contrast.1,contrast.2.1,deletion,fun n => ⟨(maximal n).1,maximum n⟩⟩
+
+open Hardness.Cases.Words
+theorem wordCheck (d : Nat) :
+    (∀ a i, full d a i ↔ a = bits d i) ∧
+    request d intended = ⟨_,Ask.one (Models (full d))⟩ ∧
+    request d counting = ⟨_,Ask.count (Models (full d))⟩ ∧
+    (∀ a : Bits d → Bool, Exact (checks a) Tree.depth d) ∧
+    (∀ i : Labels d, Certified (Ask.optimize
+      (fun ds : List (Labels d) => ∃ a, accepts (· ∉ ds) a) (fun ds => ds.length)) [i]) ∧
+    Exact (identifies (n := d)) List.length (2^d) ∧
+    Coverage (forces intended (fun r => Models (rule d r))) none :=
+  ⟨full_iff,(meaning d).2.1,(meaning d).2.2,reads,oneDeletion,whole d,blind d⟩
+theorem readingCheck : Exact Formula.equality (fun f => f.literals.length) 4 ∧
+    Exact (forces intended localAnswer) List.length 4 ∧
+    Certified (selectWidth false) 8 ∧ Certified (selectWidth true) 2 ∧
+    Profile (full 8) 256 8 ∧ ¬ eligible false 9 := by
+  refine ⟨Formula.four,localTests,selections.1,selections.2,maximum 8,fun h => ?_⟩
+  obtain ⟨t,ok,le⟩ := h.2.2.1 (fun _ => false)
+  exact (by decide : ¬ 9 ≤ 8) (Nat.le_trans ((reads _).bound ok) le)
+-- Without symmetry, observing 01 leaves 10 undetermined.
+def directed (cmp : Bool → Bool → Bool) : Probe → Prop
+  | .same b => cmp b b
+  | .mixed => cmp false true
+  | .count => False
+theorem observationLimits :
+    Exact (forces () (fun _ _ : Unit => True)) List.length 0 ∧
+    Coverage (forces (fun a b => a == b) directed) none := by
+  refine ⟨minimum ⟨[],fun _ _ => rfl,rfl⟩ (fun _ _ => Nat.zero_le _),?_⟩
+  rintro ⟨qs,h⟩
+  have e := h (fun x y => (x == y) || x) (by
+    rintro (b|_|_) _ <;> try rfl
+    cases b <;> rfl)
+  exact Bool.false_ne_true (congrFun (congrFun e true) false).symm
 "#
     );
     let targets = [
@@ -152,6 +185,10 @@ theorem choiceCheck : Profile together 2 1 ∧ Profile guarded 4 2 ∧
         "controls",
         "rotationCheck",
         "choiceCheck",
+        "wordCheck",
+        "readingCheck",
+        "observationLimits",
+        "Hardness.Cases.Words.probes_iff",
         "Hardness.exact_iff",
         "Hardness.Rotation.catalog",
         "Hardness.Rotation.reverse_chain",
@@ -184,11 +221,21 @@ theorem repairCheck : Coverage (fits (fun _ => True)) none ∧
     (∀ i, changeCost (repair i) = 4 ∧
       Certified (Ask.optimize balanced (fun t => changeCost t)) (repair i)) :=
   ⟨impossible,essential,oneDeletion,repaired,fourUnits⟩
+theorem tableCheck :
+    (∀ keep i, fits keep (repair i) ↔ ¬ keep i) ∧
+    Certified (Ask.optimize identifies (fun ts => ts.length)) ((List.finRange 10).map repair) ∧
+    ¬ identifies (([0,1,2,3,4,5,6,7,8,8] : List Pair).map repair) :=
+  ⟨observes,tenTests,fun h => (by decide : (9 : Pair) ∉ [0,1,2,3,4,5,6,7,8,8])
+    ((test_iff _).mp h 9)⟩
 "#
     );
     replay::check(
         source,
-        &["repairCheck".into(), "Impossibility.allPairs".into()],
+        &[
+            "repairCheck".into(),
+            "tableCheck".into(),
+            "Impossibility.allPairs".into(),
+        ],
     )?;
     Ok(())
 }
