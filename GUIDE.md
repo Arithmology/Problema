@@ -475,21 +475,38 @@ and the promise, and learns which bans were lifted only through its answers.
 [Discovery](examples/Hardness.lean) counts questions on the actual run
 of a deterministic decision tree. A proposed word takes one question to
 check, even without the promise. Finding a word can take $2^d-1$ questions
-at width $d$. After that many rejections the last word must be allowed.
+at width $d$. After that many distinct rejections the last word must be allowed.
 
 How much does a hint help? Fix up to $k$ trees before the bans change.
 A hint may select a tree for the resulting instance. A budget of $q$
 questions suffices on every promised instance exactly when
 $k(q+1) \ge 2^d$. Each tree can cover at most $q$ queried words and one
 final guess along its rejection path. Below the bound a single instance
-with just one allowed word defeats all the listed trees. At the bound
+with just one allowed word defeats all the listed trees. When the bound holds,
 one can divide the words into groups of at most $q+1$ and name the group
 containing an allowed word.
 
-At width 100, a 96-bit hint reduces the exact worst case from $2^{100}-1$
+With $b$ hint bits we can select among $2^b$ trees. At width 100,
+a 96-bit hint reduces the exact worst case from $2^{100}-1$
 questions to 15. With 100 bits it falls to zero. This measures access to
 the bans. It gives no lower bound for discovering a mathematical proof
 from a fully visible statement.
+
+### Can a whole proof method fail?
+
+For [Collatz descent](#collatz-descent), split the positive integers into
+any finite number of classes. Choose a natural-number rank that, within
+each class, never decreases as the numbers get larger beyond some cutoff.
+Can we guarantee a strictly lower rank within a fixed number of accelerated
+steps from every sufficiently large start?
+
+`Hardness.Descent.blocked` proves that no such rank exists. For example,
+127 climbs to 1457 in six accelerated steps. With three classes and a
+two-step deadline, three successive rank drops would visit four increasing
+numbers. Two must share a class, contradicting the rank condition if the
+climb is above the cutoff. Starts one below powers of two give arbitrarily
+long climbs above any cutoff. The impossibility concerns this method.
+The conjecture remains open.
 
 Run both examples through Lean and Nanoda with
 `cargo test --locked --lib 'replay_' -- --test-threads=2` after `lake build`.

@@ -164,6 +164,7 @@ theorem readingCheck : Exact Formula.equality (fun f => f.literals.length) 4 ∧
   refine ⟨Formula.four,localTests,selections.1,selections.2,maximum 8,fun h => ?_⟩
   obtain ⟨t,ok,le⟩ := h.2.2.1 (fun _ => false)
   exact (by decide : ¬ 9 ≤ 8) (Nat.le_trans ((reads _).bound ok) le)
+
 open Hardness.Cases.Words.Discovery
 theorem discoveryCheck (d k q : Nat) (i : Labels d) :
     Exact (fun t : Tree (Labels d) Bool => ∀ a,
@@ -183,8 +184,20 @@ theorem hintCheck :
 theorem runCheck :
     let t : Tree Bool Bool := .ask false (.ask false (.leaf true) (.leaf false)) (.leaf false)
     Finds 1 t (fun _ => true) ∧ ¬ Finds 1 t id ∧ Finds 2 t id ∧
-    ¬ Finds 2 t (fun _ => false) := by
+    ¬ Finds 2 t (fun _ => false) ∧ ¬ Finds 0 (.leaf false) id := by
   simp [Finds,readsUsed,Tree.run]
+
+#guard Collatz.run 127 6 == 1457
+theorem descentCheck (m window cutoff : Nat) (color : Nat → Fin m) (rank : Nat → Nat)
+    (mono : ∀ x y, cutoff ≤ x → x ≤ y → color x = color y → rank x ≤ rank y) (start : Nat) :
+    ∃ n ≥ start, ∀ i ≤ window, rank n ≤ rank (Collatz.run n i) := by
+  apply Classical.byContradiction
+  intro no
+  apply Descent.blocked m window (max start cutoff) color
+  refine ⟨rank,fun x y hx => mono x y (by omega),fun n hn => ?_⟩
+  apply Classical.byContradiction
+  intro miss
+  exact no ⟨n,by omega,fun i hi => Nat.le_of_not_gt fun lt => miss ⟨i,hi,lt⟩⟩
 
 -- Without symmetry, observing 01 leaves 10 undetermined.
 def directed (cmp : Bool → Bool → Bool) : Probe → Prop
@@ -212,6 +225,7 @@ theorem observationLimits :
         "discoveryCheck",
         "hintCheck",
         "runCheck",
+        "descentCheck",
         "Hardness.Cases.Words.Discovery.finds_iff",
         "Hardness.Cases.Words.Discovery.missed",
         "Hardness.Cases.Words.Discovery.hints",

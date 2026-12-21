@@ -1,4 +1,5 @@
 import Problema.Family
+import Problema.Collatz
 
 /- Costs belong to the mathematical question. The checker need not measure
    its own work or assume that a search found a shortest answer. -/
@@ -1093,4 +1094,64 @@ theorem selections : Certified (selectWidth false) 8 ∧ Certified (selectWidth 
 end Words
 
 end Cases
+
+namespace Descent
+open Problema.Collatz
+
+-- A factor of two in n+1 buys one increasing accelerated step.
+private theorem climb (n i d : Nat) (h : 2^(d+i) ∣ n+1) :
+    n ≤ run n i ∧ 2^d ∣ run n i + 1 := by
+  induction i generalizing d with
+  | zero => exact ⟨Nat.le_refl _,h⟩
+  | succ i ih =>
+    rw [show d+i.succ = d+1+i by omega] at h
+    obtain ⟨le,k,e⟩ := ih (d+1) h
+    rw [Nat.pow_succ,Nat.mul_right_comm] at e
+    have o : odd (run n i) = true := by simp only [odd,decide_eq_true_eq]; omega
+    rw [run,jump,ite_eq_left o]
+    refine ⟨by omega,k*3,?_⟩
+    rw [← Nat.mul_assoc]
+    omega
+
+-- Empty coverage concerns the proposed proof method, not the conjecture.
+theorem blocked (m window cutoff : Nat) (color : Nat → Fin m) :
+    Coverage (fun rank : Nat → Nat =>
+      (∀ x y, cutoff ≤ x → x ≤ y → color x = color y → rank x ≤ rank y) ∧
+      (∀ x, cutoff ≤ x → ∃ i ≤ window, rank (run x i) < rank x)) none := by
+  rintro ⟨rank,mono,drop⟩
+  -- Follow k promised drops. On a long climb they require k+1 distinct colors.
+  have chain (k n : Nat) (hn : cutoff ≤ n) (h : 2^(k*window) ∣ n+1) :
+      ∃ xs : List (Fin m), xs.Nodup ∧ xs.length = k+1 ∧
+        ∀ c ∈ xs, ∃ y, n ≤ y ∧ color y = c ∧ rank y ≤ rank n := by
+    induction k generalizing n with
+    | zero =>
+      refine ⟨[color n],by simp,rfl,?_⟩
+      intro c hc
+      exact ⟨n,Nat.le_refl _,(List.mem_singleton.mp hc).symm,Nat.le_refl _⟩
+    | succ k ih =>
+      obtain ⟨i,hi,lt⟩ := drop n hn
+      rw [Nat.succ_mul] at h
+      obtain ⟨le,left⟩ := climb n i (k*window)
+        (Nat.dvd_trans (Nat.pow_dvd_pow 2 (Nat.add_le_add_left hi _)) h)
+      obtain ⟨xs,nd,len,atColor⟩ := ih _ (Nat.le_trans hn le) left
+      refine ⟨color n :: xs,List.nodup_cons.mpr ⟨?_,nd⟩,by simp [len],?_⟩
+      · intro mem
+        obtain ⟨y,hy,eq,lo⟩ := atColor _ mem
+        have := mono n y hn (Nat.le_trans le hy) eq.symm
+        omega
+      · intro c hc
+        rcases List.mem_cons.mp hc with rfl|mem
+        · exact ⟨n,Nat.le_refl _,rfl,Nat.le_refl _⟩
+        · obtain ⟨y,hy,eq,lo⟩ := atColor c mem
+          exact ⟨y,Nat.le_trans le hy,eq,by omega⟩
+  have large := Nat.mul_le_mul_right (cutoff+1) (Nat.two_pow_pos (m*window))
+  obtain ⟨xs,nd,len,_⟩ := chain m (2^(m*window)*(cutoff+1)-1) (by omega)
+    ⟨cutoff+1,by omega⟩
+  have bound := nd.length_le_of_subset
+    (show xs ⊆ List.finRange m from fun i _ => List.mem_finRange i)
+  simp only [len,List.length_finRange] at bound
+  omega
+
+end Descent
+
 end Hardness
