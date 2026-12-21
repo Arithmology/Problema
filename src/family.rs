@@ -101,6 +101,10 @@ fn instantiate(v: &V, values: &Map<String, V>, used: &mut Set<String>) -> Result
 
 /// Instantiate a bounded grid of questions. Use `certify` for verified results.
 pub fn expand(f: &V) -> Result<Vec<V>> {
+    grid(f, |p, _| Ok(p))
+}
+
+pub(crate) fn grid<T>(f: &V, mut visit: impl FnMut(V, Model) -> Result<T>) -> Result<Vec<T>> {
     let Template {
         params,
         binding,
@@ -117,12 +121,13 @@ pub fn expand(f: &V) -> Result<Vec<V>> {
     }
     let mut used = Set::new();
     let mut out = vec![];
+    let mut cached = None;
     for row in cartesian(&params) {
         let values = obj(&row)?.clone().into_iter().collect();
         for q in &questions {
             let p = instantiate(q, &values, &mut used)?;
-            Model::new(&p, false)?;
-            out.push(p);
+            let m = Model::compile(&p, false, &mut cached)?;
+            out.push(visit(p, m)?);
         }
     }
     ensure!(used.len() == params.len(), "unused parameter");
@@ -471,9 +476,9 @@ pub fn certify(f: &V, expected: Option<&V>, require_coverage: bool) -> Result<Ve
     let mut work = 0;
     let mut batch = vec![];
     let mut results = vec![];
-    let mut finish = |batch| -> Result<()> {
+    let mut finish = |batch: &mut [verify::Case]| -> Result<()> {
         results.extend(
-            verify::batch(
+            verify::release(
                 batch,
                 Check {
                     require_coverage,
@@ -485,17 +490,26 @@ pub fn certify(f: &V, expected: Option<&V>, require_coverage: bool) -> Result<Ve
         );
         Ok(())
     };
-    for p in expand(f)? {
-        let size = Model::new(&p, false)?.volume;
+    grid(f, |p, m| {
+        external(&p)?;
+        let size = m.volume;
         if limits::flush(batch.len(), work, size) {
-            finish(std::mem::take(&mut batch))?;
+            finish(&mut batch)?;
+            batch.clear();
             work = 0;
         }
-        let candidate = generate::propose(&p)?;
-        batch.push((p, candidate));
+        let candidate = generate::candidate(&p, &m)?;
+        batch.push(verify::prepare_model(
+            &p,
+            m,
+            candidate,
+            Judgment::All,
+            batch.len(),
+        )?);
         work += size;
-    }
-    finish(batch)?;
+        Ok(())
+    })?;
+    finish(&mut batch)?;
     Ok(results)
 }
 

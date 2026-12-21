@@ -256,10 +256,10 @@ fn failed(error: &anyhow::Error, stage: &'static str) -> &'static str {
 }
 
 struct Entry {
+    suite: usize,
     row: usize,
     col: usize,
     p: V,
-    candidate: V,
 }
 #[derive(Default)]
 struct Usage {
@@ -285,94 +285,157 @@ impl Usage {
     }
 }
 
-fn measure(s: &V, form: &str, usage: &mut Usage) -> Result<V> {
-    let f = &s["template"];
-    let (ns, qs) = (indices(s)?, roles(s)?);
-    let status = if s["tier"] == "core" || has(f, "steps") {
-        Some(match proof(s, qs.len()) {
-            Ok(()) => "verified",
-            Err(e) => {
-                eprintln!("{e}");
-                failed(&e, "unverified")
-            }
-        })
-    } else {
-        None
-    };
-    let mut rows = vec![vec!["unverified"; qs.len()]; ns.len()];
-    let mut pending = vec![];
-    let mut used = 0;
-    for (i, n) in ns.iter().enumerate() {
-        let mut grid = f.clone();
-        grid["parameters"]["n"] = j!([n]);
-        let questions = public_questions(s, n)?;
-        match family::expand(&grid) {
-            Err(e) => {
-                rows[i].fill(failed(&e, "input"));
-                continue;
-            }
-            Ok(actual) if actual != questions => {
-                rows[i].fill("wrong-input");
-                continue;
-            }
-            _ => (),
-        }
-        for (col, p) in questions.into_iter().enumerate() {
-            let candidate = match generate::propose(&p) {
-                Ok(v) => v,
-                Err(e) => {
-                    rows[i][col] = failed(&e, "search");
-                    continue;
-                }
-            };
-            let size = model::Model::new(&p, false)?.volume;
-            if limits::flush(pending.len(), used, size) {
-                verify_rows(std::mem::take(&mut pending), &mut rows, s, &qs, usage);
-                used = 0;
-            }
-            pending.push(Entry {
-                row: i,
-                col,
-                p,
-                candidate,
-            });
-            used += size;
-        }
-    }
-    verify_rows(pending, &mut rows, s, &qs, usage);
-    Ok(
-        j!({"form":form,"family":s["family"],"tier":s["tier"],"roles":qs,"n":ns,"expect":s["expect"],"proof":status,"rows":rows}),
-    )
+// Keep whole original batches together so a failed combined replay can
+// retry exactly the same cases in isolation, using the same prepared proofs.
+#[derive(Default)]
+struct Batch {
+    entries: Vec<Entry>,
+    cases: Vec<verify::Case>,
+    volume: usize,
+    bytes: usize,
+    ends: Vec<usize>,
 }
 
-fn verify_rows(
-    entries: Vec<Entry>,
-    rows: &mut [Vec<&'static str>],
-    s: &V,
-    qs: &[&str],
-    usage: &mut Usage,
-) {
-    if entries.is_empty() {
-        return;
+#[derive(Default)]
+struct Worker {
+    results: Vec<(usize, V)>,
+    batch: Batch,
+    usage: Usage,
+    next: usize,
+}
+
+impl Worker {
+    fn enqueue(&mut self, mut block: Batch) {
+        if block.cases.is_empty() {
+            return;
+        }
+        let b = &self.batch;
+        if b.cases.len() + block.cases.len() > limits::BATCH
+            || limits::flush(b.cases.len(), b.volume, block.volume)
+            || b.bytes + block.bytes > 128 * 1024
+        {
+            self.flush();
+        }
+        let b = &mut self.batch;
+        b.entries.append(&mut block.entries);
+        b.cases.append(&mut block.cases);
+        b.volume += block.volume;
+        b.bytes += block.bytes;
+        b.ends.push(b.cases.len());
     }
-    let pairs = entries
-        .iter()
-        .map(|e| (e.p.clone(), e.candidate.clone()))
-        .collect();
-    match verify::batch(pairs, Check::default()) {
-        Ok(checked) if checked.len() == entries.len() => {
-            for (e, o) in entries.iter().zip(checked) {
-                rows[e.row][e.col] = outcome(&o.certificate, &e.p, qs[e.col], &s["expect"][e.row]);
-                usage.record(rows[e.row][e.col], &o.certificate);
+
+    fn flush(&mut self) {
+        let mut b = std::mem::take(&mut self.batch);
+        if b.cases.is_empty() {
+            return;
+        }
+        let combined = verify::release(&mut b.cases, Check::default());
+        if b.ends.len() == 1 || combined.as_ref().is_ok_and(|v| v.len() == b.cases.len()) {
+            self.record(&b.entries, combined);
+        } else {
+            let mut start = 0;
+            for end in b.ends {
+                let single = verify::release(&mut b.cases[start..end], Check::default());
+                self.record(&b.entries[start..end], single);
+                start = end;
             }
         }
-        Err(e) => {
-            eprintln!("{e}");
-            for x in entries {
-                rows[x.row][x.col] = failed(&e, "unverified");
+    }
+
+    fn record(&mut self, entries: &[Entry], checked: Result<Vec<Outcome>>) {
+        match checked {
+            Ok(checked) if checked.len() == entries.len() => {
+                for (e, o) in entries.iter().zip(checked) {
+                    let r = &mut self.results[e.suite].1;
+                    let result = outcome(
+                        &o.certificate,
+                        &e.p,
+                        r["roles"][e.col].as_str().unwrap(),
+                        &r["expect"][e.row],
+                    );
+                    self.usage.record(result, &o.certificate);
+                    r["rows"][e.row][e.col] = j!(result);
+                }
+            }
+            Err(error) => {
+                eprintln!("{error}");
+                for e in entries {
+                    self.results[e.suite].1["rows"][e.row][e.col] =
+                        j!(failed(&error, "unverified"));
+                }
+            }
+            _ => (), // Incomplete batches retain "unverified" in every cell.
+        }
+    }
+
+    fn measure(&mut self, index: usize, s: &V, form: &str) -> Result<()> {
+        let f = &s["template"];
+        let (ns, qs) = (indices(s)?, roles(s)?);
+        let status = if s["tier"] == "core" || has(f, "steps") {
+            Some(match proof(s, qs.len()) {
+                Ok(()) => "verified",
+                Err(e) => {
+                    eprintln!("{e}");
+                    failed(&e, "unverified")
+                }
+            })
+        } else {
+            None
+        };
+        let suite = self.results.len();
+        let rows = vec![vec!["unverified"; qs.len()]; ns.len()];
+        self.results.push((index, j!({"form":form,"family":s["family"],"tier":s["tier"],"roles":qs,"n":ns,"expect":s["expect"],"proof":status,"rows":rows})));
+        let mut block = Batch::default();
+        for (i, n) in ns.iter().enumerate() {
+            let mut grid = f.clone();
+            grid["parameters"]["n"] = j!([n]);
+            let questions = public_questions(s, n)?;
+            let models = match family::grid(&grid, |p, m| Ok((p, m))) {
+                Err(e) => {
+                    self.results[suite].1["rows"][i] = j!(vec![failed(&e, "input"); qs.len()]);
+                    continue;
+                }
+                Ok(actual) if !actual.iter().map(|(p, _)| p).eq(&questions) => {
+                    self.results[suite].1["rows"][i] = j!(vec!["wrong-input"; qs.len()]);
+                    continue;
+                }
+                Ok(actual) => actual,
+            };
+            for (col, (p, (_, m))) in questions.into_iter().zip(models).enumerate() {
+                let candidate = match generate::candidate(&p, &m) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        self.results[suite].1["rows"][i][col] = j!(failed(&e, "search"));
+                        continue;
+                    }
+                };
+                if limits::flush(block.cases.len(), block.volume, m.volume) {
+                    self.enqueue(std::mem::take(&mut block));
+                }
+                let size = m.volume;
+                let case = external(&p).and_then(|_| {
+                    verify::prepare_model(&p, m, candidate, Judgment::All, self.next)
+                });
+                self.next += 1;
+                let entry = Entry {
+                    suite,
+                    row: i,
+                    col,
+                    p,
+                };
+                match case {
+                    Ok(case) => {
+                        block.volume += size;
+                        block.bytes += case.code.len();
+                        block.cases.push(case);
+                        block.entries.push(entry);
+                    }
+                    Err(e) => self.record(&[entry], Err(e)),
+                }
             }
         }
-        _ => (), // Incomplete batches retain "unverified" in every cell.
+        self.enqueue(block);
+        Ok(())
     }
 }
 
@@ -398,30 +461,32 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
     // Suites vary widely in cost. Share the queue between the two replay
     // workers, then restore catalog order before grading or writing.
     let pending = std::sync::Mutex::new(jobs.into_iter().enumerate());
-    let mut usage = Usage::default();
-    let mut other = Usage::default();
-    let replay = |u: &mut Usage| {
-        let jobs = std::iter::from_fn(|| pending.lock().unwrap().next());
-        collect(jobs.map(|(i, (s, form))| {
-            let r = measure(s, form, u)?;
-            eprintln!("{} {} {}", string(&s["id"])?, r["proof"], r["rows"]);
-            Ok((i, r))
-        }))
+    let replay = || -> Result<Worker> {
+        let mut worker = Worker::default();
+        for (i, (s, form)) in std::iter::from_fn(|| pending.lock().unwrap().next()) {
+            worker.measure(i, s, form)?;
+        }
+        worker.flush();
+        Ok(worker)
     };
     let (a, b) = std::thread::scope(|scope| {
-        let first = scope.spawn(|| replay(&mut usage));
-        let second = replay(&mut other);
+        let first = scope.spawn(replay);
+        let second = replay();
         (first.join().expect("coverage worker panicked"), second)
     });
-    usage.verified += other.verified;
-    usage.cross_family += other.cross_family;
-    let mut results = a?;
-    results.extend(b?);
+    let (a, b) = (a?, b?);
+    let mut usage = a.usage;
+    usage.verified += b.usage.verified;
+    usage.cross_family += b.usage.cross_family;
+    let mut results = a.results;
+    results.extend(b.results);
     results.sort_unstable_by_key(|(i, _)| *i);
     ensure!(results.len() == suites.len(), "incomplete coverage replay");
     let mut records = j!({});
     for (i, r) in results {
-        records[string(&suites[i]["id"])?] = r;
+        let id = string(&suites[i]["id"])?;
+        eprintln!("{} {} {}", id, r["proof"], r["rows"]);
+        records[id] = r;
     }
     let all: Vec<_> = obj(&records)?.values().collect();
     let mut levels = j!({});

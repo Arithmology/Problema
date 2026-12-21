@@ -59,7 +59,7 @@ pub(super) fn finite(p: &V, b: &V, m: &Model, only: Judgment) -> Result<Proofs> 
         // out-of-domain entries so that incorrect supersets cannot pass.
         let mut rows = Set::new();
         let fractions = if m.kind == Kind::Rational {
-            Some(fractions::values(&p["where"])?)
+            Some(m.rational.as_ref().unwrap().values()?)
         } else {
             None
         };

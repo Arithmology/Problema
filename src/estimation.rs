@@ -63,8 +63,8 @@ fn design(e: &V, depth: usize, size: &mut usize) -> Result<String> {
                 "average" => "average",
                 "sum" => "draws (· + ·)",
                 "product" => "draws (· * ·)",
-                "minimum" => "draws Min.min",
-                _ => "draws Max.max",
+                "minimum" => "extreme true",
+                _ => "extreme false",
             };
             format!("(Estimation.Design.{method} {k} {})", child(d, size)?)
         }
@@ -98,7 +98,7 @@ pub(crate) fn raw(e: &V) -> Result<String> {
     ))
 }
 
-type Table = Map<Fraction, Z>;
+pub(crate) type Table = Map<Fraction, Z>;
 
 fn ratio(n: Z, d: Z) -> Result<Fraction> {
     let q = Fraction::new(n, d).context("invalid distribution denominator")?;
@@ -114,8 +114,8 @@ fn combine(name: &str, x: &Fraction, y: &Fraction) -> Result<Fraction> {
         "add" | "sum" | "average" => ratio(&x.0 * &y.1 + &y.0 * &x.1, &x.1 * &y.1),
         "sub" => ratio(&x.0 * &y.1 - &y.0 * &x.1, &x.1 * &y.1),
         "mul" | "product" => ratio(&x.0 * &y.0, &x.1 * &y.1),
-        "min" | "minimum" => Ok(x.min(y).clone()),
-        "max" | "maximum" => Ok(x.max(y).clone()),
+        "min" => Ok(x.min(y).clone()),
+        "max" => Ok(x.max(y).clone()),
         _ => bail!("invalid combination"),
     }
 }
@@ -135,6 +135,33 @@ fn join(name: &str, a: &Table, b: &Table, work: &mut usize) -> Result<Table> {
         }
     }
     Ok(output)
+}
+
+// An extreme lies in the prefix iff every independent draw does. Use
+// descending prefixes for minima. Multiplicities stay exact until normalization.
+fn extrema(mut xs: Table, least: bool, k: u32, work: &mut usize) -> Result<Table> {
+    *work += xs.len();
+    ensure!(*work <= limits::STATES, "too many sample combinations");
+    let (mut sum, mut previous) = (Z::zero(), Z::zero());
+    let visit = |weight: &mut Z| -> Result<()> {
+        sum += &*weight;
+        // A sum of at most 64 allowed output weights has at most 8198 bits.
+        ensure!(
+            (sum.bits() - 1) * u64::from(k) < 8198,
+            "sampling distribution too large"
+        );
+        let next = sum.pow(k);
+        *weight = &next - &previous;
+        ensure!(weight.bits() <= 8192, "sampling distribution too large");
+        previous = next;
+        Ok(())
+    };
+    if least {
+        xs.values_mut().rev().try_for_each(visit)?;
+    } else {
+        xs.values_mut().try_for_each(visit)?;
+    }
+    Ok(xs)
 }
 
 pub(crate) fn table(d: &V, work: &mut usize) -> Result<Table> {
@@ -164,11 +191,20 @@ pub(crate) fn table(d: &V, work: &mut usize) -> Result<Table> {
             join(name, &table(x, work)?, &table(y, work)?, work)?
         }
         (name, [n, x]) => {
-            let k = n.as_u64().context("invalid sample size")?;
+            let k = n
+                .as_u64()
+                .filter(|&v| v <= 64)
+                .context("invalid sample size")?;
             if k == 0 {
                 return Ok(Table::new());
             }
             let base = table(x, work)?;
+            if k == 1 {
+                return Ok(base);
+            }
+            if matches!(name, "minimum" | "maximum") {
+                return extrema(base, name == "minimum", k as u32, work);
+            }
             let mut out = base.clone();
             for _ in 1..k {
                 out = join(name, &out, &base, work)?;
@@ -187,11 +223,6 @@ pub(crate) fn table(d: &V, work: &mut usize) -> Result<Table> {
     })
 }
 
-pub(crate) fn check_size(e: &V) -> Result<()> {
-    table(&e[1], &mut 0)?;
-    Ok(())
-}
-
 fn mean(xs: &Table, total: &Z, f: impl Fn(&Fraction) -> Result<Fraction>) -> Result<Fraction> {
     let mut sum = Fraction(Z::zero(), Z::one());
     for (x, w) in xs {
@@ -202,10 +233,13 @@ fn mean(xs: &Table, total: &Z, f: impl Fn(&Fraction) -> Result<Fraction>) -> Res
 }
 
 pub(crate) fn values(e: &V) -> Result<Vec<Option<Fraction>>> {
-    let [d, qs @ ..] = op(e)?.1 else {
+    answers(e, &table(&e[1], &mut 0)?)
+}
+
+pub(crate) fn answers(e: &V, xs: &Table) -> Result<Vec<Option<Fraction>>> {
+    let [_, qs @ ..] = op(e)?.1 else {
         bail!("missing sampling design")
     };
-    let xs = table(d, &mut 0)?;
     if xs.is_empty() {
         return Ok(vec![]);
     }
@@ -217,7 +251,7 @@ pub(crate) fn values(e: &V) -> Result<Vec<Option<Fraction>>> {
             answers.extend(xs.keys().cloned().map(Some));
             continue;
         }
-        let m = || mean(&xs, &total, |v| Ok(v.clone()));
+        let m = || mean(xs, &total, |v| Ok(v.clone()));
         let target = match args {
             [] if name == "expectation" => {
                 answers.push(Some(m()?));
@@ -236,7 +270,7 @@ pub(crate) fn values(e: &V) -> Result<Vec<Option<Fraction>>> {
             "bias" => combine("sub", &m()?, &target)?,
             "mass" => ratio(xs.get(&target).cloned().unwrap_or_default(), total.clone())?,
             "cdf" => ratio(xs.range(..=target).map(|(_, w)| w).sum(), total.clone())?,
-            "variance" | "mse" | "mae" => mean(&xs, &total, |x| {
+            "variance" | "mse" | "mae" => mean(xs, &total, |x| {
                 let v = combine("sub", x, &target)?;
                 if name == "mae" {
                     Ok(Fraction(v.0.abs(), v.1))

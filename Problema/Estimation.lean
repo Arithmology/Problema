@@ -165,6 +165,7 @@ inductive Design where
   | map (g : Rat → Rat) (d : Design)
   | join (op : Rat → Rat → Rat) (a b : Design)
   | draws (op : Rat → Rat → Rat) (n : Nat) (d : Design)
+  | extreme (least : Bool) (n : Nat) (d : Design)
 
 def Design.average (n : Nat) (d : Design) :=
   Design.map (fun x => x / (n : Rat)) (.draws (· + ·) n d)
@@ -174,29 +175,6 @@ private def copies (reduce : Table → Table) (op : Rat → Rat → Rat) (xs : T
   | 0 => []
   | 1 => xs
   | n+2 => reduce (pair op (copies reduce op xs (n+1)) xs)
-
-def Design.samples : Design → Table
-  | .sample ws xs => atoms ((align ws xs xs).getD [])
-  | .map g d => transform g d.samples
-  | .join op a b => pair op a.samples b.samples
-  | .draws op n d => copies id op d.samples n
-
-def Design.run : Design → Table
-  | .sample ws xs => group (atoms ((rows ws xs xs).getD []))
-  | .map g d => group (transform g d.run)
-  | .join op a b => group (pair op a.run b.run)
-  | .draws op n d => copies group op d.run n
-
-theorem Design.ordered_support (d : Design) : (d.run.map Atom.value).Pairwise (· < ·) := by
-  induction d with
-  | sample | join | map => exact ordered _
-  | draws op n d ih =>
-    cases n with
-    | zero => simp [run,copies]
-    | succ n =>
-      cases n with
-      | zero => exact ih
-      | succ => exact ordered _
 
 private theorem copies_exact (op : Rat → Rat → Rat) (xs ys : Table)
     (h : ∀ f, integral xs f = integral ys f) (n : Nat) (f : Rat → Rat) :
@@ -210,6 +188,208 @@ private theorem copies_exact (op : Rat → Rat → Rat) (xs ys : Table)
       rw [copies,copies,id_eq,group_exact,independent,independent,ih]
       simp only [h]
 
+private def choose (least : Bool) (x y : Rat) := if least then min x y else max x y
+
+private theorem delta_pos (p : Atom) (xs : Table) (k : Nat) :
+    0 < (p.weight + total xs)^(k+1) - (total xs)^(k+1) := by
+  have ht : 0 ≤ total xs := by
+    by_cases h : xs = []
+    · subst xs; exact Rat.le_refl
+    · exact Rat.le_of_lt ((positive_total xs).mpr h)
+  have h : total xs < p.weight + total xs := by
+    simpa only [Rat.zero_add] using Rat.add_lt_add_right (c := total xs) |>.mpr p.positive
+  rw [Rat.lt_sub_right_iff_add_lt, Rat.zero_add]
+  induction k with
+  | zero => simpa only [Nat.zero_add,Rat.pow_one] using h
+  | succ k ih =>
+    rw [Rat.pow_succ _ (k+1),Rat.pow_succ _ (k+1)]
+    have hn : 0 ≤ (total xs)^(k+1) := by
+      clear ih
+      induction k with
+      | zero => simpa only [Nat.zero_add,Rat.pow_one] using ht
+      | succ _ step => rw [Rat.pow_succ]; exact Rat.mul_nonneg step ht
+    exact Rat.not_le.mp fun he => Rat.not_le.mpr
+      (Rat.mul_lt_mul_of_pos_right ih (positive_add p.positive ht))
+      (Rat.le_trans he (Rat.mul_le_mul_of_nonneg_left (Rat.le_of_lt h) hn))
+
+-- The tail carries the unpowered and powered cumulative masses. Each bucket
+-- therefore requires one new power, independent of the number of draws.
+private def scan (k : Nat) : Table → Rat × Rat × Table
+  | [] => (0, 0, [])
+  | p :: xs =>
+    let (t, u, ys) := scan k xs
+    let v := (p.weight + t)^(k+1)
+    (p.weight + t, v, if h : 0 < v - u then ⟨p.value, v - u, h⟩ :: ys else ys)
+
+private theorem masses (k : Nat) (xs : Table) :
+    (scan k xs).1 = total xs ∧ (scan k xs).2.1 = (total xs)^(k+1) := by
+  induction xs with
+  | nil => simp [scan,total,integral,Rat.pow_succ]
+  | cons p xs ih =>
+    change _ = p.weight * 1 + total xs ∧ _ = (p.weight * 1 + total xs)^(k+1)
+    simp only [scan,ih.1,Rat.mul_one,and_self]
+
+private theorem scan_cons (k : Nat) (p : Atom) (xs : Table) :
+    (scan k (p :: xs)).2.2 =
+      ⟨p.value, (p.weight + total xs)^(k+1) - (total xs)^(k+1), delta_pos p xs k⟩ ::
+        (scan k xs).2.2 := by
+  simp only [scan, (masses k xs).1, (masses k xs).2, dite_eq_left (delta_pos p xs k)]
+
+private theorem scan_values (k : Nat) (xs : Table) :
+    (scan k xs).2.2.map Atom.value = xs.map Atom.value := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih => rw [scan_cons,List.map_cons,List.map_cons,ih]
+
+private theorem integral_const (xs : Table) (c : Rat) :
+    integral xs (fun _ => c) = total xs * c := by
+  induction xs with
+  | nil => simp [total,integral]
+  | cons p xs ih =>
+    change p.weight * c + integral xs (fun _ => c) = (p.weight * 1 + total xs) * c
+    rw [ih,Rat.mul_one,Rat.add_mul]
+
+private theorem scan_total (k : Nat) (xs : Table) :
+    total (scan k xs).2.2 = (total xs)^(k+1) := by
+  induction xs with
+  | nil => simp [scan,total,integral,Rat.pow_succ]
+  | cons p xs ih =>
+    rw [scan_cons]
+    change (_ - _) * 1 + total (scan k xs).2.2 = (p.weight * 1 + total xs)^(k+1)
+    rw [ih,Rat.mul_one,Rat.mul_one]
+    grind
+
+private theorem integral_agree (xs : Table) (f g : Rat → Rat)
+    (eq : ∀ x ∈ xs.map Atom.value, f x = g x) : integral xs f = integral xs g := by
+  unfold integral
+  congr 1
+  exact List.map_congr_left fun p hp => congrArg (p.weight * ·) (eq _ (List.mem_map_of_mem hp))
+
+-- In a table ordered from the most extreme value down, a pair hits
+-- the first bucket if either input does. The remaining pairs use the tail.
+private theorem join_scan (least : Bool) (k : Nat) (xs : Table)
+    (sorted : (xs.map Atom.value).Pairwise (fun x y => choose least x y = x ∧ choose least y x = x))
+    (f : Rat → Rat) :
+    integral (scan k xs).2.2 (fun x => integral xs (fun y => f (choose least x y))) =
+      integral (scan (k+1) xs).2.2 f := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih =>
+    obtain ⟨first,rest⟩ := List.pairwise_cons.mp sorted
+    have head : integral (p :: xs) (fun y => f (choose least p.value y)) =
+        (p.weight + total xs) * f p.value := by
+      rw [integral_agree _ _ (fun _ => f p.value),integral_const]
+      · change (p.weight * 1 + total xs) * _ = _; rw [Rat.mul_one]
+      intro y hy
+      rcases List.mem_cons.mp hy with rfl | hy
+      · simp [choose,Rat.min_def,Rat.max_def]
+      · rw [(first y hy).1]
+    have tail : integral (scan k xs).2.2
+        (fun x => integral (p :: xs) (fun y => f (choose least x y))) =
+        (total xs)^(k+1) * (p.weight * f p.value) + integral (scan (k+1) xs).2.2 f := by
+      rw [← ih rest, ← scan_total k xs, ← integral_const]
+      let g := fun x => integral xs (fun y => f (choose least x y))
+      rw [integral_agree _ _ (fun x => p.weight * f p.value + g x)]
+      · generalize (scan k xs).2.2 = ys
+        clear first rest head ih sorted
+        induction ys with
+        | nil => simp [integral,Rat.add_zero]
+        | cons a ys step =>
+          simp only [integral,List.map_cons,List.sum_cons,g,Rat.mul_add] at step ⊢
+          rw [step]
+          grind
+      intro x hx
+      rw [scan_values] at hx
+      change p.weight * f (choose least x p.value) + g x = _
+      rw [(first x hx).2]
+    rw [scan_cons,scan_cons]
+    change (_ - _) * integral (p :: xs) (fun y => f (choose least p.value y)) +
+      integral (scan k xs).2.2 (fun x => integral (p :: xs) (fun y => f (choose least x y))) = (_ - _) * f p.value + integral (scan (k+1) xs).2.2 f
+    rw [head,tail,Rat.pow_succ _ (k+1),Rat.pow_succ _ (k+1)]
+    grind
+
+private theorem scan_exact (least : Bool) (k : Nat) (xs : Table)
+    (sorted : (xs.map Atom.value).Pairwise (fun x y => choose least x y = x ∧ choose least y x = x))
+    (f : Rat → Rat) :
+    integral (copies id (choose least) xs (k+1)) f = integral (scan k xs).2.2 f := by
+  induction k generalizing f with
+  | zero =>
+    rw [copies]
+    clear sorted
+    induction xs with
+    | nil => rfl
+    | cons p xs ih =>
+      rw [scan_cons]
+      change p.weight * f p.value + integral xs f = (_ - _) * f p.value + integral (scan 0 xs).2.2 f
+      rw [ih,Rat.pow_one,Rat.pow_one]
+      grind
+  | succ k ih =>
+    rw [copies, id_eq, independent, ih, join_scan least k xs sorted]
+
+private def extrema (least : Bool) (n : Nat) (xs : Table) : Table :=
+  match n with
+  | 0 => []
+  | k+1 => if least then (scan k xs).2.2 else (scan k xs.reverse).2.2.reverse
+
+private theorem integral_reverse (xs : Table) (f : Rat → Rat) :
+    integral xs.reverse f = integral xs f := by
+  unfold integral
+  rw [List.map_reverse]
+  induction xs with
+  | nil => rfl
+  | cons p xs ih => simp only [List.map_cons,List.reverse_cons,List.sum_append,List.sum_cons,
+      List.sum_nil,ih,Rat.add_zero,Rat.add_comm]
+
+private theorem extrema_exact (least : Bool) (n : Nat) (xs ys : Table)
+    (sorted : (ys.map Atom.value).Pairwise (· < ·))
+    (eq : ∀ f, integral xs f = integral ys f) (f : Rat → Rat) :
+    integral (copies id (choose least) xs n) f = integral (extrema least n ys) f := by
+  cases n with
+  | zero => rfl
+  | succ k =>
+    have transfer (zs : Table) (hz : ∀ g, integral ys g = integral zs g) :
+        integral (copies id (choose least) xs (k+1)) f =
+        integral (copies id (choose least) zs (k+1)) f :=
+      (copies_exact _ _ _ (fun g => (eq g).trans (hz g)) _ _).trans
+        (copies_exact _ zs zs (fun _ => rfl) _ _).symm
+    cases least
+    · rw [transfer ys.reverse (fun g => (integral_reverse ys g).symm), extrema, ite_eq_right (by decide),integral_reverse]
+      apply scan_exact
+      rw [List.map_reverse,List.pairwise_reverse]
+      exact sorted.imp fun h => by simp [choose,Rat.max_def,Rat.le_of_lt h,Rat.not_le.mpr h]
+    · rw [transfer ys (fun _ => rfl),extrema,ite_eq_left rfl]
+      exact scan_exact _ _ _ (sorted.imp fun h => by
+        simp [choose,Rat.min_def,Rat.le_of_lt h,Rat.not_le.mpr h]) _
+
+def Design.samples : Design → Table
+  | .sample ws xs => atoms ((align ws xs xs).getD [])
+  | .map g d => transform g d.samples
+  | .join op a b => pair op a.samples b.samples
+  | .draws op n d => copies id op d.samples n
+  | .extreme least n d => copies id (choose least) d.samples n
+
+def Design.run : Design → Table
+  | .sample ws xs => group (atoms ((rows ws xs xs).getD []))
+  | .map g d => group (transform g d.run)
+  | .join op a b => group (pair op a.run b.run)
+  | .draws op n d => copies group op d.run n
+  | .extreme least n d => extrema least n d.run
+
+theorem Design.ordered_support (d : Design) : (d.run.map Atom.value).Pairwise (· < ·) := by
+  induction d with
+  | sample | join | map => exact ordered _
+  | extreme least n d ih =>
+    cases n with
+    | zero => simp [run,extrema]
+    | succ k => cases least <;> simpa [run,extrema,List.map_reverse,scan_values] using ih
+  | draws op n d ih =>
+    cases n with
+    | zero => simp [run,copies]
+    | succ n =>
+      cases n with
+      | zero => exact ih
+      | succ => exact ordered _
+
 /-- Grouping after every operation preserves the expectation numerator
     of every statistic on the full ordered sample space. -/
 theorem Design.preserve (d : Design) (f : Rat → Rat) :
@@ -221,6 +401,7 @@ theorem Design.preserve (d : Design) (f : Rat → Rat) :
     rw [samples,run,group_exact,independent,independent,l]
     simp only [r]
   | draws op n d ih => exact copies_exact op _ _ ih n f
+  | extreme least n d ih => exact extrema_exact least n _ _ d.ordered_support ih f
 
 theorem Design.reachable (d : Design) (v : Rat) :
     v ∈ d.run.map Atom.value ↔ v ∈ d.samples.map Atom.value := by

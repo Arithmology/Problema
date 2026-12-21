@@ -298,12 +298,15 @@ pub(crate) fn estimation(e: &V) -> Result<String> {
                     sample(b)?
                 )
             }
-            ("average" | "sum" | "product" | "minimum" | "maximum", [n, a]) => {
+            ("minimum" | "maximum", [n, a]) => {
+                let k = n.as_u64().context("missing sample size")?;
+                let least = tag == "minimum";
+                format!("(Estimation.Design.extreme {least} {k} {})", sample(a)?)
+            }
+            ("average" | "sum" | "product", [n, a]) => {
                 let k = n.as_u64().context("missing sample size")?;
                 let f = match tag {
                     "product" => "x*y",
-                    "minimum" => "min x y",
-                    "maximum" => "max x y",
                     _ => "x+y",
                 };
                 let draws = format!(

@@ -100,7 +100,12 @@ fn report_export(data: &[u8], lean: &V, theorems: &[String], axioms: &[String]) 
     Ok(())
 }
 
-pub(crate) fn independent(module: &str, targets: &[String], extra: Option<&Path>) -> Result<V> {
+fn release(
+    module: &str,
+    targets: &[String],
+    extra: Option<&Path>,
+    source: Option<&str>,
+) -> Result<V> {
     let set: Set<_> = targets.iter().map(String::as_str).collect();
     ensure!(
         !set.is_empty() && set.len() == targets.len(),
@@ -127,10 +132,12 @@ pub(crate) fn independent(module: &str, targets: &[String], extra: Option<&Path>
         .map(|n| format!("`{n}"))
         .collect::<Vec<_>>()
         .join(", ");
+    let import = format!("import {module}");
+    let input = source.unwrap_or(&import);
     let query = format!(
         r#"import Lean.Elab.Command
 import Lean.Util.CollectAxioms
-import {module}
+{input}
 open Lean in
 run_cmd do
   let mut entries := #[]
@@ -141,8 +148,24 @@ run_cmd do
   IO.println (Json.mkObj [("lean", lean), ("axioms", Json.mkObj entries.toList)]).compress
 "#
     );
-    let mut report: V =
-        serde_json::from_slice(&run(tool("lean").arg("--stdin"), query.as_bytes())?)?;
+    // Collect dependencies in the elaborating process. The exporter still
+    // reads the resulting module independently and Nanoda checks every group.
+    let output = if let Some(dir) = extra.filter(|_| source.is_some()) {
+        let file = dir.join(format!("{module}.lean"));
+        std::fs::write(&file, query)?;
+        run(
+            tool("lean")
+                .args(["-DwarningAsError=true", "-R"])
+                .arg(dir)
+                .arg("-o")
+                .arg(file.with_extension("olean"))
+                .arg(&file),
+            &[],
+        )?
+    } else {
+        run(tool("lean").arg("--stdin"), query.as_bytes())?
+    };
+    let mut report: V = serde_json::from_slice(&output)?;
     ensure!(
         obj(&report["axioms"])?
             .keys()
@@ -174,18 +197,26 @@ run_cmd do
 
 pub(crate) fn check(source: &str, targets: &[String]) -> Result<V> {
     let temp = tempfile::tempdir()?;
-    let file = temp.path().join("Submission.lean");
-    std::fs::write(&file, source)?;
-    run(
-        Command::new("lake")
-            .args(["env", "lean", "-DwarningAsError=true", "-R"])
-            .arg(temp.path())
-            .arg("-o")
-            .arg(file.with_extension("olean"))
-            .arg(&file),
-        &[],
-    )?;
-    independent("Submission", targets, Some(temp.path()))
+    release("Submission", targets, Some(temp.path()), Some(source))
+}
+
+#[cfg(test)]
+pub(crate) fn independent(module: &str, targets: &[String], extra: Option<&Path>) -> Result<V> {
+    release(module, targets, extra, None)
+}
+
+#[test]
+fn live_and_imported_dependencies_agree() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let dir = Some(tmp.path());
+    let names = ["Example.direct".into(), "Example.ext".into()];
+    let source = "namespace Example\ntheorem direct : True := True.intro\ntheorem ext (p q : Prop) (h : p ↔ q) : p = q := propext h\nend Example\n";
+    let report = release("Submission", &names, dir, Some(source))?;
+    assert_eq!(report, independent("Submission", &names, dir)?);
+    assert_ne!(report["axioms"][&names[0]], report["axioms"][&names[1]]);
+    assert!(check("theorem missing : False := by sorry", &["missing".into()]).is_err());
+    assert!(check(source, &["Example.absent".into()]).is_err());
+    Ok(())
 }
 pub(crate) fn emit(path: Option<&Path>, mut source: String, targets: &[String]) -> Result<()> {
     if let Some(path) = path {

@@ -264,4 +264,121 @@ def define {X : Type} (p f : X → Bool) :
     rintro ⟨b, x⟩ h
     cases b <;> cases hp : p x <;> cases hf : f x <;> simp_all
 
+/-- Reassociation of the top-level conjunction is checked against the
+    original gates. Scheduling may change their order, never their meaning. -/
+def conjunction : List Test → Test
+  | [] => const true
+  | [p] => p
+  | p :: q :: ps => mux p (conjunction (q :: ps)) (const false)
+
+private theorem conjunction_cons (x : Test) (xs : List Test) :
+    conjunction (x :: xs) = mux x (conjunction xs) (const false) := by
+  cases xs with
+  | nil => exact (identity x).symm
+  | cons => rfl
+
+-- Every selection removes its gate from the remainder. Even a bad
+-- selection can only pull out a neutral gate, never drop a constraint.
+private def pull : Nat → List Test → Test × List Test
+  | _, [] => (const true, [])
+  | 0, x :: xs => (x,xs)
+  | k+1, x :: xs => let t := pull k xs; (t.1,x :: t.2)
+
+private theorem pull_eq (xs : List Test) (i : Nat) :
+    conjunction xs = mux (pull i xs).1 (conjunction (pull i xs).2) (const false) := by
+  induction xs generalizing i with
+  | nil => cases i <;> rfl
+  | cons x xs ih =>
+    cases i with
+    | zero => exact conjunction_cons x xs
+    | succ k =>
+      change conjunction (x :: xs) =
+        mux (pull k xs).1 (conjunction (x :: (pull k xs).2)) (const false)
+      rw [conjunction_cons, ih k, conjunction_cons]
+      funext e
+      unfold mux
+      cases x e <;> cases (pull k xs).1 e <;> rfl
+
+def arrange (xs : List Test) : List Nat → List Test
+  | [] => xs
+  | i :: is => let t := pull i xs; t.1 :: arrange t.2 is
+
+theorem schedule (xs : List Test) (order : List Nat) :
+    conjunction xs = conjunction (arrange xs order) := by
+  induction order generalizing xs with
+  | nil => rfl
+  | cons i is ih =>
+    change conjunction xs = conjunction ((pull i xs).1 :: arrange (pull i xs).2 is)
+    rw [conjunction_cons, ← ih, pull_eq xs i]
+
+/-- A coordinate change is checked on all assignments, including both
+    inverse laws. Enumeration and optimization still refer to the public bits. -/
+structure Order (n : Nat) where
+  forward : Bits n → Bits n
+  inverse : Bits n → Bits n
+  left : ∀ x, inverse (forward x) = x
+  right : ∀ y, forward (inverse y) = y
+
+private def readBits : (m : Nat) → Env → Bits m
+  | 0, _ => ()
+  | m+1, e => (e m, readBits m e)
+
+private theorem read_fill (m : Nat) (x : Bits m) (e : Env) :
+    readBits m (fill m x e) = x := by
+  induction m generalizing e with
+  | zero => exact Subsingleton.elim (α := Unit) _ _
+  | succ m ih =>
+    rw [readBits,fill,untouched _ _ _ _ (Nat.le_refl m),ih]
+    simp [put]
+    rfl
+
+private theorem fill_eq (m : Nat) (x : Bits m) (e e' : Env)
+    (same : ∀ i, m ≤ i → e i = e' i) : fill m x e = fill m x e' := by
+  induction m generalizing e e' with
+  | zero => exact funext fun i => same i (Nat.zero_le i)
+  | succ m ih =>
+    rw [fill,fill]
+    apply ih
+    intro i hi
+    by_cases h : m = i
+    · simp [put,h]
+    · simp [put,h,same i (by omega)]
+
+def Order.rename (o : Order n) (p : Test) : Test :=
+  fun e => p (fill n (o.inverse (readBits n e)) e)
+
+theorem Order.agree (o : Order n) (eq : o.rename p = r) (x : Bits n) (e : Env) :
+    p (fill n x e) = r (fill n (o.forward x) e) := by
+  rw [← eq,rename,read_fill,o.left]
+  exact congrArg p (fill_eq n x _ _ fun i hi => (untouched _ _ _ i hi).symm)
+
+theorem Order.tally (o : Order n) {k : Nat}
+    (eq : ∀ x e, p (fill n x e) = r (fill n (o.forward x) e))
+    (ok : Tally n r k) : Tally n p k := by
+  intro e
+  let a := compile n p e
+  let b := compile n r e
+  have inj : Function.Injective o.forward :=
+    fun {x y} h => (o.left x).symm.trans ((congrArg o.inverse h).trans (o.left y))
+  have perm : (a.rows.map o.forward).Perm b.rows := by
+    apply (List.perm_ext_iff_of_nodup (List.Pairwise.map o.forward (fun _ _ h e => h (inj e)) a.distinct) b.distinct).mpr
+    intro y
+    rw [List.mem_map,Tree.member]
+    simp only [a,b,Tree.member,compiled,eq]
+    constructor
+    · rintro ⟨x,h,rfl⟩; exact h
+    · intro h
+      exact ⟨o.inverse y,by rw [o.right]; exact h,o.right _⟩
+  have h := perm.length_eq
+  rw [List.length_map,Tree.length,Tree.length] at h
+  exact h.trans (ok e)
+
+theorem Order.bound (o : Order n) (w' : List Int)
+    (eq : ∀ x e, p (fill n x e) = r (fill n (o.forward x) e))
+    (cost : ∀ x, score n w x = score n w' (o.forward x))
+    (ok : Bound n r w' neg z) : Bound n p w neg z := by
+  intro x e h
+  rw [cost]
+  exact ok _ e ((eq x e).symm ▸ h)
+
 end Problema.Logic

@@ -115,7 +115,7 @@ pub(crate) fn proofs(p: &V, b: &V, m: &mut Model, only: Judgment) -> Result<Proo
     {
         return Ok(proof);
     }
-    let mut diagram = Diagram::build(p)?;
+    let mut diagram = Diagram::certified(p)?;
     diagram.solve()?;
     m.defs += &diagram.code;
     if only == Judgment::Coverage {

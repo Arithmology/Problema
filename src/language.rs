@@ -390,6 +390,10 @@ pub fn parse(text: &str) -> Result<V> {
     decode_wording(text, false)
 }
 pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
+    decode_checked(text, template, None)
+}
+
+pub(crate) fn decode_checked(text: &str, template: bool, validated: Option<&V>) -> Result<V> {
     ensure!(text.len() <= 4 * limits::BYTES, "wording too large");
     let lines = text.split('\n').collect::<Vec<_>>();
     let [start, domains @ .., rule, question] = lines.as_slice() else {
@@ -507,7 +511,12 @@ pub(crate) fn decode_wording(text: &str, template: bool) -> Result<V> {
             .context("invalid question")?
             .0);
     }
-    if !template {
+    if let Some(expected) = validated {
+        ensure!(
+            &p == expected,
+            "fidelity wording changes the public problem"
+        );
+    } else if !template {
         Model::new(&p, false)?;
     }
     ensure!(wording(&p)? == text, "noncanonical wording");

@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 1161);
+    assert_eq!(names.len(), 1165);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -1977,6 +1977,35 @@ fn estimation_certificates_and_multiplicity() -> Result<()> {
         .unwrap()
         .replace("average(2,", "average(3,"));
     assert!(verify::prepare(&ps[0], bad, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn cumulative_extrema_share_preparation_and_charge_each_bucket() -> Result<()> {
+    let mut weights = vec![j!("weights")];
+    weights.extend(vec![j!(1); 64]);
+    let mut values = vec![j!("values")];
+    values.extend((0..64).map(value));
+    let sample = j!(["sample", weights, values]);
+    for (op, x) in [("minimum", 0), ("maximum", 63)] {
+        let d = j!([op, 3, sample]);
+        let mut work = limits::STATES - 64;
+        let xs = estimation::table(&d, &mut work)?;
+        assert_eq!(work, limits::STATES);
+        assert_eq!(xs.len(), 64);
+        assert_eq!(xs.values().sum::<Z>(), Z::from(64_u32.pow(3)));
+        assert!(estimation::table(&d, &mut (limits::STATES - 63)).is_err());
+        let p = j!({"where":["estimation",d,["mass",x]], "ask":"one"});
+        assert_eq!(propose(&p)?["answer"], j!([12097, 262144]));
+    }
+    let f = j!({"parameters":{"n":[2,3]}, "where":["estimation",["maximum",3,
+        ["sample",["weights",1,"$n"],["values",0,1]]],["mass",0]],
+        "questions":[{"ask":"one"},{"ask":"all"}]});
+    let domains = family::grid(&f, |_, m| Ok(m.rational.unwrap()))?;
+    assert!(std::sync::Arc::ptr_eq(&domains[0], &domains[1]));
+    assert!(!std::sync::Arc::ptr_eq(&domains[1], &domains[2]));
+    assert_eq!(domains[0].values()?[0].pair(), j!([1, 27]));
+    assert_eq!(domains[2].values()?[0].pair(), j!([1, 64]));
     Ok(())
 }
 
