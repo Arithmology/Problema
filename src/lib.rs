@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 mod arithmetic;
 pub mod collatz;
+pub mod dependencies;
 mod diagnostics;
 pub mod family;
 mod fractions;
