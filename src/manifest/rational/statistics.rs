@@ -227,17 +227,7 @@ fn estimates(d: &V, qs: &[V]) -> Result<Vec<Q>> {
             Q(
                 format!(
                     "({})",
-                    sum(terms
-                        .chunks(12)
-                        .map(|part| {
-                            let block = sum(part.iter().map(|t| t.0.clone()).collect());
-                            if terms.len() > 12 {
-                                format!("({block})")
-                            } else {
-                                block
-                            }
-                        })
-                        .collect())
+                    balanced_sum(&terms.iter().map(|t| t.0.clone()).collect::<Vec<_>>())
                 ),
                 terms[0].1.clone(),
             )

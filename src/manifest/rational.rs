@@ -12,16 +12,7 @@ pub(super) fn image(e: &V) -> Result<V> {
             .map(|x| format!("{x}=0"))
             .collect()
     } else {
-        let factors = match e[0].as_str() {
-            Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?,
-            Some("regression" | "probabilities" | "moments") => {
-                image_factors(statistics::observations(e)?)?
-            }
-            _ => {
-                let f = fragments::find(e).context("unregistered rational family")?;
-                (f.manifest)(e, &mut vars)?
-            }
-        };
+        let factors = factors(e, &mut vars)?;
         vec![if factors.is_empty() {
             "0*x+1=0".into()
         } else {
@@ -29,6 +20,19 @@ pub(super) fn image(e: &V) -> Result<V> {
         }]
     };
     Ok(j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}}))
+}
+
+pub(super) fn factors(e: &V, vars: &mut V) -> Result<Vec<String>> {
+    Ok(match e[0].as_str() {
+        Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?,
+        Some("regression" | "probabilities" | "moments") => {
+            image_factors(statistics::observations(e)?)?
+        }
+        _ => {
+            let f = fragments::find(e).context("unregistered rational family")?;
+            (f.manifest)(e, vars)?
+        }
+    })
 }
 
 // Products of input coefficients can exceed the 48-digit literal bound.

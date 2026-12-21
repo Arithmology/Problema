@@ -1,19 +1,9 @@
 //! Preserve additive constraints on membership bits before lowering to selectors.
 //! A failed translation of any conjunct keeps the whole original circuit.
 use super::*;
-use crate::manifest::{Space, sum};
+use crate::manifest::{Space, balanced_sum};
 
-fn total(xs: &[String]) -> String {
-    if xs.len() <= 16 {
-        return sum(xs.to_vec());
-    }
-    sum(xs
-        .chunks(8)
-        .map(|p| format!("({})", sum(p.to_vec())))
-        .collect())
-}
-
-pub(in crate::logic) fn conjuncts<'a>(e: &'a V, out: &mut Vec<&'a V>) {
+fn conjuncts<'a>(e: &'a V, out: &mut Vec<&'a V>) {
     if e[0] == "and" {
         for c in &e.as_array().unwrap()[1..] {
             conjuncts(c, out);
@@ -62,7 +52,7 @@ impl Compiler<'_> {
                     };
                     out.push(format!(
                         "{}{cmp}{}",
-                        total(&self.entries(a)?),
+                        balanced_sum(&self.entries(a)?),
                         small(k).ok()?
                     ));
                 }
@@ -110,7 +100,7 @@ impl Compiler<'_> {
                                 incoming.extend_from_slice(units);
                             }
                         }
-                        let lhs = total(&outgoing);
+                        let lhs = balanced_sum(&outgoing);
                         if v == s
                             && let Some(q) = rest.first()
                         {
@@ -118,10 +108,10 @@ impl Compiler<'_> {
                             if q < 0 {
                                 out.push("0=1".into());
                             }
-                            out.push(format!("{lhs}={}+{q}", total(&incoming)));
+                            out.push(format!("{lhs}={}+{q}", balanced_sum(&incoming)));
                         } else {
                             let cmp = if v == s { ">=" } else { "=" };
-                            out.push(format!("{lhs}{cmp}{}", total(&incoming)));
+                            out.push(format!("{lhs}{cmp}{}", balanced_sum(&incoming)));
                         }
                     }
                 }
@@ -179,7 +169,9 @@ impl Layout {
                     bits.push(format!("b{i}"));
                     space.range(&format!("b{i}"), 0, 1);
                 }
-                space.tests.push(format!("{}={}", total(&bits), quotas[1]));
+                space
+                    .tests
+                    .push(format!("{}={}", balanced_sum(&bits), quotas[1]));
                 space.tests.push(format!("{}+{}={n}", quotas[0], quotas[1]));
             } else {
                 return None;
@@ -195,7 +187,9 @@ impl Layout {
                 // Rank zero skips this row. Positive ranks select an unused column.
                 space.range(&format!("r{i}"), 0, k as i64);
                 if i > 0 {
-                    space.tests.push(format!("r{i}+{}<={k}", total(&used)));
+                    space
+                        .tests
+                        .push(format!("r{i}+{}<={k}", balanced_sum(&used)));
                 }
                 used.push(format!("min(1,r{i})"));
             }

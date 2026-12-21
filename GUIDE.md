@@ -99,7 +99,7 @@ is a separate document for the compiler. An invalid question rejects the
 whole grid before output. Formula export declares the constructed problem
 and omits the counting plan.
 
-**Compiler compatibility.** Export targets the [Nietslov v1 grammar](https://github.com/Arithmology/Nietslov/blob/f4d4b9b/docs/api.md).
+**Compiler compatibility.** Export targets the [Nietslov v1 grammar](https://github.com/Arithmology/Nietslov/blob/7f2262a/docs/api.md).
 A question can ask for more information than the source needs. Keep the
 original problem to interpret the result. For instance, all eight questions
 over a finite collection of fractions can use the same complete image.
@@ -113,8 +113,13 @@ over a finite collection of fractions can use the same complete image.
 | `min`, `max` | Minimize or maximize the cost | Return the attaining assignment |
 | `all` | Sum one distinct power of two per assignment | Read the set bits in product order |
 
-Boolean and set problems reuse the conditional circuit. Each gate has a
-single value given its inputs, so it adds no multiplicity. Finite labels
+Boolean and set problems share repeated selectors and keep every free
+input. Each gate has one value given its inputs. Cardinalities, membership
+and flow balances can be declared directly. For counts, ranks among unused
+labels represent permutations and matchings, and a single coordinate
+represents each unordered vertex pair of a tree or acyclic digraph.
+These changes of coordinates are bijections. Listings and optimizer
+witnesses keep the source coordinates. Finite labels
 share integer codes across axes. Solution masks use the last axis as the
 fastest varying digit. The mask for the roots of $x^2=9$ over the enclosing
 range $-3$ through $3$ is 65. Bits 0 and 6 select $-3$ and $3$.
@@ -125,7 +130,12 @@ interval, including any infinite tail. A two-variable affine equation
 can use one period of its primitive direction. For rational questions
 the `image` goal returns distinct defined values. The equations retain
 partial operations and exclude poles. Weighted data are normalized to
-integer units before forming the statistical expressions.
+integer units before forming the statistical expressions. Large integer
+coefficients are written in base $10^{30}$. A large square equation with
+an integer right-hand side can use a rational image for counting because
+every rational root is integral. An unrestricted ratio image can return
+`cofinite` with exact `excluded` points. Its listing starts with
+`"rationals-except"`.
 
 Use `manifest_answer(&problem, &answer)` or `--answer` on a verified
 Nietslov **answer field**. Decoding returns a source value, a listing or
@@ -146,6 +156,45 @@ problema manifest examples/roots.json --answer answer.json
 # ["set",-3,3]
 ```
 
+**Several declarations for one question**
+
+Use `manifest_parts(&problem)` or `problema manifest FILE --parts` to
+export a complete ordered plan before discovery. Each JSONL line is a
+standalone v1 declaration. For a product in one rational coordinate,
+take the union of the factor images, removing duplicates. For finite
+products, fix a prefix and slice the next axis in source order. Add counts
+over disjoint pages or concatenate masks using the exact page lengths,
+including empty results. Pages target 64 mask bits or 16,384 primary
+assignments. A plan with no applicable split returns a single declaration.
+The original listing limit remains 4,096 positions. Finite splits are
+bounded to 64 pages and all split documents together to 2 MiB.
+
+Replay each certificate against its own declaration. Save the verified
+`{"manifest": ..., "answer": ...}` records in order, then use
+`manifest_parts_answer(&problem, &records)` or
+`problema manifest FILE --parts --answer records.jsonl`. The CLI accepts
+64 KiB per record and 4 MiB total. The decoder regenerates the plan and
+checks the records. It performs no proof verification. A missing, unknown
+or failed part leaves the question open. A complete run has a certificate
+per part, with a separate discovery budget per request.
+
+```sh
+set -eu
+echo '{"where":["values",["div",2,3],["div",4,6]],"ask":"unique"}' > q.json
+problema manifest q.json --parts > plan.jsonl
+while IFS= read -r m
+do
+  printf '%s\n' "$m" > part.json
+  nietslov manifest - < part.json > result.json
+  jq -n --slurpfile m part.json --slurpfile r result.json \
+    '{operation:"verify",manifest:$m[0],certificate:$r[0].certificate,verifier:"native"}' |
+    nietslov agent | jq -e '.result.valid and .result.binding == "against_input"' > /dev/null
+  jq -c --slurpfile m part.json '{manifest:$m[0],answer:.answer}' result.json
+done < plan.jsonl > records.jsonl
+problema manifest q.json --parts --answer records.jsonl
+# [2,3]
+```
+
 Every registered rational family provides a translation. For example,
 `problema manifest --family examples/polyroots.json` keeps the polynomial
 in the equation. The eight questions over each polynomial share its image.
@@ -154,7 +203,7 @@ such as operation tables or partition the domain into cells. The image
 projects away the auxiliary coordinates. Keep the original question for
 decoding and for checking the translation.
 
-Nietslov `d5ee36d` compiles all 4,069 questions in edition 21. To repeat the
+Nietslov `7f2262a` compiles all 4,069 questions in edition 21. To repeat the
 compiler check on the current register, run
 `NIETSLOV=/path/to/nietslov cargo test --test manifest`.
 A valid declaration can return `unknown`. Export rejects masks above

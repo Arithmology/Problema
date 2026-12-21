@@ -301,3 +301,28 @@ fn manifest_series_continues_across_grids() {
     cli(&["manifest", file, "--start", "1"], 1);
     cli(&[&args[..], &["2", "--family"]].concat(), 1);
 }
+
+#[test]
+fn ordered_manifest_parts_round_trip() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.json");
+    let records = dir.path().join("answers.jsonl");
+    fs::write(&input, r#"{"where":["values",2,4],"ask":"count"}"#).unwrap();
+    let f = input.to_str().unwrap();
+    let file = records.to_str().unwrap();
+    let out = String::from_utf8(cli(&["manifest", f, "--parts"], 0).stdout).unwrap();
+    let lines = out
+        .lines()
+        .zip(["2", "4"])
+        .map(|(line, x)| {
+            let doc: Value = serde_json::from_str(line).unwrap();
+            serde_json::json!({"manifest":doc,"answer":{"kind":"image","values":[x]}}).to_string()
+        })
+        .collect::<Vec<_>>();
+    fs::write(file, lines.join("\n")).unwrap();
+    let args = ["manifest", f, "--parts", "--answer", file];
+    assert_eq!(cli(&args, 0).stdout, b"2\n");
+    fs::write(file, &lines[0]).unwrap();
+    cli(&args, 1);
+    cli(&["manifest", f, "--parts", "--family"], 1);
+}

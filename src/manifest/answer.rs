@@ -37,7 +37,7 @@ pub fn manifest_answer(p: &V, a: &V) -> Result<V> {
         });
     }
     let s = space(p)?;
-    if !s.cells.is_empty() || !s.period.is_empty() || ask == "all" {
+    if s.uses_mask(ask) {
         ensure!(kind == "value", "expected a solution mask");
         let mask = natural(&a["value"])?;
         let axes = collect(s.axes.iter().map(|(_, d)| values(d)))?;
@@ -100,7 +100,7 @@ pub fn manifest_answer(p: &V, a: &V) -> Result<V> {
     row(&model, &s, &coords)
 }
 
-fn natural(v: &V) -> Result<Z> {
+pub(super) fn natural(v: &V) -> Result<Z> {
     let n = string(v)?.parse::<Z>()?;
     ensure!(!n.is_negative(), "expected nonnegative integer");
     Ok(n)

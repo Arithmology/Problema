@@ -281,3 +281,124 @@ fn series_requires_unambiguous_parameters_and_safe_endpoints() {
     template["parameters"]["m"] = json!([1]);
     assert!(family::series(&template, "one", 1, 1).is_err());
 }
+
+#[test]
+fn mask_parts_reassemble_in_original_order_and_fail_closed() {
+    use problema::{manifest_parts, manifest_parts_answer};
+    let p =
+        json!({"domains":{"a":["left","right"],"x":{"range":[-40,24]}},"where":true,"ask":"all"});
+    let docs = manifest_parts(&p).unwrap();
+    assert_eq!(docs.len(), 4);
+    let mut rows: Vec<_> = docs
+        .iter()
+        .zip([u64::MAX, 1, u64::MAX, 1])
+        .map(|(m, n)| json!({"manifest":m,"answer":{"kind":"value","value":n.to_string()}}))
+        .collect();
+    let result = manifest_parts_answer(&p, &rows).unwrap();
+    assert_eq!(result.as_array().unwrap().len(), 130);
+    assert_eq!(result[64], json!({"a":"left","x":24}));
+    assert_eq!(result[65], json!({"a":"right","x":-40}));
+    assert!(manifest_parts_answer(&p, &rows[..3]).is_err());
+    rows.swap(1, 2);
+    assert!(manifest_parts_answer(&p, &rows).is_err());
+    rows.swap(1, 2);
+    rows[1]["answer"]["value"] = json!("2");
+    assert!(manifest_parts_answer(&p, &rows).is_err());
+    rows[1]["answer"] = Value::Null;
+    assert!(manifest_parts_answer(&p, &rows).is_err());
+}
+
+#[test]
+fn image_parts_use_set_union_and_respect_undefined_values() {
+    use problema::{manifest_parts, manifest_parts_answer};
+    let p = json!({"where":["values",["div",0,0],["div",2,3],["div",4,6]],"ask":"unique"});
+    let docs = manifest_parts(&p).unwrap();
+    assert_eq!(docs.len(), 2);
+    let records: Vec<_> = docs
+        .iter()
+        .map(|m| json!({"manifest":m,"answer":{"kind":"image","values":["2/3"]}}))
+        .collect();
+    assert_eq!(manifest_parts_answer(&p, &records).unwrap(), json!([2, 3]));
+    assert!(manifest_parts_answer(&p, &[records.clone(), records.clone()].concat()).is_err());
+}
+
+#[test]
+fn disjoint_count_parts_and_unrestricted_singletons() {
+    use problema::{manifest_parts, manifest_parts_answer};
+    let names = (0..15).map(|i| format!("x{i}")).collect::<Vec<_>>();
+    let p = json!({"booleans":names,"where":true,"ask":"count"});
+    let docs = manifest_parts(&p).unwrap();
+    assert_eq!(docs.len(), 2);
+    assert_eq!(docs[0]["unknowns"]["b0"], "0..0");
+    assert_eq!(docs[1]["unknowns"]["b0"], "1..1");
+    let mut records: Vec<_> = docs
+        .iter()
+        .zip([16384, 16384])
+        .map(|(m, n)| json!({"manifest":m,"answer":{"kind":"count","count":n.to_string()}}))
+        .collect();
+    assert_eq!(manifest_parts_answer(&p, &records).unwrap(), 32768);
+    records[0]["answer"]["count"] = json!("-1");
+    assert!(manifest_parts_answer(&p, &records).is_err());
+    let p = json!({"where":["ratios",["eq",["div",["var","x"],["var","x"]],1]],"ask":"all"});
+    assert_eq!(manifest_parts(&p).unwrap(), [manifest(&p).unwrap()]);
+    let outside = json!({"kind":"cofinite","excluded":["0"]});
+    assert_eq!(
+        manifest_answer(&p, &outside).unwrap(),
+        json!(["rationals-except", [0, 1]])
+    );
+}
+
+#[test]
+fn preserve_free_inputs_and_exact_numerical_domains() {
+    let p = json!({"booleans":["x","y"],"where":["or",["var","x"],true],"ask":"count"});
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["unknowns"], json!({"b0":"0..1","b1":"0..1"}));
+    assert_eq!(d["constraints"], json!(["1=1"]));
+    let p = json!({"where":["square",12345678],"ask":"count"});
+    assert_eq!(
+        manifest(&p).unwrap()["constraints"],
+        json!(["x^2=12345678"])
+    );
+    let p = json!({"domains":{"a":{"range":[-5000,2000]}},"where":true,"ask":"count"});
+    assert_eq!(manifest(&p).unwrap()["constraints"], json!(["x+y=7000"]));
+    let p = json!({"integers":["t"],"where":["and",["ge",["var","t"],-5],["le",["var","t"],5],["eq",["mod",["var","t"],3],1]],"ask":"count"});
+    assert_eq!(
+        manifest(&p).unwrap()["unknowns"]["t"],
+        json!([-5, -2, 1, 4])
+    );
+}
+
+#[test]
+fn graph_and_relation_bijections_apply_only_to_counts() {
+    let mut p = json!({"sets":{"universes":{"V":[0,1,2]},"variables":[["r","V","V"]]},"where":["acyclic",["var","r"]],"ask":"count"});
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["unknowns"].as_object().unwrap().len(), 3);
+    assert_eq!(d["constraints"], json!(["(e0v1+e1v2-e0v2)^2<9"]));
+    p["where"] = json!(["tree", ["var", "r"]]);
+    let tree = manifest(&p).unwrap();
+    assert_eq!(tree["constraints"].as_array().unwrap().len(), 4);
+    p["where"] = json!(["arrange", ["var", "r"], 1, 1, 1]);
+    let ranks = manifest(&p).unwrap();
+    assert_eq!(
+        ranks["unknowns"],
+        json!({"r0":"0..2","r1":"0..1","r2":"0..0"})
+    );
+    p["where"] = json!(["matching", ["var", "r"]]);
+    let matching = manifest(&p).unwrap();
+    assert_eq!(matching["constraints"][1], "r2+min(1,r0)+min(1,r1)<=3");
+    p["ask"] = json!("one");
+    let ordinary = manifest(&p).unwrap();
+    assert!(ordinary["unknowns"].get("r0").is_none());
+    assert_eq!(ordinary["unknowns"]["b8"], "0..1");
+}
+
+#[test]
+fn integer_flow_keeps_unit_prefixes_and_vertex_balances() {
+    let p = json!({"sets":{"universes":{"V":[1,2,3],"E":["a","b"],"U":[1,2]},"variables":[["f","E","U"]]},
+        "where":["flow",["var","f"],["arcs","E","V",["pair",1,2],["pair",2,3]],1,3,1],"ask":"count"});
+    let d = manifest(&p).unwrap();
+    assert_eq!(
+        d["constraints"],
+        json!(["b1<=b0", "b3<=b2", "b0+b1=0+1", "b2+b3=b0+b1"])
+    );
+}

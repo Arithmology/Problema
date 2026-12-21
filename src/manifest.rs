@@ -5,6 +5,8 @@ use super::*;
 use model::Model;
 mod answer;
 mod integer;
+mod parts;
+pub use parts::{manifest_parts, manifest_parts_answer};
 mod rational;
 
 pub use answer::manifest_answer;
@@ -81,10 +83,14 @@ impl Space {
         self.axes.push((name.into(), domain));
     }
 
+    fn uses_mask(&self, ask: &str) -> bool {
+        ask == "all" || !self.cells.is_empty() || !self.period.is_empty()
+    }
+
     fn document(&self, ask: &str) -> Result<V> {
         let mut unknowns = j!({});
         let mut tests = vec![];
-        let mask = ask == "all" || !self.cells.is_empty() || !self.period.is_empty();
+        let mask = self.uses_mask(ask);
         let pair = ask == "unique" && !mask;
         for prefix in if pair { &["l", "r"][..] } else { &[""][..] } {
             for (name, domain) in &self.axes {
@@ -177,6 +183,15 @@ fn values(domain: &V) -> Result<Vec<i64>> {
     }
 }
 
+// Limit the depth of left-associated additions without changing terms.
+pub(crate) fn balanced_sum(xs: &[String]) -> String {
+    if xs.len() <= 8 {
+        return sum(xs.to_vec());
+    }
+    let (a, b) = xs.split_at(xs.len() / 2);
+    format!("({})+({})", balanced_sum(a), balanced_sum(b))
+}
+
 pub(crate) fn sum(terms: Vec<String>) -> String {
     if terms.is_empty() {
         "0".into()
@@ -251,7 +266,10 @@ impl Symbols {
             return Ok(self.name(string(x)?));
         }
         let xs = collect(args.iter().map(|x| self.term(x)))?;
-        let (a, b) = (&xs[0], xs.get(1).map_or("", String::as_str));
+        let (a, b) = (
+            xs.first().context("missing manifest operand")?,
+            xs.get(1).map_or("", String::as_str),
+        );
         Ok(match op {
             "add" => format!("({})", xs.join("+")),
             "mul" => format!("({})", xs.join("*")),
