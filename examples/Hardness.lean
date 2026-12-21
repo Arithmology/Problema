@@ -323,6 +323,20 @@ theorem fix_spec (t : Tree (Option V) I) (b : Bool) (f : I → J) :
       simp only [fixBit,leaves,depth,run,extend,el,er]
       exact ⟨by omega,by omega,fun a => by by_cases h : a v = true <;> simp [h]⟩
 
+-- Along one run, agreeing on the queried positions forces the same answer.
+private theorem path (t : Tree V I) (a : V → Bool) : ∃ qs : List V,
+    qs.length ≤ t.depth ∧ ∀ b : V → Bool, (∀ v ∈ qs, b v = a v) → t.run b = t.run a := by
+  induction t with
+  | leaf => exact ⟨[],Nat.le_refl _,fun _ _ => rfl⟩
+  | ask v l r hl hr =>
+    cases h : a v
+    · obtain ⟨qs,len,ok⟩ := hl
+      refine ⟨v :: qs,by simp [depth]; omega,fun b hb => ?_⟩
+      simp [run,h,hb v (by simp),ok b (fun w hw => hb w (by simp [hw]))]
+    · obtain ⟨qs,len,ok⟩ := hr
+      refine ⟨v :: qs,by simp [depth]; omega,fun b hb => ?_⟩
+      simp [run,h,hb v (by simp),ok b (fun w hw => hb w (by simp [hw]))]
+
 end Tree
 open Tree
 
@@ -883,20 +897,6 @@ theorem hints (b r : Nat) : Exact (possible (b+r) (2^b)) id (2^r-1) := by
 
 end Discovery
 
--- Along one run, agreeing on the queried positions forces the same answer.
-private theorem path (t : Tree V I) (a : V → Bool) : ∃ qs : List V,
-    qs.length ≤ t.depth ∧ ∀ b : V → Bool, (∀ v ∈ qs, b v = a v) → t.run b = t.run a := by
-  induction t with
-  | leaf => exact ⟨[],Nat.le_refl _,fun _ _ => rfl⟩
-  | ask v l r hl hr =>
-    cases h : a v
-    · obtain ⟨qs,len,ok⟩ := hl
-      refine ⟨v :: qs,by simp [depth]; omega,fun b hb => ?_⟩
-      simp [run,h,hb v (by simp),ok b (fun w hw => hb w (by simp [hw]))]
-    · obtain ⟨qs,len,ok⟩ := hr
-      refine ⟨v :: qs,by simp [depth]; omega,fun b hb => ?_⟩
-      simp [run,h,hb v (by simp),ok b (fun w hw => hb w (by simp [hw]))]
-
 private theorem positions (d : Nat) : ∃ vs : List (Bits d), vs.Nodup ∧ vs.length = d := by
   induction d with
   | zero => exact ⟨[],by simp⟩
@@ -1092,6 +1092,286 @@ theorem selections : Certified (selectWidth false) 8 ∧ Certified (selectWidth 
   exact ⟨⟨k,ok,best⟩,ok,best⟩
 
 end Words
+
+namespace Verification
+
+-- A message selects a tree from a fixed menu. All messages must be safe,
+-- including on false claims. Charge the worst depth, including rejections.
+def Verifies (p : (V → Bool) → Prop) (menu : Tree V Bool → Prop) (q : Nat) :=
+  (∀ t, menu t → t.depth ≤ q) ∧ ∀ a, p a ↔ ∃ t, menu t ∧ t.run a = true
+
+def Checkable (p : (V → Bool) → Prop) (q : Nat) := ∃ menu, Verifies p menu q
+
+def Forces (p : (V → Bool) → Prop) (a : V → Bool) (xs : List V) :=
+  ∀ b : V → Bool, (∀ i ∈ xs, b i = a i) → p b
+
+private theorem matchBits (a : V → Bool) (xs : List V) :
+    ∃ t : Tree V Bool, t.depth = xs.length ∧
+      ∀ b, t.run b = true ↔ ∀ i ∈ xs, b i = a i := by
+  induction xs with
+  | nil => exact ⟨.leaf true,by simp [depth,run]⟩
+  | cons i xs ih =>
+    obtain ⟨t,d,h⟩ := ih
+    cases e : a i
+    · refine ⟨.ask i t (.leaf false),by simp [depth,d],fun b => ?_⟩
+      cases w : b i <;> simp [run,w,e,h]
+    · refine ⟨.ask i (.leaf false) t,by simp [depth,d],fun b => ?_⟩
+      cases w : b i <;> simp [run,w,e,h]
+
+-- With unrestricted evidence the exact cost is certificate complexity.
+-- One accepting path forces the claim. Conversely admit all sound pattern tests.
+theorem checkable_iff (p : (V → Bool) → Prop) (q : Nat) :
+    Checkable p q ↔ ∀ a, p a → ∃ xs, xs.length ≤ q ∧ Forces p a xs := by
+  constructor
+  · rintro ⟨menu,bound,ok⟩ a ha
+    obtain ⟨t,m,h⟩ := (ok a).mp ha
+    obtain ⟨xs,d,agree⟩ := path t a
+    exact ⟨xs,Nat.le_trans d (bound t m),fun b hb => (ok b).mpr ⟨t,m,(agree b hb).trans h⟩⟩
+  · intro cover
+    refine ⟨fun t => t.depth ≤ q ∧ ∀ b, t.run b = true → p b,fun _ h => h.1,fun a => ?_⟩
+    constructor
+    · intro ha
+      obtain ⟨xs,d,h⟩ := cover a ha
+      obtain ⟨t,len,ok⟩ := matchBits a xs
+      exact ⟨t,⟨len ▸ d,fun b hb => h b ((ok b).mp hb)⟩,(ok a).mpr fun _ _ => rfl⟩
+    · rintro ⟨_,m,h⟩
+      exact m.2 a h
+
+-- With at most k distinct messages, use a list as the menu.
+def Bounded (p : (V → Bool) → Prop) (k q : Nat) :=
+  ∃ ts : List (Tree V Bool), ts.length ≤ k ∧ Verifies p (· ∈ ts) q
+
+-- Follow all rejection paths on the same input.
+private theorem paths (a : V → Bool) (ts : List (Tree V Bool)) (q : Nat)
+    (bound : ∀ t ∈ ts, t.depth ≤ q) :
+    ∃ xs : List V, xs.length ≤ ts.length * q ∧ ∀ t ∈ ts, ∀ b : V → Bool,
+      (∀ i ∈ xs, b i = a i) → t.run b = t.run a := by
+  induction ts with
+  | nil => exact ⟨[],by simp⟩
+  | cons t ts ih =>
+    rw [List.forall_mem_cons] at bound
+    obtain ⟨xs,d,h⟩ := path t a
+    obtain ⟨ys,e,g⟩ := ih bound.2
+    refine ⟨xs ++ ys,?_,fun u m b hb => ?_⟩
+    · simp only [List.length_append,List.length_cons,Nat.succ_mul]
+      have := bound.1
+      omega
+    · rcases List.mem_cons.mp m with rfl|m
+      · exact h b fun i hi => hb i (List.mem_append_left _ hi)
+      · exact g u m b fun i hi => hb i (List.mem_append_right _ hi)
+
+-- A failed proof does not refute p. The paths of all k failures do.
+theorem Bounded.refute {p : (V → Bool) → Prop} {k q : Nat} (h : Bounded p k q) :
+    Checkable (fun a => ¬ p a) (k * q) := by
+  obtain ⟨ts,size,bd,ok⟩ := h
+  apply (checkable_iff ..).mpr
+  intro a ha
+  obtain ⟨xs,d,agree⟩ := paths a ts q bd
+  refine ⟨xs,Nat.le_trans d (Nat.mul_le_mul_right q size),fun b hb yes => ?_⟩
+  obtain ⟨t,m,w⟩ := (ok b).mp yes
+  exact ha ((ok a).mpr ⟨t,m,(agree t m b hb).symm.trans w⟩)
+
+private theorem scan (xs : List V) :
+    ∃ t : Tree V Bool, t.depth ≤ xs.length ∧ ∀ a, t.run a = true ↔ ∃ i ∈ xs, a i = true := by
+  induction xs with
+  | nil => exact ⟨.leaf false,by simp [run,depth]⟩
+  | cons i xs ih =>
+    obtain ⟨t,d,h⟩ := ih
+    refine ⟨.ask i t (.leaf true),by simp [depth,d],fun a => ?_⟩
+    cases e : a i <;> simp [run,e,h,or_and_right,exists_or]
+
+private theorem groups (k q : Nat) (xs : List V) (size : xs.length ≤ k * q) :
+    Bounded (fun a => ∃ i ∈ xs, a i = true) k q := by
+  induction k generalizing xs with
+  | zero => simp at size; subst xs; exact ⟨[],by simp [Verifies]⟩
+  | succ k ih =>
+    obtain ⟨t,d,ok⟩ := scan (xs.take q)
+    obtain ⟨ts,len,bd,rest⟩ := ih (xs.drop q) (by
+      rw [Nat.succ_mul] at size
+      rw [List.length_drop]; omega)
+    refine ⟨t :: ts,by simpa using len,?_,fun a => ?_⟩
+    · rw [List.length_take] at d
+      exact List.forall_mem_cons.mpr ⟨Nat.le_trans d (Nat.min_le_left ..),bd⟩
+    · simp only [List.mem_cons,or_and_right,exists_or,exists_eq_left,ok,← rest]
+      conv => lhs; rw [← List.take_append_drop q xs]
+      simp only [List.mem_append,or_and_right,exists_or]
+
+-- Tie the table to the original question, including an empty feasible set.
+theorem allowed {d : Nat} (a : Labels d → Bool) :
+    (Ask.one (Words.accepts (fun i => a i = false))).coherent ↔ ∃ i, a i = true := by
+  constructor
+  · rintro ⟨x,h⟩
+    apply Classical.byContradiction
+    intro no
+    exact (maximal d).1 ⟨x,fun i => h i (by simp at no; exact no i)⟩
+  · rintro ⟨i,hi⟩
+    exact ⟨Words.bits d i,(Words.observes _ i).mpr (by simp [hi])⟩
+
+-- Even unrestricted evidence of absence must rule out every singleton.
+theorem noWord (d : Nat) :
+    Exact (Checkable (fun a : Labels d → Bool => ¬ ∃ i, a i = true)) id (2^d) := by
+  obtain ⟨all,nd,len,mem⟩ := Words.labels d
+  refine minimum ⟨_,(checkable_iff ..).mpr ?_,rfl⟩ ?_
+  · intro a ha
+    exact ⟨all,Nat.le_of_eq len,fun b hb ⟨i,h⟩ => ha ⟨i,(hb i (mem i)).symm.trans h⟩⟩
+  · intro q h
+    obtain ⟨xs,size,ok⟩ := (checkable_iff ..).mp h (fun _ => false) (by simp)
+    have sub : all ⊆ xs := by
+      classical
+      intro i _
+      apply Classical.byContradiction
+      intro miss
+      exact ok (fun j => decide (j = i))
+        (fun j hj => by simp [show j ≠ i from fun eq => miss (eq ▸ hj)]) ⟨i,by simp⟩
+    rw [← len]
+    exact Nat.le_trans (nd.length_le_of_subset sub) size
+
+theorem someWord (d k q : Nat) :
+    Bounded (fun a : Labels d → Bool => ∃ i, a i = true) k q ↔ 2^d ≤ k * q := by
+  refine ⟨fun h => (noWord d).bound h.refute,fun enough => ?_⟩
+  obtain ⟨all,_,len,mem⟩ := Words.labels d
+  simpa [mem] using groups k q all (len ▸ enough)
+
+-- Each occurrence has its own switch. A gate returns c if either child
+-- returns c (true for OR, false for AND).
+inductive ReadOnce : Type → Type 1 where
+  | input : ReadOnce Unit
+  | gate {L R : Type} (c : Bool) (x : ReadOnce L) (y : ReadOnce R) : ReadOnce (L ⊕ R)
+
+namespace ReadOnce
+
+def eval : {I : Type} → ReadOnce I → (I → Bool) → Bool
+  | _, .input, a => a ()
+  | _, .gate c x y, a => if x.eval (a ∘ Sum.inl) = c then c else y.eval (a ∘ Sum.inr)
+
+def cost : {I : Type} → ReadOnce I → Bool → Nat
+  | _, .input, _ => 1
+  | _, .gate c x y, b =>
+    if c = b then max (x.cost b) (y.cost b) else x.cost b + y.cost b
+
+private theorem gate_iff (c b : Bool) (x : ReadOnce I) (y : ReadOnce J) (a : I ⊕ J → Bool) :
+    (gate c x y).eval a = b ↔
+      if c = b then x.eval (a ∘ Sum.inl) = b ∨ y.eval (a ∘ Sum.inr) = b
+      else x.eval (a ∘ Sum.inl) = b ∧ y.eval (a ∘ Sum.inr) = b := by
+  rw [eval]
+  cases c <;> cases b <;> cases x.eval (a ∘ Sum.inl) <;> simp
+
+private theorem showBits (f : ReadOnce V) (b : Bool) (a : V → Bool) (h : f.eval a = b) :
+    ∃ xs : List V, xs.length ≤ f.cost b ∧ Forces (fun v => f.eval v = b) a xs := by
+  induction f with
+  | input => exact ⟨[()],Nat.le_refl _,fun v hv => (hv () (by simp)).trans h⟩
+  | gate c x y left right =>
+    rw [gate_iff] at h
+    rw [cost]
+    split at h
+    · rename_i e
+      rw [ite_eq_left e]
+      rcases h with l|r
+      · obtain ⟨xs,d,ok⟩ := left _ l
+        refine ⟨xs.map Sum.inl,by simp; omega,fun v hv => (gate_iff ..).mpr ?_⟩
+        rw [ite_eq_left e]
+        exact .inl (ok _ fun i m => hv _ (List.mem_map_of_mem m))
+      · obtain ⟨ys,d,ok⟩ := right _ r
+        refine ⟨ys.map Sum.inr,by simp; omega,fun v hv => (gate_iff ..).mpr ?_⟩
+        rw [ite_eq_left e]
+        exact .inr (ok _ fun i m => hv _ (List.mem_map_of_mem m))
+    · rename_i e
+      obtain ⟨xs,d,s⟩ := left _ h.1
+      obtain ⟨ys,j,t⟩ := right _ h.2
+      refine ⟨xs.map Sum.inl ++ ys.map Sum.inr,by simp [e]; omega,fun v hv => (gate_iff ..).mpr ?_⟩
+      rw [ite_eq_right e]
+      exact ⟨s _ fun i m => hv _ (List.mem_append_left _ (List.mem_map_of_mem m)),
+        t _ fun i m => hv _ (List.mem_append_right _ (List.mem_map_of_mem m))⟩
+
+private theorem splitBits (xs : List (I ⊕ J)) :
+    (xs.filterMap Sum.getLeft?).length + (xs.filterMap Sum.getRight?).length = xs.length := by
+  induction xs with
+  | nil => rfl
+  | cons v xs ih => cases v <;> simp [List.filterMap_cons,Sum.getLeft?,Sum.getRight?] <;> omega
+
+-- On a worst input, either isolate a more expensive child with a neutral
+-- sibling, or force the checker to settle both independent children.
+private theorem worstInput (f : ReadOnce V) (b : Bool) :
+    ∃ a : V → Bool, f.eval a = b ∧
+      ∀ xs, Forces (fun v => f.eval v = b) a xs → f.cost b ≤ xs.length := by
+  induction f generalizing b with
+  | input =>
+    refine ⟨fun _ => b,rfl,fun xs h => ?_⟩
+    cases xs with
+    | nil => have := h (fun _ => !b) (by simp); simp [eval] at this
+    | cons => simp [cost]
+  | @gate L R c x y left right =>
+    obtain ⟨a,ha,hl⟩ := left b
+    obtain ⟨d,hd,hr⟩ := right b
+    have parts (u : L → Bool) (v : R → Bool) (xs : List (L ⊕ R))
+        (h : Forces (fun w => (gate c x y).eval w = b) (Sum.elim u v) xs) :
+        ((c = b → y.eval v ≠ b) → Forces (fun w => x.eval w = b) u (xs.filterMap Sum.getLeft?)) ∧
+        ((c = b → x.eval u ≠ b) → Forces (fun w => y.eval w = b) v (xs.filterMap Sum.getRight?)) := by
+      constructor
+      · intro diff w hw
+        have e := (gate_iff ..).mp (h (Sum.elim w v) (by
+          rintro (i|j) m
+          · exact hw _ (List.mem_filterMap.mpr ⟨_,m,rfl⟩)
+          · rfl))
+        split at e
+        · exact e.resolve_right (diff (by assumption))
+        · exact e.1
+      · intro diff w hw
+        have e := (gate_iff ..).mp (h (Sum.elim u w) (by
+          rintro (i|j) m
+          · rfl
+          · exact hw _ (List.mem_filterMap.mpr ⟨_,m,rfl⟩)))
+        split at e
+        · exact e.resolve_left (diff (by assumption))
+        · exact e.2
+    by_cases same : c = b
+    · by_cases big : y.cost b ≤ x.cost b
+      · obtain ⟨v,hv,_⟩ := right (!b)
+        refine ⟨Sum.elim a v,(gate_iff ..).mpr (by rw [ite_eq_left same]; exact .inl ha),fun xs h => ?_⟩
+        have lower := hl _ ((parts a v xs h).1 (fun _ => by simp [hv]))
+        have := splitBits xs
+        rw [cost,ite_eq_left same]; omega
+      · obtain ⟨u,hu,_⟩ := left (!b)
+        refine ⟨Sum.elim u d,(gate_iff ..).mpr (by rw [ite_eq_left same]; exact .inr hd),fun xs h => ?_⟩
+        have lower := hr _ ((parts u d xs h).2 (fun _ => by simp [hu]))
+        have := splitBits xs
+        rw [cost,ite_eq_left same]; omega
+    · refine ⟨Sum.elim a d,(gate_iff ..).mpr (by rw [ite_eq_right same]; exact ⟨ha,hd⟩),fun xs h => ?_⟩
+      obtain ⟨l,r⟩ := parts a d xs h
+      rw [cost,ite_eq_right same,← splitBits xs]
+      exact Nat.add_le_add (hl _ (l (fun e => (same e).elim)))
+        (hr _ (r (fun e => (same e).elim)))
+
+theorem optimal (f : ReadOnce V) (b : Bool) :
+    Exact (Checkable (fun a => f.eval a = b)) id (f.cost b) := by
+  refine minimum ⟨_,(checkable_iff ..).mpr (showBits f b),rfl⟩ ?_
+  intro q h
+  obtain ⟨a,ha,lb⟩ := worstInput f b
+  obtain ⟨xs,d,ok⟩ := (checkable_iff ..).mp h a ha
+  exact Nat.le_trans (lb xs ok) d
+
+-- Substitute six independent copies at each level.
+-- true selects A, false selects B. Every gate joins disjoint inputs.
+def switches (a : Bool) : Nat → Σ I, ReadOnce I
+  | 0 => ⟨Unit,input⟩
+  | n+1 =>
+    let x := (switches a n).2
+    if a then ⟨_,gate false x (gate true x (gate true x (gate true x (gate true x x))))⟩
+    else ⟨_,gate true (gate false x x) (gate false (gate true x x) (gate true x x))⟩
+
+theorem separation (a b : Bool) (n : Nat) :
+    Exact (Checkable (fun v => (switches a n).2.eval v = b)) id
+      ((if b then 2 else if a then 5 else 3)^n) := by
+  suffices (switches a n).2.cost b = (if b then 2 else if a then 5 else 3)^n by
+    rw [← this]; exact optimal _ _
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [switches,Nat.pow_succ]
+    cases a <;> cases b <;> simp [cost] at ih ⊢ <;> omega
+
+end ReadOnce
+end Verification
 
 end Cases
 

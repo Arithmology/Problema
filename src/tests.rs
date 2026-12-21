@@ -187,6 +187,38 @@ theorem runCheck :
     ¬ Finds 2 t (fun _ => false) ∧ ¬ Finds 0 (.leaf false) id := by
   simp [Finds,readsUsed,Tree.run]
 
+open Hardness.Cases.Verification
+theorem verificationCheck (d k q : Nat) :
+    ((∃ ts : List (Tree (Labels d) Bool), ts.length ≤ k ∧
+      (∀ t ∈ ts, t.depth ≤ q) ∧ ∀ a, (Ask.one (accepts (fun i => a i = false))).coherent ↔
+        ∃ t ∈ ts, t.run a = true) ↔ 2^d ≤ k * q) ∧
+    Exact (Checkable (fun a : Labels d → Bool =>
+      Coverage (accepts (fun i => a i = false)) none)) id (2^d) := by
+  constructor
+  · simpa only [Bounded,Verifies,allowed] using someWord d k q
+  · have eq : (fun a : Labels d → Bool => Coverage (accepts (fun i => a i = false)) none) =
+        (fun a => ¬ ∃ i, a i = true) := funext fun a => propext (not_congr (allowed a))
+    rw [eq]
+    exact noWord d
+
+theorem messageCheck :
+    let p := fun d (a : Labels d → Bool) => ∃ i, a i = true
+    ¬ Bounded (p 0) 1 0 ∧ Bounded (p 0) 1 1 ∧ ¬ Bounded (p 3) 0 8 ∧
+    ¬ Bounded (p 100) (2^96) 15 ∧ Bounded (p 100) (2^96) 16 ∧
+    ¬ Verifies (p 0) (· ∈ [.leaf true, .ask () (.leaf false) (.leaf true)]) 1 := by
+  dsimp only
+  simp only [someWord]
+  refine ⟨by decide,by decide,by decide,by decide,by decide,fun h => ?_⟩
+  have bad := (h.2 (fun _ => false)).mpr ⟨.leaf true,by simp,rfl⟩
+  simp at bad
+
+theorem switchCheck (d : Nat) :
+    let verify := fun a b => Checkable (fun v => (ReadOnce.switches a d).2.eval v = b)
+    Exact (verify true true) id (2^d) ∧ Exact (verify false true) id (2^d) ∧
+    Exact (verify true false) id (5^d) ∧ Exact (verify false false) id (3^d) :=
+  ⟨ReadOnce.separation true true d, ReadOnce.separation false true d,
+    ReadOnce.separation true false d, ReadOnce.separation false false d⟩
+
 #guard Collatz.run 127 6 == 1457
 theorem descentCheck (m window cutoff : Nat) (color : Nat → Fin m) (rank : Nat → Nat)
     (mono : ∀ x y, cutoff ≤ x → x ≤ y → color x = color y → rank x ≤ rank y) (start : Nat) :
@@ -225,6 +257,11 @@ theorem observationLimits :
         "discoveryCheck",
         "hintCheck",
         "runCheck",
+        "verificationCheck",
+        "messageCheck",
+        "switchCheck",
+        "Hardness.Cases.Verification.checkable_iff",
+        "Hardness.Cases.Verification.Bounded.refute",
         "descentCheck",
         "Hardness.Cases.Words.Discovery.finds_iff",
         "Hardness.Cases.Words.Discovery.missed",

@@ -492,6 +492,44 @@ questions to 15. With 100 bits it falls to zero. This measures access to
 the bans. It gives no lower bound for discovering a mathematical proof
 from a fully visible statement.
 
+### How hard is it to verify a claim?
+
+Fix the claim, the allowed inputs and the cost of each observation.
+In [Verification](examples/Hardness.lean), every assignment is allowed.
+An untrusted message selects a deterministic tree from a fixed menu.
+For a true claim at least one message must succeed. For a false claim
+the checker must reject **every** message. The budget bounds the depth
+of every tree, including rejection paths.
+
+On each true input, find the smallest set of observations that forces
+the claim to hold on every agreeing input. With unrestricted messages,
+the largest such minimum is the exact worst-case cost. An accepting path
+supplies those observations. Conversely a tree can check the values of
+a proposed forcing pattern. This counts input reads only. The finite
+examples charge nothing for preparing the menu or reading the message.
+
+For the word example, admit even the table with every word banned.
+With at most $k$ distinct messages, verifying that **some** word is
+allowed takes at most $q$ reads exactly when $kq \ge 2^d$. At width 100,
+96 bits of evidence give a minimum of 16 reads. The free final guess
+in discovery must now be checked. Verifying that **no** word is allowed
+requires all $2^d$ reads even with unrestricted messages. A single
+unread word might be allowed.
+
+The two switch rules below use six independent inputs each.
+
+| Rule | Verify on | Verify off |
+|---|---:|---:|
+| A. $a \land (b \lor c \lor d \lor e \lor f)$ | 2 | 5 |
+| B. $(a \land b) \lor ((c \lor d) \land (e \lor f))$ | 2 | 3 |
+
+These are worst-case reads with unrestricted evidence. For A, if $a$
+is on and the rest are off, all five other switches must be checked.
+For B, exhibit one off switch from the first pair and one whole off
+pair from the last two. Replace every input by a fresh copy of the same
+rule. At $n$ levels both on claims cost $2^n$, while the off claims cost
+$5^n$ and $3^n$. The proof uses disjoint inputs at every gate.
+
 ### Can a whole proof method fail?
 
 For [Collatz descent](#collatz-descent), split the positive integers into
