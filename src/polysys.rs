@@ -8,13 +8,13 @@ pub(crate) const OPERATORS: &[&str] =
     &["polysys", "triangular", "monic", "zeros", "sparse", "term"];
 
 type Poly<T> = Vec<(T, Vec<u32>)>;
-struct System<T> {
-    rows: Vec<Vec<Poly<T>>>,
-    zeros: Vec<Poly<T>>,
-    image: Poly<T>,
+pub(crate) struct System<T> {
+    pub(crate) rows: Vec<Vec<Poly<T>>>,
+    pub(crate) zeros: Vec<Poly<T>>,
+    pub(crate) image: Poly<T>,
 }
 
-fn parse<T>(e: &V, mut scalar: impl FnMut(&V) -> Result<T>) -> Result<System<T>> {
+pub(crate) fn parse<T>(e: &V, mut scalar: impl FnMut(&V) -> Result<T>) -> Result<System<T>> {
     let ("polysys", [triangle, constraints, image]) = op(e)? else {
         bail!("expected a triangular system, constraints and image")
     };

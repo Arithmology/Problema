@@ -110,7 +110,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     Ok(format!("(Solid.reading [{}])", queries.join(", ")))
 }
 
-enum Shape {
+pub(crate) enum Shape {
     Block(Box<[Fraction; 6]>),
     Union(Box<Self>, Box<Self>),
     Intersection(Box<Self>, Box<Self>),
@@ -118,7 +118,7 @@ enum Shape {
 }
 
 impl Shape {
-    fn build(e: &V, cuts: &mut [Vec<Fraction>; 3]) -> Result<Option<Self>> {
+    pub(crate) fn build(e: &V, cuts: &mut [Vec<Fraction>; 3]) -> Result<Option<Self>> {
         let (tag, args) = op(e)?;
         let result = match (tag, args) {
             ("box", [_, _, _, _, _, _]) => {
@@ -154,7 +154,7 @@ impl Shape {
         Ok(Some(result))
     }
 
-    fn contains(&self, p: [&Fraction; 3]) -> bool {
+    pub(crate) fn contains(&self, p: [&Fraction; 3]) -> bool {
         match self {
             Self::Block(b) => (0..3).all(|i| &b[i] <= p[i] && p[i] < &b[i + 3]),
             Self::Union(s, t) => s.contains(p) || t.contains(p),

@@ -22,7 +22,7 @@ pub(crate) const OPERATORS: &[&str] = &[
     "lift",
 ];
 
-fn labels(v: &V, name: &str, n: usize, limit: usize) -> Result<Vec<usize>> {
+pub(crate) fn labels(v: &V, name: &str, n: usize, limit: usize) -> Result<Vec<usize>> {
     let (tag, xs) = op(v)?;
     ensure!(tag == name && xs.len() <= limit, "invalid field label list");
     collect(xs.iter().map(|x| {
@@ -32,14 +32,14 @@ fn labels(v: &V, name: &str, n: usize, limit: usize) -> Result<Vec<usize>> {
     }))
 }
 
-struct Table {
-    n: usize,
+pub(crate) struct Table {
+    pub(crate) n: usize,
     plus: Vec<usize>,
     times: Vec<usize>,
 }
 
 impl Table {
-    fn parse(v: &V) -> Result<Self> {
+    pub(crate) fn parse(v: &V) -> Result<Self> {
         let ("field", [size, a, b]) = op(v)? else {
             bail!("expected a field size and two operation tables")
         };
@@ -74,7 +74,7 @@ impl Table {
     }
 }
 
-fn mapping(u: &V, m: usize, n: usize) -> Result<Vec<usize>> {
+pub(crate) fn mapping(u: &V, m: usize, n: usize) -> Result<Vec<usize>> {
     let xs = labels(u, "map", n, m)?;
     ensure!(xs.len() == m, "expected one image per source element");
     Ok(xs)
@@ -216,14 +216,14 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 }
 
 impl Table {
-    fn add(&self, a: usize, b: usize) -> usize {
+    pub(crate) fn add(&self, a: usize, b: usize) -> usize {
         self.plus[a * self.n + b]
     }
-    fn mul(&self, a: usize, b: usize) -> usize {
+    pub(crate) fn mul(&self, a: usize, b: usize) -> usize {
         self.times[a * self.n + b]
     }
 
-    fn valid(&self) -> bool {
+    pub(crate) fn valid(&self) -> bool {
         (0..self.n).all(|a| {
             self.add(a, 0) == a
                 && self.mul(a, 1) == a
@@ -266,7 +266,7 @@ impl Table {
             })
     }
 
-    fn eval(&self, v: &V, depth: usize) -> Result<Option<usize>> {
+    pub(crate) fn eval(&self, v: &V, depth: usize) -> Result<Option<usize>> {
         ensure!(depth <= 12, "field expression too deep");
         if v.is_array() {
             match op(v)? {

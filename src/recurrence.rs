@@ -103,7 +103,7 @@ fn column(v: &V) -> Result<Option<Row>> {
 }
 
 // Accumulate one row-column product as reduced rational partial sums.
-fn dot<'a>(r: &Row, xs: impl Iterator<Item = &'a Fraction>) -> Result<Fraction> {
+pub(crate) fn dot<'a>(r: &Row, xs: impl Iterator<Item = &'a Fraction>) -> Result<Fraction> {
     let mut acc = Fraction(Z::zero(), Z::one());
     for (a, x) in r.iter().zip(xs) {
         let d = &a.1 * &x.1;
@@ -117,7 +117,7 @@ fn dot<'a>(r: &Row, xs: impl Iterator<Item = &'a Fraction>) -> Result<Fraction> 
     Ok(acc)
 }
 
-fn square(rows: &[Row]) -> Result<Vec<Row>> {
+pub(crate) fn square(rows: &[Row]) -> Result<Vec<Row>> {
     collect(
         rows.iter()
             .map(|r| collect((0..rows.len()).map(|i| dot(r, rows.iter().map(|row| &row[i]))))),

@@ -103,13 +103,13 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-struct Phase {
-    rate: Fraction,
-    offset: Fraction,
+pub(crate) struct Phase {
+    pub(crate) rate: Fraction,
+    pub(crate) offset: Fraction,
 }
 
 impl Phase {
-    fn parse(t: &V) -> Result<Option<Self>> {
+    pub(crate) fn parse(t: &V) -> Result<Option<Self>> {
         let (kind @ ("sin" | "cos"), [a, b]) = op(t)? else {
             bail!("invalid phase")
         };

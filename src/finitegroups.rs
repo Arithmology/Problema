@@ -62,7 +62,7 @@ fn column<'a>(v: &'a V, name: &str, n: usize) -> Result<&'a [V]> {
     Ok(xs)
 }
 
-fn table(v: &V) -> Result<Vec<Vec<usize>>> {
+pub(crate) fn table(v: &V) -> Result<Vec<Vec<usize>>> {
     collect(rows(v)?.iter().map(|r| {
         collect(
             op(r)?
@@ -178,7 +178,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 
 // Test for a unital associative Latin square. Every element then
 // has left and right inverses, and associativity makes them equal.
-fn identity(g: &[Vec<usize>]) -> Option<usize> {
+pub(crate) fn identity(g: &[Vec<usize>]) -> Option<usize> {
     let n = g.len();
     let e = (0..n).find(|&e| (0..n).all(|x| g[e][x] == x && g[x][e] == x))?;
     for x in 0..n {
@@ -196,7 +196,7 @@ fn identity(g: &[Vec<usize>]) -> Option<usize> {
     Some(e)
 }
 
-fn labels(xs: &[V], n: usize) -> Result<Option<Vec<usize>>> {
+pub(crate) fn labels(xs: &[V], n: usize) -> Result<Option<Vec<usize>>> {
     let mut a = vec![];
     for x in xs {
         let Some(Fraction(num, den)) = fractions::eval(x)? else {

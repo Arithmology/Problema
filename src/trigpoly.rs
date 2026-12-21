@@ -269,19 +269,19 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn whole(x: i32) -> Fraction {
+pub(crate) fn whole(x: i32) -> Fraction {
     Fraction(x.into(), Z::one())
 }
 
-fn neg(x: &Fraction) -> Fraction {
+pub(crate) fn neg(x: &Fraction) -> Fraction {
     Fraction(-&x.0, x.1.clone())
 }
 
-fn add(x: &Fraction, y: &Fraction) -> Fraction {
+pub(crate) fn add(x: &Fraction, y: &Fraction) -> Fraction {
     Fraction::new(&x.0 * &y.1 + &y.0 * &x.1, &x.1 * &y.1).expect("positive denominator")
 }
 
-fn mul(x: &Fraction, y: &Fraction) -> Fraction {
+pub(crate) fn mul(x: &Fraction, y: &Fraction) -> Fraction {
     Fraction::new(&x.0 * &y.0, &x.1 * &y.1).expect("positive denominator")
 }
 
@@ -330,7 +330,7 @@ fn constant(n: usize, c: Fraction) -> Table {
     out
 }
 
-fn expand(e: &V, n: usize) -> Result<Option<Table>> {
+pub(crate) fn expand(e: &V, n: usize) -> Result<Option<Table>> {
     let child = |p| expand(p, n);
     Ok(Some(match op(e) {
         Ok((tag @ ("cos" | "sin"), xs)) => {

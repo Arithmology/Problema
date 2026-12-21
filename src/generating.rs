@@ -161,7 +161,7 @@ fn product(a: &[Fraction], b: &[Fraction]) -> Result<Vec<Fraction>> {
     Ok(out)
 }
 
-fn evaluate(e: &V, n: usize) -> Result<Option<Vec<Fraction>>> {
+pub(crate) fn evaluate(e: &V, n: usize) -> Result<Option<Vec<Fraction>>> {
     Ok(Some(match op(e)? {
         ("series", xs) => {
             let mut row = vec![Fraction(Z::zero(), Z::one()); n];

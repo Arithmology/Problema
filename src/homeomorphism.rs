@@ -171,7 +171,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 }
 
 // Each bit is one generator. Indistinguishable points retain distinct indices.
-fn signatures(v: &V) -> Result<Option<Vec<u32>>> {
+pub(crate) fn signatures(v: &V) -> Result<Option<Vec<u32>>> {
     let (n, sets) = space(v)?;
     let mut sig = vec![0; n];
     for (bit, g) in sets.iter().enumerate() {
@@ -204,7 +204,7 @@ fn signatures(v: &V) -> Result<Option<Vec<u32>>> {
     Ok(Some(sig))
 }
 
-fn below(x: u32, y: u32) -> bool {
+pub(crate) fn below(x: u32, y: u32) -> bool {
     x & !y == 0
 }
 

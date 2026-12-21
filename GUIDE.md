@@ -144,13 +144,20 @@ problema manifest examples/roots.json --answer answer.json
 # ["set",-3,3]
 ```
 
-Nietslov `f4d4b9b` compiles all 1,213 edition 16 questions. Families added
-after edition 16 need their own symbolic translations. The exporter rejects
-those families and masks above 4,096 positions. It never imposes a guessed
-search bound. Even a question that compiles may exceed the solver’s limits
-or lack a supported reduction.
-To repeat the compiler check, run
+Every registered rational family provides a translation. For example,
+`problema manifest --family examples/polyroots.json` keeps the polynomial
+in the equation. The eight questions over each polynomial share its image.
+Other families can introduce auxiliary coordinates, reduce closed inputs
+such as operation tables or partition the domain into cells. The image
+projects away the auxiliary coordinates. Keep the original question for
+decoding and for checking the translation.
+
+Nietslov `d5ee36d` compiles all 4,069 questions in edition 21. To repeat the
+compiler check on the current register, run
 `NIETSLOV=/path/to/nietslov cargo test --test manifest`.
+A valid declaration can return `unknown`. Export rejects masks above
+4,096 positions and documents above 2 MiB. The compiler also limits
+expression expansion. No guessed search bound is imposed.
 
 ### Check the meaning before solving
 

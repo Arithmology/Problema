@@ -116,16 +116,16 @@ pub(crate) fn reading(e: &V) -> Result<String> {
 
 // The eigenvalues of an integer matrix, when rational, are integers.
 // A square discriminant has the same parity as the trace.
-struct Plane {
-    a: Z,
-    b: Z,
-    c: Z,
-    d: Z,
-    scale: Z,
+pub(crate) struct Plane {
+    pub(crate) a: Z,
+    pub(crate) b: Z,
+    pub(crate) c: Z,
+    pub(crate) d: Z,
+    pub(crate) scale: Z,
 }
 
 impl Plane {
-    fn new(rows: [&V; 2]) -> Result<Option<Self>> {
+    pub(crate) fn new(rows: [&V; 2]) -> Result<Option<Self>> {
         let (("row", [a, b]), ("row", [c, d])) = (op(rows[0])?, op(rows[1])?) else {
             bail!("invalid spectral rows")
         };
@@ -142,7 +142,7 @@ impl Plane {
         Ok(Some(Self { a, b, c, d, scale }))
     }
 
-    fn roots(&self) -> Option<[Z; 2]> {
+    pub(crate) fn roots(&self) -> Option<[Z; 2]> {
         let tr = &self.a + &self.d;
         let det = &self.a * &self.d - &self.b * &self.c;
         let disc = &tr * &tr - det * 4u8;
@@ -153,7 +153,7 @@ impl Plane {
         (&r * &r == disc).then(|| [(&tr - &r) / 2, (tr + r) / 2])
     }
 
-    fn vector(&self, t: &Z) -> [Z; 2] {
+    pub(crate) fn vector(&self, t: &Z) -> [Z; 2] {
         if !self.b.is_zero() || t != &self.a {
             [self.b.clone(), t - &self.a]
         } else if t != &self.d || !self.c.is_zero() {

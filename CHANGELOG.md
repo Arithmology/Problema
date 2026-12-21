@@ -4,6 +4,10 @@
 
 ### 2026-12-21
 
+- Extended [manifest export](GUIDE.md#manifest) to every family in edition 21.
+  Registering a finite rational family now requires its translation at build
+  time. The compiler check follows the full benchmark register.
+
 - Added seven [composable families](standard/README.md#typed-proofs) for
   ordinary and partial differential equations, continuity, compactness,
   measure, induction and conjecture discovery. Edition 21 adds 421 checks and preserves all 3,648 earlier results.

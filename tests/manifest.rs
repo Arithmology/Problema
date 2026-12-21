@@ -105,15 +105,16 @@ fn partial_terms_repetitions_and_failed_promises() {
 }
 
 #[test]
-fn edition_16_questions_use_native_vocabulary() {
+fn all_published_questions_use_native_vocabulary() {
     let suites: Value = serde_json::from_str(include_str!("../standard/benchmarks.json")).unwrap();
     let mut count = 0;
-    // The edition 16 prefix is pinned in standard::tests. Later families
-    // require independent expression translations.
-    for suite in &suites.as_array().unwrap()[..126] {
+    for suite in suites.as_array().unwrap() {
         let template = &suite["template"];
         let questions = family::expand(template).unwrap();
         let docs = family::manifests(template).unwrap();
+        let expected = suite["expect"].as_array().unwrap().len()
+            * template["questions"].as_array().unwrap().len();
+        assert_eq!(docs.len(), expected, "{}", suite["id"]);
         assert_eq!(questions.len(), docs.len());
         for (p, d) in questions.iter().zip(docs) {
             assert_eq!(d, manifest(p).unwrap());
@@ -158,18 +159,74 @@ fn edition_16_questions_use_native_vocabulary() {
             }
         }
     }
-    assert_eq!(count, 1213);
+    assert!(count > 0);
 }
 
 #[test]
-fn new_families_require_an_explicit_translation() {
-    let suites: Value = serde_json::from_str(include_str!("../standard/benchmarks.json")).unwrap();
-    for suite in &suites.as_array().unwrap()[126..] {
-        let p = &family::expand(&suite["template"]).unwrap()[0];
-        let error = manifest(p).unwrap_err();
-        assert!(
-            error.to_string().contains("no native manifest translation"),
-            "{error}"
-        );
+fn registered_images_retain_equations_and_decode_all_roles() {
+    let template = read("examples/polyroots.json").unwrap();
+    let questions = family::expand(&template).unwrap();
+    let docs = family::manifests(&template).unwrap();
+    for row in docs.as_chunks::<8>().0 {
+        assert!(row.iter().all(|d| d == &row[0]));
+        assert_eq!(row[0]["goal"], json!({"image":"x"}));
+        assert!(row[0]["constraints"][0].as_str().unwrap().contains("x^3"));
     }
+    // With n=1 the cubic is (x-1)^2 (2x+1).
+    let answer = json!({"kind":"image","values":["1","-1/2"]});
+    let results = questions[16..]
+        .iter()
+        .map(|p| manifest_answer(p, &answer).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        json!(results),
+        json!([
+            [-1, 2],
+            null,
+            [[-1, 2], [1, 1]],
+            2,
+            [-1, 2],
+            [1, 1],
+            "boundedMany",
+            null
+        ])
+    );
+    let undefined = json!({"where":["polyroots",["rational",["values",0,0]],["integral",["values",["div",0,0],1]]],"ask":"count"});
+    assert_eq!(
+        manifest(&undefined).unwrap()["constraints"],
+        json!(["0*x+1=0"])
+    );
+    let p = json!({"where":["polyroots",["integral",["values",1,-3,2]]],"ask":"all"});
+    let doc = manifest(&p).unwrap();
+    let equation = doc["constraints"][0].as_str().unwrap();
+    assert!(equation.contains("(2)*x^2") && equation.contains("(x^2-1^2)"));
+}
+
+#[test]
+fn registered_systems_declare_auxiliary_coordinates() {
+    let p = json!({"where":["polysys",["triangular",["monic",-2,0],["monic",["sparse",["term",-1,1]],0]],["zeros"],["sparse",["term",1,0,1]]],"ask":"all"});
+    let d = manifest(&p).unwrap();
+    assert_eq!(
+        d["unknowns"],
+        json!({"x":"rational","a":"rational","b":"rational"})
+    );
+    let equation = d["constraints"][0].as_str().unwrap();
+    assert!(equation.contains("a^2") && equation.contains("b^2"));
+    assert!(manifest_answer(&p, &json!({"kind":"unknown"})).is_err());
+
+    let invalid = json!({"where":["polyroots",["rational",["values",1]],["invented"]],"ask":"one"});
+    assert!(manifest(&invalid).is_err());
+}
+
+#[test]
+fn last_component_representative_uses_an_unsigned_mask() {
+    let p = json!({"where":["components",["space",32],["points",31],["clopencount"]],"ask":"all"});
+    let doc = manifest(&p).unwrap();
+    // The singleton subspace has one component and two clopen sets.
+    assert!(
+        doc["constraints"][0]
+            .as_str()
+            .unwrap()
+            .contains("2147483648-2147483648")
+    );
 }

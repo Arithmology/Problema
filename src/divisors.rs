@@ -117,7 +117,7 @@ fn divides(a: &Z, b: &Z) -> bool {
     }
 }
 
-fn evaluate(e: &V) -> Result<Option<Z>> {
+pub(crate) fn evaluate(e: &V) -> Result<Option<Z>> {
     let Ok((name @ ("gcd" | "lcm" | "divides" | "coprime" | "exactdiv"), [a, b])) = op(e) else {
         return Ok(fractions::eval(e)?.filter(|x| x.1.is_one()).map(|x| x.0));
     };

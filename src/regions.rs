@@ -21,7 +21,7 @@ fn axis(v: &V, n: usize) -> Result<usize> {
     Ok(i as usize)
 }
 
-fn mask(xs: &[V], n: usize) -> Result<Vec<bool>> {
+pub(crate) fn mask(xs: &[V], n: usize) -> Result<Vec<bool>> {
     ensure!(xs.len() == n, "expected one bit per axis");
     collect(xs.iter().map(|x| match small(x)? {
         0 => Ok(false),
@@ -129,17 +129,17 @@ pub(crate) fn reading(e: &V) -> Result<String> {
     ))
 }
 
-fn integer(v: &V) -> Result<Option<Z>> {
+pub(crate) fn integer(v: &V) -> Result<Option<Z>> {
     Ok(fractions::eval(v)?.and_then(|Fraction(x, d)| d.is_one().then_some(x)))
 }
 
-fn row(xs: &[V]) -> Result<Option<Vec<Z>>> {
+pub(crate) fn row(xs: &[V]) -> Result<Option<Vec<Z>>> {
     xs.iter().map(integer).collect()
 }
 
 // The k selected caps translate a simplex by the sum of their widths
 // and contribute with sign (-1)^k. Work is independent of axis lengths.
-fn count(a: &[Z], b: &[Z], l: &Z, h: &Z) -> Z {
+pub(crate) fn count(a: &[Z], b: &[Z], l: &Z, h: &Z) -> Z {
     if l > h || a.iter().zip(b).any(|(x, y)| x > y) {
         return Z::zero();
     }
