@@ -5,6 +5,8 @@ use super::*;
 use model::Model;
 mod answer;
 mod integer;
+mod parts;
+pub use parts::{manifest_parts, manifest_parts_answer};
 mod rational;
 
 pub use answer::manifest_answer;
@@ -20,6 +22,8 @@ pub fn manifest(problem: &V) -> Result<V> {
 pub(crate) fn declaration(p: &V) -> Result<V> {
     let doc = if fractions::finite(&p["where"]) || p["where"][0] == "ratios" {
         rational::image(&p["where"])?
+    } else if integer::square_image(p)? {
+        j!({"version":1,"unknowns":{"x":"rational"},"constraints":[format!("x^2={}",number_text(&p["where"][1]))],"goal":{"image":"x"}})
     } else {
         space(p)?.document(string(&p["ask"])?)?
     };
@@ -31,6 +35,22 @@ pub(crate) fn declaration(p: &V) -> Result<V> {
 }
 
 fn space(p: &V) -> Result<Space> {
+    if has(p, "booleans")
+        && matches!(p["ask"].as_str(), Some("count" | "classify"))
+        && p["where"][0] == "and"
+    {
+        // Keep conjuncts separate so independent clauses can leave the frontier.
+        let mut symbols = Symbols::default();
+        let mut s = Space::default();
+        for (i, key) in array(&p["booleans"])?.iter().enumerate() {
+            let name = format!("b{i}");
+            symbols.names.insert(string(key)?.into(), name.clone());
+            s.range(&name, 0, 1);
+        }
+        if symbols.require(&p["where"], &mut s).is_ok() {
+            return Ok(s);
+        }
+    }
     if has(p, "sets") || has(p, "booleans") {
         logic::manifest_space(p)
     } else if has(p, "domains") {
@@ -63,10 +83,14 @@ impl Space {
         self.axes.push((name.into(), domain));
     }
 
+    fn uses_mask(&self, ask: &str) -> bool {
+        ask == "all" || !self.cells.is_empty() || !self.period.is_empty()
+    }
+
     fn document(&self, ask: &str) -> Result<V> {
         let mut unknowns = j!({});
         let mut tests = vec![];
-        let mask = ask == "all" || !self.cells.is_empty() || !self.period.is_empty();
+        let mask = self.uses_mask(ask);
         let pair = ask == "unique" && !mask;
         for prefix in if pair { &["l", "r"][..] } else { &[""][..] } {
             for (name, domain) in &self.axes {
@@ -159,6 +183,15 @@ fn values(domain: &V) -> Result<Vec<i64>> {
     }
 }
 
+// Limit the depth of left-associated additions without changing terms.
+pub(crate) fn balanced_sum(xs: &[String]) -> String {
+    if xs.len() <= 8 {
+        return sum(xs.to_vec());
+    }
+    let (a, b) = xs.split_at(xs.len() / 2);
+    format!("({})+({})", balanced_sum(a), balanced_sum(b))
+}
+
 pub(crate) fn sum(terms: Vec<String>) -> String {
     if terms.is_empty() {
         "0".into()
@@ -233,7 +266,10 @@ impl Symbols {
             return Ok(self.name(string(x)?));
         }
         let xs = collect(args.iter().map(|x| self.term(x)))?;
-        let (a, b) = (&xs[0], xs.get(1).map_or("", String::as_str));
+        let (a, b) = (
+            xs.first().context("missing manifest operand")?,
+            xs.get(1).map_or("", String::as_str),
+        );
         Ok(match op {
             "add" => format!("({})", xs.join("+")),
             "mul" => format!("({})", xs.join("*")),
@@ -338,6 +374,18 @@ fn number_text(v: &V) -> String {
 fn finite(p: &V) -> Result<Space> {
     let mut s = Space::default();
     let mut syms = Symbols::default();
+    // A single interval is in bijection with (offset, slack) in N².
+    if matches!(p["ask"].as_str(), Some("count" | "classify"))
+        && p["where"] == true
+        && let [name] = sorted(&p["domains"])?.as_slice()
+        && let Some(r) = p["domains"][name].get("range")
+        && let width = int(&r[1])? - int(&r[0])?
+        && width >= Z::from(limits::STATES)
+    {
+        s.axes = vec![("x".into(), j!("natural")), ("y".into(), j!("natural"))];
+        s.tests.push(format!("x+y={width}"));
+        return Ok(s);
+    }
     for k in sorted(&p["domains"])? {
         let x = syms.name(k);
         let d = &p["domains"][k];

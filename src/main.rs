@@ -38,6 +38,10 @@ enum Action {
         /// Declare the problem constructed from a counting formula.
         #[arg(long, conflicts_with = "family")]
         formula: bool,
+        /// Emit exhaustive parts as JSONL. With --answer, decode ordered
+        /// JSONL records containing each manifest and its verified answer.
+        #[arg(long, conflicts_with_all = ["family","formula","series"])]
+        parts: bool,
         /// Decode a verified Nietslov answer field for this concrete question.
         #[arg(long, conflicts_with_all = ["family","formula"])]
         answer: Option<PathBuf>,
@@ -129,10 +133,30 @@ fn run(cmd: Action) -> Result<bool> {
             count,
             start,
             formula,
+            parts,
             answer,
         } => {
             let input = read(file)?;
-            if let Some(path) = answer {
+            if parts {
+                if let Some(path) = answer {
+                    use std::io::Read;
+                    let mut data = String::new();
+                    const MAX: usize = 4 * 1024 * 1024;
+                    std::fs::File::open(path)?
+                        .take(MAX as u64 + 1)
+                        .read_to_string(&mut data)?;
+                    ensure!(data.len() <= MAX, "answer records exceed 4 MiB");
+                    let records = data
+                        .lines()
+                        .map(problema::parse_json)
+                        .collect::<Result<Vec<_>>>()?;
+                    println!("{}", problema::manifest_parts_answer(&input, &records)?);
+                } else {
+                    for doc in problema::manifest_parts(&input)? {
+                        println!("{doc}");
+                    }
+                }
+            } else if let Some(path) = answer {
                 println!("{}", problema::manifest_answer(&input, &read(path)?)?);
             } else if let (Some(ask), Some(n)) = (series, count) {
                 for grid in family::series(&input, &ask, start.unwrap_or(1), n)? {

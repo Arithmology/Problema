@@ -77,7 +77,7 @@ mod triangles;
 mod trigpoly;
 
 pub use diagnostics::{audit, compare};
-pub use manifest::{manifest, manifest_answer};
+pub use manifest::{manifest, manifest_answer, manifest_parts, manifest_parts_answer};
 pub use serde_json::Value;
 pub use verify::{Check, Judgment, Outcome, generate, verify};
 pub use wire::{parse_json, read};
