@@ -2132,6 +2132,41 @@ followed exclusively by halvings, put each source point from $b$ through
 $i$ above the reach of every smaller start with at most $b$ steps.
 The conclusion concerns that window alone.
 
+### Generalizing histories
+
+[Generalize](Problema/Generalize.lean) embeds the original source and
+smaller line into a wider pair by the same positive affine reindexing.
+Both histories replay at their original costs. After removing the two
+required powers of two, the new strides are coprime. A preceding pair
+would violate positivity or strict order. These are minimality guarantees
+for the fixed pair of parity histories. Alternative witnesses can exist.
+
+For source and premise strides $ga,gb$ with base difference $gc$, the
+next parameter $t$ satisfies $bs=c+at$ at current parameter $s$.
+An inverse of $a$ modulo $b$ lets the construction prepend another link
+to a whole progression. For every $d≥0$ the proof gives a progression of
+stride $a^d$ in the widened parameter supporting $d+1$ strict reductions.
+The two costs add separately. This proves arbitrarily long finite chains.
+The residual theorem uses strict descent on actual starts.
+
+[Precision](Problema/Precision.lean) verifies a disjoint residue cover.
+The proof of sibling merging uses containment and equal cardinality on a
+common period. Reindexing through any function preserves the exact answer
+and the release contract. At positive minimal depth $d$, the engine
+produces a successful input $x$ and a failed input $x+r^{d-1}$, and proves
+this distinction survives translation by any multiple of $r^d$. Thus
+observation modulo $r^e$ suffices exactly when $e≥d$. Constant predicates
+use zero digits. For line maps the radix is the prime dividing the odd
+multiplier. Power families use three.
+
+[Transport](Problema/Transport.lean) proves that a residue shared with a
+canonical source line preserves an entire cost table when the modulus
+aligns with all the rule strides. For two-step Collatz power windows,
+combining the odd modulus with the two binary digits gives an exact
+transfer on starts congruent to 3 modulo 4. Direct descent covers the
+remaining starts above one. The more general per-link projection checks
+all four lifts of an odd address and gives sufficiency alone.
+
 ### Matched designs
 
 [Relation](Problema/Relation.lean) gives each observation a predicate on

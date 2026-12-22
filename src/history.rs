@@ -9,7 +9,7 @@ mod window;
 struct Design {
     answer: V,
     body: String,
-    claims: &'static [&'static str],
+    claims: Vec<&'static str>,
 }
 
 fn nat(v: &V) -> Result<u64> {
@@ -191,7 +191,7 @@ theorem repetitions (n : Nat) :
     Ok(Design {
         answer: j!({"observations":d,"residue":a.to_string(),"period":m.to_string()}),
         body,
-        claims: &["input", "continuation", "repetitions"],
+        claims: vec!["input", "continuation", "repetitions"],
     })
 }
 

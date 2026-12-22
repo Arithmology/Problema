@@ -147,6 +147,6 @@ theorem recursive (k x : Nat) (p : 0<x) :
         answer: j!({"base":a.to_string(),"depth":d,"endpoint":y.to_string(),"gain_power":r,
         "join":z.to_string(),"target_steps":j,"exponent":e.to_string(),"period":period.to_string()}),
         body,
-        claims,
+        claims: claims.to_vec(),
     })
 }

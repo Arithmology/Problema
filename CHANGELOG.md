@@ -4,6 +4,10 @@
 
 ### 2026-12-22
 
+- Added [history generalization](GUIDE.md#generalize-a-verified-history).
+  Widen matched families, certify minimum observation precision, transport
+  witnesses and design arbitrarily long finite chains of reductions.
+
 - Added [proof progress](GUIDE.md#how-much-closer-is-a-solution) with
   certified remaining cost, sharp comparisons across undisclosed
   continuations and a worst-case ranking of proposed discoveries.

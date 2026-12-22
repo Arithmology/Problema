@@ -83,3 +83,5 @@ import Problema.Completion
 import Problema.Window
 import Problema.PowerWindow
 import Problema.Progress
+import Problema.Precision
+import Problema.Transport

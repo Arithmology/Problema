@@ -20,6 +20,12 @@ pub fn inverse_factor(mul: u32, residue: u32) -> u32 {
     if residue == 0 { 1 } else { mul }
 }
 
+/// A two-step descent handles all starts above one except 3 modulo 4.
+/// Check that this last case has the low bits required by the link.
+pub fn lift_parity(steps: u32, bits: u32) -> bool {
+    steps <= 2 && bits < 4 && (bits + 1).is_multiple_of(1 << steps)
+}
+
 pub fn volume(previous: usize, n: usize) -> Option<usize> {
     let factor = n.max(1);
     if previous > STATES || factor > STATES || previous * factor > STATES {
@@ -114,6 +120,21 @@ pub fn peers(i: usize, j: usize, width: usize, tail: usize) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    fn projected_parity() {
+        let (steps, low, n): (u32, u32, u8) = kani::any();
+        let ok = lift_parity(steps, low);
+        if steps <= 2 && low < 4 {
+            let m = 1u32 << steps;
+            assert_eq!(ok, low % m == 3 % m);
+            if ok && n % 4 == 3 {
+                assert_eq!(u32::from(n) % m, low % m);
+            }
+        } else {
+            assert!(!ok);
+        }
+    }
 
     #[kani::proof]
     fn inverse_partition() {
