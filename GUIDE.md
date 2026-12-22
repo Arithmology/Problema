@@ -1779,6 +1779,78 @@ polynomial depth 10 and 256 expression and scalar nodes. Rational terms
 allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
 factors before cancellation. Verification can still exhaust its budget.
 
+## Design a history
+
+Use `problema history` or `problema::history::certify` to prescribe a
+behavior and get its parameter set. Both modes require the original
+request for replay. A failed replay releases no answer or proof file.
+
+```sh
+problema history examples/history/tower.json > report.json
+problema history examples/history/tower.json --check report.json --emit HistoryProof.lean
+problema history examples/history/mixed.json
+problema history examples/history/complete.json
+problema history examples/history/transfer.json
+```
+
+The [tower design](examples/history/tower.json) asks for twelve alternating
+steps after a long rise and three halvings.
+
+```json
+{"stages":[["tower",2048,6561],["collatz","OEOEOEOEOEOE"]]}
+```
+
+Every natural parameter $x$ works exactly when $x=609\pmod{4096}$.
+Stages run from left to right, passing a natural value to the next stage.
+
+| Stage | Effect on $x$ |
+| --- | --- |
+| `["affine",a,b]` | Return $ax+b$ with odd $a$. |
+| `["bits","01"]` | Read a zero then a one, removing each low bit. |
+| `["collatz","OE"]` | Require an odd step $(3x+1)/2$ then an even step $x/2$. |
+| `["tower",m,q]` | Set $k=2(m+qx)$ with odd $q$. Start at $2^k-1$ and return the value after $k+3$ accelerated steps. |
+| `["repeat",n,stages]` | Run this nonempty block $n>0$ times. Blocks can nest. |
+
+Every observed bit or parity contributes one to `observations`. The
+answer gives the sole `residue` modulo `period` for all matching inputs.
+The [mixed example](examples/history/mixed.json) composes all five
+operations. Its certificate also covers every finite repetition count.
+
+### Complete a trajectory
+
+Supply a chronological `word` of E and O, a `residue` modulo $3^m$
+where $m$ is `power`, and a positive `target`. This asks for a family of
+starts with those observations that join the target trajectory. For any
+natural index $t$, use the following exact formula.
+
+$$
+E=\text{exponent}+\text{period}\cdot t,\qquad
+N=\text{base}+2^{\text{depth}}3^m
+\frac{2^E\cdot\text{join}-\text{endpoint}}{3^{\text{gain\_power}}}.
+$$
+
+The division is exact. After the word, $N$ has value $2^E\cdot\text{join}$.
+After $E$ further halvings it meets the target at `target_steps`.
+Each prescribed endpoint has exactly one such start. The starts increase
+strictly. The design makes no claim about the first meeting or the set
+of all possible meeting times.
+
+The [completion](examples/history/complete.json) matches the first
+23 steps of 27 and its residue modulo 19,683. Every generated start
+reaches 1. The [transfer](examples/history/transfer.json) joins 54 at 41
+after two steps of 54. Transfer proves equal convergence outcomes.
+It can carry an open obligation. The emitted `sufficient` theorem
+concerns the **whole** observed class, which includes starts outside
+the constructed family.
+
+Inputs use unsigned 64-bit integers. Plans allow 1–4,096 expanded stages
+and require an observation. An odd Collatz step uses two stages.
+Completion accepts 1–4,096 letters including at least one O, $0\le m\le40$,
+and a canonical residue. Large outputs are decimal strings. The usual
+64 KiB and proof replay limits apply independently of these input bounds.
+The [formal results](SPECIFICATION.md#history-design) quantify over
+unbounded natural parameters.
+
 ## Design matched problems
 
 Use `problema relate` to design problems and solutions together with a

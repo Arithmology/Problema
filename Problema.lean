@@ -78,3 +78,5 @@ import Problema.Delayed
 import Problema.Orbit
 import Problema.Relation
 import Problema.Fork
+import Problema.History
+import Problema.Completion

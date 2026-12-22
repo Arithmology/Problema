@@ -4,6 +4,10 @@
 
 ### 2026-12-22
 
+- Added [history design](GUIDE.md#design-a-history) with exact inverse
+  parameter classes, nested repetition, and infinite families of positive
+  starts that join a prescribed Collatz trajectory.
+
 - Added [matched problem designs](GUIDE.md#design-matched-problems)
   with controlled parameter changes, exact outcome comparisons, boundary
   and transfer certificates, and pairs of infinite Collatz families.

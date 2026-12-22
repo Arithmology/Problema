@@ -4,6 +4,16 @@ pub const STATES: usize = 4096;
 pub const LIST: usize = 256;
 pub const BATCH: usize = 32;
 
+/// Check a nonempty repeated block before expanding it, including prior stages.
+pub fn fits_history(used: usize, len: usize, count: usize) -> bool {
+    used < STATES
+        && len > 0
+        && len <= STATES
+        && count > 0
+        && count <= STATES
+        && used + len * count <= STATES
+}
+
 pub fn volume(previous: usize, n: usize) -> Option<usize> {
     let factor = n.max(1);
     if previous > STATES || factor > STATES || previous * factor > STATES {
@@ -98,6 +108,15 @@ pub fn peers(i: usize, j: usize, width: usize, tail: usize) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    fn history_expansion() {
+        let (used, len, count): (usize, usize, usize) = kani::any();
+        if fits_history(used, len, count) {
+            assert!(len > 0 && count > 0);
+            assert!(used < used + len * count && used + len * count <= STATES);
+        }
+    }
 
     #[kani::proof]
     fn controlled_variation() {

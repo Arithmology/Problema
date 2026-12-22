@@ -2062,3 +2062,27 @@ example : ¬ ({parent with junction := ⟨21,81⟩}).check 2 0 1 0 4 := by decid
 example : ¬ parent.check 2 0 1 0 5 := by decide
 example : ¬ (⟨⟨0,2⟩,0,1,⟨10,82⟩⟩ : Branch).check parent := by decide
 end MatchedChecks
+
+namespace HistoryChecks
+
+open Problema.History Problema.Completion
+def schedule : Plan := [.lift (.tower 2048 6561)] ++ route [true,false,true,false]
+example : check schedule 609 := by decide +kernel
+example : ¬ check schedule 610 := by decide +kernel
+example : ¬ valid [.lift (.scale 2 1)] := by decide
+example : ¬ valid [.lift (.tower 1 4)] := by decide
+example (n : Nat) :
+    ∃ a < 2^(width schedule*n), ∀ x, accept (repeatPlan schedule n) x ↔ x%2^(width schedule*n)=a :=
+  unbounded (by decide +kernel) n
+
+def oddClass : Completion.Class := ⟨1,1,1⟩
+example : (⟨1,1,6⟩ : Tail).check oddClass 1 := by decide +kernel
+example : ¬ (⟨1,1,2⟩ : Tail).check oddClass 1 := by decide +kernel
+example : ¬ (⟨1,2,6⟩ : Tail).check oddClass 1 := by decide +kernel
+example : ¬ (⟨1,1,6⟩ : Tail).check oddClass 2 := by decide +kernel
+example (x : Nat) (p : 0<x) :
+    ∃ n ≥ x, Completion.Chain [oddClass,⟨3,2,0⟩] n x ∧ (Links.Reaches n ↔ Links.Reaches x) := by
+  obtain ⟨n,b,h⟩ := Completion.close (cs:=[oddClass,⟨3,2,0⟩]) (by decide +kernel) x p
+  exact ⟨n,b,h,h.transfer Links.collatz_invariant⟩
+
+end HistoryChecks
