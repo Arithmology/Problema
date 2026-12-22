@@ -236,3 +236,130 @@ fn tower_window_and_parameter_addresses() -> Result<()> {
     assert!(certify(&p, Some(&report), None).is_err());
     Ok(())
 }
+
+fn pair_u64(p: &V) -> Result<(u64, u64)> {
+    Ok((string(&p[0])?.parse()?, string(&p[1])?.parse()?))
+}
+
+#[test]
+fn generalized_families_match_direct_execution() -> Result<()> {
+    for (m, c) in [(3u64, 1), (5, 3), (7, 1), (9, 5)] {
+        for a in 0..=3 {
+            for base in 16..32 {
+                let input = j!({"map":[m,c],"line":[base,8],"window":[a,4],"generalize":true});
+                let out = design(&input)?.answer;
+                let g = &out["generalization"];
+                let precision = &g["precision"];
+                let radix = nat(&precision["radix"])?;
+                let modulus = string(&precision["modulus"])?.parse::<u64>()?;
+                assert_eq!(radix.pow(nat(&precision["digits"])? as u32), modulus);
+                let test = |t| {
+                    let n = base + 8 * t;
+                    (0..=a).any(|i| {
+                        (1..n).any(|w| (0..=4).any(|j| run(n, i, m, c) == run(w, j, m, c)))
+                    })
+                };
+                for t in 0..8 {
+                    let mut count = 0;
+                    for row in array(&precision["classes"])? {
+                        let (r, s) = pair_u64(row)?;
+                        count += usize::from(t % s == r);
+                    }
+                    assert_eq!(count, usize::from(test(t)), "{input} t={t}");
+                }
+                if modulus > 1 {
+                    let (u, v) = pair_u64(&precision["twins"])?;
+                    assert_eq!(v - u, modulus / radix);
+                    assert!(test(u) && !test(v));
+                } else {
+                    assert!(!has(precision, "twins"));
+                }
+                let extensions = array(&g["extensions"])?;
+                assert_eq!(extensions.len(), array(&out["rules"])?.len());
+                for (e, l) in extensions.iter().zip(array(&out["rules"])?) {
+                    let (x, s) = pair_u64(&e["source"])?;
+                    let (y, t) = pair_u64(&e["smaller"])?;
+                    let (r, d) = pair_u64(&e["embed"])?;
+                    let (u, p) = pair_u64(&l["index"])?;
+                    let (w, h) = pair_u64(&l["smaller"])?;
+                    let i = nat(&l["steps"][0])?;
+                    let j = nat(&l["steps"][1])?;
+                    assert_eq!(
+                        (x + s * r, s * d, y + t * r, t * d),
+                        (base + 8 * u, 8 * p, w, h)
+                    );
+                    assert_eq!((s >> i).gcd(&(t >> j)), 1);
+                    for k in 0..5 {
+                        let n = x + s * k;
+                        let z = y + t * k;
+                        assert!(0 < z && z < n);
+                        assert_eq!(run(n, i, m, c), run(z, j, m, c));
+                    }
+                    if has(e, "ordinary") {
+                        assert_eq!((m, c), (3, 1));
+                        let (r, d) = pair_u64(&e["ordinary"])?;
+                        for k in 0..8 {
+                            let n = r + d * k;
+                            if n > 1 {
+                                assert!((0..=2).any(|i| (1..n).any(|w| (0..=j).any(|l| run(
+                                    n, i, m, c
+                                ) == run(
+                                    w, l, m, c
+                                )))));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn generated_generalizations_replay_and_reject_edits() -> Result<()> {
+    let p = example("history/generalize");
+    let report = certify(&p, None, None)?;
+    let cert = &report["provenance"]["axioms"];
+    for name in [
+        "precision",
+        "broader",
+        "generalized",
+        "reindex",
+        "transport",
+    ] {
+        assert!(cert[format!("Designed.{name}")].is_array());
+    }
+    for key in ["repeat", "ordinary", "source", "embed", "smaller"] {
+        let mut bad = report.clone();
+        bad["answer"]["generalization"]["extensions"][0][key] = j!(false);
+        assert!(certify(&p, Some(&bad), None).is_err());
+    }
+    let mut bad = report;
+    bad["answer"]["generalization"]["precision"]["digits"] = j!(1);
+    assert!(certify(&p, Some(&bad), None).is_err());
+    for x in [j!(false), j!(null), j!("true"), j!(1)] {
+        let mut malformed = p.clone();
+        malformed["generalize"] = x;
+        assert!(design(&malformed).is_err());
+    }
+    Ok(())
+}
+
+#[test]
+fn constant_and_long_generalizations() -> Result<()> {
+    let empty = j!({"map":[5,1],"line":[3,4],"window":[1,0],"generalize":true});
+    let report = certify(&empty, None, None)?;
+    assert_eq!(report["answer"]["generalization"]["precision"]["digits"], 0);
+    let p = example("history/threshold");
+    let out = design(&p)?.answer;
+    let g = &out["generalization"];
+    assert_eq!(g["precision"]["digits"], 9);
+    assert_eq!(g["precision"]["twins"], j!(["9615", "16176"]));
+    assert_eq!(
+        g["extensions"][0]["ordinary"],
+        j!(["20263680917474073", "50031545098999707"])
+    );
+    assert_eq!(g["extensions"][0]["repeat"]["right"], "36028797018963968");
+    Ok(())
+}

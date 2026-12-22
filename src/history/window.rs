@@ -1,6 +1,7 @@
 //! Design the preimage of a pair of step budgets. Every inverse branch
 //! is a progression, including the branches that need a finer parameter.
 use super::*;
+mod generalize;
 
 #[derive(Clone)]
 struct Line {
@@ -217,7 +218,7 @@ impl Powers {
 
 // All periods are powers of three. In increasing order, every later
 // progression is either contained in an earlier one or disjoint from it.
-fn census(mut rows: Vec<Line>) -> (BigUint, BigUint, String) {
+fn census(mut rows: Vec<Line>) -> (BigUint, BigUint, Vec<Line>) {
     rows.sort_by(|x, y| x.stride.cmp(&y.stride));
     let period = rows
         .last()
@@ -232,15 +233,30 @@ fn census(mut rows: Vec<Line>) -> (BigUint, BigUint, String) {
         count += &period / &row.stride;
         basis.push(row);
     }
-    let terms = basis.iter().map(Line::emit).collect::<Vec<_>>().join(",");
-    (period, count, terms)
+    (period, count, basis)
+}
+
+fn terms(basis: &[Line]) -> String {
+    basis.iter().map(Line::emit).collect::<Vec<_>>().join(",")
 }
 
 pub(super) fn generate(input: &V) -> Result<Design> {
     let (a, b) = pair(&input["window"])?;
     ensure!(a <= 64 && b <= 64, "at most 64 steps per history");
+    let wide = has(input, "generalize");
+    ensure!(
+        !wide || input["generalize"] == true,
+        "expected generalize: true"
+    );
     let (mul, add, line, powers) = if has(input, "powers") {
-        fields(input, &["powers", "window"])?;
+        fields(
+            input,
+            if wide {
+                &["powers", "window", "generalize"]
+            } else {
+                &["powers", "window"]
+            },
+        )?;
         let (initial, d) = pair(&input["powers"])?;
         ensure!(
             initial % 2 == 0 && a > 0 && a <= initial && d <= 64,
@@ -252,7 +268,14 @@ pub(super) fn generate(input: &V) -> Result<Design> {
         };
         (3, 1, p.line(a), Some(p))
     } else {
-        fields(input, &["map", "line", "window"])?;
+        fields(
+            input,
+            if wide {
+                &["map", "line", "window", "generalize"]
+            } else {
+                &["map", "line", "window"]
+            },
+        )?;
         let (mul, add) = pair(&input["map"])?;
         let (base, stride) = pair(&input["line"])?;
         ensure!(
@@ -289,17 +312,17 @@ pub(super) fn generate(input: &V) -> Result<Design> {
         i,
         smaller,
         j,
-    } in plan.rules
+    } in &plan.rules
     {
         let mut rule = j!({"index":index.pair(),"steps":[i,j],"smaller":smaller.pair()});
         let mut term = format!("⟨{},{i},{},{j}⟩", index.emit(), smaller.emit());
         if let Some(p) = &powers {
-            let (depth, offset) = p.address(&line, &index)?;
+            let (depth, offset) = p.address(&line, index)?;
             rule["parameter"] = j!([offset.to_string(), index.stride.to_string()]);
             term = format!("⟨{term},{depth},{offset}⟩");
             addresses.push(Line {
                 base: offset,
-                stride: index.stride,
+                stride: index.stride.clone(),
             });
         }
         rules.push(rule);
@@ -311,8 +334,8 @@ pub(super) fn generate(input: &V) -> Result<Design> {
         line.emit()
     );
     let mut answer = j!({"rules":rules});
-    let claims: &'static [&'static str];
-    if let Some(p) = powers {
+    let mut claims;
+    if let Some(p) = &powers {
         answer["line"] = line.pair();
         let h = p.initial / 2;
         let d = p.depth;
@@ -334,7 +357,8 @@ theorem extended {{i j : Nat}} (t : Nat) (enough : j ≤ {a}+1)
     spec i j t ↔ family (min i {a}) j t := PowerWindow.widen input enough t hk cap hj
 "#
         );
-        let (period, n, basis) = census(addresses);
+        let (period, n, basis) = census(addresses.clone());
+        let basis = self::terms(&basis);
         answer["period"] = j!(period.to_string());
         answer["covered"] = j!(n.to_string());
         body += &format!(
@@ -347,7 +371,7 @@ theorem periodic {{i j : Nat}} (hi : i ≤ {a}) (hj : j ≤ {b}) (t : Nat) :
   PowerWindow.repeats_solution input hi hj (by decide +kernel) t
 "#
         );
-        claims = &[
+        claims = vec![
             "input",
             "lines",
             "classify",
@@ -359,6 +383,22 @@ theorem periodic {{i j : Nat}} (hi : i ≤ {a}) (hj : j ≤ {b}) (t : Nat) :
             "census",
             "periodic",
         ];
+        if wide && a == 2 {
+            let m = &period * BigUint::from(3u32).pow(d + 1);
+            answer["ordinaryModulus"] = j!(m.to_string());
+            body += &format!(
+                r#"theorem aligned : Generalize.aligned p rules (4*{m}) := by decide +kernel
+theorem ordinary (n t : Nat) (pos : 1<n) (addr : n%{m}=PowerWindow.tower {h} {d} t%{m}) :
+    Generalize.meeting f n 2 {b} ↔ n%4≠3 ∨ spec 2 {b} t :=
+  Generalize.includeClass input aligned (by decide) n t pos addr
+theorem subwindow {{i j : Nat}} (hi : i≤2) (hj : j≤{b}) (n t : Nat) (bits : n%4=3)
+    (addr : n%{m}=PowerWindow.tower {h} {d} t%{m}) :
+    Generalize.meeting f n i j ↔ spec i j t :=
+  Generalize.ordinary input aligned (by decide) hi hj n t bits addr
+"#
+            );
+            claims.extend(["aligned", "ordinary", "subwindow"]);
+        }
     } else {
         body += &format!(
             r#"def rules : List Rule := [{book}]
@@ -372,7 +412,7 @@ theorem support : Coverage (spec {a} {b}) (rules.head?.map fun r => r.index.base
   Window.support lines
 "#
         );
-        claims = &[
+        claims = vec![
             "lines",
             "classify",
             "costs",
@@ -380,6 +420,23 @@ theorem support : Coverage (spec {a} {b}) (rules.head?.map fun r => r.index.base
             "reduction",
             "recursive",
         ];
+    }
+    if wide {
+        if powers.is_none() {
+            addresses = plan.rules.iter().map(|r| r.index.clone()).collect();
+        }
+        let (extra, proof) = generalize::extend(&plan, &line, powers.is_some(), addresses)?;
+        answer["generalization"] = extra;
+        body += &format!("def answerSpec := spec {a} {b}\n{proof}");
+        claims.extend([
+            "enlarged",
+            "generalized",
+            "transport",
+            "broader",
+            "compressed",
+            "precision",
+            "reindex",
+        ]);
     }
     body += &format!(
         r#"def intended := allOf (spec {a} {b})

@@ -1967,6 +1967,56 @@ Inputs use unsigned 64-bit integers. Each step limit is at most 64.
   Refine the family or reduce the window in that case. The standard
   report size and replay limits also apply. No partial result is released.
 
+### Generalize a verified history
+
+Add `"generalize":true` to either window form. This asks which input
+restrictions can be dropped while keeping the same solution formulas.
+
+```sh
+problema history examples/history/generalize.json
+problema history examples/history/threshold.json > report.json
+problema history examples/history/threshold.json --check report.json --emit Threshold.lean
+```
+
+The [threshold example](examples/history/threshold.json) uses
+`{"powers":[52203412,25],"window":[2,57],"generalize":true}`.
+There is a match exactly when $t≡9615\pmod{19683}$. Nine low ternary
+digits of $t$ suffice. The pair 9,615 and 16,176 agrees on eight digits
+and gives opposite answers.
+
+The entire family below satisfies $T^2(n)=T^{57}(w)$ and $0<w<n$ for every
+natural $u$. Its members need only satisfy the displayed affine formula.
+
+$$
+n=120326771115473487+200126180395998828u,\qquad
+w=86649908650400767+144115188075855872u.
+$$
+
+Even inputs and inputs above one congruent to 1 modulo 4 descend in at
+most two steps. Combining these cases with the formula excludes every
+$n≡20263680917474073\pmod{3^{35}}$ as a least Collatz counterexample.
+Convergence for each smaller premise remains open in this design.
+
+| Field under `answer.generalization` | How to read it |
+| --- | --- |
+| `extensions` | One pair of wider progressions per original rule, in the same order and with the same step counts. |
+| `source`, `smaller` | Each pair denotes base plus stride times the same new parameter. |
+| `embed` | Offset and multiplier mapping the old rule parameter to the new one. |
+| `ordinary` | Optional residue and modulus giving a sufficient condition for all starts above one, with at most two source steps and the stated smaller-side budget. |
+| `repeat` | Optional certificate for arbitrarily many successive applications on suitably refined progressions. The starting progression can depend on the requested length. |
+| `precision` | The fewest low digits in the stated radix that determine whether the **full** window has any match. `classes` lists the disjoint accepted residues. `twins` distinguishes the last required digit when at least one is needed. |
+
+For a power window with exactly two source steps, `answer.ordinaryModulus`
+is a sufficient modulus on the starting **number**. At the same residue
+as a tower, any start above one that is 3 modulo 4 shares all its subwindow
+answers. The other three binary cases admit direct descent. The minimal
+digit claim concerns the input **parameter**, separately from this modulus.
+
+Generalization retains the original work and replay limits. A large
+request can be split into subfamilies. The
+[proof contracts](SPECIFICATION.md#generalizing-histories) describe the
+scope of each minimality and transfer guarantee.
+
 ## Design matched problems
 
 Use `problema relate` to design problems and solutions together with a
