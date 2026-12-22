@@ -2052,3 +2052,13 @@ example : ∀ k, copies collatz [true,false] 1 k :=
   (forever (by decide) (by decide) _).mpr (by decide)
 example : ¬ matchesWord collatz 1 [false,true] := by decide
 end OrbitChecks
+
+namespace MatchedChecks
+open Problema.Fork
+def parent : Parent := ⟨⟨15,64⟩,⟨20,81⟩,⟨13,54⟩,4,2⟩
+example : parent.check 2 0 1 0 4 := by decide
+example : ¬ ({parent with prior := ⟨13,55⟩}).check 2 0 1 0 4 := by decide
+example : ¬ ({parent with junction := ⟨21,81⟩}).check 2 0 1 0 4 := by decide
+example : ¬ parent.check 2 0 1 0 5 := by decide
+example : ¬ (⟨⟨0,2⟩,0,1,⟨10,82⟩⟩ : Branch).check parent := by decide
+end MatchedChecks

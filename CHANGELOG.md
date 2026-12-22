@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### 2026-12-22
+
+- Added [matched problem designs](GUIDE.md#design-matched-problems)
+  with controlled parameter changes, exact outcome comparisons, boundary
+  and transfer certificates, and pairs of infinite Collatz families.
+
 ### 2026-12-21
 
 - Added [inductive orbit certificates](GUIDE.md#inductive-proofs-for-repeated-processes)

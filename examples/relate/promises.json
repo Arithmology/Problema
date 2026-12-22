@@ -1,0 +1,8 @@
+{
+  "family": {
+    "parameters": {"n": [0,1,2]},
+    "where": ["square","$n"],
+    "questions": [{"ask":"unique"},{"ask":"prove-le","bound":0}]
+  },
+  "vary":"n", "observe":"coherence", "pairs":"adjacent", "outcome":"different"
+}

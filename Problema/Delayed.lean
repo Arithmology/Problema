@@ -11,7 +11,7 @@ def check (x g p : Nat) : Nat → Bool
 
 def safe (a d : Nat) := check a 1 1 d
 
-private theorem restart (x d k : Nat) : run x (d+k) = run (run x d) k := by
+theorem restart (x d k : Nat) : run x (d+k) = run (run x d) k := by
   induction k with
   | zero => rfl
   | succ k ih => exact congrArg jump ih
@@ -160,10 +160,15 @@ def Extension (a d s b k x : Nat) :=
   1 < x ∧ x%2^d=a%2^d ∧ x%s=b%s ∧ height x (d+k)=height a d+k ∧
   (safe a d → ∀ i ≤ d+k, x ≤ run x i) ∧ ∃ i ≤ 2*(d+k)+1, run x i < x
 
+def Continued (a d s b k x : Nat) :=
+  1 < x ∧ x%2^d=a%2^d ∧ x%s=b%s ∧ height x (d+k)=height a d+k ∧
+  ((∀ i ≤ d, x ≤ run x i) → ∀ i ≤ d+k, x ≤ run x i) ∧
+  ∃ i ≤ 2*(d+k)+1, run x i < x
+
 private theorem delayed {a d s b k x u v : Nat} (big : 1 < x)
     (part : x%2^d=a%2^d) (other : x%s=b%s)
     (up : run x d+1 = 2^k*u) (down : run x (d+k) = 2^(d+k+1)*v) :
-    Extension a d s b k x := by
+    Continued a d s b k x := by
   obtain ⟨_,h,l⟩ := rise _ _ _ up
   have high := upper x (d+k)
   rw [down,Nat.pow_succ,Nat.mul_assoc] at high
@@ -172,9 +177,9 @@ private theorem delayed {a d s b k x u v : Nat} (big : 1 < x)
   · rw [height_add,h,height,(trace_iff ..).mpr part];rfl
   · intro ok j hj
     by_cases small : j ≤ d
-    · exact stable ok part j small
+    · exact ok j small
     rw [show j=d+(j-d) by omega,restart]
-    exact Nat.le_trans (stable ok part d (by omega)) (l _ (by omega))
+    exact Nat.le_trans (ok d (by omega)) (l _ (by omega))
   rw [restart,down,(fall v _).1]
   omega
 
@@ -188,8 +193,8 @@ private theorem target (x s d t b : Nat) (o : s%2=1) :
 
 /-- Every finite binary class, with any odd congruence, admits
     arbitrarily large descending extensions. -/
-theorem extend {s : Nat} (o : s%2=1) (a d b k cutoff : Nat) :
-    ∃ x ≥ cutoff, Extension a d s b k x := by
+theorem continueFrom {s : Nat} (o : s%2=1) (a d b k cutoff : Nat) :
+    ∃ x ≥ cutoff, Continued a d s b k x := by
   obtain ⟨i,j,h⟩ := meet (b+s*(cutoff+2)) a s d o
   let z := a+2^d*j
   have hi : cutoff+2 ≤ z := by
@@ -216,6 +221,11 @@ theorem extend {s : Nat} (o : s%2=1) (a d b k cutoff : Nat) :
     omega
   · exact (Nat.add_zero _).symm.trans w
 
+
+theorem extend {s : Nat} (o : s%2=1) (a d b k cutoff : Nat) :
+    ∃ x ≥ cutoff, Extension a d s b k x := by
+  obtain ⟨x,hi,p,e,r,h,u,l⟩ := continueFrom o a d b k cutoff
+  exact ⟨x,hi,p,e,r,h,fun ok => u (stable ok e),l⟩
 
 theorem unbounded {a d s : Nat} (ok : safe a d) (o : s%2=1) (b k cutoff : Nat) :
     ∃ x ≥ cutoff, Delays a d s b k x := by
@@ -289,7 +299,7 @@ def First (n i j y : Nat) :=
   (∀ t < i, n ≤ run n t) ∧ run n i = y ∧
   (∀ t < j, n ≤ orbit n t) ∧ orbit n j = y ∧ 0 < y ∧ y < n
 
-private theorem earlier (x i : Nat) (h : ∀ t < i, x ≤ run x t) :
+theorem earlier (x i : Nat) (h : ∀ t < i, x ≤ run x t) :
     ∀ t < ticks (trace x i), x ≤ orbit x t := by
   induction i with
   | zero => simp [trace,ticks]
@@ -307,7 +317,7 @@ private theorem earlier (x i : Nat) (h : ∀ t < i, x ≤ run x t) :
       of_decide_eq_true b]
     simp;omega
 
-private theorem elapsed (x d : Nat) : ticks (trace x d) = d + height x d := by
+theorem elapsed (x d : Nat) : ticks (trace x d) = d + height x d := by
   induction d with
   | zero => rfl
   | succ d ih =>

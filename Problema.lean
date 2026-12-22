@@ -76,3 +76,5 @@ import Problema.Ranking
 import Problema.Block
 import Problema.Delayed
 import Problema.Orbit
+import Problema.Relation
+import Problema.Fork

@@ -572,3 +572,51 @@ fn repetition_at_the_word_limit_is_checked_without_unrolling() {
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(v["answer"]["max_copies"], "infinite");
 }
+
+#[test]
+fn matched_designs_replay_and_refuse_tampering() {
+    let dir = tempfile::tempdir().unwrap();
+    let proof = dir.path().join("Pair.lean");
+    let file = dir.path().join("report.json");
+    let path = proof.to_str().unwrap();
+    let report = file.to_str().unwrap();
+    for (name, key, expected) in [
+        ("count", "/values", serde_json::json!([0, 1, 2, 0, 2, 2])),
+        (
+            "promises",
+            "/pairs",
+            serde_json::json!([[0, 2], [1, 3], [3, 5]]),
+        ),
+        ("transfer", "/late/ordinary_first", serde_json::json!(96)),
+        (
+            "survivors",
+            "/late/accelerated_first",
+            serde_json::json!(12977),
+        ),
+    ] {
+        let input = format!("examples/relate/{name}.json");
+        let out = cli(&["relate", &input], 0);
+        let mut b: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(b["answer"].pointer(key), Some(&expected));
+        assert!(b["provenance"]["axioms"]["Matched.transfer"].is_array());
+        *b["answer"].pointer_mut(key).unwrap() = Value::Null;
+        fs::write(&file, b.to_string()).unwrap();
+        let args = ["relate", &input, "--check", report, "--emit", path];
+        cli(&args, 1);
+        assert!(!proof.exists());
+        if name == "transfer" {
+            *b["answer"].pointer_mut(key).unwrap() = expected;
+            b["provenance"]["axioms"]["Matched.transfer"] = Value::Null;
+            fs::write(&file, b.to_string()).unwrap();
+            cli(&args, 1);
+            assert!(!proof.exists());
+            fs::write(&file, &out.stdout).unwrap();
+            assert_eq!(cli(&args, 0).stdout, out.stdout);
+            let source = fs::read_to_string(path).unwrap();
+            assert!(source.contains("theorem neighbors"));
+            cli(&args, 1);
+            assert_eq!(fs::read_to_string(path).unwrap(), source);
+            fs::remove_file(&proof).unwrap();
+        }
+    }
+}
