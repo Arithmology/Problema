@@ -1895,6 +1895,78 @@ and a canonical residue. Large outputs are decimal strings. The usual
 The [formal results](SPECIFICATION.md#history-design) quantify over
 unbounded natural parameters.
 
+## Design two histories together
+
+Choose a family and two independent step limits. The question asks which
+parameters admit a positive smaller start whose history meets the original
+one. The answer gives a formula for each smaller start and an exact test
+for **every** pair of budgets inside the window.
+
+```sh
+problema history examples/history/window.json
+problema history examples/history/powers.json > report.json
+problema history examples/history/powers.json --check report.json --emit Powers.lean
+```
+
+The [line example](examples/history/window.json) uses the following input.
+
+```json
+{"map":[3,1],"line":[6099,78732],"window":[2,32]}
+```
+
+The start is $6099+78732t$ for natural $t$. The map halves even inputs
+and takes odd $n$ to $(3n+1)/2$. For instance, one rule has
+`index = [1828,59049]`, `steps = [2,32]` and
+`smaller = [132966399,4294967296]`. Substitute any natural $u$.
+At $t=1828+59049u$ the second step of the original start agrees with
+step 32 of $132966399+4294967296u$.
+
+To apply a smaller budget, retain the rows whose two costs both fit.
+An index pair $[r,s]$ means $t=r+su$. A miss across all retained rows
+rules out **every** smaller start in that window. Rows may overlap.
+For a given parameter, keep the matching pairs for which no other matching
+pair improves one cost without increasing the other.
+
+The [power example](examples/history/powers.json) uses
+`{"powers":[4096,8],"window":[31,32]}`. Here $k=4096+2·3^8t$
+and the starting number is $2^k-1$. Each row's `parameter` selects $t$
+directly. The output `line` gives the underlying progression $b+sv$.
+Use $v=(2^k-1-b)/s$ in the row's `index` to obtain $u$ for the smaller
+start. No expansion of $2^k$ is needed for classification.
+
+The 29-step test on the smaller side covers three residues per 59,049.
+At 31 steps it covers twelve. A second meeting point raises that to
+thirteen at 32 steps. All thirteen classes are excluded as sources of a
+**least** Collatz counterexample. Convergence of each smaller premise
+remains a separate question.
+
+Two larger, reproducible requests use the same command.
+
+| Input | Meaning |
+| --- | --- |
+| `{"powers":[4096,8],"window":[34,35]}` | Extend the same question to 35 smaller-side steps. |
+| `{"powers":[52203412,17],"window":[42,43]}` | Restrict to $t=3978+19683u$ and allow 43 smaller-side steps. Here `parameter` refers to $u$. |
+
+The emitted `remainder` proof works on any prior parameter domain.
+`reduction` and `recursive` apply the rules to the underlying line inside
+the positive integers. They preserve any invariant and can follow smaller
+premises all the way to a residual case. See the
+[proof contracts](SPECIFICATION.md#two-sided-history-design).
+
+Inputs use unsigned 64-bit integers. Each step limit is at most 64.
+
+- For `map = [m,c]`, $m$ is 3, 5, 7 or 9 and $c$ is positive, odd and
+  smaller than $m$. Both line coefficients must be positive and the
+  stride divisible by $2^A$ for source limit $A$.
+- For `powers = [e,d]`, $e$ is even, $1≤A≤e$, $0≤d≤64$ and
+  $k=e+2·3^dt$. This form uses the accelerated Collatz map.
+  The decimal strings `covered` and `period` give the exact count per
+  common period, including when multiple witnesses overlap.
+- Generation stops if an inverse crosses zero, ordering changes within
+  a line, or the proposal exceeds 32,768 branch visits or 256 rules.
+  Refine the family or reduce the window in that case. The standard
+  report size and replay limits also apply. No partial result is released.
+
 ## Design matched problems
 
 Use `problema relate` to design problems and solutions together with a

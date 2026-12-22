@@ -81,7 +81,7 @@ private theorem scale (p : Proper f) (h : matchesWord f x w) :
   simp only [defect,Nat.mul_add _ (_-_) _,Nat.mul_sub,u,v]
   omega
 
-private theorem add (f : Map) (x i j : Nat) :
+theorem add (f : Map) (x i j : Nat) :
     f.walk x (i+j)=f.walk (f.walk x i) j := by
   induction j with
   | zero => rfl

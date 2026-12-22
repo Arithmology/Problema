@@ -7,6 +7,12 @@
 - Added [proof progress](GUIDE.md#how-much-closer-is-a-solution) with
   certified remaining cost, sharp comparisons across undisclosed
   continuations and a worst-case ranking of proposed discoveries.
+
+- Added [two-sided history design](GUIDE.md#design-two-histories-together).
+  Generate inverse families with exact step budgets, certified exclusions,
+  composable residuals and recursive reductions. Power families include
+  direct parameter formulas and bounded counts.
+
 - Added [history design](GUIDE.md#design-a-history) with exact inverse
   parameter classes, nested repetition, and infinite families of positive
   starts that join a prescribed Collatz trajectory.

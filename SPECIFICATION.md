@@ -2083,6 +2083,55 @@ and convergence of every member above the cutoff is equivalent to the
 full conjecture. This does not decide convergence of a particular member
 or justify passing from a finite list to an infinite one.
 
+### Two-sided history design
+
+[Window](Problema/Window.lean) defines a meeting for two histories with
+arbitrary starting types, a common observation type and an admissible
+premise relation. Invariant transfer requires strict rank decrease.
+Residual domains compose by intersecting the complements. Recursive
+coverage requires either a terminal certificate or a smaller design
+state with a proof transporting its result back.
+
+For a parity map $f$, line $p$ and limits $A,B$, `exact_at` proves
+simultaneously for all $a≤A$, $b≤B$ and natural $t$ that
+
+$$
+∃ w,\;0<w<p(t)\;∧\;∃ i≤a,\;∃ j≤b,\; f^i(p(t))=f^j(w)
+$$
+
+holds exactly on the union of the returned progressions affordable at
+$(a,b)$. Forward replay checks every affine witness. For necessity the
+checker reasons about an arbitrary individual $w$. An even predecessor
+doubles the endpoint. An odd predecessor requires a congruence, so the
+checker partitions the parameter when the endpoint stride changes that
+congruence. If the preceding source step was odd, injectivity on odd
+inputs lets the previous junction handle that branch. The inequality
+$2^d(f^j(w)+1)≤m^d(w+1)$ for $j≤d$ prunes impossible branches.
+`frontier` proves equality of the minimal affordable pairs.
+
+`close` composes meetings through strictly smaller starts, ending at
+a residual $z≤n$ with costs bounded by $a(n-z)$ and $b(n-z)$. The proof
+shifts both equalities along the middle orbit, so no ordering of its
+two meeting points is assumed. The residual includes all starts outside
+the rule domains.
+
+[PowerWindow](Problema/PowerWindow.lean) pulls the entire classification
+back through $N(t)=2^{2h+2·3^dt}-1$. The power cycle shows that increasing
+$t$ by $3^s$ advances the next ternary digit of $N(t)+1$ by one. Induction
+recovers $t$ modulo $3^s$ from equality modulo $3^{d+1+s}$. A modular
+calculation for each proposed offset proves both directions. The count
+certificate checks mutual containment between those addresses and a
+disjoint list of progressions. A progression of period $s$ contributes
+$M/s$ distinct indices per common period $M$. The proof constructs a
+bijection symbolically, with no iteration up to $M$.
+
+For any smaller-side budget $b≤B$ with $b≤A+1$ and exponent $k≥b$,
+`widen` extends the source limit to any $i$ with $2^{i-b}≤3^{k-b}$,
+using truncated natural subtraction. The initial $k$ odd steps, even
+followed exclusively by halvings, put each source point from $b$ through
+$i$ above the reach of every smaller start with at most $b$ steps.
+The conclusion concerns that window alone.
+
 ### Matched designs
 
 [Relation](Problema/Relation.lean) gives each observation a predicate on

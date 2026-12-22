@@ -127,3 +127,112 @@ fn reject_invalid_histories() {
         assert!(design(&p).is_err());
     }
 }
+
+fn run(mut n: u64, k: u64, m: u64, c: u64) -> u64 {
+    for _ in 0..k {
+        n = if n.is_multiple_of(2) {
+            n / 2
+        } else {
+            (m * n + c) / 2
+        };
+    }
+    n
+}
+
+#[test]
+fn every_subwindow_agrees_with_individual_starts() -> Result<()> {
+    for (m, c) in [(3, 1), (5, 3), (7, 1), (9, 5)] {
+        for base in 16..24 {
+            let input = j!({"map":[m,c],"line":[base,8],"window":[3,5]});
+            let a = design(&input)?.answer;
+            for t in 0..18 {
+                let n = base + 8 * t;
+                let mut costs = vec![];
+                for rule in array(&a["rules"])? {
+                    let val =
+                        |k: &str, i: usize| rule[k][i].as_str().unwrap().parse::<u64>().unwrap();
+                    let (r, s) = (val("index", 0), val("index", 1));
+                    if t % s != r {
+                        continue;
+                    }
+                    let w = val("smaller", 0) + val("smaller", 1) * (t / s);
+                    let (i, j) = (nat(&rule["steps"][0])?, nat(&rule["steps"][1])?);
+                    assert!(0 < w && w < n);
+                    assert_eq!(run(n, i, m, c), run(w, j, m, c));
+                    costs.push((i, j));
+                }
+                for a in 0..=3 {
+                    for b in 0..=5 {
+                        let brute = (0..=a).any(|i| {
+                            (1..n).any(|w| (0..=b).any(|j| run(n, i, m, c) == run(w, j, m, c)))
+                        });
+                        assert_eq!(
+                            costs.iter().any(|&(i, j)| i <= a && j <= b),
+                            brute,
+                            "{input} t={t} a={a} b={b}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn window_rejects_bad_designs() {
+    for bad in [
+        j!({"map":[3,1],"line":[3,2],"window":[2,1]}),
+        j!({"map":[3,1],"line":[3,0],"window":[0,1]}),
+        j!({"map":[4,1],"line":[3,8],"window":[1,1]}),
+        j!({"map":[3,3],"line":[3,8],"window":[1,1]}),
+        j!({"powers":[9,1],"window":[1,1]}),
+        j!({"powers":[8,1],"window":[9,1]}),
+        j!({"powers":[8,u64::MAX],"window":[2,1]}),
+        j!({"powers":[8,1],"window":[2,u64::MAX]}),
+        j!({"powers":[8,1],"window":[1,1],"line":[3,4]}),
+        j!({"powers":[8,1],"window":[1]}),
+    ] {
+        assert!(design(&bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn empty_and_recursive_windows() -> Result<()> {
+    let empty = certify(&j!({"map":[5,1],"line":[3,4],"window":[1,0]}), None, None)?;
+    assert_eq!(empty["answer"]["rules"], j!([]));
+    let input = j!({"map":[3,1],"line":[2,2],"window":[1,0]});
+    let mut report = certify(&input, None, None)?;
+    assert_eq!(report["answer"]["rules"][0]["smaller"], j!(["1", "1"]));
+    assert!(report["provenance"]["axioms"]["Designed.recursive"].is_array());
+    report["answer"]["rules"][0]["steps"] = j!([0, 0]);
+    assert!(certify(&input, Some(&report), None).is_err());
+    Ok(())
+}
+
+#[test]
+fn tower_window_and_parameter_addresses() -> Result<()> {
+    let p = example("history/powers");
+    let mut report = certify(&p, None, None)?;
+    let rules = array(&report["answer"]["rules"])?;
+    assert_eq!(rules.len(), 11);
+    assert_eq!(rules[0]["parameter"], j!(["7393", "19683"]));
+    assert_eq!(rules[10]["parameter"], j!(["23661", "59049"]));
+    assert_eq!(rules[10]["steps"], j!([2, 32]));
+    let mut residues = Set::new();
+    for r in rules {
+        let start = string(&r["parameter"][0])?.parse::<usize>()?;
+        let period = string(&r["parameter"][1])?.parse::<usize>()?;
+        for t in (start..59049).step_by(period) {
+            assert!(residues.insert(t));
+        }
+    }
+    assert_eq!(residues.len(), 13);
+    assert_eq!(report["answer"]["covered"], "13");
+    assert_eq!(report["answer"]["period"], "59049");
+    assert!(report["provenance"]["axioms"]["Designed.census"].is_array());
+    assert!(report["provenance"]["axioms"]["Designed.extended"].is_array());
+    report["answer"]["rules"][0]["parameter"][0] = j!("0");
+    assert!(certify(&p, Some(&report), None).is_err());
+    Ok(())
+}
