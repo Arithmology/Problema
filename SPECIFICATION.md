@@ -224,6 +224,33 @@ their obligations. Certification commutes with both operations by projection and
 pairing (`via_iff`, `both_iff`). In particular, a different representation is admissible
 when it decodes to a correct answer. Reindexing alone makes no surjectivity guarantee.
 
+### Progress under fixed proof rules
+
+[`Progress`](Problema/Progress.lean) represents legal completion costs by
+a predicate on natural numbers. `Distance` uses optimization. `Saves p q g`
+means that for every cost $n$ admitted by $p$, some cost $m$ admitted by
+$q$ satisfies $m+g\le n$. Savings are signed, compose by addition and
+transfer impossibility backwards. Given only the existence of an old
+completion, `Saves.realized` certifies the difference between the two
+minima is at least $g$ without taking either cost as input.
+
+`Via` adds entry and continuation costs at a common state. The comparison
+holds for every assignment of undisclosed continuations exactly when it
+holds at each state. Necessity follows by allowing only that state to
+finish at cost zero. For finite nonempty tables of certified entry minima,
+`guarantee` returns the smallest old minus new price. Negating the reverse
+guarantee gives the sharp upper bound. Applications must justify that the
+decomposition accounts for every permitted route and that matched states
+allow exactly the same remaining work.
+
+`Direction` minimizes worst-case extra cost over finite tables of entry
+prices, proposed observations and deterministic responses. Every method
+must reach every listed state. A test partitions the states and charges a
+fixed fee. Its observation must agree with a state on a globally optimal
+completion, including any tie. `informed` converts that evidence to a
+signed comparison. The ranking alone supplies neither an observation nor
+a way to discover it.
+
 ## 4. Executable fragments
 
 ### Finite sets and relations

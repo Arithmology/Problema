@@ -4,6 +4,9 @@
 
 ### 2026-12-22
 
+- Added [proof progress](GUIDE.md#how-much-closer-is-a-solution) with
+  certified remaining cost, sharp comparisons across undisclosed
+  continuations and a worst-case ranking of proposed discoveries.
 - Added [history design](GUIDE.md#design-a-history) with exact inverse
   parameter classes, nested repetition, and infinite families of positive
   starts that join a prescribed Collatz trajectory.
