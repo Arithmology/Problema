@@ -2086,3 +2086,40 @@ example (x : Nat) (p : 0<x) :
   exact ⟨n,b,h,h.transfer Links.collatz_invariant⟩
 
 end HistoryChecks
+
+namespace WindowChecks
+open Problema.Window Problema.Links
+
+def evens : Line := ⟨2,2⟩
+def half : Rule := ⟨⟨0,1⟩,1,⟨1,1⟩,0⟩
+
+example : Window.check collatz evens 1 0 [half] := by decide +kernel
+example : ¬ Window.check collatz evens 1 0 [] := by decide +kernel
+example : ¬ Window.check collatz evens 1 0 [{half with smaller:=⟨1,2⟩}] := by decide +kernel
+example : ¬ Window.check collatz evens 1 0 [{half with steps:=0}] := by decide +kernel
+-- A correct link on just half the parameters is insufficient.
+def partialRule : Rule := ⟨⟨0,2⟩,1,⟨1,2⟩,0⟩
+example : (partialRule.link evens).check collatz := by decide +kernel
+example : ¬ Window.check collatz evens 1 0 [partialRule] := by decide +kernel
+
+example (D H K : Nat → Prop) :
+    (residual (residual D H).feasible K).feasible =
+      (residual D (fun t => H t ∨ K t)).feasible := Window.refine ..
+
+-- Recursive coverage on an unbounded family, with a different meeting
+-- time for each member. Only powers of two are used in this example.
+example (n : Nat) : ∃ j, collatz.walk (2^n) j=1 := by
+  refine Window.recursive (D:=fun _ => True) (done:=fun k (_ : Unit) => k=0)
+    (P:=fun k => ∃ j, collatz.walk (2^k) j=1) id ?_ ?_ n trivial
+  · rintro _ _ _ rfl; exact ⟨0,rfl⟩
+  rintro k ⟨_,miss⟩
+  cases k with
+  | zero => exact False.elim (miss ⟨(),rfl⟩)
+  | succ k =>
+    refine ⟨k,trivial,Nat.lt_succ_self k,?_⟩
+    rintro ⟨j,h⟩
+    have step : collatz.walk (2^(k+1)) 1 = 2^k := by
+      rw [Map.walk,Map.walk,Map.step,Nat.pow_succ,Nat.mul_mod_left,ite_eq_left rfl,
+        Nat.mul_div_cancel _ (by decide : 0<2)]
+    exact ⟨1+j,by rw [Block.add,step,h]⟩
+end WindowChecks

@@ -14,6 +14,12 @@ pub fn fits_history(used: usize, len: usize, count: usize) -> bool {
         && used + len * count <= STATES
 }
 
+/// Split only when the endpoint stride changes the residue of an odd inverse.
+/// Inputs are the multiplier and the stride reduced modulo that multiplier.
+pub fn inverse_factor(mul: u32, residue: u32) -> u32 {
+    if residue == 0 { 1 } else { mul }
+}
+
 pub fn volume(previous: usize, n: usize) -> Option<usize> {
     let factor = n.max(1);
     if previous > STATES || factor > STATES || previous * factor > STATES {
@@ -108,6 +114,16 @@ pub fn peers(i: usize, j: usize, width: usize, tail: usize) -> bool {
 #[cfg(kani)]
 mod proofs {
     use super::*;
+
+    #[kani::proof]
+    fn inverse_partition() {
+        let (m, s, t): (u8, u8, u8) = kani::any();
+        kani::assume((3..=9).contains(&m) && m % 2 == 1 && s < m && t < m);
+        let width = inverse_factor(m.into(), s.into()) as u8;
+        assert!(width > 0 && width <= m);
+        assert_eq!((s * width) % m, 0);
+        assert_eq!((s * t) % m, (s * (t % width)) % m);
+    }
 
     #[kani::proof]
     fn history_expansion() {

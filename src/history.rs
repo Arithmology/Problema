@@ -4,6 +4,7 @@ use super::*;
 use num_bigint::BigUint;
 
 mod completion;
+mod window;
 
 struct Design {
     answer: V,
@@ -154,6 +155,9 @@ fn design(input: &V) -> Result<Design> {
         input.to_string().len() <= limits::BYTES,
         "oversized request"
     );
+    if has(input, "window") {
+        return window::generate(input);
+    }
     if !has(input, "stages") {
         return completion::generate(input);
     }
