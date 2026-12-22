@@ -2019,6 +2019,36 @@ smaller side. Starts one below multiples of sufficiently large powers
 of two take only maximal increasing steps throughout the window.
 The smaller trajectory cannot catch up within that budget.
 
+### Matched designs
+
+[Relation](Problema/Relation.lean) gives each observation a predicate on
+optional naturals and proves that its valid answers are exactly one value.
+For counts, two finite enumerations bound each other by inclusion and
+injectivity. An injection from the naturals contradicts any finite bound.
+For coverage and coherence, the predicate states the original proposition
+or its negation according to the answer bit.
+
+The reference question asks for all pairs of grid rows with matching held
+coordinates, increasing positions on the chosen axis, and valid observed
+answers satisfying the requested comparison. An optional condition requires
+successive positions. Lean constructs the Cartesian coordinates from axis
+lengths, checks the observation list length and values, and proves exact
+membership of the emitted pair, change and transfer lists. Transfer is
+bidirectional equivalence of the two observation predicates. Each observation
+uses the corresponding reference case. As with ordinary families, parsing,
+instantiation and association of declarations with input slots depend on
+the Rust front end.
+
+[Fork](Problema/Fork.lean) gives an infinite construction. Shared parity
+traces correspond exactly to congruent starts modulo a power of two.
+A segment with $k$ odd updates and $e$ halvings from $y$ to $z$ satisfies
+$2^k(2^e z+1)=3^k(y+1)$. Checking this identity on both coefficients of
+affine lines certifies the whole segment. Bounds on the endpoints and
+the last halving establish the exact first descent. A second identity,
+$2z=3w+1$ with $0<w<n$, transports any property invariant under one
+accelerated step from $w$ to $n$ and back. The two branches share this
+transfer before either descends. Each pair carries a release theorem.
+
 ### Inductive orbit certificates
 
 [Ranking](Problema/Ranking.lean) works over any relation. A forward

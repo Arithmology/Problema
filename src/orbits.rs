@@ -4,7 +4,7 @@ use super::*;
 use num_bigint::BigUint;
 
 mod blocks;
-mod delayed;
+pub(crate) mod delayed;
 mod ranking;
 
 struct Proof {

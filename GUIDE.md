@@ -1779,6 +1779,77 @@ polynomial depth 10 and 256 expression and scalar nodes. Rational terms
 allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
 factors before cancellation. Verification can still exhaust its budget.
 
+## Design matched problems
+
+Use `problema relate` to design problems and solutions together with a
+specified relationship. Replay needs both the original request and report.
+The Rust entry point is `problema::relate::certify`.
+
+```sh
+problema relate examples/relate/count.json > report.json
+problema relate examples/relate/count.json --check report.json --emit Pairs.lean
+problema relate examples/relate/promises.json
+```
+
+In the [count design](examples/relate/count.json), vary $n$ in $x^2=n$.
+For $-1,0,1,2,4,9$ the counts are $0,1,2,0,2,2$. Request every increase.
+The boundary list also shows where the count drops. The last two problems
+share the answer two even though they have different roots.
+
+| Field | Contract |
+|---|---|
+| `family` | Ordinary family template. Each parameter list has distinct values. |
+| `vary` | One parameter with at least two values. Keep all other parameter positions and the question slot fixed. |
+| `observe` | `coherence` (question promise holds), `coverage` (a feasible point exists), or `count` (all questions must ask for counts). |
+| `pairs` | `adjacent` or `all`, from earlier to later in the supplied list. |
+| `outcome` | `same`, `different`, `increase`, `decrease` or `any`. Booleans use 0 and 1. Infinite counts exceed every finite count. |
+
+Indices start at zero in `answer.cases`, ordered by parameter declaration
+with the question slot varying fastest. `values` gives the observations.
+`pairs` contains every requested match. An empty list certifies absence
+on this grid. Independently, `boundaries` contains every adjacent change
+and `transfer` every pair with interchangeable **observed** answers.
+Adjacency only concerns supplied samples. A failed promise has a checked
+refutation. [The promise example](examples/relate/promises.json) compares
+uniqueness and an upper bound separately.
+
+Each case retains its own proofs under `Case0`, `Case1`, etc. The report
+lists dependencies for these and the joint `Matched` theorems. Supplied
+reformulation steps also retain their symbolic checks. One release fits
+one batch of up to 32 cases, 4,096 combined states and 64 KiB each for
+request, generated proof source and report including provenance.
+
+### Design a common history with two first descent times
+
+```sh
+problema relate examples/relate/transfer.json
+problema relate examples/relate/survivors.json
+```
+
+In the [small design](examples/relate/transfer.json), every $15+64t$
+reaches $20+81t$ after six accelerated steps without descending. The
+smaller $13+54t$ reaches the same point in one. Both reach one together
+or both fail. This rules out the entire family as **least** counterexamples.
+Exactly the even indices descend next. Two generated subfamilies first
+descend at steps 7 and 59 (11 and 96 ordinary steps).
+
+Use the [delayed descent](#construct-a-family-with-a-late-first-descent)
+prefix fields under `collatz`. Set `shared` for the minimum number of
+additional odd steps in the common parity history and `gap` for a strict
+lower bound on the difference in accelerated first descent times. Both
+accept 0 through 4,096. The [long design](examples/relate/survivors.json)
+shares 6,482 steps and first descends at 6,483 and 12,977.
+
+Read each line as intercept plus stride times a natural parameter.
+The parent gives starts, junctions and smaller predecessors. Each branch
+gives its parent index (`index`, `step`), start (`start`, `stride`),
+and first lower value (`endpoint`, `gain`). Large integers use decimal
+strings. Parameters are independent. To vary just the lowest parent-index
+bit, take a late index $j$ and use $\lfloor j/2\rfloor$ as the early
+branch parameter. A separate theorem permits arbitrarily long delays
+inside this same parent, beyond any finite example. The certificates
+establish first descent and transfer. Convergence of all starts stays open.
+
 ## Inductive proofs for repeated processes
 
 `problema orbits` generates a problem and its checked answer together.

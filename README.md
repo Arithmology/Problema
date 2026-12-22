@@ -101,6 +101,7 @@ or `prove`. For a single integer or rational value, ask `prove-le` with a `bound
 | [Intersect lines and certify nearest points](GUIDE.md#coordinate-geometry) | `problema family examples/coordinate.json` |
 | [Compute matrix powers and inverses](GUIDE.md#rational-matrices) | `problema family examples/matrices.json` |
 | [Test exact multivariate identities](GUIDE.md#multivariate-polynomial-identities) | `problema family examples/polynomial.json` |
+| [Vary one parameter, locate changes and certify transfers](GUIDE.md#design-matched-problems) | `problema relate examples/relate/count.json` |
 | [Synthesize ranks, analyze loops and construct delayed descents](GUIDE.md#inductive-proofs-for-repeated-processes) | `problema orbits examples/orbits/late.json` |
 | [Count paths, certify extrema and recover a ranked witness](GUIDE.md#compressing-a-search) | `problema compress examples/compression/routing.json` |
 | [Discover dependencies and certify remaining cases](GUIDE.md#discovering-dependencies) | `problema dependencies examples/dependencies/binary.json` |

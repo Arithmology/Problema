@@ -1,0 +1,8 @@
+{
+  "family": {
+    "parameters": {"n": [-1,0,1,2,4,9]},
+    "where": ["square","$n"],
+    "questions": [{"ask":"count"}]
+  },
+  "vary":"n", "observe":"count", "pairs":"all", "outcome":"increase"
+}
