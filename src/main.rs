@@ -120,7 +120,7 @@ enum Action {
         #[arg(long)]
         emit: Option<PathBuf>,
     },
-    /// Design exact observation histories and certified Collatz completions.
+    /// Design histories, completions and exact two-sided step budgets.
     History {
         request: PathBuf,
         #[arg(long)]
