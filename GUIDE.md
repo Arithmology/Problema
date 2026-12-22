@@ -530,6 +530,50 @@ pair from the last two. Replace every input by a fresh copy of the same
 rule. At $n$ levels both on claims cost $2^n$, while the off claims cost
 $5^n$ and $3^n$. The proof uses disjoint inputs at every gate.
 
+### How much closer is a solution?
+
+[Progress.lean](examples/Progress.lean) asks three questions under fixed
+rules. Distance is the least remaining cost. Certifying it takes a completion
+at that cost and an exclusion of every cheaper one. An empty set of legal
+completions has no finite distance.
+
+**Relative progress.** Suppose every proof must pass through X or Y.
+Each letter names the entire unfinished state, including reusable results.
+Only the prices of reaching those states are known.
+
+| Minimum entry cost | X | Y |
+|---|---:|---:|
+| Before | 9 | 12 |
+| After | 6 | 7 |
+
+Every old proof has a replacement saving at least three. If a completion
+exists, the optimum improves by three to five units, even if the best
+route changes. Either endpoint is possible when only one state can finish.
+An unpriced shortcut around both states can invalidate the comparison.
+
+The [exhaustive Collatz example](examples/dependencies/exhaustive.json)
+leaves 16 classes. Suppose a method requires a separate proof for each,
+costing one unit per submission plus the work inside it, with no sharing.
+The [completion theorem](Problema/Completion.lean) makes any one of these
+class proofs sufficient for the entire conjecture. Charge one more unit
+for applying that theorem. From any old completion costing $n$, there is
+one costing at most $1+\lfloor n/16\rfloor$, saving at least 14 units.
+The bound needs no class proof as input. Certifying the conjecture still
+requires evidence. An unrestricted proof could already use the shortcut.
+
+The same file compares $16t+3$ and $1024t+227$. They reach $9t+2$ after
+four and ten accelerated steps respectively, with no earlier visit to 1.
+If either reaches 1, the second takes exactly six steps longer. Here the
+unit is a trajectory step, distinct from work to prove convergence.
+
+**Direction.** Which missing fact is worth seeking? Three methods have
+entry prices $(1,20)$, $(20,1)$ and $(4,4)$. Committing to the third
+costs at most three extra units over the best choice in hindsight.
+Learning which exit occurs on an optimal route lets us pick the right
+specialist. A fee of one cuts the worst extra cost to one. At four,
+skipping the discovery wins. The ranking compares the supplied tests.
+Using a result requires evidence that the observation is correct.
+
 ### Can a whole proof method fail?
 
 For [Collatz descent](#collatz-descent), split the positive integers into
@@ -546,7 +590,7 @@ climb is above the cutoff. Starts one below powers of two give arbitrarily
 long climbs above any cutoff. The impossibility concerns this method.
 The conjecture remains open.
 
-Run both examples through Lean and Nanoda with
+Run the examples through Lean and Nanoda with
 `cargo test --locked --lib 'replay_' -- --test-threads=2` after `lake build`.
 These are standalone Lean examples using the existing questions.
 

@@ -82,3 +82,4 @@ import Problema.History
 import Problema.Completion
 import Problema.Window
 import Problema.PowerWindow
+import Problema.Progress
