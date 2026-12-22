@@ -2019,6 +2019,43 @@ smaller side. Starts one below multiples of sufficiently large powers
 of two take only maximal increasing steps throughout the window.
 The smaller trajectory cannot catch up within that budget.
 
+### History design
+
+`History.Splits` states that adding $2^r$ to the input changes the
+output by $2^r$ times an odd integer. This holds for odd affine maps
+and $(9^{m+qx}-1)/8$ with odd $q$. The latter agrees with an accelerated
+Collatz run by `History.exit`. A read consumes a low bit. Given any
+accepted input, agreement through $d$ further output bits together with
+acceptance is equivalent to agreement through $d+\text{width}$ input
+bits. Existence, exact inversion, concatenation and arbitrary finite
+repetition follow. `History.route_exact` relates chronological words
+to the reverse traces in `Collatz`. The Rust inverse proposes one
+residue. The proof checks it forward with small moduli and proves the
+entire preimage by `History.release`.
+
+`Completion.Class` fixes a lower representative $a>0$, depth $d$ and
+ternary precision $m$. Its members are $a+2^d3^m t$ for natural $t$.
+After $d$ steps the values are $y+3^r t$, where $y$ is the endpoint of
+$a$ and $r$ is $m$ plus the number of odd steps. `Class.specification` relates a
+canonical representative to the requested word and residue. For $r>0$
+and $y,z$ prime to 3, `cover` proves that some exponent $e$ satisfies
+$2^e z\equiv y\pmod{3^r}$. Adding any multiple of $2\cdot3^{r-1}$
+preserves the congruence. `Tail.check` checks the exponent, period and
+a small lower bound. `Tail.release` identifies the unique start for
+each prescribed endpoint, `Tail.support` supplies the witness and
+`Tail.strict` separates indices. Convergence is ordinary orbit
+reachability, transported along accelerated steps.
+
+`Class.extend` places a larger start above any positive target by joining
+its trajectory at a nonmultiple of 3. `close` and `Chain.transfer` iterate
+this construction over any finite list of admissible classes and preserve
+every invariant of the map. Successive joins can occur at different
+times on the intermediate orbits. `universal` refines even a class without
+an observed odd step. Above any cutoff it contains convergent starts,
+and convergence of every member above the cutoff is equivalent to the
+full conjecture. This does not decide convergence of a particular member
+or justify passing from a finite list to an infinite one.
+
 ### Matched designs
 
 [Relation](Problema/Relation.lean) gives each observation a predicate on

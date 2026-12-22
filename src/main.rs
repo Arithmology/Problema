@@ -120,6 +120,14 @@ enum Action {
         #[arg(long)]
         emit: Option<PathBuf>,
     },
+    /// Design exact observation histories and certified Collatz completions.
+    History {
+        request: PathBuf,
+        #[arg(long)]
+        check: Option<PathBuf>,
+        #[arg(long)]
+        emit: Option<PathBuf>,
+    },
     /// Generate matched problems, exact boundaries and transfer certificates.
     Relate {
         request: PathBuf,
@@ -356,6 +364,17 @@ fn run(cmd: Action) -> Result<bool> {
                     expected.as_ref(),
                     emit.as_deref()
                 )?
+            );
+        }
+        Action::History {
+            request,
+            check,
+            emit,
+        } => {
+            let expected = check.map(read).transpose()?;
+            println!(
+                "{}",
+                problema::history::certify(&read(request)?, expected.as_ref(), emit.as_deref())?
             );
         }
         Action::Relate {

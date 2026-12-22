@@ -10,6 +10,7 @@ pub mod family;
 mod fractions;
 mod fragments;
 mod generate;
+pub mod history;
 pub mod language;
 mod limits;
 mod linear;

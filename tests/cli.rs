@@ -620,3 +620,39 @@ fn matched_designs_replay_and_refuse_tampering() {
         }
     }
 }
+
+#[test]
+fn history_replay_and_refusal() {
+    let dir = tempfile::tempdir().unwrap();
+    let report = dir.path().join("report.json");
+    let source = dir.path().join("Generated.lean");
+    let path = report.to_str().unwrap();
+    let proof = source.to_str().unwrap();
+    let tower = "examples/history/tower.json";
+    let out = cli(&["history", tower], 0);
+    let mut record: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(record["answer"]["residue"], "609");
+    assert_eq!(record["answer"]["period"], "4096");
+    fs::write(&report, &out.stdout).unwrap();
+    assert_eq!(
+        out.stdout,
+        cli(&["history", tower, "--check", path], 0).stdout
+    );
+    record["answer"]["period"] = "2048".into();
+    fs::write(&report, record.to_string()).unwrap();
+    cli(&["history", tower, "--check", path, "--emit", proof], 1);
+    assert!(!source.exists());
+    let out = cli(
+        &["history", "examples/history/complete.json", "--emit", proof],
+        0,
+    );
+    let record: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(record["answer"]["base"], "27");
+    assert_eq!(record["answer"]["endpoint"], "445");
+    assert!(record["provenance"]["axioms"]["Designed.converges"].is_array());
+    assert!(
+        fs::read_to_string(source)
+            .unwrap()
+            .contains("theorem sufficient")
+    );
+}
