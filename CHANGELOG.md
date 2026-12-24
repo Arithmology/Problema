@@ -19,7 +19,7 @@ What changed, newest first. Dates are those of the merge.
   one question is proved to have no single answer. The largest gaps are primes,
   questions inside questions, and roots and factors of polynomials.
 
-- Edition 23 widens six families and adds 429 checks while preserving all
+- Edition 23 widens five families and adds 429 checks while preserving all
   4,167 earlier results. [Linear systems](docs/guide.md#linear-systems-over-finite-and-number-fields)
   now work over every finite field and number field, and
   [polynomial identities](docs/guide.md#polynomial-identities-over-rings) over

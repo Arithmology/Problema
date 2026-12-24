@@ -435,7 +435,7 @@ fn published_table_matches_workload_and_results() -> Result<()> {
         }
     }
     // One proof serves both families of differential equations.
-    assert_eq!((names.len(), pairs.len()), (134, 68));
+    assert_eq!((names.len(), pairs.len()), (138, 70));
     assert_eq!(obj(&proofs["axioms"])?.len(), names.len());
     let scopes = read("standard/scopes.json")?;
     let table = report::render(&catalog, &scopes, array(&data)?, &snapshot)?;
