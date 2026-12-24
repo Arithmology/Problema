@@ -1,4 +1,5 @@
 use super::*;
+use crate::evolution::Number;
 use algebra::derivative;
 
 fn power(x: &str, n: usize) -> String {
@@ -135,6 +136,60 @@ pub(super) fn pde(args: &[V]) -> Result<Vec<String>> {
         out.push(format!("(x-({expr}))"))
     }
     Ok(out)
+}
+
+/// An exact value with the arithmetic that leads to it.
+#[derive(Clone)]
+struct Formula {
+    value: Fraction,
+    text: String,
+    depth: usize,
+}
+
+impl Formula {
+    // Nietslov reads 24 nested levels. Longer formulas start again from their value.
+    fn combine(&self, op: char, b: &Self, value: Fraction) -> Result<Self> {
+        let depth = self.depth.max(b.depth) + 1;
+        let text = format!("({}{op}{})", self.text, b.text);
+        if depth > 12 || text.len() > 4096 {
+            return Self::exact(value);
+        }
+        Ok(Self { value, text, depth })
+    }
+}
+
+impl Number for Formula {
+    fn exact(q: Fraction) -> Result<Self> {
+        let value = <Fraction as Number>::exact(q)?;
+        let text = scalar(&value);
+        Ok(Self {
+            value,
+            text,
+            depth: 0,
+        })
+    }
+    fn value(&self) -> &Fraction {
+        &self.value
+    }
+    fn add(&self, b: &Self) -> Result<Self> {
+        self.combine('+', b, self.value.add(&b.value)?)
+    }
+    fn mul(&self, b: &Self) -> Result<Self> {
+        if self.value.1.is_one() && self.value.0.is_one() {
+            return Ok(b.clone());
+        }
+        if b.value.1.is_one() && b.value.0.is_one() {
+            return Ok(self.clone());
+        }
+        self.combine('*', b, self.value.mul(&b.value)?)
+    }
+}
+
+// Write each observation as the arithmetic of the series recurrences.
+pub(super) fn evolution(e: &V) -> Result<Vec<String>> {
+    let values = crate::evolution::observe::<Formula>(e)?;
+    let factor = |f: Formula| format!("(x-{})", f.text);
+    Ok(values.into_iter().flatten().map(factor).collect())
 }
 
 fn scale(cs: &[Fraction], t: &Fraction) -> Z {

@@ -125,6 +125,9 @@ pub(crate) fn ode(e: &V, vars: &mut V) -> Result<Vec<String>> {
 pub(crate) fn pde(e: &V, _: &mut V) -> Result<Vec<String>> {
     analysis::pde(op(e)?.1)
 }
+pub(crate) fn evolution(e: &V, _: &mut V) -> Result<Vec<String>> {
+    analysis::evolution(e)
+}
 pub(crate) fn continuity(e: &V, _: &mut V) -> Result<Vec<String>> {
     analysis::continuity(op(e)?.1)
 }
