@@ -487,7 +487,7 @@ open Problema Problema.Standard
 def a := Matrix.Expr.literal 2 2 [[some 1,some 1],[some 0,some 4]]
 def b := Matrix.Expr.literal 2 1 [[some 2],[some 2]]
 def system : Matrices.Input :=
-  ⟨[.entries (.mul (.inverse a (by decide)) b)], some 1⟩
+  ⟨[.entries (.mul (.inverse a) b)], some 1⟩
 def decorate : Steps Rat (Nat × Rat) :=
   .thenDo (.thenDo .start (.define Rat.den)) .swap
 def result := decorate.solve (Matrices.run system)
@@ -505,14 +505,26 @@ example : Verified (decorate.design (Matrices.reference system)) result :=
 def c := Matrix.Expr.literal 3 3 [[some 0,some 1,some 0],[some 2,some 0,some 1],
                                  [some 0,some 3,some 4]]
 def singular := Matrix.Expr.literal 2 2 [[some 1,some 2],[some 2,some 4]]
-#guard Matrix.solve [.determinant c (by decide), .entries (.mul c (.inverse c (by decide)))] ==
+#guard Matrix.solve [.determinant c, .entries (.mul c (.inverse c))] ==
   [some (-8), some 1,some 0,some 0, some 0,some 1,some 0, some 0,some 0,some 1]
-#guard Matrix.solve [.trace (.inverse singular (by decide)), .determinant singular (by decide),
+#guard Matrix.solve [.trace (.inverse singular), .determinant singular,
   .trace (.power singular 0)] == [none, some 0, some 2]
 #guard Matrix.solve [.trace (.literal 2 2 [[some 0],[some 1]]),
   .trace (.power (.literal 1 1 [[none]]) 0)] == [none, none]
-#guard Matrix.solve [.trace (.power (.unit 9) 1000), .determinant (.unit 0) (by decide)] ==
+#guard Matrix.solve [.trace (.power (.unit 9) 1000), .determinant (.unit 0)] ==
   [some 9,some 1]
+-- Orders above three: an independent expansion gives -89. The last row of
+-- the singular table is the sum of the first three.
+def d := Matrix.Expr.literal 5 5 [[some 2,some 0,some 1,some 3,some 0],
+  [some 1,some 1,some 0,some 2,some 1],[some 0,some 3,some 1,some 1,some 2],
+  [some 4,some 1,some 2,some 0,some 1],[some 1,some 0,some 0,some 1,some 3]]
+def flat := Matrix.Expr.literal 4 4 [[some 1,some 2,some 0,some 1],[some 0,some 1,some 1,some 2],
+  [some 3,some 1,some 2,some 0],[some 4,some 4,some 3,some 3]]
+#guard Matrix.solve [.determinant d, .trace (.mul (.inverse d) d), .trace (.mul d (.inverse d))] ==
+  [some (-89), some 5, some 5]
+#guard Matrix.solve [.trace (.inverse flat), .determinant flat] == [none, some 0]
+#guard Matrix.solve [.determinant (.scale (some 2) (.unit 8)),
+  .trace (.inverse (.scale (some 2) (.unit 8)))] == [some 256, some 4]
 
 end MatrixChecks
 
