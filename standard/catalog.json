@@ -1,5 +1,5 @@
 {
-  "edition": 22,
+  "edition": 23,
   "domains": {
     "Linear integer arithmetic": {
       "integer-bands": "Intersections of affine bounds on one integer, including translations and reflections",

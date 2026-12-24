@@ -5540,5 +5540,317 @@
       "questions": [{"ask":"unique"}]
     },
     "expect": [{"count":1,"refute":[]}]
+  },
+  {
+    "id": "galois-consistency",
+    "family": "linear-systems",
+    "tier": "boundary",
+    "scope": "Over the field of four elements, a singular pair of equations is consistent exactly when n is odd",
+    "template": {
+      "parameters": {"n": [0, 1, 2]},
+      "where": ["fieldsolve", ["adjoin", ["modulo", 2], 1, 1], ["part", 0], 2, ["equations", ["equation", 1, 1, ["root"]], ["equation", ["add", ["mul", "$n", ["root"]], 1], ["add", ["root"], 1], 1]], ["consistent"], ["rank"], ["particular", 0]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 2, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}]
+  },
+  {
+    "id": "cyclotomic-solution",
+    "family": "linear-systems",
+    "tier": "composition",
+    "scope": "Solve two equations over the eighth cyclotomic field and report the coordinate of r² in each unknown",
+    "template": {
+      "parameters": {"n": [0, -1, 1]},
+      "where": ["fieldsolve", ["adjoin", ["rationals"], 1, 0, 0, 0], ["part", 2], 2, ["equations", ["equation", 1, 1, ["root"]], ["equation", "$n", ["root"], -1]], ["solution", 0], ["solution", 1]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 0}]
+    },
+    "expect": [{"count": 2, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "galois-interpolation",
+    "family": "linear-systems",
+    "tier": "scale",
+    "scope": "Interpolate x⁶ + n through the six nodes r, r + 1, …, r + 5 of the field of 2,401 elements by eliminating a 6 × 6 Vandermonde system",
+    "template": {
+      "parameters": {"n": [0, 1]},
+      "where": ["fieldsolve", ["adjoin", ["modulo", 7], 1, 0, 0, 1], ["part", 0], 6, ["equations", ["equation", ["add", ["pow", ["root"], 6], "$n"], 1, ["root"], ["pow", ["root"], 2], ["pow", ["root"], 3], ["pow", ["root"], 4], ["pow", ["root"], 5]], ["equation", ["add", ["pow", ["add", ["root"], 1], 6], "$n"], 1, ["add", ["root"], 1], ["pow", ["add", ["root"], 1], 2], ["pow", ["add", ["root"], 1], 3], ["pow", ["add", ["root"], 1], 4], ["pow", ["add", ["root"], 1], 5]], ["equation", ["add", ["pow", ["add", ["root"], 2], 6], "$n"], 1, ["add", ["root"], 2], ["pow", ["add", ["root"], 2], 2], ["pow", ["add", ["root"], 2], 3], ["pow", ["add", ["root"], 2], 4], ["pow", ["add", ["root"], 2], 5]], ["equation", ["add", ["pow", ["add", ["root"], 3], 6], "$n"], 1, ["add", ["root"], 3], ["pow", ["add", ["root"], 3], 2], ["pow", ["add", ["root"], 3], 3], ["pow", ["add", ["root"], 3], 4], ["pow", ["add", ["root"], 3], 5]], ["equation", ["add", ["pow", ["add", ["root"], 4], 6], "$n"], 1, ["add", ["root"], 4], ["pow", ["add", ["root"], 4], 2], ["pow", ["add", ["root"], 4], 3], ["pow", ["add", ["root"], 4], 4], ["pow", ["add", ["root"], 4], 5]], ["equation", ["add", ["pow", ["add", ["root"], 5], 6], "$n"], 1, ["add", ["root"], 5], ["pow", ["add", ["root"], 5], 2], ["pow", ["add", ["root"], 5], 3], ["pow", ["add", ["root"], 5], 4], ["pow", ["add", ["root"], 5], 5]]], ["solution", 0], ["solution", 5]],
+      "questions": [{"ask": "all"}, {"ask": "max"}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": []}]
+  },
+  {
+    "id": "residue-frobenius",
+    "family": "polynomial-identities",
+    "tier": "boundary",
+    "scope": "Over the integers modulo 6, (x + n)³ agrees with x³ + n³ at every point although their coefficients differ for odd n",
+    "template": {
+      "parameters": {"n": [0, 1, 3]},
+      "where": ["ringpoly", ["residues", 6], ["part", 0], 1, ["pow", ["add", ["monomial", 1], "$n"], 3], ["identity", ["add", ["pow", ["monomial", 1], 3], ["pow", "$n", 3]]], ["functional", ["add", ["pow", ["monomial", 1], 3], ["pow", "$n", 3]]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}, {"count": 2, "refute": ["unique"]}]
+  },
+  {
+    "id": "undefined-quotient",
+    "family": "polynomial-identities",
+    "tier": "boundary",
+    "scope": "Over the rationals with √2 adjoined, dividing by r² − n leaves the polynomial undefined exactly when n = 2",
+    "template": {
+      "parameters": {"n": [2, 1, 0]},
+      "where": ["ringpoly", ["adjoin", ["rationals"], -2, 0], ["part", 0], 1, ["add", ["mul", ["div", 1, ["sub", ["mul", ["root"], ["root"]], "$n"]], ["monomial", 1]], 1], ["coefficient", 1], ["evaluate", ["root"]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}]
+  },
+  {
+    "id": "gaussian-tower",
+    "family": "polynomial-identities",
+    "tier": "composition",
+    "scope": "In the integers with i and then √2 adjoined, report the i√2-coordinate of (1 + i√2)ⁿ",
+    "template": {
+      "parameters": {"n": [2, 3, 4]},
+      "where": ["ringpoly", ["extend", ["extend", ["integers"], 1, 0], -2, 0], ["part", 3], 0, ["pow", ["add", 1, ["mul", ["root"], ["root", 1]]], "$n"], ["evaluate"]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 1, "refute": ["prove"]}, {"count": 1, "refute": []}, {"count": 1, "refute": []}]
+  },
+  {
+    "id": "dual-derivative",
+    "family": "polynomial-identities",
+    "tier": "composition",
+    "scope": "With ε² = 0, the ε-coordinate of xⁿ at 3 + ε is the derivative n·3ⁿ⁻¹",
+    "template": {
+      "parameters": {"n": [2, 3, 5]},
+      "where": ["ringpoly", ["extend", ["rationals"], 0, 0], ["part", 1], 1, ["pow", ["monomial", 1], "$n"], ["coefficients"], ["evaluate", ["add", 3, ["root"]]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 27}]
+    },
+    "expect": [{"count": 2, "refute": ["unique"]}, {"count": 2, "refute": ["unique"]}, {"count": 2, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "galois-frobenius",
+    "family": "polynomial-identities",
+    "tier": "scale",
+    "scope": "Over the field of 256 elements, 272 products of field elements reduce (x + r)¹⁶ to x¹⁶ + r¹⁶",
+    "template": {
+      "parameters": {"n": [16]},
+      "where": ["ringpoly", ["adjoin", ["modulo", 2], 1, 1, 0, 1, 1, 0, 0, 0], ["part", 0], 1, ["pow", ["add", ["monomial", 1], ["root"]], "$n"], ["identity", ["add", ["pow", ["monomial", 1], "$n"], ["pow", ["root"], "$n"]]]],
+      "questions": [{"ask": "unique"}]
+    },
+    "expect": [{"count": 1, "refute": []}]
+  },
+  {
+    "id": "matrix-order-four",
+    "family": "linear-matrices",
+    "tier": "boundary",
+    "scope": "A 4 × 4 determinant and inverse as the last row passes through the sum of the others",
+    "template": {
+      "parameters": {"n": [3, 4, 5]},
+      "where": ["matrices", ["determinant", ["matrix", ["row", 1, 2, 0, 1], ["row", 0, 1, 1, 2], ["row", 3, 1, 2, 0], ["row", 4, 4, 3, "$n"]]], ["entry", ["inverse", ["matrix", ["row", 1, 2, 0, 1], ["row", 0, 1, 1, 2], ["row", 3, 1, 2, 0], ["row", 4, 4, 3, "$n"]]], 3, 3], ["trace", ["inverse", ["matrix", ["row", 1, 2, 0, 1], ["row", 0, 1, 1, 2], ["row", 3, 1, 2, 0], ["row", 4, 4, 3, "$n"]]]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}, {"count": 3, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "matrix-hilbert",
+    "family": "linear-matrices",
+    "tier": "boundary",
+    "scope": "Determinant and inverse trace of a scaled 5 × 5 Hilbert matrix, singular at scale zero",
+    "template": {
+      "parameters": {"n": [0, 1, 2]},
+      "where": ["matrices", ["determinant", ["scale", "$n", ["matrix", ["row", ["div", 1, 1], ["div", 1, 2], ["div", 1, 3], ["div", 1, 4], ["div", 1, 5]], ["row", ["div", 1, 2], ["div", 1, 3], ["div", 1, 4], ["div", 1, 5], ["div", 1, 6]], ["row", ["div", 1, 3], ["div", 1, 4], ["div", 1, 5], ["div", 1, 6], ["div", 1, 7]], ["row", ["div", 1, 4], ["div", 1, 5], ["div", 1, 6], ["div", 1, 7], ["div", 1, 8]], ["row", ["div", 1, 5], ["div", 1, 6], ["div", 1, 7], ["div", 1, 8], ["div", 1, 9]]]]], ["trace", ["inverse", ["scale", "$n", ["matrix", ["row", ["div", 1, 1], ["div", 1, 2], ["div", 1, 3], ["div", 1, 4], ["div", 1, 5]], ["row", ["div", 1, 2], ["div", 1, 3], ["div", 1, 4], ["div", 1, 5], ["div", 1, 6]], ["row", ["div", 1, 3], ["div", 1, 4], ["div", 1, 5], ["div", 1, 6], ["div", 1, 7]], ["row", ["div", 1, 4], ["div", 1, 5], ["div", 1, 6], ["div", 1, 7], ["div", 1, 8]], ["row", ["div", 1, 5], ["div", 1, 6], ["div", 1, 7], ["div", 1, 8], ["div", 1, 9]]]]]]],
+      "questions": [{"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 2, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "matrix-product-inverse",
+    "family": "linear-matrices",
+    "tier": "composition",
+    "scope": "Inverse of a product with a square of order six and the determinant of the product",
+    "template": {
+      "parameters": {"n": [0, 1]},
+      "where": ["matrices", ["trace", ["inverse", ["mul", ["power", ["matrix", ["row", 2, 1, 0, 0, 1, 0], ["row", 0, 2, 1, 0, 0, 1], ["row", 1, 0, 2, 1, 0, 0], ["row", 0, 1, 0, 2, 1, 0], ["row", 0, 0, 1, 0, 2, 1], ["row", 1, 0, 0, 1, 0, 2]], 2], ["matrix", ["row", 1, 0, 0, 0, 0, "$n"], ["row", 0, 1, 0, 0, 0, 0], ["row", 0, 0, 1, 0, 0, 0], ["row", 0, 0, 0, 1, 0, 0], ["row", 0, 0, 0, 0, 1, 0], ["row", 1, 0, 0, 0, 0, 1]]]]], ["determinant", ["mul", ["matrix", ["row", 2, 1, 0, 0, 1, 0], ["row", 0, 2, 1, 0, 0, 1], ["row", 1, 0, 2, 1, 0, 0], ["row", 0, 1, 0, 2, 1, 0], ["row", 0, 0, 1, 0, 2, 1], ["row", 1, 0, 0, 1, 0, 2]], ["matrix", ["row", 1, 0, 0, 0, 0, "$n"], ["row", 0, 1, 0, 0, 0, 0], ["row", 0, 0, 1, 0, 0, 0], ["row", 0, 0, 0, 1, 0, 0], ["row", 0, 0, 0, 0, 1, 0], ["row", 1, 0, 0, 0, 0, 1]]]]],
+      "questions": [{"ask": "one"}, {"ask": "all"}, {"ask": "count"}, {"ask": "max"}, {"ask": "prove-le", "bound": 0}]
+    },
+    "expect": [{"count": 2, "refute": ["prove"]}, {"count": 1, "refute": []}]
+  },
+  {
+    "id": "matrix-undefined-seven",
+    "family": "linear-matrices",
+    "tier": "boundary",
+    "scope": "Even the zeroth power of the inverse of a singular 7 × 7 matrix is undefined",
+    "template": {
+      "parameters": {"n": [0, 3]},
+      "where": ["matrices", ["trace", ["power", ["inverse", ["matrix", ["row", 1, -2, 2, -2, -1, 2, -2], ["row", 0, 1, 2, 2, 1, -2, -1], ["row", -1, 3, 1, 2, 4, -5, 1], ["row", -2, 2, -6, -3, 5, -3, 8], ["row", -2, 4, -2, -2, 5, -6, 2], ["row", 2, -5, 0, -4, -8, 9, -5], ["row", 1, -4, -3, -6, -5, 6, "$n"]]], 0]], ["determinant", ["matrix", ["row", 1, -2, 2, -2, -1, 2, -2], ["row", 0, 1, 2, 2, 1, -2, -1], ["row", -1, 3, 1, 2, 4, -5, 1], ["row", -2, 2, -6, -3, 5, -3, 8], ["row", -2, 4, -2, -2, 5, -6, 2], ["row", 2, -5, 0, -4, -8, 9, -5], ["row", 1, -4, -3, -6, -5, 6, "$n"]]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "prove-le", "bound": 3}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "matrix-tridiagonal-eight",
+    "family": "linear-matrices",
+    "tier": "scale",
+    "scope": "Determinants of 8 × 8 tridiagonal matrices, singular for the unit diagonal",
+    "template": {
+      "parameters": {"n": [0, 1, 2]},
+      "where": ["matrices", ["determinant", ["matrix", ["row", "$n", 1, 0, 0, 0, 0, 0, 0], ["row", 1, "$n", 1, 0, 0, 0, 0, 0], ["row", 0, 1, "$n", 1, 0, 0, 0, 0], ["row", 0, 0, 1, "$n", 1, 0, 0, 0], ["row", 0, 0, 0, 1, "$n", 1, 0, 0], ["row", 0, 0, 0, 0, 1, "$n", 1, 0], ["row", 0, 0, 0, 0, 0, 1, "$n", 1], ["row", 0, 0, 0, 0, 0, 0, 1, "$n"]]]],
+      "questions": [{"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}]
+  },
+  {
+    "id": "matrix-inverse-eight",
+    "family": "linear-matrices",
+    "tier": "scale",
+    "scope": "A corner entry of the inverse of an 8 × 8 tridiagonal matrix",
+    "template": {
+      "parameters": {"n": [1, 2]},
+      "where": ["matrices", ["entry", ["inverse", ["matrix", ["row", "$n", 1, 0, 0, 0, 0, 0, 0], ["row", 1, "$n", 1, 0, 0, 0, 0, 0], ["row", 0, 1, "$n", 1, 0, 0, 0, 0], ["row", 0, 0, 1, "$n", 1, 0, 0, 0], ["row", 0, 0, 0, 1, "$n", 1, 0, 0], ["row", 0, 0, 0, 0, 1, "$n", 1, 0], ["row", 0, 0, 0, 0, 0, 1, "$n", 1], ["row", 0, 0, 0, 0, 0, 0, 1, "$n"]]], 0, 7]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "count"}, {"ask": "prove-le", "bound": 0}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique"]}, {"count": 1, "refute": []}]
+  },
+  {
+    "id": "plane-coefficients",
+    "family": "statistics-regression",
+    "tier": "boundary",
+    "scope": "Two predictors fix every coefficient until the second doubles the first, which leaves the intercept and their joint effect",
+    "template": {
+      "parameters": {"n": [0, 1, -6]},
+      "where": ["regression", ["weights", 1, 1, 1, 1], ["predictors", ["values", 0, 1, 2, 3], ["values", 0, 2, 4, ["add", 6, "$n"]]], ["values", 1, 3, 4, 7], ["intercept"], ["coefficient", 1], ["coefficient", 2], ["predict", 1, 2]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 3}]
+    },
+    "expect": [{"count": 2, "refute": ["unique"]}, {"count": 4, "refute": ["unique"]}, {"count": 4, "refute": ["unique"]}]
+  },
+  {
+    "id": "shared-plane-prediction",
+    "family": "statistics-regression",
+    "tier": "composition",
+    "scope": "Every minimizing plane agrees on predictions and residuals in the span of the weighted rows and on the losses, though no slope is fixed",
+    "template": {
+      "parameters": {"n": [0, 1]},
+      "where": ["regression", ["weights", 1, 1, 1, 1], ["predictors", ["values", 0, 1, 2, 3], ["values", 0, 2, 4, 6]], ["values", 1, 3, 4, 7], ["predict", "$n", ["mul", 2, "$n"]], ["residual", "$n", ["mul", 2, "$n"], 5], ["predict", "$n", 0], ["mse"], ["rss"], ["rsquared"]],
+      "questions": [{"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "prove-le", "bound": 4}]
+    },
+    "expect": [{"count": 5, "refute": ["prove"]}, {"count": 5, "refute": []}]
+  },
+  {
+    "id": "weighted-design",
+    "family": "statistics-regression",
+    "tier": "boundary",
+    "scope": "A row of weight zero may leave its measurements undefined, a negative weight or an undefined measurement at positive weight leaves no fit and an undefined query point has no prediction",
+    "template": {
+      "parameters": {"n": [-1, 0, 2]},
+      "where": ["regression", ["weights", 1, "$n", 1, 1], ["predictors", ["values", 0, ["div", 1, ["mul", "$n", ["sub", "$n", 2]]], 2, 3], ["values", 1, 2, 0, 1]], ["values", 1, ["div", 1, ["mul", "$n", ["sub", "$n", 2]]], 4, 7], ["coefficient", 2], ["rss"], ["predict", 1, ["div", 1, 0]]],
+      "questions": [{"ask": "one"}, {"ask": "all"}, {"ask": "count"}, {"ask": "classify"}]
+    },
+    "expect": [{"count": 0, "refute": ["one"]}, {"count": 2, "refute": []}, {"count": 0, "refute": ["one"]}]
+  },
+  {
+    "id": "design-response",
+    "family": "statistics-regression",
+    "tier": "boundary",
+    "scope": "A constant response leaves R² undefined beside a zero loss, while an exact fit through three rows has R² one",
+    "template": {
+      "parameters": {"n": [0, 3]},
+      "where": ["regression", ["weights", 1, 1, 1], ["predictors", ["values", 0, 1, 2], ["values", 1, 0, 1]], ["values", 5, 5, ["add", 5, "$n"]], ["rsquared"], ["mse"]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 0}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "design-scale",
+    "family": "statistics-regression",
+    "tier": "scale",
+    "scope": "Recover three coefficients and the intercept exactly from a predictor near both signs of 10³⁰ and extrapolate one step",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000, 1000000000000000000000000000000]},
+      "where": ["regression", ["weights", 1, 1, 1, 1, 1], ["predictors", ["values", "$n", ["add", "$n", 1], ["add", "$n", 2], ["add", "$n", 3], ["add", "$n", 4]], ["values", 0, 1, 4, 9, 16], ["values", 0, 1, 0, 1, 0]], ["values", ["add", ["mul", 2, "$n"], 1], ["add", ["mul", 2, "$n"], 5], ["add", ["mul", 2, "$n"], 17], ["add", ["mul", 2, "$n"], 33], ["add", ["mul", 2, "$n"], 57]], ["coefficient", 1], ["coefficient", 2], ["coefficient", 3], ["intercept"], ["predict", ["add", "$n", 5], 25, 1], ["mse"]],
+      "questions": [{"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "prove-le", "bound": 7}]
+    },
+    "expect": [{"count": 6, "refute": ["unique"]}, {"count": 6, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "one-predictor-design",
+    "family": "statistics-regression",
+    "tier": "composition",
+    "scope": "A design with a single listed predictor keeps every distinct result of the line under rescaled weights",
+    "template": {
+      "parameters": {"n": [1, 3]},
+      "where": ["regression", ["weights", "$n", ["mul", 2, "$n"], "$n"], ["predictors", ["values", 0, 1, 2]], ["values", 0, 0, 3], ["coefficient", 1], ["intercept"], ["predict", 1], ["residual", 1, 0], ["mse"], ["rss"], ["rsquared"]],
+      "questions": [{"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "prove-le", "bound": 3}]
+    },
+    "expect": [{"count": 6, "refute": ["unique"]}, {"count": 6, "refute": ["unique", "prove"]}]
+  },
+  {
+    "id": "two-unknown-rate",
+    "family": "rational-ratios",
+    "tier": "boundary",
+    "scope": "Observe a+b when a/b = n for two rational unknowns, with a vanishing sum and a vanishing numerator",
+    "template": {
+      "parameters": {"n": [2, -1, 0]},
+      "where": ["ratios", ["eq", ["div", ["var", "a"], ["var", "b"]], "$n"], ["observe", ["add", ["var", "a"], ["var", "b"]]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 0}]
+    },
+    "expect": [{"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": 1, "refute": []}, {"count": "infinite", "refute": ["unique", "min", "max", "prove"]}]
+  },
+  {
+    "id": "observed-pole",
+    "family": "rational-ratios",
+    "tier": "boundary",
+    "scope": "The excluded denominator a-b removes one observed value of 2a+nb unless the observation is constant",
+    "template": {
+      "parameters": {"n": [0, -3, 1]},
+      "where": ["ratios", ["eq", ["div", ["var", "a"], ["sub", ["var", "a"], ["var", "b"]]], 3], ["observe", ["add", ["mul", 2, ["var", "a"]], ["mul", "$n", ["var", "b"]]]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "classify"}, {"ask": "max"}]
+    },
+    "expect": [{"count": "infinite", "refute": ["unique", "max"]}, {"count": 1, "refute": []}, {"count": "infinite", "refute": ["unique", "max"]}]
+  },
+  {
+    "id": "determined-pair",
+    "family": "rational-ratios",
+    "tier": "composition",
+    "scope": "A sum a+b = n and a ratio a/b = 1 fix both unknowns unless the shared value is the excluded zero",
+    "template": {
+      "parameters": {"n": [4, 0, 1]},
+      "where": ["ratios", ["and", ["eq", ["div", ["add", ["var", "a"], ["var", "b"]], 1], "$n"], ["eq", ["div", ["var", "a"], ["var", "b"]], 1]], ["observe", ["var", "a"]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 1}]
+    },
+    "expect": [{"count": 1, "refute": ["prove"]}, {"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}]
+  },
+  {
+    "id": "alternative-unknowns",
+    "family": "rational-ratios",
+    "tier": "composition",
+    "scope": "A second alternative in another unknown restores the observed value a = 0 only when the first one does",
+    "template": {
+      "parameters": {"n": [0, 5]},
+      "where": ["ratios", ["or", ["eq", ["div", ["var", "a"], 1], "$n"], ["eq", ["div", ["var", "b"], ["var", "a"]], 2]], ["observe", ["var", "a"]]],
+      "questions": [{"ask": "one"}, {"ask": "all"}, {"ask": "count"}, {"ask": "classify"}]
+    },
+    "expect": [{"count": "infinite", "refute": []}, {"count": "infinite", "refute": []}]
+  },
+  {
+    "id": "large-pair",
+    "family": "rational-ratios",
+    "tier": "scale",
+    "scope": "Solve a+b = n and (a-b)/(a+b) = 0 for both signs of 10³⁰",
+    "template": {
+      "parameters": {"n": [-1000000000000000000000000000000, 1000000000000000000000000000000]},
+      "where": ["ratios", ["and", ["eq", ["div", ["add", ["var", "a"], ["var", "b"]], 1], "$n"], ["eq", ["div", ["sub", ["var", "a"], ["var", "b"]], ["add", ["var", "a"], ["var", "b"]]], 0]], ["observe", ["var", "a"]]],
+      "questions": [{"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "prove-le", "bound": 0}]
+    },
+    "expect": [{"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}]
+  },
+  {
+    "id": "one-unknown-problem",
+    "family": "rational-ratios",
+    "tier": "composition",
+    "scope": "The alternative rates u/n = 2 or u/n = n stated with an observed unknown keep the results of the one-unknown form",
+    "template": {
+      "parameters": {"n": [0, 2, 3]},
+      "where": ["ratios", ["or", ["eq", ["div", ["var", "u"], "$n"], 2], ["eq", ["div", ["var", "u"], "$n"], "$n"]], ["observe", ["var", "u"]]],
+      "questions": [{"ask": "one"}, {"ask": "unique"}, {"ask": "all"}, {"ask": "count"}, {"ask": "min"}, {"ask": "max"}, {"ask": "classify"}, {"ask": "prove-le", "bound": 5}]
+    },
+    "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}]
   }
 ]
