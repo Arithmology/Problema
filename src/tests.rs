@@ -2173,6 +2173,10 @@ fn design_with_one_predictor_matches_the_line() -> Result<()> {
             continue;
         }
         for p in family::expand(&s["template"])? {
+            // A question that already lists its predictors is a design.
+            if p["where"][2][0] == "predictors" {
+                continue;
+            }
             let mut q = p.clone();
             q["where"] = as_design(&p["where"]);
             assert_eq!(
@@ -2537,6 +2541,10 @@ fn proportions_in_one_unknown_match_the_formula() -> Result<()> {
             continue;
         }
         for p in family::expand(&s["template"])? {
+            // A question that already observes a quantity has no one-unknown form.
+            if array(&p["where"])?.len() > 2 {
+                continue;
+            }
             let mut q = p.clone();
             q["where"] = as_problem(&p["where"]);
             let (a, b) = (propose(&q)?, propose(&p)?);
