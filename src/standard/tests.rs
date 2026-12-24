@@ -77,8 +77,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 4167);
-    assert_eq!(suites.len(), 422);
+    assert_eq!(count, 4596);
+    assert_eq!(suites.len(), 448);
     let report = published_results()?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -352,11 +352,27 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         tally(&previous),
         j!({"attempts":4069,"generated":4069,"proposed":4069,"certified":4069,"matched":4069,"refutations":858})
     );
+    original["edition"] = j!(22);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..422]))),
         (
             "5be636ec1c519ab8830076b948bef322424380d16b8d4265222d7aa92ca5ed90".into(),
             "7cd1ce17f1c1426ddcd8292bed7cceae91fa52ab1b6071b26bd46a4385bab2aa".into()
+        )
+    );
+    let previous: Vec<_> = suites[..422]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&previous),
+        j!({"attempts":4167,"generated":4167,"proposed":4167,"certified":4167,"matched":4167,"refutations":870})
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "34d42bba05d9d4911a1ed3ba103cdcb44551be9c0b59c53eb7216d5dcc51421c".into(),
+            "e3924310062d5c7cff298a11a645b2c3ccf280e57a0bcced16145fcb7683b291".into()
         )
     );
     let s = &suites[0];
@@ -624,7 +640,7 @@ fn only_measured_families_advance() -> Result<()> {
     for name in added {
         assert_eq!(levels[name], 5, "{name}");
     }
-    assert_eq!(obj(&evidence["axioms"])?.len(), 134);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 138);
     let count = |family: &str| evidence["targets"][family].as_array().map(Vec::len);
     assert_eq!(
         [count("ode"), count("pde"), count("rings")],
@@ -786,6 +802,6 @@ fn nietslov_reads_every_question_and_agrees_on_answers() -> Result<()> {
     let solved: usize = totals.iter().map(|t| t.1).sum();
     println!("Nietslov reads {read} published questions and solves {solved}");
     // Raise this floor when a newer pinned Nietslov solves more.
-    ensure!(solved >= 2929, "Nietslov solves only {solved} questions");
+    ensure!(solved >= 3176, "Nietslov solves only {solved} questions");
     Ok(())
 }

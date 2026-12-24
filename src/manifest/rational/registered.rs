@@ -108,11 +108,14 @@ pub(crate) fn summation(e: &V, _: &mut V) -> Result<Vec<String>> {
 pub(crate) fn coordinate(e: &V, _: &mut V) -> Result<Vec<String>> {
     image_factors(collect(op(e)?.1.iter().map(geometry::coordinate))?)
 }
-pub(crate) fn matrices(e: &V, _: &mut V) -> Result<Vec<String>> {
-    algebra::matrices(op(e)?.1)
+pub(crate) fn matrices(e: &V, vars: &mut V) -> Result<Factors> {
+    algebra::matrices(op(e)?.1, vars)
 }
 pub(crate) fn polynomial(e: &V, _: &mut V) -> Result<Vec<String>> {
     algebra::polynomial(op(e)?.1)
+}
+pub(crate) fn ringpoly(e: &V, _: &mut V) -> Result<Vec<String>> {
+    algebra::ring_polynomial(e)
 }
 pub(crate) fn recurrence(e: &V, _: &mut V) -> Result<Vec<String>> {
     series::recurrence(op(e)?.1)
@@ -212,6 +215,9 @@ pub(crate) fn signs(e: &V, _: &mut V) -> Result<Vec<String>> {
 }
 pub(crate) fn piecewise(e: &V, _: &mut V) -> Result<Factors> {
     equations::piecewise(op(e)?.1)
+}
+pub(crate) fn fieldsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
+    systems::field(e, vars)
 }
 pub(crate) fn linsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
     systems::linear(op(e)?.1, vars)

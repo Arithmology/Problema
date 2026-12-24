@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 22
+# Mathematical coverage standard · Edition 23
 
 [Current register](../docs/coverage.md) · [Catalog](catalog.json) · [Scopes](scopes.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -127,6 +127,17 @@ earlier proofs. The new suites cover nonlinear and coupled equations, several
 space variables, solutions with no value away from the start, and undefined
 initial times. They include the Lorenz, pendulum, heat, wave and
 Korteweg–de Vries equations.
+
+Edition 23 preserves all 4,167 earlier checks and adds 429 across six
+families. It adds no family. Linear systems gain `fieldsolve`, over every
+finite field and number field, and polynomial identities gain `ringpoly`,
+over the integers, the integers modulo $n$, those fields and towers of monic
+extensions. Matrices gain determinants and inverses of every order,
+proportions several unknowns and regression several predictors. The
+register now lists four gaps that earlier editions missed: matrix entries
+outside the rationals, proportions with unknowns on both sides, fits without
+an intercept or by other criteria, and primality tests and prime
+factorizations.
 
 ## Units and denominators
 

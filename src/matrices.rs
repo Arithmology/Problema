@@ -1,5 +1,6 @@
-//! Typed rational matrix expressions. Lean uses adjugates and a diagonal
-//! expansion. The untrusted candidate uses pivoted row reduction.
+//! Typed rational matrix expressions of orders 1 to 8. Lean stores the
+//! minors of every set of columns and solves one system per column of an
+//! inverse. The untrusted candidate uses pivoted row reduction.
 use super::*;
 use fractions::Fraction;
 
@@ -115,14 +116,10 @@ impl Budget {
             }
             ("inverse", [x]) => {
                 let a = self.compile(x, depth + 1)?;
-                ensure!(a.m == a.n && a.n <= 3, "inverse requires order 1 to 3");
-                self.work += a.n.pow(3);
-                (
-                    a.n,
-                    a.n,
-                    a.degree * a.n,
-                    format!("inverse {} (by decide)", a.code),
-                )
+                ensure!(a.m == a.n, "inverse requires a square matrix");
+                // Lean eliminates one system for each column.
+                self.work += a.n.pow(4);
+                (a.n, a.n, a.degree * a.n, format!("inverse {}", a.code))
             }
             _ => bail!("invalid matrix expression"),
         };
@@ -164,8 +161,13 @@ pub(crate) fn raw(e: &V) -> Result<String> {
                 format!("(.entry {t} ⟨{i}, by decide⟩ ⟨{j}, by decide⟩)")
             }
             ("trace", []) if a.m == a.n => format!("(.trace {t})"),
-            ("determinant", []) if a.m == a.n && a.n <= 3 => {
-                format!("(.determinant {t} (by decide))")
+            ("determinant", []) if a.m == a.n => {
+                // Each of the 2^n stored minors expands along up to n columns
+                // and looks each one up by n keys. Order 8 measures half the
+                // time of the largest product.
+                budget.work += ((a.n * a.n) << a.n) / 8;
+                ensure!(budget.work <= limits::STATES, "matrix operation limit");
+                format!("(.determinant {t})")
             }
             _ => bail!("invalid query or matrix dimensions"),
         });
@@ -191,7 +193,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
             ("identity", [n]) => format!("unit {}", fixed(n, 8)?),
             ("scale", [c, x]) => format!("scale {} {}", reference::fraction(c)?, read(x)?),
             ("transpose", [x]) => format!("transpose {}", read(x)?),
-            ("inverse", [x]) => format!("inverse {} (by decide)", read(x)?),
+            ("inverse", [x]) => format!("inverse {}", read(x)?),
             ("power", [x, e]) => format!("power {} {}", read(x)?, fixed(e, 64)?),
             ("add", [x, y]) => format!("add {} {}", read(x)?, read(y)?),
             ("sub", [x, y]) => format!("sub {} {}", read(x)?, read(y)?),
@@ -213,7 +215,7 @@ pub(crate) fn reading(e: &V) -> Result<String> {
                 fixed(j, 7)?
             ),
             ("trace", [x]) => format!("(.trace {})", read(x)?),
-            ("determinant", [x]) => format!("(.determinant {} (by decide))", read(x)?),
+            ("determinant", [x]) => format!("(.determinant {})", read(x)?),
             _ => bail!("unknown matrix observation"),
         })
     }))?;
