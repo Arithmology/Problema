@@ -14,6 +14,9 @@ pub(crate) struct Family {
     pub options: &'static str,
     pub exact: &'static str,
     pub fidelity: &'static str,
+    /// Lean and Nanoda work of one check, counted in checks of an ordinary
+    /// family. `measure` caps the total of one Lean run.
+    pub cost: fn(&V) -> usize,
 }
 
 // Keep elaboration from expanding the original problem before rewriting it
@@ -21,6 +24,9 @@ pub(crate) struct Family {
 // All proof names come from this closed list, never from input text.
 macro_rules! family {
     ($module:ident, $namespace:ident, $check:expr) => {
+        family!($module, $namespace, $check, |_| 1)
+    };
+    ($module:ident, $namespace:ident, $check:expr, $cost:expr) => {
         Family {
             tag: stringify!($module),
             wording: $module::WORDING,
@@ -43,6 +49,7 @@ macro_rules! family {
                 stringify!($namespace),
                 ".exact]; exact ⟨rfl, rfl, rfl, rfl⟩"
             ),
+            cost: $cost,
         }
     };
 }
@@ -88,8 +95,18 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(signs, SignChart, None),
     family!(piecewise, Piecewise, None),
     family!(linsolve, LinearSystem, Some(linsolve::check_size)),
-    family!(fieldsolve, FieldSystem, Some(fieldsolve::check_size)),
-    family!(ringpoly, RingPolynomial, Some(ringpoly::check_size)),
+    family!(
+        fieldsolve,
+        FieldSystem,
+        Some(fieldsolve::check_size),
+        adjoined
+    ),
+    family!(
+        ringpoly,
+        RingPolynomial,
+        Some(ringpoly::check_size),
+        adjoined
+    ),
     family!(subspaces, Subspace, Some(subspaces::check_size)),
     family!(spectrum, Spectrum, None),
     family!(factors, Factors, Some(factors::check_size)),
@@ -101,9 +118,42 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(solids, Solid, None),
 ];
 
+/// Measured: a check over a ring with a root of a degree-d polynomial adjoined
+/// costs Lean and Nanoda about d(d - 1) ordinary checks, 12 at degree 4 and 56
+/// at degree 8. Roots added by `extend` cost little.
+fn adjoined(e: &V) -> usize {
+    fn degree(ring: &V) -> usize {
+        match ring[0].as_str() {
+            Some("adjoin") => ring
+                .as_array()
+                .map_or(1, |a| a.len().saturating_sub(2))
+                .saturating_mul(degree(&ring[1])),
+            Some("extend") => degree(&ring[1]),
+            _ => 1,
+        }
+    }
+    let d = degree(&e[1]);
+    d.saturating_mul(d.saturating_sub(1)).max(1)
+}
+
 pub(crate) fn find(e: &V) -> Option<&'static Family> {
     let name = e[0].as_str()?;
     FAMILIES.iter().find(|f| f.tag == name)
+}
+
+#[cfg(test)]
+#[test]
+fn adjoined_roots_set_the_cost_of_a_check() {
+    let cost = |e: V| (find(&e).unwrap().cost)(&e);
+    let field = |ring: V| j!(["fieldsolve", ring, ["part", 0], 1]);
+    assert_eq!(cost(field(j!(["rationals"]))), 1);
+    assert_eq!(cost(field(j!(["adjoin", ["modulo", 2], 1, 1]))), 2);
+    assert_eq!(cost(field(j!(["adjoin", ["rationals"], 1, 0, 0, 0]))), 12);
+    let tower = j!(["extend", ["extend", ["integers"], 1, 0], -2, 0]);
+    assert_eq!(cost(j!(["ringpoly", tower, ["part", 3], 0])), 1);
+    let degree8 = j!(["adjoin", ["modulo", 2], 1, 1, 0, 1, 1, 0, 0, 0]);
+    assert_eq!(cost(j!(["ringpoly", degree8, ["part", 0], 1])), 56);
+    assert_eq!(cost(j!(["linsolve", 1])), 1);
 }
 
 #[cfg(test)]

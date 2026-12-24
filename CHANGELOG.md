@@ -21,6 +21,11 @@ What changed, newest first. Dates are those of the merge.
   read yet; `family --symbolic` says `UNPROVED wording`. Inputs with `-0` are
   refused, since Lean writes zero as `0`.
 
+- Coverage weighs each check by its cost. A check over a ring with an adjoined
+  root of degree $d$ counts as $d(d-1)$ ordinary checks, and one Lean run holds
+  checks worth at most 96. The 24 cyclotomic checks now run as three runs of 8,
+  each well inside the time limit of one process.
+
 - Edition 23 widens five families and adds 429 checks while preserving all
   4,167 earlier results. [Linear systems](docs/guide.md#linear-systems-over-finite-and-number-fields)
   now work over every finite field and number field, and

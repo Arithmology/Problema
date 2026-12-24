@@ -23,6 +23,7 @@ fn failed_combination_replays_original_batches() -> Result<()> {
             }],
             bytes: case.code.len(),
             volume: 1,
+            cost: 1,
             cases: vec![case],
             ends: vec![],
         });
@@ -31,6 +32,38 @@ fn failed_combination_replays_original_batches() -> Result<()> {
     worker.flush();
     assert_eq!(worker.results[0].1["rows"][0][0], "answer");
     assert_eq!(worker.results[1].1["rows"][0][0], "unverified");
+    Ok(())
+}
+
+#[test]
+fn costly_checks_get_their_own_replay() -> Result<()> {
+    let mut worker = Worker::default();
+    for (suite, cost) in [(0, RUN), (1, 1)] {
+        let p = j!({"where":["square",9],"ask":"count"});
+        let case = verify::prepare(&p, generate::propose(&p)?, Judgment::All, suite)?;
+        worker.results.push((
+            suite,
+            j!({"roles":["count"],"expect":[{"count":2,"refute":[]}],"rows":[["unverified"]]}),
+        ));
+        worker.enqueue(Batch {
+            entries: vec![Entry {
+                suite,
+                row: 0,
+                col: 0,
+                p,
+            }],
+            bytes: case.code.len(),
+            volume: 1,
+            cost,
+            cases: vec![case],
+            ends: vec![],
+        });
+    }
+    // The second check does not fit beside the first, so the first ran alone.
+    assert_eq!(worker.results[0].1["rows"][0][0], "answer");
+    assert_eq!(worker.batch.ends, [1]);
+    worker.flush();
+    assert_eq!(worker.results[1].1["rows"][0][0], "answer");
     Ok(())
 }
 

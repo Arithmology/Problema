@@ -295,6 +295,7 @@ struct Batch {
     cases: Vec<verify::Case>,
     volume: usize,
     bytes: usize,
+    cost: usize,
     ends: Vec<usize>,
 }
 
@@ -311,6 +312,16 @@ struct Worker {
 // split back into those batches by flush.
 const MERGED: usize = 3;
 
+// One Lean run holds checks whose costs (fragments::Family::cost, 1 for an
+// ordinary check) add up to at most this. Expensive checks then run in
+// smaller groups, well inside the time limit of one process. A check that
+// costs more than this runs alone.
+const RUN: usize = MERGED * limits::BATCH;
+
+fn cost(p: &V) -> usize {
+    fragments::find(&p["where"]).map_or(1, |f| (f.cost)(&p["where"]).min(RUN))
+}
+
 impl Worker {
     fn enqueue(&mut self, mut block: Batch) {
         if block.cases.is_empty() {
@@ -318,6 +329,7 @@ impl Worker {
         }
         let b = &self.batch;
         if b.cases.len() + block.cases.len() > MERGED * limits::BATCH
+            || b.cost + block.cost > RUN
             || b.volume + block.volume > MERGED * limits::STATES
             || b.bytes + block.bytes > MERGED * 128 * 1024
         {
@@ -328,6 +340,7 @@ impl Worker {
         b.cases.append(&mut block.cases);
         b.volume += block.volume;
         b.bytes += block.bytes;
+        b.cost += block.cost;
         b.ends.push(b.cases.len());
     }
 
@@ -416,7 +429,10 @@ impl Worker {
                         continue;
                     }
                 };
-                if limits::flush(block.cases.len(), block.volume, m.volume) {
+                let weight = cost(&p);
+                if limits::flush(block.cases.len(), block.volume, m.volume)
+                    || block.cost + weight > RUN
+                {
                     self.enqueue(std::mem::take(&mut block));
                 }
                 let size = m.volume;
@@ -434,6 +450,7 @@ impl Worker {
                     Ok(case) => {
                         block.volume += size;
                         block.bytes += case.code.len();
+                        block.cost += weight;
                         block.cases.push(case);
                         block.entries.push(entry);
                     }
