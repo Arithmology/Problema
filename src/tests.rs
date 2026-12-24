@@ -70,7 +70,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 1706);
+    assert_eq!(names.len(), 1707);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -1098,8 +1098,26 @@ fn operators_and_quoted_labels_are_data() -> Result<()> {
     .certificate;
     assert_eq!(b["answer"], j!({"x":-3,"y":2,"α":label}));
     assert_eq!(language::parse(string(&b["fidelity"])?)?, p);
-    assert!(!fs::read_to_string(path)?.contains("axiom bad"));
+    // The label is data: it appears only inside string literals, such as the
+    // texts quoted by `stated`.
+    assert!(!outside_strings(&fs::read_to_string(path)?).contains("axiom bad"));
     Ok(())
+}
+
+// A Lean source without the contents of its string literals.
+fn outside_strings(text: &str) -> String {
+    let (mut out, mut inside, mut chars) = (String::new(), false, text.chars());
+    while let Some(c) = chars.next() {
+        match (inside, c) {
+            (true, '\\') => {
+                chars.next();
+            }
+            (true, '"') | (false, '"') => inside = !inside,
+            (true, _) => (),
+            (false, c) => out.push(c),
+        }
+    }
+    out
 }
 
 #[test]

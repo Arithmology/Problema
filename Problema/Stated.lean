@@ -61,6 +61,15 @@ theorem intro (data : Data) (question : Statement)
   ⟨question, by rw [Json.question, Print.read_json json_text json_plain]; exact json_question,
     Print.read_wording english_text english_plain, means⟩
 
+/-- The same for texts with letters beyond ASCII. The kernel runs both readers,
+which is slower but rare: names may use other scripts. -/
+theorem read (question : Statement)
+    (json_question : Json.question json = some question)
+    (english_question : Wording.read english = some question)
+    (means : topic.meaning question = some ⟨X, A, reference⟩) :
+    Stated topic json english reference :=
+  ⟨question, json_question, english_question, means⟩
+
 end Stated
 
 /-! ### The tactic `stated`
@@ -113,6 +122,9 @@ private def Request.expr : Request → Lean.Expr
 private def Statement.expr (q : Statement) : Lean.Expr :=
   mkApp3 (mkConst ``Statement.mk) q.scope.expr q.rule.expr q.request.expr
 
+/-- Every letter of a text is ASCII. -/
+private def plain (s : String) : Bool := s.all fun c => decide (c.toNat < 128)
+
 /-- Proves `Stated topic "json" "english" reference`. -/
 elab "stated" : tactic => liftMetaTactic fun goal => goal.withContext do
   let target ← instantiateMVars (← goal.getType)
@@ -132,9 +144,14 @@ elab "stated" : tactic => liftMetaTactic fun goal => goal.withContext do
     (mkApp3 (mkConst ``Reference.mk) X A reference)
   let text (literal : Lean.Expr) := same 1 (mkConst ``String) literal
   let yes := same 1 (mkConst ``Bool) (toExpr true)
-  goal.assign <| mkAppN (mkConst ``Stated.intro)
-    #[X, A, topic, json, english, reference, data.expr, question.expr,
-      text json, yes, same 1 type found, text english, yes, same 2 type' meant]
+  if plain j && plain e then
+    goal.assign <| mkAppN (mkConst ``Stated.intro)
+      #[X, A, topic, json, english, reference, data.expr, question.expr,
+        text json, yes, same 1 type found, text english, yes, same 2 type' meant]
+  else
+    goal.assign <| mkAppN (mkConst ``Stated.read)
+      #[X, A, topic, json, english, reference, question.expr,
+        same 1 type found, same 1 type found, same 2 type' meant]
   return []
 
 end Problema
