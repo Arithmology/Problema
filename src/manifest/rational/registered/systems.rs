@@ -48,8 +48,28 @@ pub(super) fn triangular(e: &V, vars: &mut V) -> Result<Vec<String>> {
     Ok(vec![format!("({})", sum(tests))])
 }
 
+// Nietslov's image reader names coordinates by single letters. A system
+// expanded from a field extension continues past the twelfth; x is the
+// image and i is reserved.
+const MORE: [&str; 12] = ["n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "y", "z"];
+fn coord(i: usize) -> String {
+    COORDS
+        .iter()
+        .chain(&MORE)
+        .nth(i)
+        .map_or_else(|| format!("u{i}"), |s| (*s).to_owned())
+}
+
 pub(super) fn linear(args: &[V], vars: &mut V) -> Result<Vec<String>> {
+    expanded(args, vars, 1)
+}
+
+// A system over an extension of degree `scale`, written over its base. Rank
+// and nullity over the extension are those over the base divided by the
+// degree.
+fn expanded(args: &[V], vars: &mut V, scale: usize) -> Result<Vec<String>> {
     let n = fixed(&args[0])?;
+    ensure!(n <= 24, "a manifest names at most 24 coordinates");
     let Some(rows) = op(&args[1])?
         .1
         .iter()
@@ -72,26 +92,18 @@ pub(super) fn linear(args: &[V], vars: &mut V) -> Result<Vec<String>> {
         .iter()
         .map(|r| format!("{}^2", lit(&r[0].0)))
         .collect()));
+    let blocks = blocks(&reduced, n, scale, |x| lit(&x.0));
     let mut out = vec![];
     for q in &args[2..] {
         let tag = string(&q[0])?;
         let expr = match tag {
+            "rank" if scale > 1 => blocks.clone(),
+            "nullity" if scale > 1 => format!("{}-{blocks}", n / scale),
             "rank" => rank_expr.clone(),
             "nullity" => format!("{n}-{rank_expr}"),
             "consistent" => consistent.clone(),
             "determined" => format!("{consistent}*{}", zero(&format!("{n}-{rank_expr}"))),
-            "isfree" => {
-                let j = fixed(&q[1])?;
-                let mut tests = vec![];
-                for r in &reduced {
-                    tests.push(format!(
-                        "{}*{}",
-                        zero(&norm(&r[1..j + 1])),
-                        nonzero(&lit(&r[j + 1].0))
-                    ))
-                }
-                format!("1-({})", sum(tests))
-            }
+            "isfree" => format!("1-{}", pivot(&reduced, fixed(&q[1])?, |x| lit(&x.0))),
             _ => {
                 let j = fixed(&q[1])?;
                 let kernel = tag == "kernel";
@@ -107,27 +119,243 @@ pub(super) fn linear(args: &[V], vars: &mut V) -> Result<Vec<String>> {
                     None
                 };
                 let index = if kernel { fixed(&q[2])? } else { j };
-                let mut tests = vec![format!("(x-{})^2", COORDS[index])];
+                let mut tests = vec![format!("(x-{})^2", coord(index))];
                 for (i, pivot) in pivots.iter().enumerate() {
-                    vars[COORDS[i]] = j!("rational");
+                    vars[coord(i)] = j!("rational");
                     if pivot.is_none() {
                         let value = assign.as_ref().map_or_else(
                             || usize::from(kernel && j == i).to_string(),
                             |a| scalar(&a[i]),
                         );
-                        tests.push(format!("({}-{value})^2", COORDS[i]));
+                        tests.push(format!("({}-{value})^2", coord(i)));
                     }
                 }
                 for row in &rows {
                     let terms = sum(row[1..]
                         .iter()
-                        .zip(COORDS)
-                        .map(|(a, v)| format!("{}*{v}", scalar(a)))
+                        .enumerate()
+                        .map(|(i, a)| format!("{}*{}", scalar(a), coord(i)))
                         .collect());
                     let b = if kernel { "0".into() } else { scalar(&row[0]) };
                     tests.push(format!("({terms}-{b})^2"));
                 }
                 out.push(format!("({})", sum(tests)));
+                continue;
+            }
+        };
+        out.push(format!("(x-({expr}))"));
+    }
+    Ok(out)
+}
+
+// A system over a field of degree d over its base becomes a system over the
+// base with d coordinates per unknown: coordinate p of a·r^k is the entry for
+// unknown (j, k) in equation (i, p). Queries name the reported coordinate.
+pub(super) fn field(e: &V, vars: &mut V) -> Result<Vec<String>> {
+    use crate::exact::{self, Base};
+    let s = crate::fieldsolve::parse(e)?;
+    let (f, n) = (&s.field, s.width);
+    let d = f.degree();
+    let basis = |k: usize| {
+        let mut x = f.int(&Z::zero());
+        x[k] = Fraction(Z::one(), Z::one());
+        x
+    };
+    let read = |v: &V| -> Result<Option<Vec<exact::Elem>>> {
+        op(v)?.1.iter().map(|x| exact::eval(f, x)).collect()
+    };
+    let mut rows = vec![];
+    for r in s.rows {
+        let Some(xs) = read(r)? else {
+            return Ok(vec![]);
+        };
+        for p in 0..d {
+            let mut row = vec![xs[0][p].clone()];
+            for a in &xs[1..] {
+                for k in 0..d {
+                    row.push(f.mul(a, &basis(k))[p].clone());
+                }
+            }
+            rows.push(row);
+        }
+    }
+    let at = |i: usize| j!(i * d + s.part);
+    let mut queries = vec![];
+    for q in s.queries {
+        queries.push(match op(q)? {
+            ("solution", [i]) => j!(["solution", at(fixed(i)?)]),
+            ("particular", [i]) => j!(["particular", at(fixed(i)?)]),
+            ("isfree", [i]) => j!(["isfree", fixed(i)? * d]),
+            ("kernel", [j, i]) => j!(["kernel", fixed(j)? * d, at(fixed(i)?)]),
+            ("specified", [i, v]) => {
+                let values = match read(v)? {
+                    Some(xs) => xs.iter().flatten().map(fraction).collect(),
+                    None => vec![j!(["div", 1, 0]); n * d],
+                };
+                let mut tagged = vec![j!("values")];
+                tagged.extend(values);
+                j!(["specified", at(fixed(i)?), tagged])
+            }
+            _ => q.clone(),
+        });
+    }
+    match &f.base {
+        Base::Rationals => {
+            let mut equations = vec![j!("equations")];
+            for row in &rows {
+                let mut tagged = vec![j!("equation")];
+                tagged.extend(row.iter().map(fraction));
+                equations.push(V::Array(tagged));
+            }
+            let mut args = vec![j!(n * d), V::Array(equations)];
+            args.extend(queries);
+            expanded(&args, vars, d)
+        }
+        Base::Modulo(p) => residues(n * d, rows, &queries, p, d, vars),
+    }
+}
+
+// Whether column c leads a row of the reduced system [b | A].
+fn pivot(reduced: &[Vec<Fraction>], c: usize, lit: impl Fn(&Fraction) -> String) -> String {
+    let norm = |row: &[Fraction]| sum(row.iter().map(|x| format!("{}^2", lit(x))).collect());
+    let tests = reduced
+        .iter()
+        .map(|r| format!("{}*{}", zero(&norm(&r[1..c + 1])), nonzero(&lit(&r[c + 1]))))
+        .collect();
+    format!("({})", sum(tests))
+}
+
+// Over an extension of degree d, the rank counts the unknowns whose first
+// base coordinate leads a row: each such unknown leads d rows.
+fn blocks(
+    reduced: &[Vec<Fraction>],
+    n: usize,
+    d: usize,
+    lit: impl Fn(&Fraction) -> String + Copy,
+) -> String {
+    format!(
+        "({})",
+        sum((0..n / d).map(|j| pivot(reduced, j * d, lit)).collect())
+    )
+}
+
+fn fraction(x: &Fraction) -> V {
+    if x.1.is_one() {
+        value(&x.0)
+    } else {
+        j!(["div", value(&x.0), value(&x.1)])
+    }
+}
+
+// Over the residues modulo p, each equation holds up to a multiple of p,
+// carried by a bounded integer w. Nietslov's images need rational unknowns,
+// so a product of linear factors confines each unknown to its integers.
+// Rank, freedom and consistency count the nonzero rows of the reduced
+// system, as over the rationals; Nietslov solves the congruences itself.
+fn residues(
+    n: usize,
+    rows: Vec<Vec<Fraction>>,
+    queries: &[V],
+    p: &Z,
+    scale: usize,
+    vars: &mut V,
+) -> Result<Vec<String>> {
+    use crate::exact::{Base, Field};
+    ensure!(n <= 24, "a manifest names at most 24 coordinates");
+    let base = Field {
+        base: Base::Modulo(p.clone()),
+        modulus: None,
+        evidence: vec![],
+    };
+    let mut reduced: Vec<Vec<_>> = rows
+        .iter()
+        .map(|r| r.iter().map(|x| vec![x.clone()]).collect())
+        .collect();
+    let (pivots, rank) = crate::fieldsolve::reduce(&base, &mut reduced, n);
+    let reduced: Vec<Vec<Fraction>> = reduced
+        .into_iter()
+        .map(|r| r.into_iter().map(|x| x[0].clone()).collect())
+        .collect();
+    let norm = |row: &[Fraction]| sum(row.iter().map(|x| format!("{}^2", lit(&x.0))).collect());
+    let rank_expr = format!(
+        "({})",
+        sum(reduced
+            .iter()
+            .map(|row| nonzero(&norm(&row[1..])))
+            .collect())
+    );
+    let consistent = zero(&sum(reduced[rank..]
+        .iter()
+        .map(|r| format!("{}^2", lit(&r[0].0)))
+        .collect()));
+    let blocks = blocks(&reduced, n, scale, |x| lit(&x.0));
+    let top = p - Z::one();
+    // The integers 0..=k as the roots of one polynomial.
+    let upto = |v: &str, k: &Z| -> Result<String> {
+        let k = k.to_usize().context("modulus too large for a manifest")?;
+        ensure!(k < 100_000, "modulus too large for a manifest");
+        Ok(format!(
+            "({})",
+            (0..=k)
+                .map(|m| format!("({v}-{m})"))
+                .collect::<Vec<_>>()
+                .join("*")
+        ))
+    };
+    let mut out = vec![];
+    let mut bytes = 0;
+    for q in queries {
+        let tag = string(&q[0])?;
+        let expr = match tag {
+            "rank" => blocks.clone(),
+            "nullity" => format!("{}-{blocks}", n / scale),
+            "consistent" => consistent.clone(),
+            "determined" => format!("{consistent}*{}", zero(&format!("{n}-{rank_expr}"))),
+            "isfree" => format!("1-{}", pivot(&reduced, fixed(&q[1])?, |x| lit(&x.0))),
+            _ => {
+                let j = fixed(&q[1])?;
+                let kernel = tag == "kernel";
+                if (kernel && pivots[j].is_some()) || (tag == "solution" && rank != n) {
+                    continue;
+                }
+                let assign = if tag == "specified" {
+                    let Some(xs) = coefficients(&q[2])? else {
+                        continue;
+                    };
+                    Some(xs)
+                } else {
+                    None
+                };
+                let index = if kernel { fixed(&q[2])? } else { j };
+                let mut tests = vec![format!("(x-{})^2", coord(index))];
+                for (i, pivot) in pivots.iter().enumerate() {
+                    vars[coord(i)] = j!("rational");
+                    tests.push(format!("{}^2", upto(&coord(i), &top)?));
+                    if pivot.is_none() {
+                        let value = assign.as_ref().map_or_else(
+                            || usize::from(kernel && j == i).to_string(),
+                            |a| lit(&a[i].0),
+                        );
+                        tests.push(format!("({}-{value})^2", coord(i)));
+                    }
+                }
+                for row in &rows {
+                    let terms = sum(row[1..]
+                        .iter()
+                        .enumerate()
+                        .map(|(i, a)| format!("{}*{}", lit(&a.0), coord(i)))
+                        .collect());
+                    let b = if kernel { Z::zero() } else { row[0].0.clone() };
+                    let reach: Z = row[1..].iter().map(|a| &a.0 * &top).sum();
+                    // The left side lies in 0..reach, so it exceeds b by one of
+                    // the multiples 0, p, …, (reach/p)·p.
+                    let offset = format!("({terms}-{})/{}", lit(&b), lit(p));
+                    tests.push(format!("{}^2", upto(&offset, &(reach / p))?));
+                }
+                let factor = format!("({})", sum(tests));
+                bytes += factor.len();
+                ensure!(bytes <= 1_900_000, "residue image exceeds manifest limits");
+                out.push(factor);
                 continue;
             }
         };

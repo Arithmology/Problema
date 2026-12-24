@@ -18,6 +18,20 @@ What changed, newest first. Dates are those of the merge.
   `UNPROVED wording`. Inputs with `-0` are refused, since Lean writes zero as
   `0`.
 
+- Edition 23 widens five families and adds 429 checks while preserving all
+  4,167 earlier results. [Linear systems](docs/guide.md#linear-systems-over-finite-and-number-fields)
+  now work over every finite field and number field, and
+  [polynomial identities](docs/guide.md#polynomial-identities-over-rings) over
+  the integers, the integers modulo $n$, those fields and towers of monic
+  extensions, including identities as functions on finite rings. Lean proves
+  matrix determinants and inverses of every order,
+  [proportions in several unknowns](docs/guide.md#several-unknowns) and
+  [least squares with several predictors](docs/guide.md#several-predictors).
+  The register now lists four gaps it had missed: matrices over other
+  fields, proportions with unknowns on both sides, fits without an intercept
+  or by other criteria, and primality tests and prime factorizations. 14 of
+  the 66 families remain proved for their whole target.
+
 - The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
 - The README, the documentation and this changelog follow the structure shared by every Porismo project.
 

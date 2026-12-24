@@ -20,7 +20,9 @@ const INFIX: [(&str, &str); 14] = [
 ];
 const RATIOS: &str =
     "Let $x be any rational number. An equation with an undefined quotient is false.";
+const PROPORTIONS: &str = "Choose $x as the observed value at any rational assignment of the other variables. An equation with an undefined quotient is false.";
 const REGRESSION: &str = "Fit an affine line by weighted least squares. Choose $x from distinct defined results shared by every minimizing line. Weights must be defined and nonnegative with positive total. Both measurements must be defined at every positive weight.";
+const DESIGN: &str = "Fit an affine function of the listed predictors by weighted least squares. Choose $x from distinct defined results shared by every minimizing fit. Coefficient j multiplies the j-th listed predictor. Weights must be defined and nonnegative with positive total. Every measurement must be defined at every positive weight.";
 const MOMENTS: &str = "Choose $x from distinct defined population moments. Weights must be defined and nonnegative with positive total. Values must be defined at every positive weight.";
 const PROBABILITY: &str = "Choose $x from distinct defined probabilities and independence indicators (1 if true, 0 if false). Weights must be defined and nonnegative. Conditioning requires positive mass.";
 const RATIONAL: &str =
@@ -129,6 +131,10 @@ pub(crate) fn wording(p: &V) -> Result<String> {
             lines.push(format!("Let {}{name} range over {values}.", "$"));
         }
         p["where"].clone()
+    } else if ratios::several(&p["where"]) {
+        lines.push(PROPORTIONS.into());
+        lines.push(format!("Observe $x = {}.", show(&p["where"][2][1])?));
+        p["where"][1].clone()
     } else if p["where"][0] == "ratios" {
         lines.push(RATIOS.into());
         p["where"][1].clone()
@@ -136,7 +142,14 @@ pub(crate) fn wording(p: &V) -> Result<String> {
         lines.push(f.wording.into());
         p["where"].clone()
     } else if p["where"][0] == "regression" {
-        lines.push(REGRESSION.into());
+        lines.push(
+            if regression::several(&p["where"]) {
+                DESIGN
+            } else {
+                REGRESSION
+            }
+            .into(),
+        );
         p["where"].clone()
     } else if p["where"][0] == "moments" {
         lines.push(MOMENTS.into());
@@ -260,6 +273,8 @@ fn parse_expr(text: &str) -> Result<V> {
                         | "probabilities"
                         | "moments"
                         | "regression"
+                        | "predictors"
+                        | "coefficient"
                         | "slope"
                         | "intercept"
                         | "predict"
@@ -458,8 +473,15 @@ pub(crate) fn decode_checked(text: &str, template: bool, validated: Option<&V>) 
                 };
             }
         }
-        "Let $x be any integer." | RATIONAL | RATIOS | PROBABILITY | MOMENTS | REGRESSION
+        "Let $x be any integer."
+        | RATIONAL
+        | RATIOS
+        | PROBABILITY
+        | MOMENTS
+        | REGRESSION
+        | DESIGN
             if domains.is_empty() => {}
+        PROPORTIONS if domains.len() == 1 => {}
         _ if domains.is_empty() && fragments::FAMILIES.iter().any(|f| f.wording == *start) => {}
         _ => bail!("unknown problem language"),
     }
@@ -467,11 +489,15 @@ pub(crate) fn decode_checked(text: &str, template: bool, validated: Option<&V>) 
     let e = parse_expr(between(rule, "Require ", ".")?)?;
     p["where"] = if *start == RATIOS {
         j!(["ratios", e])
+    } else if *start == PROPORTIONS {
+        let q = parse_expr(between(domains[0], "Observe $x = ", ".")?)?;
+        j!(["ratios", e, ["observe", q]])
     } else if named
         || *start == RATIONAL
         || *start == PROBABILITY
         || *start == MOMENTS
         || *start == REGRESSION
+        || *start == DESIGN
         || fragments::FAMILIES.iter().any(|f| f.wording == *start)
     {
         e

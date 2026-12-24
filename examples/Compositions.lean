@@ -363,7 +363,7 @@ open Problema Problema.Standard
 def system (n : Rat) : Matrices.Input :=
   let a := Matrix.Expr.literal 2 2 [[some 1,some 1],[some 0,some n]]
   let b := Matrix.Expr.literal 2 1 [[some 2],[some 2]]
-  ⟨[.entries (.mul (.inverse a (by decide)) b)], some 1⟩
+  ⟨[.entries (.mul (.inverse a) b)], some 1⟩
 
 def decorate : Steps Rat (Nat × Rat) :=
   .thenDo (.thenDo .start (.define Rat.den)) .swap

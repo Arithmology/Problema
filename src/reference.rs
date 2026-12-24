@@ -214,6 +214,85 @@ fn probabilities(v: &V) -> Result<String> {
     ))
 }
 
+/// The stated field, printed from the question. Only the irreducibility
+/// evidence, a proof hint for the kernel, comes from the candidate's search.
+/// A ring bundle read directly from the JSON: integers enter extensions by
+/// the ring's own integer map.
+pub(crate) fn ring(v: &V) -> Result<String> {
+    let casts = |cs: &[V]| -> Result<String> {
+        let xs = collect(cs.iter().map(|c| {
+            Ok(format!(
+                "Lean.Grind.Ring.intCast.intCast ({} : Int)",
+                int(c)?
+            ))
+        }))?;
+        Ok(xs.join(", "))
+    };
+    Ok(match op(v)? {
+        ("integers", []) => "Number.integers".into(),
+        ("residues", [n]) => format!("(Number.residues {})", int(n)?),
+        ("rationals", []) => "(Number.Field.infinite Number.rationals)".into(),
+        ("modulo", [p]) => format!(
+            "(Number.prime {} (Prime.of_test (by decide +kernel)))",
+            int(p)?
+        ),
+        ("adjoin", [base, cs @ ..]) => match op(base)? {
+            ("rationals", []) => format!("(Number.Field.infinite {})", field(v)?),
+            ("modulo", [p]) => {
+                exact::field(v)?;
+                format!(
+                    "(Number.galois {} (Prime.of_test (by decide +kernel)) [{}] ((Extension.finite_iff (all := List.finRange {}) List.mem_finRange _).mp (by decide +kernel)))",
+                    int(p)?,
+                    casts(cs)?,
+                    int(p)?
+                )
+            }
+            _ => bail!("adjoin to the rationals or a prime field"),
+        },
+        ("extend", [base, cs @ ..]) => format!("(Number.extend {} [{}])", ring(base)?, casts(cs)?),
+        _ => bail!("expected integers, residues, rationals, modulo, adjoin or extend"),
+    })
+}
+
+pub(crate) fn field(v: &V) -> Result<String> {
+    let prime = |p: &V| -> Result<String> {
+        Ok(format!(
+            "(Number.modulo {} (Prime.of_test (by decide +kernel)))",
+            int(p)?
+        ))
+    };
+    Ok(match op(v)? {
+        ("rationals", []) => "Number.rationals".into(),
+        ("modulo", [p]) => prime(p)?,
+        ("adjoin", [base, cs @ ..]) => {
+            let found = exact::field(v)?;
+            let ints = collect(cs.iter().map(|c| Ok(format!("({} : Int)", int(c)?))))?;
+            match op(base)? {
+                ("rationals", []) => format!(
+                    "(Number.adjoin Number.rationals [{}] (Extension.certify_sound [{}] {} (by decide +kernel)))",
+                    ints.iter()
+                        .map(|c| format!("({c} : Rat)"))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    ints.join(", "),
+                    exact::evidence(&found.evidence)
+                ),
+                ("modulo", [p]) => format!(
+                    "(Number.adjoin {} [{}] ((Extension.finite_iff (all := List.finRange {}) List.mem_finRange _).mp (by decide +kernel)))",
+                    prime(p)?,
+                    ints.iter()
+                        .map(|c| format!("Lean.Grind.Ring.intCast.intCast {c}"))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    int(p)?
+                ),
+                _ => bail!("adjoin to the rationals or a prime field"),
+            }
+        }
+        _ => bail!("expected rationals, modulo or adjoin"),
+    })
+}
+
 pub(crate) fn column(v: &V, name: &str) -> Result<String> {
     let (tag, xs) = op(v)?;
     ensure!(tag == name, "unexpected column");
@@ -250,6 +329,9 @@ fn regression(e: &V) -> Result<String> {
     let [space, x, y, queries @ ..] = op(e)?.1 else {
         bail!("missing regression data")
     };
+    if let ("predictors", cols) = op(x)? {
+        return design(space, cols, y, queries);
+    }
     let mut readings = Vec::new();
     for q in queries {
         readings.push(match op(q)? {
@@ -267,6 +349,40 @@ fn regression(e: &V) -> Result<String> {
         "(Regression.reading {} {} {} [{}])",
         column(space, "weights")?,
         column(x, "values")?,
+        column(y, "values")?,
+        readings.join(", ")
+    ))
+}
+
+// With several predictors the specification takes the value that every
+// minimizing coefficient vector shares. Coefficient 0 is the intercept.
+fn design(space: &V, cols: &[V], y: &V, queries: &[V]) -> Result<String> {
+    let point = |ts: &[V]| -> Result<String> {
+        Ok(format!(
+            "[{}]",
+            collect(ts.iter().map(fraction))?.join(", ")
+        ))
+    };
+    let mut readings = Vec::new();
+    for q in queries {
+        readings.push(match op(q)? {
+            ("intercept", []) => ".coefficient 0".into(),
+            ("coefficient", [j]) => {
+                format!(".coefficient {}", j.as_u64().context("invalid position")?)
+            }
+            ("predict", ts) => format!(".predict {}", point(ts)?),
+            ("residual", [ts @ .., v]) => format!(".residual {} {}", point(ts)?, fraction(v)?),
+            ("mse", []) => ".mse".into(),
+            ("rss", []) => ".rss".into(),
+            ("rsquared", []) => ".rsquared".into(),
+            _ => bail!("invalid regression query"),
+        });
+    }
+    let columns = collect(cols.iter().map(|c| column(c, "values")))?;
+    Ok(format!(
+        "(LeastSquares.reading {} [{}] {} [{}])",
+        column(space, "weights")?,
+        columns.join(", "),
         column(y, "values")?,
         readings.join(", ")
     ))
@@ -370,7 +486,7 @@ fn rationals(p: &V) -> Result<String> {
     };
     // Reference specifications may use existence and choice. Only the compiled
     // evaluator must be executable.
-    let prefix = if fragments::find(&p["where"]).is_some() {
+    let prefix = if fragments::find(&p["where"]).is_some() || regression::several(&p["where"]) {
         "noncomputable "
     } else {
         ""
@@ -453,7 +569,147 @@ fn proportion(p: &V) -> Result<String> {
     ))
 }
 
+// Several unknowns. Read each quantity as a sum of signed, scaled
+// variables and constants, coordinate by coordinate in name order.
+fn proportions(p: &V) -> Result<String> {
+    let ("ratios", [tree, observed]) = op(&p["where"])? else {
+        bail!("missing proportion")
+    };
+    let ("observe", [quantity]) = op(observed)? else {
+        bail!("missing observed quantity")
+    };
+    fn names(v: &V, out: &mut Set<String>) {
+        if let Some(xs) = v.as_array() {
+            match xs.as_slice() {
+                [tag, name] if tag == "var" => {
+                    out.extend(name.as_str().map(str::to_owned));
+                }
+                [_, args @ ..] => args.iter().for_each(|a| names(a, out)),
+                [] => (),
+            }
+        }
+    }
+    let mut unknowns = Set::new();
+    names(tree, &mut unknowns);
+    names(quantity, &mut unknowns);
+    let unknowns: Vec<String> = unknowns.into_iter().collect();
+    // Coordinate i is unknown i, the last coordinate the constant.
+    fn linear(v: &V, unknowns: &[String]) -> Result<Vec<Option<V>>> {
+        let width = unknowns.len() + 1;
+        let mut terms = vec![None; width];
+        let mut found = Set::new();
+        names(v, &mut found);
+        if found.is_empty() {
+            terms[width - 1] = Some(v.clone());
+            return Ok(terms);
+        }
+        let each = |xs: Vec<Option<V>>, f: &dyn Fn(V) -> V| -> Vec<Option<V>> {
+            xs.into_iter().map(|t| t.map(f)).collect()
+        };
+        let known = |c: &V| {
+            let mut s = Set::new();
+            names(c, &mut s);
+            s.is_empty()
+        };
+        let (name, args) = op(v)?;
+        match (name, args) {
+            ("var", [u]) => {
+                let at = unknowns.iter().position(|x| Some(x.as_str()) == u.as_str());
+                terms[at.context("unknown variable")?] = Some(j!(1));
+            }
+            ("add", [a, rest @ ..]) if !rest.is_empty() => {
+                terms = linear(a, unknowns)?;
+                for b in rest {
+                    for (t, u) in terms.iter_mut().zip(linear(b, unknowns)?) {
+                        *t = match (t.take(), u) {
+                            (Some(t), Some(u)) => Some(j!(["add", t, u])),
+                            (t, u) => t.or(u),
+                        };
+                    }
+                }
+            }
+            ("sub", [a, b]) => {
+                terms = linear(a, unknowns)?;
+                for (t, u) in terms.iter_mut().zip(linear(b, unknowns)?) {
+                    *t = match (t.take(), u) {
+                        (Some(t), Some(u)) => Some(j!(["sub", t, u])),
+                        (None, Some(u)) => Some(j!(["neg", u])),
+                        (t, None) => t,
+                    };
+                }
+            }
+            ("neg", [a]) => terms = each(linear(a, unknowns)?, &|t| j!(["neg", t])),
+            ("mul", [c, a]) if known(c) => {
+                terms = each(linear(a, unknowns)?, &|t| j!(["mul", c, t]));
+            }
+            ("mul", [a, c]) if known(c) => {
+                terms = each(linear(a, unknowns)?, &|t| j!(["mul", t, c]));
+            }
+            ("div", [a, c]) if known(c) => {
+                terms = each(linear(a, unknowns)?, &|t| j!(["div", t, c]));
+            }
+            _ => bail!("not affine in the unknowns"),
+        }
+        Ok(terms)
+    }
+    let quantity_of = |v: &V| -> Result<String> {
+        let terms = linear(v, &unknowns)?;
+        let mut shown = collect(terms.iter().map(|t| fraction(t.as_ref().unwrap_or(&j!(0)))))?;
+        let constant = shown.pop().context("missing constant")?;
+        Ok(format!(
+            "(Proportion.Affine.mk [{}] {constant})",
+            shown.join(", ")
+        ))
+    };
+    fn read(e: &V, quantity_of: &dyn Fn(&V) -> Result<String>) -> Result<String> {
+        match op(e)? {
+            (name @ ("and" | "or"), [p, q]) => {
+                let ctor = if name == "and" { "both" } else { "either" };
+                Ok(format!(
+                    "(Proportion.Formula.{ctor} {} {})",
+                    read(p, quantity_of)?,
+                    read(q, quantity_of)?
+                ))
+            }
+            ("eq", [lhs, r]) => {
+                let ("div", [num, den]) = op(lhs)? else {
+                    bail!("missing quotient")
+                };
+                Ok(format!(
+                    "(Proportion.Formula.ratio {} {} {})",
+                    quantity_of(num)?,
+                    quantity_of(den)?,
+                    fraction(r)?
+                ))
+            }
+            _ => bail!("invalid proportion"),
+        }
+    }
+    let problem = format!(
+        "(Proportion.Problem.mk {} {} {})",
+        unknowns.len(),
+        read(tree, &quantity_of)?,
+        quantity_of(quantity)?
+    );
+    let q = match string(&p["ask"])? {
+        q @ ("min" | "max") => format!("(.{q} {problem}.space.cost)"),
+        "prove-le" => format!(
+            "(.prove (fun x => {}.any (fun y => decide (x ≤ y)) = true))",
+            fraction(&p["bound"])?
+        ),
+        "classify" => ".classifySize".into(),
+        q @ ("one" | "unique" | "all" | "count") => format!(".{q}"),
+        _ => bail!("invalid ratio question"),
+    };
+    Ok(format!(
+        "def reference := Meaning.mk (X := Rat) none (fun x => {problem}.holds x) {q}\n"
+    ))
+}
+
 pub(crate) fn meaning(p: &V) -> Result<String> {
+    if ratios::several(&p["where"]) {
+        return proportions(p);
+    }
     if p["where"][0] == "ratios" {
         return proportion(p);
     }

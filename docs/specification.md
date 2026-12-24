@@ -654,6 +654,8 @@ objective encodings agree with actual rational extrema on these sets.
 the upper bound. Listings are checked by mutual inclusion and the correct
 choice between included and excluded points.
 
+**Several unknowns.** In `["ratios",formula,["observe",q]]` the numerators, denominators and the observed quantity $q$ are affine in a finite list of unknowns, sorted by name, and the answer set is $\{q(v) : v \text{ satisfies the formula}\}$. [The proof](../Problema/Proportions.lean) clears each denominator into an equation row, keeps the denominator as an excluded hyperplane and distributes conjunction over disjunction. On a branch with equations $E$ and denominators $p_1,\dots,p_k$, `LinearSystem.consistent_iff` decides whether $E$ has a solution, and its back solution gives one, $v_0$. A denominator that is constant on the solution set and vanishes at $v_0$ empties the branch. If $q$ is constant on the solution set, the image is $\{q(v_0)\}$. Otherwise elimination gives a direction $d$ with $q(d)=1$. A denominator with $\lambda_j=p_j(d)\ne0$ whose remainder $p_j-\lambda_j q$ is constant on the solution set removes the single value $q(v_0)-p_j(v_0)/\lambda_j$. Every other value is attained, by `Proportion.avoid`: finitely many affine hyperplanes, each missing one point of a set closed under lines, cannot cover it. The proof moves along the line through two points by $t=1+\sum_i r_i^2$, which is never a root $-r_i$ because $r^2+r+1>0$. `Proportion.cut_iff` and `Proportion.image_iff` state the image of one branch, `Proportion.union_iff` the union in the representation of `Ratio.Space`, and `Proportion.Problem.exact` that this space is exactly the answer set, so every existing ratio decision applies. The [Rust candidate](../src/ratios.rs) eliminates with exact fractions and combines branches with the same set algebra as one unknown.
+
 **Finite probability events.** For a vector of nonnegative rational
 weights, the [reference](../Problema/Probability.lean) sums the weights at
 the selected indices. Let $m$ denote this sum. Given $G$ with $m(G)>0$,
@@ -736,6 +738,8 @@ global specification. The [Rust candidate](../src/regression.rs) uses
 integer determinants after clearing denominators in each column.
 The [second reading](../src/reference.rs) preserves the pairing of the
 predictor, response and weight columns and each requested evaluation point.
+
+**Several predictors.** `["regression",weights,["predictors",column,…],responses,query,…]` fits an intercept and one coefficient per listed predictor. [The proof](../Problema/LeastSquares.lean) sweeps out one design column at a time under the weighted product of the positive-weight rows, which is Gram–Schmidt. `LeastSquares.fit_best` proves that the sweep minimizes the weighted mean squared residual, so a minimizer always exists. `LeastSquares.best_iff` characterizes all minimizers: a vector of the right length is optimal exactly when it matches the sweep at every row of positive weight. A linear result $g\cdot b$, that is a coefficient, a prediction or a residual, is shared by all minimizers exactly when $g$ lies in the row space of the positive-weight design. `LeastSquares.fixed_iff` decides this with `LinearSystem.consistent_iff`. The mean loss, the total loss and $R^2$ are shared whenever a fit exists. `LeastSquares.identified` and `LeastSquares.exact` connect the semantic reading with the computed values, as `Regression.identified` and `Regression.exact` do for one predictor.
 
 **Estimators and sampling distributions.** A design represents a finite
 weighted law on rational estimates. A leaf pairs weights with estimates
@@ -846,8 +850,8 @@ and perpendiculars. Its reduced fractions still require replay.
 **Rational matrices.** The [typed language](../Problema/Matrix.lean) indexes
 expressions by their finite row and column counts. It admits compatible
 rectangular sums, differences and products, scaling, transposition,
-identities and all natural powers. Determinants and inverses are restricted
-to order at most three. A literal with a missing coefficient or incorrect
+identities and all natural powers, with determinants and inverses of every
+order. A literal with a missing coefficient or incorrect
 shape is undefined. Operations require every operand, including the base
 of a zeroth power. Queries select one entry, all entries in row order,
 the trace or the determinant. The domain contains distinct defined rationals.
@@ -857,8 +861,12 @@ determinants by cofactor expansion and inverses by $AB=BA=I$.
 `Matrix.inverse_iff` characterizes the adjugate computation by those two
 identities. Multiplicativity and `Matrix.singular_iff` establish that the
 inverse is absent exactly when the determinant vanishes. The checker
-tabulates products, squares repeatedly and evaluates the determinant by
-diagonal products. `Matrix.exact` proves equality of the complete query
+tabulates products and squares repeatedly. `Matrix.determinant` is the
+first-row cofactor expansion at every order, and `determinant_exact` proves
+that `Matrix.memo` computes it from the stored minors of every set of
+columns. The checker inverts by `Matrix.eliminate`, one linear system per
+column, and `eliminate_some`, `eliminate_none` and `inverse_eliminate` tie the
+result to the classical inverse. `Matrix.exact` proves equality of the complete query
 lists for every expression tree. The [Rust solver](../src/matrices.rs)
 uses pivoted row reduction and repeated multiplication. Its proposals
 require independent replay.
@@ -882,6 +890,23 @@ $\mathbb Q^d$. `Polynomial.exact` transfers all query results to the
 reference. The [Rust solver](../src/polynomial.rs) uses ordered maps and
 binary exponentiation. Lean checks the results by collecting like terms
 after each operation, including each multiplication in a power.
+
+**Polynomial identities over rings.** [RingPolynomial.lean](../Problema/RingPolynomial.lean)
+repeats the expansion over any commutative ring with decidable equality. A
+`Number.Ring` bundles the ring with the coordinates of its elements, its
+adjoined roots, division where it is defined, and the list of all elements
+when the ring is finite. Bundles exist for the integers, `Fin n`, every
+bundled field and `extend R m`, the quotient $R[r]/(m)$ by any monic $m$.
+`Expr.preserve` and `Expr.normalization` prove that collecting like terms
+keeps every weighted sum of coefficients and the value at every point.
+`agrees_iff` proves that the identity query compares every coefficient.
+`everywhere_iff` proves that the functional query, which evaluates both sides
+at every point of a finite ring, holds exactly when the polynomials agree as
+functions. Over a finite ring the two can differ: $x^p$ and $x$ agree at
+every point of $\mathbb F_p$. `coefficients_exact` and `RingPolynomial.same`
+transfer all query results to the reference. The [Rust solver](../src/ringpoly.rs)
+multiplies in the flattened coordinates of the tower and reduces by each
+monic relation.
 
 **Affine recurrences.** The [reference](../Problema/Recurrence.lean)
 defines the unique trajectory $x_0=s$, $x_{k+1}=b+A x_k$ by recursion.
@@ -1020,6 +1045,26 @@ indicators. `LinearSystem.exact` proves the complete query lists agree for
 every input, including empty and singular systems. The [Rust solver](../src/linsolve.rs)
 uses Gauss–Jordan reduction. Lean checks the distinct defined results with
 forward elimination and back substitution.
+
+**Linear systems over finite and number fields.** [Elimination.lean](../Problema/Elimination.lean)
+repeats the rational development over any field with decidable equality.
+`Elimination.elimination`, `free_iff`, `rank_nullity`, `parametrization`,
+`decomposition`, `consistent_iff` and `unique_iff` justify the same queries,
+and `Elimination.exact` proves that the computed query lists agree with the
+reference for every input. A `Number.Field` bundles a field with the
+coordinates of its elements over $\mathbb Q$ or $\mathbb F_p$. Prime fields
+are `Fin p`, admitted by `Prime.of_test`. A simple extension is the quotient
+$K[r]/(m)$ of [Extension.lean](../Problema/Extension.lean).
+`Extension.irreducible_iff` restates irreducibility as the absence of monic
+factors of at most half the degree, and `Extension.inverse_correct` proves
+that the extended Euclidean algorithm inverts every nonzero element when $m$
+is irreducible. Over a finite field `Extension.finite_iff` decides
+irreducibility by testing every candidate factor. Over the rationals
+`certify_sound` accepts evidence by Kronecker's method, and
+`Divides.integral`, Gauss's lemma, restricts the candidate factors to integer
+polynomials. `FieldSystem.exact` transfers the agreement to every bundled
+field. The [Rust solver](../src/fieldsolve.rs) eliminates in exact field
+arithmetic and supplies the evidence. Lean checks both.
 
 **Rational subspaces.** The [typed reference](../Problema/Subspace.lean)
 defines the span in $\mathbb Q^d$ by closure under $au+v$ from zero
