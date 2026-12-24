@@ -357,12 +357,14 @@ def values : Topic := family w!"values" (Reading.each Reading.fraction)
 
 /-! Algebra. -/
 def linsolve : Topic := family w!"linsolve" Reading.linsolve
+def fieldsolve : Topic := family w!"fieldsolve" Reading.fieldsolve
 def subspaces : Topic := family w!"subspaces" Reading.subspaces
 def spectrum : Topic := family w!"spectrum" Reading.spectrum
 def factors : Topic := family w!"factors" Reading.factors
 def polyroots : Topic := family w!"polyroots" Reading.polyroots
 def matrices : Topic := family w!"matrices" Reading.matrices
 def polynomial : Topic := family w!"polynomial" Reading.polynomial
+def ringpoly : Topic := family w!"ringpoly" Reading.ringpoly
 def equations : Topic := family w!"equations" Reading.equations
 def polysys : Topic := family w!"polysys" Reading.polysys
 def radicals : Topic := family w!"radicals" Reading.radicals
@@ -421,27 +423,27 @@ end Topic
 
 /-- The whole dictionary. -/
 def dictionary : List Topic := [
-  .integer, .ratio, .domains, .integers, .booleans, .sets, .values, .linsolve, .subspaces,
-  .spectrum, .factors, .polyroots, .matrices, .polynomial, .equations, .polysys, .radicals,
-  .finitegroups, .rings, .extensions, .symmetry, .trigpoly, .divisors, .nonlinear, .summation,
-  .recurrence, .generating, .counting, .approach, .continuity, .derivatives, .integrals,
-  .convergence, .ode, .pde, .evolution, .signs, .piecewise, .regions, .projections,
-  .compactness, .topology, .components, .homeomorphism, .measure, .coordinate, .plane,
-  .triangles, .rotations, .solids, .probabilities, .moments, .regression, .estimation,
-  .inference, .distribution, .quantified, .induction, .conjectures]
+  .integer, .ratio, .domains, .integers, .booleans, .sets, .values, .linsolve, .fieldsolve,
+  .subspaces, .spectrum, .factors, .polyroots, .matrices, .polynomial, .ringpoly, .equations,
+  .polysys, .radicals, .finitegroups, .rings, .extensions, .symmetry, .trigpoly, .divisors,
+  .nonlinear, .summation, .recurrence, .generating, .counting, .approach, .continuity, .derivatives,
+  .integrals, .convergence, .ode, .pde, .evolution, .signs, .piecewise, .regions, .projections,
+  .compactness, .topology, .components, .homeomorphism, .measure, .coordinate, .plane, .triangles,
+  .rotations, .solids, .probabilities, .moments, .regression, .estimation, .inference,
+  .distribution, .quantified, .induction, .conjectures]
 
 /-- The words of the dictionary. -/
 def Topic.words : List Nat := [
   w!"integer", w!"ratio", w!"domains", w!"integers", w!"booleans", w!"sets", w!"values",
-  w!"linsolve", w!"subspaces", w!"spectrum", w!"factors", w!"polyroots", w!"matrices",
-  w!"polynomial", w!"equations", w!"polysys", w!"radicals", w!"finitegroups", w!"rings",
-  w!"extensions", w!"symmetry", w!"trigpoly", w!"divisors", w!"nonlinear", w!"summation",
-  w!"recurrence", w!"generating", w!"counting", w!"approach", w!"continuity", w!"derivatives",
-  w!"integrals", w!"convergence", w!"ode", w!"pde", w!"evolution", w!"signs", w!"piecewise",
-  w!"regions", w!"projections", w!"compactness", w!"topology", w!"components",
-  w!"homeomorphism", w!"measure", w!"coordinate", w!"plane", w!"triangles", w!"rotations",
-  w!"solids", w!"probabilities", w!"moments", w!"regression", w!"estimation", w!"inference",
-  w!"distribution", w!"quantified", w!"induction", w!"conjectures"]
+  w!"linsolve", w!"fieldsolve", w!"subspaces", w!"spectrum", w!"factors", w!"polyroots",
+  w!"matrices", w!"polynomial", w!"ringpoly", w!"equations", w!"polysys", w!"radicals",
+  w!"finitegroups", w!"rings", w!"extensions", w!"symmetry", w!"trigpoly", w!"divisors",
+  w!"nonlinear", w!"summation", w!"recurrence", w!"generating", w!"counting", w!"approach",
+  w!"continuity", w!"derivatives", w!"integrals", w!"convergence", w!"ode", w!"pde", w!"evolution",
+  w!"signs", w!"piecewise", w!"regions", w!"projections", w!"compactness", w!"topology",
+  w!"components", w!"homeomorphism", w!"measure", w!"coordinate", w!"plane", w!"triangles",
+  w!"rotations", w!"solids", w!"probabilities", w!"moments", w!"regression", w!"estimation",
+  w!"inference", w!"distribution", w!"quantified", w!"induction", w!"conjectures"]
 
 theorem Topic.words_eq : dictionary.map Topic.word = words := rfl
 

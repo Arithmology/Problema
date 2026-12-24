@@ -889,8 +889,8 @@ fn propositional(p: &V) -> Result<String> {
 /// The topics of the Lean dictionary, `Problema.dictionary` in
 /// `Problema/Meaning.lean`, in the same order. Lean reads both texts of a
 /// question with a listed topic itself, and its certificate carries `stated`.
-/// A family that is missing here, such as `fieldsolve` until it has a decoder,
-/// is certified as before and its status says that only Rust read its texts.
+/// A family that is missing here is certified as before, and its status says
+/// that only Rust read its texts.
 /// To add one, write its decoder in a `Problema/Reading*.lean` file, give it a
 /// `Topic` in `Problema/Meaning.lean`, list it in `dictionary` and
 /// `Topic.words`, and list its rule word here.
@@ -903,12 +903,14 @@ pub(crate) const TOPICS: &[&str] = &[
     "sets",
     "values",
     "linsolve",
+    "fieldsolve",
     "subspaces",
     "spectrum",
     "factors",
     "polyroots",
     "matrices",
     "polynomial",
+    "ringpoly",
     "equations",
     "polysys",
     "radicals",
