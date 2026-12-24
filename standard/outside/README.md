@@ -51,7 +51,7 @@ limit, and one proof ran out of time.
 
 | Missing | Questions | Detail |
 | --- | ---: | --- |
-| Primes | 80 | Whether a number is prime, and which primes divide it. No form asks either, and the [register](../../docs/coverage.md) does not list it as missing. The numbers have up to 12 digits. |
+| Primes | 80 | Whether a number is prime, and which primes divide it. No form asks either. The [register](../../docs/coverage.md) did not list the gap until this test found it, and edition 23 lists it under integer divisibility. The numbers have up to 12 digits. |
 | One question inside another | 55 | The question uses the solution of a system (37), a derivative (16) or an exponent that must be computed first (2). No form takes the certified answer of another question as its input, and exponents must be written out. |
 | Roots and factors of polynomials | 48 | 24 ask for a factorization. All of them split into linear factors, so the rational roots with their multiplicities would be enough, and 14 fit the present root search. The other 24 exceed that search: 22 need more than 256 trial divisors and 2 more than 1,024 evaluation terms. These 2 pass once the common factor of the coefficients is cancelled. |
 | Square roots | 20 | 11 divide by a root and 8 need a square factor taken out of one, which the [radicals form](../../docs/guide.md#exact-quadratic-radicals) does not do. The form would do for the last one, but the translator has no rule for it. |

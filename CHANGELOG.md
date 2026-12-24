@@ -8,6 +8,17 @@ What changed, newest first. Dates are those of the merge.
 
 ### 2026-12-24
 
+- Finite questions with ten, eleven or twelve variables now certify the
+  assignments they name. The guide promised twelve, but Lean's limit on
+  nested instances stopped every such proof above nine.
+
+- Tried Problema on [questions that nobody here wrote](standard/outside/README.md),
+  1,420 of them from DeepMind's Mathematics Dataset. It can state 1,208 and
+  certifies an answer to 1,172, joining several certificates for 314 of them in
+  a last step that is not proved. No answer differs from the published one, and
+  one question is proved to have no single answer. The largest gaps are primes,
+  questions inside questions, and roots and factors of polynomials.
+
 - Edition 23 widens six families and adds 429 checks while preserving all
   4,167 earlier results. [Linear systems](docs/guide.md#linear-systems-over-finite-and-number-fields)
   now work over every finite field and number field, and
@@ -43,17 +54,6 @@ What changed, newest first. Dates are those of the merge.
   verified, decoded and compared with the certified answer. The earlier check
   only compiled the questions, and was skipped unless a variable named a
   local build.
-
-- Finite questions with ten, eleven or twelve variables now certify the
-  assignments they name. The guide promised twelve, but Lean's limit on
-  nested instances stopped every such proof above nine.
-
-- Tried Problema on [questions that nobody here wrote](standard/outside/README.md),
-  1,420 of them from DeepMind's Mathematics Dataset. It can state 1,208 and
-  certifies an answer to 1,172, joining several certificates for 314 of them in
-  a last step that is not proved. No answer differs from the published one, and
-  one question is proved to have no single answer. The largest gaps are primes,
-  questions inside questions, and roots and factors of polynomials.
 
 - Decoded listings now use the certified form. Neighbouring intervals are
   merged, and equations list their points.
