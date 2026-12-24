@@ -86,3 +86,9 @@ import Problema.PowerWindow
 import Problema.Progress
 import Problema.Precision
 import Problema.Transport
+import Problema.Text
+import Problema.Openings
+import Problema.Wording
+import Problema.WordingProof
+import Problema.Print
+import Problema.Question
