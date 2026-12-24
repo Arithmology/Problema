@@ -402,7 +402,7 @@ fn published_table_matches_workload_and_results() -> Result<()> {
     let table = report::render(&catalog, array(&data)?, &snapshot)?;
     assert_eq!(
         table,
-        fs::read_to_string(replay::root().join("COVERAGE.md"))?
+        fs::read_to_string(replay::root().join("docs/coverage.md"))?
     );
     Ok(())
 }

@@ -138,7 +138,7 @@ problema reformulate examples/balanced.json --baseline --runs 3 > comparison.jso
 
 For a new design, use one of the following expressions or combine two or
 more in a flat `["product",[...]]`. All dimensions and quotas are nonnegative
-integers. The [existing input limits](../../GUIDE.md#finite-sets-and-relations)
+integers. The [existing input limits](../../docs/guide.md#finite-sets-and-relations)
 still apply.
 
 | Formula | Generated constraint |
@@ -171,4 +171,4 @@ on repetition, or verification error stops the comparison.
 - The ordinary certificate contains the reduced question in
   `validity[1].reduced` or `refutation[1].reduced` when a counting rule was
   used. `provenance.axioms.counted` records the dependencies of the theorem
-  checking both cardinalities. See the [proof contract](../../SPECIFICATION.md#certified-counting-reformulations).
+  checking both cardinalities. See the [proof contract](../../docs/specification.md#certified-counting-reformulations).

@@ -1,4 +1,8 @@
-# Problema · Mathematical specification
+# Problema specification
+
+The mathematics of questions, promises and certificates, with proofs.
+
+[README](../README.md) · [Documentation](README.md) · [Guide](guide.md) · [Reference](reference.md)
 
 **Abstract.** A mathematical contract describes the question's promises and the
 candidate's response condition. Publishing a generated solution introduces a third
@@ -22,7 +26,7 @@ a proposition as the answer sort, so that supplying the answer entails proving i
 
 Let $W$ be a space of possible interpretations, $G(w)$ the visible givens,
 $H(w)$ the promises, and $T(w,a)$ the response condition. The elaboration in
-[`Model.spec`](Problema/Core.lean) is
+[`Model.spec`](../Problema/Core.lean) is
 
 $$C = (\exists w, G(w)) \land (\forall w, G(w) \to H(w)),$$
 $$R(a) = \forall w, G(w) \to T(w,a).$$
@@ -48,7 +52,7 @@ state. It gives no automatic interpretation of informal text.
 
 ### Fidelity of a translation
 
-For the executable fragments, [`Meaning X A`](Problema/Fidelity.lean) records a
+For the executable fragments, [`Meaning X A`](../Problema/Fidelity.lean) records a
 domain restriction on assignments of type $X$, a rule on $X$ and a typed question
 with answers in $A$. Missing domain restrictions mean all of $X$. The question
 stores its role, including the direction and original objective for optimization
@@ -72,28 +76,28 @@ equality transports proofs of negation.
 
 The verifier enforces this contract per instance.
 
-1. [Controlled wording](src/language.rs) must parse to the original typed data and
+1. [Controlled wording](../src/language.rs) must parse to the original typed data and
    print back identically. An optional separately supplied statement fixes the
    exact wording expected by the reader.
-2. The [reference translation](src/reference.rs) uses the parsed wording, directly
+2. The [reference translation](../src/reference.rs) uses the parsed wording, directly
    interprets integer constraints and binds finite coordinates by pattern.
    The primary translation uses `Expr.holds` or tuple projections. Both use the
    public data grammar. The reference receives no answer or search result.
 3. Lean checks the four equalities by definitional equality with the assignment
    still arbitrary. Nanoda rechecks the exported terms. A mathematically
    equivalent rewrite can fail this conservative check.
-4. [Comparison](src/diagnostics.rs) searches the union of finite products or integer
+4. [Comparison](../src/diagnostics.rs) searches the union of finite products or integer
    boundary points and their neighbors. It proves the exact observed difference.
    Rule differences require a point in both domains. Claims and costs require
    feasibility under both readings. Failure to find a point is inconclusive.
-5. [Mutation tests](src/tests.rs) replace the primary translation with
+5. [Mutation tests](../src/tests.rs) replace the primary translation with
    plausible incorrect ones, including a different rule with the same count.
    These regression tests supply evidence about the checker, independent of the
    proof obligations on each release.
 
 ### Coverage
 
-For the reference feasible predicate $F$, [`Coverage`](Problema/Family.lean)
+For the reference feasible predicate $F$, [`Coverage`](../Problema/Family.lean)
 has two cases. A report of `some x` proves $F(x)$. A report of `none` proves
 $\neg\exists x, F(x)$. The absence of a witness from a search is insufficient.
 The joint release theorem emitted for a concrete answer conjoins `Released`
@@ -106,7 +110,7 @@ has cardinality zero. A nonempty set can also fail a promise of uniqueness
 or attainment of an optimum.
 
 For a finite guard $B$ under enclosing conditions $G_1,\ldots,G_k$, [the
-audit](src/diagnostics.rs) constructs two questions with feasible predicates
+audit](../src/diagnostics.rs) constructs two questions with feasible predicates
 $F\land G_1\land\cdots\land G_k\land B$ and
 $F\land G_1\land\cdots\land G_k\land\neg B$. The consequent of an
 implication inherits the positive guard. The two arms of a conditional
@@ -124,7 +128,7 @@ Define `Resolved P (some a)` to mean `Certified P a`, and `Resolved P none`
 to mean $\neg P.\mathrm{coherent}$. An unchecked or timed-out result supplies
 neither proof.
 
-For each template question [the symbolic compiler](src/family.rs) emits a Lean
+For each template question [the symbolic compiler](../src/family.rs) emits a Lean
 function `evaluate` and five general theorems universally quantified over $t$.
 
 | Theorem | Conclusion for arbitrary parameters |
@@ -157,9 +161,9 @@ and requires a nonempty filtered root list with every value below or equal
 to the bound. The analogous `Power.upper` test excludes the identity
 $x^0=1$ and checks every exact power root.
 
-The [finite evaluator](Problema/Family.lean) uses complete, duplicate-free
+The [finite evaluator](../Problema/Family.lean) uses complete, duplicate-free
 domains. It derives counts from list lengths and folds over candidates for an
-optimum, with a proof of membership and minimality. The [integer evaluator](Problema/IntegerFamily.lean)
+optimum, with a proof of membership and minimality. The [integer evaluator](../Problema/IntegerFamily.lean)
 normalizes linear constraints to endpoints and reasons directly about
 intervals, rays and the whole line. For squares it proves the floor-root
 bounds and tests at most two distinct candidates. An outer absent result
@@ -198,7 +202,7 @@ metatheoretic observation is separate from the Lean development.
 
 ## 3. Question operators
 
-Write $F$ for a public predicate. These operators in [`Ask`](Problema/Core.lean)
+Write $F$ for a public predicate. These operators in [`Ask`](../Problema/Core.lean)
 construct the obligations. A submission cannot set its own acceptance criterion.
 
 | Question | Coherence obligation | Validity obligation |
@@ -226,7 +230,7 @@ when it decodes to a correct answer. Reindexing alone makes no surjectivity guar
 
 ### Progress under fixed proof rules
 
-[`Progress`](Problema/Progress.lean) represents legal completion costs by
+[`Progress`](../Problema/Progress.lean) represents legal completion costs by
 a predicate on natural numbers. `Distance` uses optimization. `Saves p q g`
 means that for every cost $n$ admitted by $p$, some cost $m$ admitted by
 $q$ satisfies $m+g\le n$. Savings are signed, compose by addition and
@@ -255,7 +259,7 @@ a way to discover it.
 
 ### Finite sets and relations
 
-For each pair of finite dimensions $(m,n)$ a [grid](Problema/Sets.lean)
+For each pair of finite dimensions $(m,n)$ a [grid](../Problema/Sets.lean)
 is a function $\mathrm{Fin}(m)\to\mathrm{Fin}(n)\to\mathrm{Bool}$.
 A set uses one column. An assignment is a product of grids. The codec
 for an empty product has exactly one value. Prepending one Boolean
@@ -264,7 +268,7 @@ therefore gives both inverse laws for the entire layout. In particular
 `Sets.count_iff` equates the counts of assignments and encoded bit vectors
 for any constraint. Empty axes require no dummy bits.
 
-The [independent reading](src/logic/sets/reading.rs) applies grid operations
+The [independent reading](../src/logic/sets/reading.rs) applies grid operations
 to decoded assignments. A literal lookup includes a proof that the index
 names the requested member. Union, intersection, difference, complement,
 subset and equality are pointwise. Projection is existential quantification
@@ -274,9 +278,9 @@ single true result. `checkSize_eq` relates the cardinality recursion to
 counting true cells. A weighted sum with unit coefficients gives that
 same count.
 
-The [compiler](src/logic/sets/circuit.rs) builds conditional gates in
+The [compiler](../src/logic/sets/circuit.rs) builds conditional gates in
 row-major order. Cardinality states share the same suffix and accumulated
-count. The [equality tactic](Problema/SetProof.lean) asks the Lean kernel
+count. The [equality tactic](../Problema/SetProof.lean) asks the Lean kernel
 to check definitional equality of the independent reading and the circuit.
 It emits an ordinary reflexivity proof that Lean and Nanoda check again.
 The symbolic proof keeps the evaluator folded during elaboration so that
@@ -291,9 +295,9 @@ claim after decoding and removing the defined fields.
 
 ### Certified counting reformulations
 
-The [planner](src/logic/sets/reform.rs) proposes a closed recipe, a smaller
+The [planner](../src/logic/sets/reform.rs) proposes a closed recipe, a smaller
 predicate when available and a count. The proposed integer is untrusted.
-For predicates $p,q$, the [plan](Problema/Reformulation.lean) supplies a
+For predicates $p,q$, the [plan](../Problema/Reformulation.lean) supplies a
 `Reduction p q` and a proof of `Size q n`. The latter requires a list
 without duplicates containing exactly the satisfying rows and having length
 $n$. It lives in Prop. Checking the resulting number evaluates the arithmetic
@@ -303,14 +307,14 @@ layout and one on the independently read reduced layout. `counted` states
 the exact cardinality of **both** predicates. Its dependencies are reported
 even for a witness or a rejected uniqueness promise.
 
-The [counting laws](Problema/Counting.lean) require disjointness for sums,
+The [counting laws](../Problema/Counting.lean) require disjointness for sums,
 containment for subtraction, and independent factors for products. A
 coordinate change must recover every feasible row in both directions.
 For a two-symbol word, retain the first symbol's positions and fill every
 remaining position with the second. For other quotas, interleave identical
-copies of each symbol by [choosing positions](Problema/WordCount.lean).
-The [matching proof](Problema/MatchingCount.lean) splits on the first row.
-The [DAG proof](Problema/DagCount.lean) partitions by the first source,
+copies of each symbol by [choosing positions](../Problema/WordCount.lean).
+The [matching proof](../Problema/MatchingCount.lean) splits on the first row.
+The [DAG proof](../Problema/DagCount.lean) partitions by the first source,
 subtracting intersections with earlier sources. In particular it counts
 graphs, even if they admit several topological orders.
 
@@ -326,18 +330,18 @@ from cardinality. For `all`, `answer.image` identifies the reduction in the
 certificate. Its denotation is the image of the reduced predicate under
 the inverse. The planner checks that the formula belongs to this input.
 
-For [weighted quotas](Problema/Prices.lean), subtract a price $t$ from
+For [weighted quotas](../Problema/Prices.lean), subtract a price $t$ from
 each selected option, minimize each item independently, then add $kt$
 for the required $k$ selections. This lower bound certifies the submitted
 row if it attains equality. Maximization negates costs first. Size claims
 follow from the quota or one symbol per position. Other objectives and
-claims can use a [finite table](Problema/Residual.lean). Feasibility,
+claims can use a [finite table](../Problema/Residual.lean). Feasibility,
 distinctness and equality with the proved cardinality establish completeness.
 The inverse then transports the table to the original predicate. A failed
 claim requires an original counterexample. Diagram search remains available
 outside these rules.
 
-For integer [arithmetic](Problema/Arithmetic.lean), the `counted` target
+For integer [arithmetic](../Problema/Arithmetic.lean), the `counted` target
 concerns the original predicate directly. Proofs establish an interval
 length, an unbounded ray, a complete list of integral roots by completing
 the square, or a translated triangle count by induction. A blocked finite
@@ -346,7 +350,7 @@ rows. All routes retain the original release checks.
 
 ### Permutations and arrangements
 
-An [arrangement](Problema/Arrangement.lean) maps $n$ positions to $k$
+An [arrangement](../Problema/Arrangement.lean) maps $n$ positions to $k$
 symbols. Its independent meaning counts each symbol in the sequence
 of outputs. For a requested vector $q$, `Matches` requires each of
 those counts to equal the corresponding integer in $q$. The theorem
@@ -370,7 +374,7 @@ table constraints. Equal copies have no additional coordinates to permute.
 
 ### Flows, cuts and matchings
 
-[Network](Problema/Network.lean) uses labeled directed arcs and an
+[Network](../Problema/Network.lean) uses labeled directed arcs and an
 ordered set of unit positions on each arc. `initial_iff` characterizes
 a row as a run of selected units followed by a run of unused units.
 `unique` shows that equal quantities determine equal canonical tables.
@@ -400,7 +404,7 @@ declared universe separately from the circuit compiler.
 
 ### Graph paths, connectivity and trees
 
-[Graph.Walk](Problema/Graph.lean) starts with an edge and permits
+[Graph.Walk](../Problema/Graph.lean) starts with an edge and permits
 concatenation. Its length is unbounded. For a pivot $k$, Warshall's
 algorithm replaces $R(i,j)$ with
 $R(i,j) \lor (R(i,k) \land R(k,j))$ using only the preceding round.
@@ -428,7 +432,7 @@ Graph tests may be combined with conjunction, negation and arbitrary
 decidable side conditions on the same assignment. `Test.correct` checks
 both constraints and claims against the direct definitions. The Rust
 compiler and the grid reading build their conditions separately.
-Reachability introduces no witness variables. The [design](examples/graph-design.json)
+Reachability introduces no witness variables. The [design](../examples/graph-design.json)
 adds the whole closure and one row as uniquely determined fields.
 
 ### Graph coloring
@@ -436,12 +440,12 @@ adds the whole closure and one row as uniquely determined fields.
 A graph has $v$ vertices and an adjacency relation $G$. A proper coloring
 with $k$ labeled colors is a function $f : \mathrm{Fin}(v) \to \mathrm{Fin}(k)$
 satisfying $G(i,j) \Rightarrow f(i) \ne f(j)$. The
-[typed solver](Problema/Standard.lean) enumerates functions by extending a
+[typed solver](../Problema/Standard.lean) enumerates functions by extending a
 smaller assignment with one color. This gives one empty function for $v=0$
 and no function when $v>0$ and $k=0$. Side conditions, costs and claims can
 inspect the whole function.
 
-The [encoding](Problema/Coloring.lean) sets $A(i,c)$ exactly when $f(i)=c$.
+The [encoding](../Problema/Coloring.lean) sets $A(i,c)$ exactly when $f(i)=c$.
 `single_iff` characterizes a row by a unique selected color. Finite
 choice by induction assembles the rows into a function. Two such rows
 are disjoint exactly when their colors differ. Therefore `check_iff`
@@ -459,14 +463,14 @@ multiplicity unless determined by the coloring.
 
 ### Propositional logic
 
-For $n$ ordered bits, [the typed procedure](Problema/Logic.lean) reads a
+For $n$ ordered bits, [the typed procedure](../Problema/Logic.lean) reads a
 predicate in an environment populated by the assignment and false elsewhere.
 Its reference solver splits on each bit. Induction proves agreement with the
 predicate, exact membership of the accepted rows, absence of duplicates and
 equality of their length to the sum of the accepting leaves. This is a total
 procedure for all finite arities. Evaluating it can cost exponential time.
 
-The [Rust solver](src/logic/diagram.rs) shares identical subproblems and
+The [Rust solver](../src/logic/diagram.rs) shares identical subproblems and
 collapses nodes with identical children. Each gate supplies a proof that
 its reduced function agrees with the original on **every** environment
 under the chosen coordinate order. For a conjunction the solver groups
@@ -492,7 +496,7 @@ the typed procedure. Each successful optimized run has its own replayed
 proof. The theorem gives no guarantee that a diagram fits the operational
 budgets or that a Rust search will finish.
 
-A [two-choice encoding](Problema/Encoding.lean) proves that decoding any
+A [two-choice encoding](../Problema/Encoding.lean) proves that decoding any
 bit vector lands in scope, encoding after decoding is the identity and
 decoding after encoding is the identity on the source scope. Each template
 must also prove agreement of the source predicate and the generated rule
@@ -503,7 +507,7 @@ through the inverse map.
 
 ### Finite domains
 
-A [`Domain A`](Problema/Finite.lean) pairs a predicate $P$ on any Lean type
+A [`Domain A`](../Problema/Finite.lean) pairs a predicate $P$ on any Lean type
 $A$ with a list $L$, a proof that $x$ belongs to $L$ exactly when $P(x)$
 holds, and a proof that $L$ has no duplicates. The predicate specifies the
 problem independently of enumeration order.
@@ -544,10 +548,10 @@ Missing endpoints express unboundedness. Inverted endpoints express emptiness.
 **Exactness theorem.** For every expression and integer $x$, the normalized interval
 contains $x$ if and only if the original expression holds at $x$. Structural induction
 reduces the atom to Euclidean division and the constructors to the corresponding
-endpoint operations. [`Expr.exact`](Problema/Linear.lean) proves both directions.
+endpoint operations. [`Expr.exact`](../Problema/Linear.lean) proves both directions.
 The verifier recomputes normalization in Lean before replacing the predicate.
 
-**Exact rational values.** A list of [terms](Problema/Fractions.lean)
+**Exact rational values.** A list of [terms](../Problema/Fractions.lean)
 defines the set of rational numbers denoted by at least one entry.
 Division requires a nonzero divisor $y$ and a result $z$ satisfying
 $zy=x$. A guard requires two defined operands in the specified order
@@ -574,7 +578,7 @@ rank and the corresponding rational extremum.
 
 **Ratios, proportions and rates.** A proportion has the form
 $(ax+b)/(cx+d)=r$ over the rationals. A missing coefficient or rate
-makes the atom false. For defined inputs, [the reduction](Problema/Ratios.lean)
+makes the atom false. For defined inputs, [the reduction](../Problema/Ratios.lean)
 keeps the original denominator restriction and proves equivalence to
 
 $$cx\ne -d \quad\land\quad (a-rc)x=rd-b.$$
@@ -585,7 +589,7 @@ test. Conjunction and disjunction preserve this property on the union of
 the candidate points. Lean filters that list to the points at which the
 formula differs from its default and removes duplicates.
 `Ratio.Formula.exact` proves that this finite set or its complement is
-exactly the solution set. The [Rust solver](src/ratios.rs) independently
+exactly the solution set. The [Rust solver](../src/ratios.rs) independently
 combines finite sets and complements by union and intersection.
 
 A finite answer uses rational rank for its integer objective. For a finite
@@ -599,7 +603,7 @@ the upper bound. Listings are checked by mutual inclusion and the correct
 choice between included and excluded points.
 
 **Finite probability events.** For a vector of nonnegative rational
-weights, the [reference](Problema/Probability.lean) sums the weights at
+weights, the [reference](../Problema/Probability.lean) sums the weights at
 the selected indices. Let $m$ denote this sum. Given $G$ with $m(G)>0$,
 the probability of $A$ is $m(A\cap G)/m(G)$. Omitting $G$ selects the
 whole space. Independence compares the conditional joint probability with
@@ -616,14 +620,14 @@ value in the unit interval, including independence indicators.
 `Probability.independent_iff` justifies the division-free test
 $m(A\cap B\cap G)m(G)=m(A\cap G)m(B\cap G)$ for positive conditioning
 mass. `Probability.exact` also checks the weight validation and agreement
-for every list of queries. The [candidate solver](src/probability.rs)
-uses bit masks and integer cross products. The [second reading](src/reference.rs)
+for every list of queries. The [candidate solver](../src/probability.rs)
+uses bit masks and integer cross products. The [second reading](../src/reference.rs)
 translates the displayed events into predicates over indices, independently
 of these masks. The fidelity proof rewrites the reading using the agreement
 theorem. The finite rational procedure then handles distinct values, rank,
 upper bounds and all eight judgments under composition.
 
-**Population moments.** In [the reference](Problema/Moments.lean),
+**Population moments.** In [the reference](../Problema/Moments.lean),
 each weight and each observation occupies a fixed position in a joint
 finite space. All columns must have the same length. An undefined or
 negative weight invalidates the space. A zero weight contributes zero
@@ -637,18 +641,18 @@ recursively and computes $E[XY]-E[X]E[Y]$. The proofs establish alignment,
 agreement of both normalization orders, linearity of expectation,
 the covariance identity, symmetry and nonnegativity of every returned
 variance. `Moment.exact` covers the entire query list. The [independent
-reading](src/reference.rs) binds the weights and the order of both columns
+reading](../src/reference.rs) binds the weights and the order of both columns
 to the displayed question. The shared rational solver preserves the
 distinct defined values and their order through all eight question types.
 
-The [Rust candidate](src/moments.rs) clears denominators separately in
+The [Rust candidate](../src/moments.rs) clears denominators separately in
 each column. With integer weights $u_i$ totaling $T$ and observations
 $a_i/d_x$ and $b_i/d_y$, its covariance numerator is
 $T\sum_i u_i a_i b_i-(\sum_i u_i a_i)(\sum_i u_i b_i)$ with denominator
 $T^2 d_x d_y$. The same calculation with identical columns gives population
 variance. Lean and Nanoda verify the result independently of this shortcut.
 
-**Weighted linear regression.** The [reference](Problema/Regression.lean)
+**Weighted linear regression.** The [reference](../Problema/Regression.lean)
 minimizes the weighted mean of $(y_i-a-bx_i)^2$ over all rational
 intercepts $a$ and slopes $b$. It uses the aligned observations and
 weight conditions of population moments. `Regression.Query.denotes`
@@ -676,9 +680,9 @@ at zero response variance and otherwise lies in the unit interval.
 The direct reading evaluates residuals on the original rows. The engine
 computes the minimum as response variance minus $b_* C$.
 `Regression.identified` and `Regression.exact` connect both paths to the
-global specification. The [Rust candidate](src/regression.rs) uses
+global specification. The [Rust candidate](../src/regression.rs) uses
 integer determinants after clearing denominators in each column.
-The [second reading](src/reference.rs) preserves the pairing of the
+The [second reading](../src/reference.rs) preserves the pairing of the
 predictor, response and weight columns and each requested evaluation point.
 
 **Estimators and sampling distributions.** A design represents a finite
@@ -689,7 +693,7 @@ multiplying the weights. Repetition takes a left fold over independent copies,
 with zero copies defined to yield no estimates. The sample mean divides a
 nonempty sum by the number of copies.
 
-The [reference](Problema/Estimation.lean) enumerates ordered samples.
+The [reference](../Problema/Estimation.lean) enumerates ordered samples.
 For support it removes duplicates with `Fraction.domain` and sorts the
 result. A point probability sums weights where the estimate equals the
 target, divided by total weight. The cumulative probability uses an
@@ -709,13 +713,13 @@ sum of $w f(x)$ is unchanged. Taking $f=1$ gives total mass and taking an
 indicator gives each point mass. Strict ordering and equality of reachable
 values give `Design.outcomes_eq`. Theorems `Estimation.exact` and
 `Estimation.identified` establish equality of the query results and
-membership on the original samples. The [Rust solver](src/estimation.rs)
+membership on the original samples. The [Rust solver](../src/estimation.rs)
 clears weight denominators and accumulates integer multiplicities in an
 ordered map. Its output still requires replay against the rational law.
 
 **Finite statistical inference.** Each model $i$ gives a rational label
 $\theta_i$ and an estimation design for the same observable $T$. Fix a
-score $s(\theta,t)$ and a level $\alpha\in[0,1]$. The [reference](Problema/Inference.lean)
+score $s(\theta,t)$ and a level $\alpha\in[0,1]$. The [reference](../Problema/Inference.lean)
 integrates indicators over the ordered samples of each model. It rejects
 $i$ at $z$ precisely when
 
@@ -738,14 +742,14 @@ the extreme retained labels, empty when none survive. These are
 `Inference.coverage` and `Inference.interval_coverage`. The guarantees
 apply to the specified finite models.
 
-The [Rust candidate](src/inference.rs) accumulates integer tail counts
+The [Rust candidate](../src/inference.rs) accumulates integer tail counts
 in descending score order. The Lean evaluator filters the grouped
 distribution by the event and divides its mass by the full mass.
 `Inference.grouped_exact` transfers every event probability through
 `Estimation.Design.preserve`. `Inference.exact` then equates all
 results, including partial observations and invalid models.
 
-**Finite sums.** The [reference](Problema/Summation.lean) enumerates
+**Finite sums.** The [reference](../Problema/Summation.lean) enumerates
 $i=0,\ldots,n-1$ and sums the terms in order. A basic term is
 $q^i P(a+hi)$ for a rational polynomial $P$ of arbitrary degree. Series
 admit pointwise addition and subtraction. The typed forward difference
@@ -760,11 +764,11 @@ $W_0=(q^n-1)/(q-1)$ and
 $W_{k+1}=(q^n B_{k+1}(n)-qW_k)/(q-1)$.
 `Summation.closed_form` proves that taking the dot product with these
 weights gives the enumerated sum. `Summation.exact` extends the result to
-every query list. The [Rust candidate](src/summation.rs) clears
+every query list. The [Rust candidate](../src/summation.rs) clears
 denominators and takes forward differences of polynomial samples. It
 directly sums bounded geometric terms. Lean and Nanoda check each release.
 
-**Coordinate geometry.** The [reference](Problema/Coordinate.lean) describes
+**Coordinate geometry.** The [reference](../Problema/Coordinate.lean) describes
 points over $\mathbb Q^2$ by their defining equations. Collinearity uses
 the signed area determinant. A radical axis compares squared distances
 minus offsets. Equal offsets give the equidistance locus. Each expression
@@ -783,11 +787,11 @@ the empty locus according to the constant.
 `Coordinate.identified` relates the finite rational results to the original
 construction predicates, including midpoint equations, coordinate readings,
 squared distances and incidence indicators. `Coordinate.exact` proves
-agreement with the executable solver. The [Rust candidate](src/coordinate.rs)
+agreement with the executable solver. The [Rust candidate](../src/coordinate.rs)
 uses homogeneous integer triples and cross products for lines, intersections
 and perpendiculars. Its reduced fractions still require replay.
 
-**Rational matrices.** The [typed language](Problema/Matrix.lean) indexes
+**Rational matrices.** The [typed language](../Problema/Matrix.lean) indexes
 expressions by their finite row and column counts. It admits compatible
 rectangular sums, differences and products, scaling, transposition,
 identities and all natural powers. Determinants and inverses are restricted
@@ -803,12 +807,12 @@ identities. Multiplicativity and `Matrix.singular_iff` establish that the
 inverse is absent exactly when the determinant vanishes. The checker
 tabulates products, squares repeatedly and evaluates the determinant by
 diagonal products. `Matrix.exact` proves equality of the complete query
-lists for every expression tree. The [Rust solver](src/matrices.rs)
+lists for every expression tree. The [Rust solver](../src/matrices.rs)
 uses pivoted row reduction and repeated multiplication. Its proposals
 require independent replay.
 
 **Multivariate polynomial identities.** For any finite dimension $d$,
-the [reference](Problema/Polynomial.lean) expands sums, products and
+the [reference](../Problema/Polynomial.lean) expands sums, products and
 natural powers over $\mathbb Q$ by distribution, retaining repeated terms.
 An exponent vector $k$ denotes $\prod_i x_i^{k_i}$. Its coefficient
 is the sum of all matching contributions. Evaluation uses the original
@@ -823,11 +827,11 @@ coordinate 2 and the rest 1. Subtracting a scaled evaluation eliminates
 one monomial at a time. `Expr.identity_iff` proves that the finite
 coefficient test succeeds exactly when the expressions agree on
 $\mathbb Q^d$. `Polynomial.exact` transfers all query results to the
-reference. The [Rust solver](src/polynomial.rs) uses ordered maps and
+reference. The [Rust solver](../src/polynomial.rs) uses ordered maps and
 binary exponentiation. Lean checks the results by collecting like terms
 after each operation, including each multiplication in a power.
 
-**Affine recurrences.** The [reference](Problema/Recurrence.lean)
+**Affine recurrences.** The [reference](../Problema/Recurrence.lean)
 defines the unique trajectory $x_0=s$, $x_{k+1}=b+A x_k$ by recursion.
 A query returns $c+w x_t$ at a specified natural index $t$. Missing
 values in $s,b,A$ invalidate the system. Missing query coefficients omit
@@ -842,12 +846,12 @@ $x\mapsto b+a x$, `Recurrence.affine` gives $s+t b$ at $a=1$ and
 $a^t(s-b/(1-a))+b/(1-a)$ otherwise. `Recurrence.exact` equates the
 observation lists before deduplication and rational ranking.
 
-The [Rust candidate](src/recurrence.rs) prepends a constant 1 to the state
+The [Rust candidate](../src/recurrence.rs) prepends a constant 1 to the state
 and shares powers of the resulting homogeneous matrix across observations.
 A separate translation reads the original terms and indices into the
 recursive model. The checked solver uses binary composition for replay.
 
-**Counting by inclusion-exclusion.** The [reference](Problema/CountingSieve.lean)
+**Counting by inclusion-exclusion.** The [reference](../Problema/CountingSieve.lean)
 enumerates ordered tuples on $[0,m)$, optionally requires distinct entries
 and counts tuples meeting exactly $t$ listed groups. Each group contributes
 one hit if any of its labels occurs. The alphabet size, labels and hit
@@ -872,7 +876,7 @@ proves equality with direct enumeration and `Counting.exact` transports
 all queries. Rust proposes counts independently by binomial inversion on
 subsets of missed groups.
 
-**Ordinary generating functions.** The [reference](Problema/Generating.lean)
+**Ordinary generating functions.** The [reference](../Problema/Generating.lean)
 interprets a series as a function $\mathbb N\to\mathbb Q$. Finite inputs
 continue with zeros. Sums and differences act pointwise, multiplication
 uses $[z^n](AB)=\sum_{i=0}^n a_i b_{n-i}$ and powers iterate this product
@@ -887,7 +891,7 @@ previous coefficients in reverse order for a dot product with the
 divisor tail. `Generating.Expr.correct` proves agreement on every positive
 prefix length, including definedness. `Generating.exact` specializes this
 to any finite list of degrees. The eight questions range over distinct
-defined coefficients. The [Rust candidate](src/generating.rs) distributes
+defined coefficients. The [Rust candidate](../src/generating.rs) distributes
 products and subtracts successive multiples of the divisor from the
 numerator. Its answers require replay in Lean and Nanoda.
 
@@ -898,7 +902,7 @@ with positive sum $W$. Every positive component requires a defined point
 or defined endpoints $a<b$. An invalid law yields no values. Partial query
 arguments and levels outside $0<p\le1$ omit that result.
 
-The [reference](Problema/Distribution.lean) averages event probabilities
+The [reference](../Problema/Distribution.lean) averages event probabilities
 with weights $w/W$. A point contributes its membership indicator. A uniform
 contributes the intersection length divided by $b-a$. For the cumulative
 cuts $F(x)=P(X\le x)$ and $F^-(x)=P(X<x)$, both uniform contributions are
@@ -916,11 +920,11 @@ interpolates between $F(a)$ and $F^-(b)$ or selects the jump at $b$.
 monotonicity, probability bounds, affinity between breakpoints and the
 inverse characterization. `Distribution.exact` and `identified` connect
 the resulting finite list to the reference rule. The independent
-[Rust solver](src/distribution.rs) sweeps jumps and density changes in
+[Rust solver](../src/distribution.rs) sweeps jumps and density changes in
 sorted order. This fragment certifies rational interval probabilities
 and quantiles for these mixtures.
 
-**Finite topological spaces.** The [typed reference](Problema/Topology.lean)
+**Finite topological spaces.** The [typed reference](../Problema/Topology.lean)
 defines openness by local refinement with finite intersections of subbasic
 sets, including the empty intersection. `generated`, `generator_open` and
 `least` prove this is the least topology containing the generators.
@@ -938,14 +942,14 @@ A basis consists of opens refining every $N_x$ at $x$. Continuity defined
 by open preimages is equivalent to monotonicity for $\preceq$.
 
 `Topology.exact` proves agreement for arbitrary finite sizes, nested
-selections and query lists. The [candidate solver](src/topology.rs)
+selections and query lists. The [candidate solver](../src/topology.rs)
 intersects masks and tests inverse images of target generators. Lean
 checks the answers using the preorder without enumerating all opens.
 `Standard.Topologies.composable` transports all eight judgments on distinct
 defined indices, sizes and indicators through the allowed coordinate changes.
 
 **Rational linear systems.** For any finite width $d$ and list of rows
-$A,b$, the [reference](Problema/LinearSystem.lean) defines solutions by
+$A,b$, the [reference](../Problema/LinearSystem.lean) defines solutions by
 $Ax=b$ and null vectors by $Ax=0$. Column $j$ depends on its predecessors
 if a null vector has entry one at $j$ and zero everywhere to its right.
 These free columns count toward nullity and the remaining columns toward
@@ -961,11 +965,11 @@ the system is consistent. `decomposition` reconstructs each solution from the
 particular solution and the null vectors scaled by their free coordinates.
 `consistent_iff` and `unique_iff` justify both
 indicators. `LinearSystem.exact` proves the complete query lists agree for
-every input, including empty and singular systems. The [Rust solver](src/linsolve.rs)
+every input, including empty and singular systems. The [Rust solver](../src/linsolve.rs)
 uses Gauss–Jordan reduction. Lean checks the distinct defined results with
 forward elimination and back substitution.
 
-**Rational subspaces.** The [typed reference](Problema/Subspace.lean)
+**Rational subspaces.** The [typed reference](../Problema/Subspace.lean)
 defines the span in $\mathbb Q^d$ by closure under $au+v$ from zero
 and the generators. Independence requires each generator to lie outside
 the span of its predecessors. The exchange theorem `extend` and
@@ -978,14 +982,14 @@ alone minimizes squared distance.
 Lean subtracts $\sum_b (x\cdot b)/(b\cdot b)\,b$ over the current
 orthogonal basis. `gram_schmidt` and `basis_correct` establish that
 discarding zero remainders preserves the span and yields an orthogonal
-basis. The [candidate solver](src/subspaces.rs) updates integer numerators
+basis. The [candidate solver](../src/subspaces.rs) updates integer numerators
 against one direction at a time with a common denominator.
 `Subspace.exact` proves agreement of the Lean evaluator and reference
 for arbitrary finite dimensions and query lists.
 `Standard.Subspaces.composable` transports all eight judgments on distinct
 defined rational results through the permitted coordinate changes.
 
-**Rational spectra.** The [reference](Problema/Spectrum.lean) defines
+**Rational spectra.** The [reference](../Problema/Spectrum.lean) defines
 an eigenvalue of a rational $2×2$ matrix $A$ by existence of a nonzero
 $v$ with $Av=tv$. A diagonalization requires two independent rational
 eigenvectors. The ordered pair of extreme eigenvalues describes the
@@ -1003,12 +1007,12 @@ repeated root admits an eigenbasis exactly for a scalar matrix.
 For distinct roots $t,u$, `Spectrum.projection_iff` identifies
 $(A-uI)/(t-u)$ with the unique required projection. A scalar matrix
 uses the identity. `Spectrum.exact` proves equality of query lists
-including undefined observations. The [Rust solver](src/spectrum.rs)
+including undefined observations. The [Rust solver](../src/spectrum.rs)
 clears denominators, computes integer roots using trace and determinant,
 and forms projections from the eigenbasis and its adjugate.
 
 **Polynomial factors.** For $P,D\in\mathbb Q[X]$ and $D\ne0$, the
-[reference](Problema/Factors.lean) specifies the canonical pair $Q,R$
+[reference](../Problema/Factors.lean) specifies the canonical pair $Q,R$
 by $P(x)=D(x)Q(x)+R(x)$ for every rational $x$ and $R=0$ or
 $\deg R<\deg D$. `Factors.division` proves long division produces
 such a pair. `Factors.division_unique` proves uniqueness by comparing
@@ -1027,11 +1031,11 @@ exact divisions by $X-a$ before the first nonzero remainder give
 $(X-a)^k\mid P$ exactly for $k\le m$. The zero polynomial has no
 finite multiplicity. `Factors.exact` equates the two readings for
 all finite query lists, preserving undefined operands. The
-[Rust candidate](src/factors.rs) detects orders by successive formal
+[Rust candidate](../src/factors.rs) detects orders by successive formal
 derivatives. Lean and Nanoda replay the certificates.
 
 **Rational and integer polynomial roots.** For any finite vector of rational
-coefficients, [`PolynomialRoot.roots_iff`](Problema/PolynomialRoot.lean)
+coefficients, [`PolynomialRoot.roots_iff`](../Problema/PolynomialRoot.lean)
 identifies the list for a nonzero polynomial $P$ with all solutions of
 $P(x)=0$ in the selected domain $\mathbb Q$ or $\mathbb Z$.
 `infinite_iff` proves that the roots escape every finite list exactly when
@@ -1047,10 +1051,10 @@ condition on $b$ and the last nonzero coefficient. The solver pairs
 divisors up to the square root with their complements, checks both signs
 and treats zero separately. `PolynomialRoot.exact` proves that integer
 Horner evaluation agrees with rational evaluation for every query list.
-The [Rust candidate](src/polyroots.rs) sums even and odd monomials
+The [Rust candidate](../src/polyroots.rs) sums even and odd monomials
 separately. Lean and Nanoda check each release.
 
-**Counting up to symmetry.** The [reference](Problema/Symmetry.lean)
+**Counting up to symmetry.** The [reference](../Problema/Symmetry.lean)
 enumerates words $w:\mathrm{Fin}(m)\to\mathrm{Fin}(k)$ and keeps the last
 word of each orbit. Necklaces allow $i\mapsto a+i$ modulo $m$. Bracelets
 also allow $i\mapsto a-i$. The empty word forms one orbit. Each palette
@@ -1066,10 +1070,10 @@ reflection into two reversed segments. Their independent positions give
 $k^{\lfloor(a+2)/2\rfloor+\lfloor(m-a)/2\rfloor}$ fixed words.
 `Symmetry.orbit_count` averages these counts over the $m$ or $2m$ moves,
 including distinct moves with identical effects. `Symmetry.exact` extends
-the result to all queries. The [Rust candidate](src/symmetry.rs) instead
+the result to all queries. The [Rust candidate](../src/symmetry.rs) instead
 traces cycles of each permutation and assigns one color per cycle.
 
-**Connected components.** The [reference](Problema/Connected.lean)
+**Connected components.** The [reference](../Problema/Connected.lean)
 takes traces of ambient opens on a subspace $A$. A clopen subset and
 its relative complement must both be traces. Two points of $A$ belong
 to the same component precisely when no clopen separates them.
@@ -1087,7 +1091,7 @@ $A$ containing it.
 
 Each component has a unique least index. Taking unions of components gives
 a bijection between subsets of these $k$ representatives and clopen sets.
-Thus `clopen_count` gives exactly $2^k$ clopens. The [candidate solver](src/components.rs)
+Thus `clopen_count` gives exactly $2^k$ clopens. The [candidate solver](../src/components.rs)
 merges classes by inclusion of subbasis membership signatures. Lean
 intersects generators and their complements to find comparable pairs,
 then applies Warshall's algorithm to packed bit rows. `component_iff`
@@ -1095,7 +1099,7 @@ proves this computes exactly the walk relation. `Connected.exact` proves
 agreement with direct enumeration for all finite sizes. `Standard.Connectivity.composable`
 transports all eight judgments on distinct defined results.
 
-**Homeomorphisms of finite spaces.** The [reference](Problema/Homeomorphism.lean)
+**Homeomorphisms of finite spaces.** The [reference](../Problema/Homeomorphism.lean)
 requires a continuous map and a continuous two-sided inverse, with
 continuity defined by preimages of all opens. `homeomorphism_iff` proves
 that a bijection suffices exactly when it preserves and reflects
@@ -1107,7 +1111,7 @@ and `images_iff` the full set of possible images of a point.
 `kolmogorov_invariant` and `profile_invariant` prove preservation of
 $T_0$ and the multiset of smallest open neighborhood sizes, including
 all size frequencies. Two spaces can agree on both and still fail the
-bijection test. The [Rust solver](src/homeomorphism.rs) prunes partial
+bijection test. The [Rust solver](../src/homeomorphism.rs) prunes partial
 matches by comparing generator memberships. `Homeomorphism.exact` proves
 agreement of the Lean evaluator and reference at all finite sizes,
 including empty and non-$T_0$ spaces. `Standard.Homeomorphisms.composable`
@@ -1115,7 +1119,7 @@ transports all eight judgments on distinct defined results through the
 allowed coordinate changes.
 
 **First-order logic on finite domains.** The
-[typed language](Problema/Quantified.lean) fixes the domain $\mathrm{Fin}\,n$
+[typed language](../Problema/Quantified.lean) fixes the domain $\mathrm{Fin}\,n$
 and a finite relational signature. Its types enforce table lengths,
 arities, point indices and binder scope. `Formula.Holds` interprets
 equality, relation membership, connectives and both quantifiers as
@@ -1131,12 +1135,12 @@ with one prescribed loop, $7\cdot7\cdot4=196$ give every point a successor.
 
 `Quantified.exact` covers model codes, counts, possibility, entailment and
 individual witnesses under existential or universal model quantification.
-Undefined fixed cells yield no results. The [candidate solver](src/quantified.rs)
+Undefined fixed cells yield no results. The [candidate solver](../src/quantified.rs)
 assigns holes from integer masks. These claims concern the specified finite
 domain and partial tables. They do not establish unrestricted first-order
 validity across all structures.
 
-**Axis-aligned solids.** The [reference](Problema/Solid.lean) interprets
+**Axis-aligned solids.** The [reference](../Problema/Solid.lean) interprets
 finite unions, intersections and differences of half-open rational boxes
 by point membership. It sums occupied cell volumes on an endpoint grid.
 A face contributes its area exactly when the two sides disagree. This
@@ -1152,11 +1156,11 @@ widths. `Expr.grid_exact` proves both formulas on every sorted grid
 containing the endpoints, including repeated cuts. `Expr.trace` identifies the left
 trace with nearby membership. `Expr.extensional` shows that solids with
 the same points have the same two measures. `Solid.exact` proves
-agreement for every query list. The [Rust candidate](src/solids.rs)
+agreement for every query list. The [Rust candidate](../src/solids.rs)
 compresses each axis independently, clears denominators and counts both
 end faces of each occupied run. Its answers require replay.
 
-**Integer tuples with a bounded sum.** The [reference](Problema/IntegerRegion.lean)
+**Integer tuples with a bounded sum.** The [reference](../Problema/IntegerRegion.lean)
 lists signed integer tuples in lexicographic order. `membership` and
 `distinct` prove that each tuple satisfying $a_i\le x_i\le b_i$ and
 $L\le\sum x_i\le H$ occurs exactly once. Reversed bounds yield no
@@ -1167,7 +1171,7 @@ for $t\ge0$, zero otherwise. The population is $F(H)-F(L-1)$ where
 $$F(t)=\sum_{S\subseteq\{1,\ldots,d\}}(-1)^{|S|}
  B_d\left(t-\sum_i a_i-\sum_{i\in S}w_i\right).$$
 `IntegerRegion.count_exact` proves this by telescoping iterated
-differences over rows. The [Rust candidate](src/regions.rs) sums signed
+differences over rows. The [Rust candidate](../src/regions.rs) sums signed
 simplex sizes over subsets. Both avoid traversing axis lengths.
 
 Rank sums the sizes of lexicographically earlier rows. Binary search
@@ -1225,7 +1229,7 @@ of $m$ clauses produces at most the product of their widths in clauses
 of width $m$. Projection replaces each width by
 $\max(w,⌊w^2/4⌋)$. The limits apply before specializing parameters.
 
-**Integer divisibility.** The [reference](Problema/Divisors.lean) reads
+**Integer divisibility.** The [reference](../Problema/Divisors.lean) reads
 a scalar as $z$ exactly when its rational value is the integer $z$.
 For integers $a,b$, the gcd is the unique nonnegative $g$ satisfying
 $d\mid g\iff d\mid a\land d\mid b$ for all integers $d$. The lcm is
@@ -1238,13 +1242,13 @@ nested expressions, including signed and zero arguments.
 For a finite list, Lean folds gcd from 0 or lcm from 1.
 `Divisors.Mode.mem_list` proves that one remainder test per integer
 in $[s,s+w)$ returns exactly the common divisors or common multiples.
-The [Rust candidate](src/divisors.rs) checks each operand separately.
+The [Rust candidate](../src/divisors.rs) checks each operand separately.
 `Divisors.exact` proves agreement of the Lean readings for every query
 list and every finite width. `Standard.Divisibility.composable` preserves
 all eight questions on distinct defined results under the permitted
 transformations.
 
-**Coupled nonlinear integer equations.** The [reference](Problema/Nonlinear.lean)
+**Coupled nonlinear integer equations.** The [reference](../Problema/Nonlinear.lean)
 uses every $(u,v)\in\mathbb Z^2$ satisfying the displayed conics and
 one level equation on $z=mu+v$, either $z=t$ or $z^2+bz=c$.
 Equation coefficients must be defined integers. The reference selects
@@ -1259,14 +1263,14 @@ by escape from every finite list. For finite systems, `projection_iff`
 relates each affine result to an actual witness. Pair counts precede
 projection. Infinite systems expose only infinitude and membership.
 
-The [Rust candidate](src/nonlinear.rs) recovers each restricted polynomial
+The [Rust candidate](../src/nonlinear.rs) recovers each restricted polynomial
 from evaluations at $-1,0,1$ and tests candidate pairs in the original
 equations. `Nonlinear.exact` proves agreement of the Lean evaluator
 with its reference. `Standard.NonlinearSystems.composable` preserves
 all eight questions on distinct defined results.
 
 **Rational equations with denominator restrictions.** For arbitrary finite
-coefficient lists over $\mathbb Q$, the [reference](Problema/Equation.lean)
+coefficient lists over $\mathbb Q$, the [reference](../Problema/Equation.lean)
 requires $A/B$ and $C/D$ to have the same defined value at $x$.
 `Equation.clearing` proves equivalence to $(AD-CB)(x)=0$ together with
 $B(x)\ne0$ and $D(x)\ne0$. `Equation.infinite_iff` proves that solutions
@@ -1278,8 +1282,8 @@ one can avoid both finite sets of poles and any supplied finite list.
 quotients. Infinite sets contribute no list. The separate `infinite` query
 returns 1 or 0. An undefined coefficient excludes its query.
 `Equation.identified` relates distinct results to the mathematical predicate.
-`Equation.exact` verifies the [polynomial root](Problema/PolynomialRoot.lean)
-search followed by both denominator tests. The [Rust candidate](src/equations.rs)
+`Equation.exact` verifies the [polynomial root](../Problema/PolynomialRoot.lean)
+search followed by both denominator tests. The [Rust candidate](../src/equations.rs)
 uses integer convolutions and compares both partial quotients at each
 candidate. Lean and Nanoda check the certificates.
 
@@ -1287,7 +1291,7 @@ candidate. Lean and Nanoda check the certificates.
 requires $x_i^{d_i}+\sum_{j<d_i} c_{ij}(x_1,\ldots,x_{i-1})x_i^j=0$.
 Additional polynomials may constrain the whole tuple. The result set is
 the image of their common rational solutions under one polynomial.
-[PolySystem.solve_iff](Problema/PolySystem.lean) proves both directions
+[PolySystem.solve_iff](../Problema/PolySystem.lean) proves both directions
 of this characterization for unrestricted rational coordinates.
 
 The implicit leading coefficient stays 1 under substitution. Linear rows determine the
@@ -1295,13 +1299,13 @@ next coordinate directly. For higher degrees, `PolynomialRoot.roots_iff`
 covers every rational root after substitution. `PolySystem.extend_iff`
 proves by induction that the resulting tuples satisfy precisely the
 simultaneous equations. `PolySystem.exact` proves that homogeneous
-integer testing agrees with direct rational power sums. The [Rust solver](src/polysys.rs)
+integer testing agrees with direct rational power sums. The [Rust solver](../src/polysys.rs)
 tests signed divisor pairs by summing powers after clearing denominators.
 An undefined coefficient, constraint or image gives no results.
 `Standard.PolySystems.composable` covers all eight questions on distinct
 values and the standard changes of coordinates.
 
-**Plane constructions and similarity.** The [reference](Problema/Plane.lean)
+**Plane constructions and similarity.** The [reference](../Problema/Plane.lean)
 compares ordered triples in $\mathbb Q^2$ by existence of a surjection
 $f$ on the entire plane mapping corresponding vertices and satisfying
 $d(f(x),f(y))^2=k\,d(x,y)^2$ for every $x,y$ and some $k>0$.
@@ -1319,11 +1323,11 @@ global map predicate. Reflection is the reversed copy onto the same edge.
 It is an involutive isometry fixing exactly the line through that edge.
 `Plane.center_exact` identifies a unique equidistant point by intersecting
 two bisectors. `Plane.exact` proves agreement on all finite expressions,
-including undefined constructions. The [Rust candidate](src/plane.rs)
+including undefined constructions. The [Rust candidate](../src/plane.rs)
 uses Gaussian integer quotients and normalizes squared sides by their sum.
 Each released answer still requires Lean and Nanoda replay.
 
-**Exact quadratic radicals.** The [reference](Problema/Radical.lean)
+**Exact quadratic radicals.** The [reference](../Problema/Radical.lean)
 interprets $a+bT$ in $\mathbb Q[T]/(T^2-d)$ by its multiplication
 matrix $\left(\begin{smallmatrix}a&bd\\ b&a\end{smallmatrix}\right)$.
 Products compose maps, conjugation reflects both input and output,
@@ -1336,7 +1340,7 @@ $q^2\le b^2d$ and $a+q\ge0$. For $b<0$, require $q^2\ge b^2d$ and
 $a-q\ge0$. `Radical.above_iff` eliminates this existential test by
 squaring nonnegative quantities. Rational projection requires $b=0$ or
 a rational nonnegative root. `Radical.value_exact` checks the reduced
-numerator and denominator using [Spectrum](Problema/Spectrum.lean).
+numerator and denominator using [Spectrum](../Problema/Spectrum.lean).
 The `Radical.Root` theorems establish multiplication, order, comparison
 and rational projection in any linearly ordered commutative ring with
 an ordered embedding of the rationals and a nonnegative square root
@@ -1345,10 +1349,10 @@ of the embedded radicand.
 `Radical.exact` proves agreement of all query lists with pair arithmetic
 and binary powering. Negative or missing radicands yield the empty
 list. `Standard.Radicals.composable` transports all eight judgments.
-For $d=p/q$, the [Rust candidate](src/radicals.rs) uses integer
+For $d=p/q$, the [Rust candidate](../src/radicals.rs) uses integer
 coordinates with a common denominator and generator $\sqrt{pq}$.
 
-**Real polynomial and rational inequalities.** The [reference](Problema/SignChart.lean)
+**Real polynomial and rational inequalities.** The [reference](../Problema/SignChart.lean)
 interprets Boolean combinations of point and ray tests and sign tests on
 $c\prod_i(z-r_i)^{m_i}/\prod_j(z-s_j)^{n_j}$ by ordered field arithmetic.
 The scale and all roots are rational. Each atomic sign test excludes every
@@ -1368,7 +1372,7 @@ with an order- and zero-preserving rational embedding, including the reals.
 The standard reference specializes to the rational field. Existential and
 universal tests, finite bounds and attained extrema agree across all these
 fields. The eight roles concern distinct defined rational query results.
-The [Rust candidate](src/signs.rs) sorts the cuts and tests rational
+The [Rust candidate](../src/signs.rs) sorts the cuts and tests rational
 mediants between them, the cuts themselves and representatives of both tails.
 
 **Piecewise and absolute-value equations.** A rational affine function
@@ -1378,7 +1382,7 @@ $w|x-c|$ by `Piecewise.absolute_value`. Repeated or unordered centers
 are allowed. Discontinuous branches and nonlinear pieces are outside
 this fragment.
 
-The [reference](Problema/Piecewise.lean) asks on each closed cell whether
+The [reference](../Problema/Piecewise.lean) asks on each closed cell whether
 every rational input solves $f(x)=t$, some input solves it, or none do.
 The evaluator computes the local slope and intercept. It reports either
 the whole cell, a single rational root inside it, or nothing.
@@ -1393,11 +1397,11 @@ Other queries expose nonconstant-cell roots, finite flat endpoints and
 indicators for flats and unbounded tails. `tails_exact` identifies each
 tail with an entire ray of solutions past a rational cutoff. The eight roles apply to
 distinct defined observations. `Piecewise.exact` proves agreement for
-all finite input lists. The [Rust candidate](src/piecewise.rs) sweeps
+all finite input lists. The [Rust candidate](../src/piecewise.rs) sweeps
 sorted changes of slope using a common integer scale. Lean and Nanoda
 check the resulting certificates.
 
-**Triangle measurements.** The [reference](Problema/Triangle.lean)
+**Triangle measurements.** The [reference](../Problema/Triangle.lean)
 takes an optional ordered triple in $\mathbb Q^2$ and a finite list of
 measurements. Cycle the selected vertex to $A$. Write $a,b,c$ for the
 squared lengths opposite $A,B,C$ and $D$ for signed twice-area.
@@ -1417,12 +1421,12 @@ distance to the opposite line for $a\ne0$. `Triangle.radius_exact`
 identifies $abc/(4D^2)$ with squared distance to a unique equidistant
 point, which exists exactly when $D\ne0$. Lengths require nonnegative
 rational roots. `Triangle.exact` proves agreement on all queries, including
-missing coordinates. The [candidate solver](src/triangles.rs) clears
+missing coordinates. The [candidate solver](../src/triangles.rs) clears
 coordinate denominators, computes integer quadrances and tests reduced
 squares separately. Every release requires Lean and Nanoda replay.
 
 **Trigonometric identities.** Each angle is a rational unit complex number
-$z=c+is$, where $c^2+s^2=1$. The [reference](Problema/TrigIdentity.lean)
+$z=c+is$, where $c^2+s^2=1$. The [reference](../Problema/TrigIdentity.lean)
 interprets addition by the sine and cosine addition laws. The two components
 of $\chi_k(z)=\prod_j z_j^{k_j}$ give the cosine and sine of the signed
 integer combination of angles. Negative powers use conjugation. Identity
@@ -1441,10 +1445,10 @@ coefficient must vanish. `Expr.identity_iff` and `Expr.counterexample`
 give equivalence and existence of a separating point on failure.
 `Expr.offset_iff` checks the only possible offset, obtained at the origin.
 `TrigIdentity.exact` proves all query results agree with the reference.
-The [Rust solver](src/trigpoly.rs) independently uses real product-to-sum
+The [Rust solver](../src/trigpoly.rs) independently uses real product-to-sum
 formulas. The formal domain excludes irrational circle coordinates.
 
-**Periodic sine and cosine equations.** The [reference](Problema/Rotation.lean)
+**Periodic sine and cosine equations.** The [reference](../Problema/Rotation.lean)
 specifies the strictly increasing list of all rational turns satisfying the
 endpoint tests and every equation. Each side is a sine or cosine of $ax+b$.
 For cosine the reference compares the shorter arc to turn zero. For sine
@@ -1466,14 +1470,14 @@ establishes list equality even when the branches share roots.
 Lean allows any rational rates meeting the first-pair condition. The
 CLI fixes the first two rates to integer literals and accepts rational
 terms elsewhere. Undefined inputs give the empty set. All eight roles
-concern distinct roots. The [Rust solver](src/rotations.rs) clears
+concern distinct roots. The [Rust solver](../src/rotations.rs) clears
 denominators and checks each candidate by Euclidean remainders. Lean
 and Nanoda check the certificates.
 
 **Function limits.** Each `approach` query selects the left side, right
 side or both sides of a rational point $a$. A polynomial quotient on
 each side gives a partial function $f(a+h)$. The
-[reference](Problema/FunctionLimit.lean) asks for $z$ such that for every
+[reference](../Problema/FunctionLimit.lean) asks for $z$ such that for every
 rational $\varepsilon>0$ there is a rational $\delta>0$ for which every
 rational offset $h$ on the selected side with $0<|h|<\delta$ has a
 defined value satisfying $|f(a+h)-z|<\varepsilon$.
@@ -1487,13 +1491,13 @@ cancellation. `FunctionLimit.rational_limit` proves this decision for
 each quotient, including the zero denominator. `FunctionLimit.both_iff`
 combines two one-sided limits using the smaller radius.
 `FunctionLimit.Query.limit_iff` and `FunctionLimit.exact` give agreement
-for every query and every finite list. The [Rust solver](src/approach.rs)
+for every query and every finite list. The [Rust solver](../src/approach.rs)
 compares successive formal derivatives at $a$ using exact fractions.
-The [interface](GUIDE.md#function-limits) covers finite limits at finite
+The [interface](guide.md#function-limits) covers finite limits at finite
 points on the rational line.
 
 **Polynomial derivatives and strict local extrema.** For $P\in\mathbb Q[t]$,
-[`Derivative.HasDerivative`](Problema/Derivative.lean) requires a two-sided
+[`Derivative.HasDerivative`](../Problema/Derivative.lean) requires a two-sided
 $\varepsilon$–$\delta$ limit of $(P(a+h)-P(a))/h$ along nonzero rational
 increments. Translating $P$ gives $P(a+h)-P(a)=hQ(h)$ exactly.
 Continuity at zero and uniqueness of the limit identify $Q(0)$ with
@@ -1512,11 +1516,11 @@ extrema. A constant has none. Queries may return locations or their
 images under $P$.
 
 `Derivative.exact` proves agreement for every finite list, including
-undefined data. The [Rust solver](src/derivatives.rs) evaluates monomials
+undefined data. The [Rust solver](../src/derivatives.rs) evaluates monomials
 using falling factorials and classifies stationary points by the first
 nonzero higher derivative. Lean and Nanoda check the certificates.
 
-**Polynomial integrals.** The [reference](Problema/Integral.lean) defines
+**Polynomial integrals.** The [reference](../Problema/Integral.lean) defines
 a signed Riemann integral over the rationals. For $a\le b$ and every
 positive rational tolerance, all finite tagged partitions of sufficiently
 small mesh must give sums within that tolerance of the result. Endpoints,
@@ -1536,12 +1540,12 @@ with $F_0(b)-F_0(a)$. `Integral.additive` permits any rational split point.
 
 `Integral.exact` covers finite lists of definite integrals, primitives
 anchored at zero, sums and differences. An undefined operand excludes
-the affected result. The [Rust candidate](src/integrals.rs) clears the
+the affected result. The [Rust candidate](../src/integrals.rs) clears the
 endpoint denominators and sums the signed monomial integrals. Lean and
 Nanoda check the release. The fragment excludes improper integrals
 and nonpolynomial integrands.
 
-**Sequence limits and infinite sums.** The [reference](Problema/Convergence.lean)
+**Sequence limits and infinite sums.** The [reference](../Problema/Convergence.lean)
 defines a rational limit $L$ by $\forall\varepsilon\in\mathbb Q_{>0}\,\exists N\,\forall n\ge N,\ |u_n-L|<\varepsilon$. It applies this condition
 to the sequence itself or to the partial sums of its first $n$ terms.
 The typed input admits finite sums of $a q^i$ and any $t_i$ proved to
@@ -1558,10 +1562,10 @@ $u_{i+1}-q u_i$. Applying the criterion to first differences detects
 divergence. The bound $r^n(1+n(1-r))\le1$ for $0\le r<1$ proves decay.
 `Convergence.evaluation` proves the exact limit equivalence and
 `Convergence.exact` covers all query lists, including convergence indicators.
-The [Rust candidate](src/convergence.rs) groups only potentially divergent
+The [Rust candidate](../src/convergence.rs) groups only potentially divergent
 modes. Lean and Nanoda check each release.
 
-**Finite groups.** The [reference](Problema/Group.lean) requires
+**Finite groups.** The [reference](../Problema/Group.lean) requires
 associativity, a two-sided identity and two-sided inverses for a binary
 operation on $\mathrm{Fin}\,n$. `left_iff` derives the right laws from
 the left laws and associativity by cancellation. `check_iff` proves
@@ -1579,14 +1583,14 @@ By `subgroup_iff`, $A$ is a subgroup exactly when it contains that component.
 
 For two groups, `hom_iff` proves that preserving products suffices to
 preserve the identity and inverses. `kernel_subgroup` and `image_subgroup`
-verify the resulting subgroups. The [candidate solver](src/finitegroups.rs)
+verify the resulting subgroups. The [candidate solver](../src/finitegroups.rs)
 checks associative Latin squares with an identity and iterates products
 to saturation. `Group.exact` proves checker agreement with the reference
 for arbitrary finite tables and query lists. `Standard.Groups.composable`
 transports all eight judgments on distinct defined labels, orders and
 indicators through the allowed coordinate changes.
 
-**Finite rings and quotients.** The [reference](Problema/Ring.lean)
+**Finite rings and quotients.** The [reference](../Problema/Ring.lean)
 checks an abelian additive group, associative multiplication with identity,
 both distributive laws and a two-sided ideal $I$. It allows the zero ring
 and $I=R$. If either check fails, only the two indicators can contribute.
@@ -1603,7 +1607,7 @@ one least label. The evaluator tests $x\le x+k$ for every $k\in I$ to
 find these labels. It evaluates expressions in the original ring and
 compares their values up to translation by an ideal element.
 `Ring.Expr.map` proves transport of expression values. Constants must
-denote defined source labels. The [Rust solver](src/rings.rs) computes
+denote defined source labels. The [Rust solver](../src/rings.rs) computes
 coset minima and compares them directly.
 
 `Ring.exact` proves agreement for every finite table size, subset and
@@ -1611,7 +1615,7 @@ query list. `Standard.Rings.complete` and `Standard.Rings.composable`
 cover all eight questions on distinct defined results, rational order
 and an optional rational upper bound through the permitted compositions.
 
-**Finite fields and extensions.** [Field.lean](Problema/Field.lean) takes two binary operations and designated
+**Finite fields and extensions.** [Field.lean](../Problema/Field.lean) takes two binary operations and designated
 zero and one on any finite carrier $\mathrm{Fin}\,n$. `Field.IsField`
 requires distinct identities, associativity, commutativity, distributivity,
 additive inverses and multiplicative inverses for nonzero elements.
@@ -1633,7 +1637,7 @@ the entire query list. `Standard.Fields.complete` and
 `Standard.Fields.composable` cover all eight questions on distinct defined
 rational labels and indicators with an optional rational upper bound.
 
-**Ordinary differential equations.** The [reference](Problema/ODE.lean)
+**Ordinary differential equations.** The [reference](../Problema/ODE.lean)
 ranges over functions $y$ represented by rational polynomials of any
 finite degree. `ODE.Meets` starts with $y$ and applies two-sided rational
 difference quotient derivatives. A pin fixes the current function at one
@@ -1655,18 +1659,18 @@ differentiable functions on the rational line.
 this solution with the computed observations. Undefined forcing or
 conditions, including repeated points within a two-point condition,
 yield no observations. Undefined query arguments affect only their query.
-The [Rust candidate](src/ode.rs) solves for $y^{(i)}(0)$ by triangular
+The [Rust candidate](../src/ode.rs) solves for $y^{(i)}(0)$ by triangular
 substitution in the basis $t^i/i!$. Lean and Nanoda check all eight
 questions on the distinct defined results.
 
-**Polynomial transport.** [`PDE.Solves`](Problema/PDE.lean) requires a
+**Polynomial transport.** [`PDE.Solves`](../Problema/PDE.lean) requires a
 bivariate polynomial function on $\mathbb Q^2$ with trace $u(x,a)=p(x)$
 and equation $u_t+v(t)u_x=q(t)$ everywhere. The speed $v$, source $q$
 and trace $p$ have rational coefficients. Both partials use the two-sided
-rational limits of [`Derivative.HasDerivative`](Problema/Derivative.lean).
+rational limits of [`Derivative.HasDerivative`](../Problema/Derivative.lean).
 
 Write $V(t)=\int_a^t v(s)\,ds$ and $Q(t)=\int_a^t q(s)\,ds$ using
-[signed polynomial integrals](Problema/Integral.lean). With $z=x-V(t)$,
+[signed polynomial integrals](../Problema/Integral.lean). With $z=x-V(t)$,
 `solution_gradient` and `existence` certify
 $u(x,t)=p(z)+Q(t)$, $u_x=p'(z)$ and $u_t=q(t)-v(t)p'(z)$.
 
@@ -1680,10 +1684,10 @@ constant. Evaluating at $a$ gives $p(y)$. Theorems `characteristic` and
 `PDE.reading` observes a solution selected from the differential equation
 and trace. `PDE.exact` proves agreement with the evaluator for any finite
 list of values and first partials, including undefined inputs.
-The [Rust solver](src/pde.rs) combines monomial integration and
+The [Rust solver](../src/pde.rs) combines monomial integration and
 differentiation. Lean and Nanoda check the certificates.
 
-**Continuity and uniform convergence.** The [reference](Problema/Continuous.lean)
+**Continuity and uniform convergence.** The [reference](../Problema/Continuous.lean)
 uses the rational metric. For each rational $\varepsilon>0$, the patched
 function must be defined and within $\varepsilon$ of its assigned value
 on some neighborhood of $a$. `Continuous.extension_iff` characterizes that value by the common
@@ -1706,11 +1710,11 @@ and uses a common geometric bound in the interior. `Uniform.continuous`
 proves preservation of continuity on arbitrary rational subspaces,
 excluding an endpoint jump. `shifted_iff` and `value_iff` cover addition
 of any fixed baseline. `Continuous.exact` proves agreement for all lists.
-The [Rust solver](src/continuity.rs) uses derivative orders at joins and
+The [Rust solver](../src/continuity.rs) uses derivative orders at joins and
 exact rational endpoint tests. Lean and Nanoda check all eight
-[query roles](GUIDE.md#continuity-and-uniform-convergence).
+[query roles](guide.md#continuity-and-uniform-convergence).
 
-**Compactness on the rational line.** The [reference](Problema/Compact.lean)
+**Compactness on the rational line.** The [reference](../Problema/Compact.lean)
 uses arbitrary open covers in the metric $d(x,y)=|x-y|$ on $\mathbb Q$.
 The input is a finite union of tails $a+b/k$ for positive integers $k$,
 including singletons when $b=0$. Each tail converges to $a$.
@@ -1729,12 +1733,12 @@ For a finite family of open balls, the first uncovered term either has
 $k=1$ or follows a term inside a ball. Crossing the endpoint $e$ toward
 $a$ then forces $k=\lceil b/(e-a)\rceil$. `Compact.gap_iff` and
 `Compact.covers_iff` prove the least-index and coverage tests for all
-positive denominators. The [Rust candidate](src/compactness.rs) instead
+positive denominators. The [Rust candidate](../src/compactness.rs) instead
 intersects strict linear inequalities in $k$ and merges integer intervals.
 `Compact.exact` proves agreement of the Lean evaluator with the reference
 for all inputs. Lean and Nanoda check each release.
 
-**Finite measures and simple integrals.** The [reference](Problema/Measure.lean)
+**Finite measures and simple integrals.** The [reference](../Problema/Measure.lean)
 takes finite intersections and arbitrary unions of generators and their
 complements on $\mathrm{Fin}\,k$. `generated`, `generator_event` and `least`
 prove this gives the least sigma algebra containing the generators, using
@@ -1752,14 +1756,14 @@ For a measurable rational function, `integral_exact` proves
 $\sum_{z\in f(X)}z\mu(f^{-1}(\{z\}))=\sum_i f(i)w_i$ and `linear` proves
 linearity. The test includes points of zero weight.
 
-The [candidate solver](src/measure.rs) groups points by membership signatures
+The [candidate solver](../src/measure.rs) groups points by membership signatures
 and clears denominators. Lean checks pairs of points and sums individual
 contributions. `Measure.exact` proves agreement for arbitrary finite sizes
 and query lists. `Standard.Measures.composable` transports all eight judgments
 on distinct defined results through the permitted transformations.
 
 **Inductive definitions and induction proofs.** The
-[reference](Problema/Induction.lean) defines `Generated` by finite
+[reference](../Problema/Induction.lean) defines `Generated` by finite
 derivation trees for positive Horn rules. For a predicate $P$, let
 $T(P)$ collect conclusions of enabled rules with all premises in $P$.
 Theorems `fixed` and `least` show that the generated predicate $D$ is a
@@ -1774,7 +1778,7 @@ returns a shared proof in at most $n$ steps. `check_sound` verifies that
 accepted proofs establish their goal. `check_complete` proves that the
 constructed proof passes for every derivable goal.
 
-The [Rust solver](src/induction.rs) iterates $T$ on bit sets starting at
+The [Rust solver](../src/induction.rs) iterates $T$ on bit sets starting at
 the empty set. `Induction.exact` proves the Lean evaluator agrees with
 the reference for arbitrary finite carriers and query lists.
 `Standard.InductiveRules.composable` transports all eight judgments on
@@ -1782,7 +1786,7 @@ distinct defined indices, labels, sizes and indicators. The CLI accepts
 finite ground instances with guarded rules and parameterized predicates.
 
 **Generating and proving Horn implications.** The
-[reference](Problema/Conjecture.lean) quantifies over all valuations on
+[reference](../Problema/Conjecture.lean) quantifies over all valuations on
 $\mathrm{Fin}\,k$ satisfying the assumptions and every enabled definite
 clause. A defined positive guard enables its clause. A minimal explanation is
 a sublist of the hypothesis pool entailing the goal for which every
@@ -1799,16 +1803,16 @@ monotonicity, checking each single deletion suffices to rule out all
 proper subsets. For each generated implication, `explanation_evidence`
 gives a shortest proof and a countermodel for each deletion.
 
-The [Rust solver](src/conjectures.rs) queues atoms by proof height and
+The [Rust solver](../src/conjectures.rs) queues atoms by proof height and
 skips supersets of successful hypotheses. Lean checks the query list by
 synchronous derivation. `Conjecture.exact` proves agreement with the
 reference for every finite theory and query list. `Standard.Conjectures.complete`
 and `Standard.Conjectures.composable` cover the eight questions on
 distinct defined results and their permitted changes of coordinates.
 
-**Integer unions and exclusions.** The [Rust solver](src/unions.rs) merges
+**Integer unions and exclusions.** The [Rust solver](../src/unions.rs) merges
 adjacent or overlapping intervals and forms complements by taking gaps.
-The [Lean checker](Problema/Unions.lean) works from the source predicate.
+The [Lean checker](../Problema/Unions.lean) works from the source predicate.
 A boundary $t$ separates $t-1$ and $t$. A lower endpoint $l$ contributes
 $l$ and an upper endpoint $h$ contributes $h+1$. A shift by $k$ sends
 $t$ to $t+k$. Reflection sends it to $1-t$. Structural induction shows
@@ -1828,20 +1832,20 @@ procedure iterates over the length of a span.
 for negative $n$, or a nonnegative $k$ with $k^2\le n<(k+1)^2$. If a root exists,
 strict increase of squaring on nonnegative integers forces $|x|=k$. Conversely either
 sign works exactly when $k^2=n$. For negative $n$, nonnegativity excludes every
-candidate. [`square_replay`](Problema/Square.lean) proves the resulting predicate
+candidate. [`square_replay`](../Problema/Square.lean) proves the resulting predicate
 equality without trusting the integer square root algorithm.
 
-**Integer quadratics.** For $a\ne0$, [completing the square](Problema/Arithmetic.lean)
+**Integer quadratics.** For $a\ne0$, [completing the square](../Problema/Arithmetic.lean)
 gives $ax^2+bx+c=0$ iff $(2ax+b)^2=b^2-4ac$. A concrete certificate
 supplies a checked floor root for the discriminant. The remaining two
 affine equations are over integers, so a square discriminant alone need
-not give an integral solution. The [typed solver](Problema/Quadratic.lean)
+not give an integral solution. The [typed solver](../Problema/Quadratic.lean)
 computes both candidate quotients, removes duplicates and checks the
 original equation. Every actual root occurs because the corresponding
 division is exact. When $a=0$ the linear case uses a single candidate.
 The constant case distinguishes the whole line from the empty set.
 
-**Integer powers.** For $m>0$, the [solver](Problema/Power.lean)
+**Integer powers.** For $m>0$, the [solver](../Problema/Power.lean)
 finds $k^m\le |n| < (k+1)^m$ by bisection. Strict monotonicity on the
 naturals forces every solution of $x^m=n$ to satisfy $|x|=k$. When
 $0<|n|<2^m$, a bit-length comparison certifies $k=1$. Testing both signs
@@ -1857,12 +1861,12 @@ with the original predicate for all integer exponents and targets.
 
 **Counting.** For $[l,l+n)$ index by $i\mapsto l+i$ for $i$ in the finite type of
 size $n$. The inverse is $x\mapsto x-l$. Two isolated roots use indices 0 and 1.
-For a ray use $i\mapsto l+i$ or $i\mapsto h-i$. [Evidence](Problema/Evidence.lean)
+For a ray use $i\mapsto l+i$ or $i\mapsto h-i$. [Evidence](../Problema/Evidence.lean)
 checks injectivity, and where appropriate exact coverage, for arbitrary parameters.
 
 ### Certified changes of coordinates
 
-A [reduction](Problema/Reduction.lean) between predicates $P$ on $X$ and
+A [reduction](../Problema/Reduction.lean) between predicates $P$ on $X$ and
 $Q$ on $Y$ supplies maps $f:X→Y$ and $g:Y→X$ with proofs
 
 $$P(x) ⇔ Q(f(x)) ∧ g(f(x))=x,\qquad Q(y) ⇒ f(g(y))=y.$$
@@ -1909,7 +1913,7 @@ separate from solving the generated family.
 
 ### Typed completeness and composition
 
-The [typed procedures](standard/README.md#typed-proofs) separate the direct
+The [typed procedures](../standard/README.md#typed-proofs) separate the direct
 reading of an input from its evaluation. Bands compile to endpoints, unions to disjoint intervals,
 rational expressions to distinct defined values, proportions to finite sets or their complements,
 weighted events to probabilities and independence indicators,
@@ -1930,10 +1934,10 @@ certificate on success and a refutation of coherence on failure. The
 support decision independently settles existence. Equality of the reference
 and compiled specifications gives fidelity for every question, including
 the original objective or claim. Applying `family_checked` and `covered_iff`
-yields the [complete contract](Problema/Composition.lean), including the
+yields the [complete contract](../Problema/Composition.lean), including the
 criterion for a nonvacuous success.
 
-**A total integer procedure.** The [typed solver](Problema/Lattice.lean)
+**A total integer procedure.** The [typed solver](../Problema/Lattice.lean)
 starts from equations instead of a proposed change of variables. Maintain an
 affine map $P$ onto their integer solutions that fixes every solution.
 Initially $P$ is the identity. To add $e=0$, let $f=e\circ P$ and
@@ -1965,7 +1969,7 @@ distinct solutions agreeing at $j$, a proof that the equations are outside
 scope. Success gives a bijection. Any such line is thin because a varying
 coordinate has nonzero slope. Inconsistent equations give an empty interval.
 
-The [system compiler](Problema/Systems.lean) introduces exactly one quotient
+The [system compiler](../Problema/Systems.lean) introduces exactly one quotient
 for each modular equality and checks the remainder range with inequalities.
 Division proves the quotient unique. The dimension test applies to these
 expanded equations before inequalities. Restricting the index by every
@@ -1985,12 +1989,12 @@ specification and the solver. These results cover finite sequences of
 arbitrary length and intermediate types.
 
 The typed theorems do not establish termination within a client budget or
-formalize the external JSON and text decoders. The [operational register](COVERAGE.md)
+formalize the external JSON and text decoders. The [operational register](coverage.md)
 continues to measure those paths separately.
 
 ### Dependencies and remaining problems
 
-[Method](Problema/Dependency.lean) accepts an arbitrary domain, proposition
+[Method](../Problema/Dependency.lean) accepts an arbitrary domain, proposition
 per instance and natural-number rank. A rule for an instance may assume
 the proposition on strictly lower-ranked instances in that domain.
 Strong induction proves that solving the complement of the rule domains
@@ -1999,7 +2003,7 @@ one exists in the complement. Methods sharing a rank can be combined
 even when their categories overlap. Any set covering the question with
 these methods must include every instance in that complement.
 
-[Links](Problema/Links.lean) applies this principle to positive integers
+[Links](../Problema/Links.lean) applies this principle to positive integers
 and a parity-dependent affine recurrence. Given a line $b+w k$, a path
 of length $i$ requires $2^i$ to divide $w$. Thus each step has the same
 parity for all $k$. Rust searches backward from the endpoint by doubling
@@ -2018,18 +2022,18 @@ the free parameter by two or three with all remainders represented.
 The surviving progressions have distinct bases and a common period.
 `Report.minimal` characterizes all possible covers using the certified
 catalogue. It does not assert absolute independence of mathematical
-statements. [Pages](Problema/Pages.lean) composes verified pieces and
+statements. [Pages](../Problema/Pages.lean) composes verified pieces and
 intersects two full reductions. For coprime periods the pair of residues
 determines at most one start in any product-length block.
 
-[Filters](Problema/Filters.lean) treats the complement of the weighted
+[Filters](../Problema/Filters.lean) treats the complement of the weighted
 mask as another method. An instance outside the mask has a proven drop
 to a smaller positive instance. The indexed union theorem applies to any
 collection of these methods, including all positive precisions. For an
 odd-period page the product bound multiplies the mask fraction by the
 remaining fraction of that page on the joint period.
 
-[Exclusion](Problema/Exclusion.lean) optionally proves that even an
+[Exclusion](../Problema/Exclusion.lean) optionally proves that even an
 unlisted link cannot discharge any *whole* surviving progression.
 If the stride has exactly $d$ factors of two, any common endpoint can
 be extended to step $d$ on the source side. Odd multipliers ensure the
@@ -2085,7 +2089,7 @@ or justify passing from a finite list to an infinite one.
 
 ### Two-sided history design
 
-[Window](Problema/Window.lean) defines a meeting for two histories with
+[Window](../Problema/Window.lean) defines a meeting for two histories with
 arbitrary starting types, a common observation type and an admissible
 premise relation. Invariant transfer requires strict rank decrease.
 Residual domains compose by intersecting the complements. Recursive
@@ -2115,7 +2119,7 @@ shifts both equalities along the middle orbit, so no ordering of its
 two meeting points is assumed. The residual includes all starts outside
 the rule domains.
 
-[PowerWindow](Problema/PowerWindow.lean) pulls the entire classification
+[PowerWindow](../Problema/PowerWindow.lean) pulls the entire classification
 back through $N(t)=2^{2h+2·3^dt}-1$. The power cycle shows that increasing
 $t$ by $3^s$ advances the next ternary digit of $N(t)+1$ by one. Induction
 recovers $t$ modulo $3^s$ from equality modulo $3^{d+1+s}$. A modular
@@ -2134,7 +2138,7 @@ The conclusion concerns that window alone.
 
 ### Generalizing histories
 
-[Generalize](Problema/Generalize.lean) embeds the original source and
+[Generalize](../Problema/Generalize.lean) embeds the original source and
 smaller line into a wider pair by the same positive affine reindexing.
 Both histories replay at their original costs. After removing the two
 required powers of two, the new strides are coprime. A preceding pair
@@ -2149,7 +2153,7 @@ stride $a^d$ in the widened parameter supporting $d+1$ strict reductions.
 The two costs add separately. This proves arbitrarily long finite chains.
 The residual theorem uses strict descent on actual starts.
 
-[Precision](Problema/Precision.lean) verifies a disjoint residue cover.
+[Precision](../Problema/Precision.lean) verifies a disjoint residue cover.
 The proof of sibling merging uses containment and equal cardinality on a
 common period. Reindexing through any function preserves the exact answer
 and the release contract. At positive minimal depth $d$, the engine
@@ -2159,7 +2163,7 @@ observation modulo $r^e$ suffices exactly when $e≥d$. Constant predicates
 use zero digits. For line maps the radix is the prime dividing the odd
 multiplier. Power families use three.
 
-[Transport](Problema/Transport.lean) proves that a residue shared with a
+[Transport](../Problema/Transport.lean) proves that a residue shared with a
 canonical source line preserves an entire cost table when the modulus
 aligns with all the rule strides. For two-step Collatz power windows,
 combining the odd modulus with the two binary digits gives an exact
@@ -2169,7 +2173,7 @@ all four lifts of an odd address and gives sufficiency alone.
 
 ### Matched designs
 
-[Relation](Problema/Relation.lean) gives each observation a predicate on
+[Relation](../Problema/Relation.lean) gives each observation a predicate on
 optional naturals and proves that its valid answers are exactly one value.
 For counts, two finite enumerations bound each other by inclusion and
 injectivity. An injection from the naturals contradicts any finite bound.
@@ -2187,7 +2191,7 @@ uses the corresponding reference case. As with ordinary families, parsing,
 instantiation and association of declarations with input slots depend on
 the Rust front end.
 
-[Fork](Problema/Fork.lean) gives an infinite construction. Shared parity
+[Fork](../Problema/Fork.lean) gives an infinite construction. Shared parity
 traces correspond exactly to congruent starts modulo a power of two.
 A segment with $k$ odd updates and $e$ halvings from $y$ to $z$ satisfies
 $2^k(2^e z+1)=3^k(y+1)$. Checking this identity on both coefficients of
@@ -2199,11 +2203,11 @@ transfer before either descends. Each pair carries a release theorem.
 
 ### Inductive orbit certificates
 
-[Ranking](Problema/Ranking.lean) works over any relation. A forward
+[Ranking](../Problema/Ranking.lean) works over any relation. A forward
 invariant and a strictly decreasing natural-valued rank bound every
 finite prefix and exclude infinite paths. Conversely, an invariant
 with a successor at every member yields a single infinite path.
-[The problem contracts](Problema/Orbit.lean) compare the reference
+[The problem contracts](../Problema/Orbit.lean) compare the reference
 rules to the compiled judgments before releasing an answer.
 
 For a counter system the source semantics test available reserve,
@@ -2225,7 +2229,7 @@ The checker replays the concrete path, verifies its gain, and proves
 that extra reserve preserves the path. A path into a disjoint circuit
 or an infeasible first lap fails this check.
 
-[Block](Problema/Block.lean) takes words in chronological order.
+[Block](../Problema/Block.lean) takes words in chronological order.
 For a word of length $L>0$, let $D=2^L$ and
 $F(x)=(Ax+B)/D$ on inputs following the word. Odd coefficients make
 $A$ odd. Divisibility of $Ax+B$ by $D$ recovers every branch guard
@@ -2242,7 +2246,7 @@ integers. A finite return certificate separately checks every possible
 future visit against the initial path and one lap. Unrestricted
 nonperiodic paths are outside the repetition theorem.
 
-[Delayed](Problema/Delayed.lean) constructs starts with a prescribed
+[Delayed](../Problema/Delayed.lean) constructs starts with a prescribed
 binary prefix and a simultaneous congruence of odd modulus $s$.
 After $d$ accelerated steps, increasing the input by $s2^d$ changes
 the endpoint by the odd number $s3^h$. Thus either next parity can
@@ -2265,7 +2269,7 @@ trajectory follows from varying the start with depth.
 
 ### Certified compression
 
-The [machine semantics](Problema/Compression.lean) unfolds all outgoing
+The [machine semantics](../Problema/Compression.lean) unfolds all outgoing
 edge occurrences, in input order, to the requested depth. Each accepting
 leaf contributes its total price once. A word names the original local
 edge indices. A checker compares the projected live edges with a proposed
@@ -2287,18 +2291,18 @@ $n ≥ 100000$, an odd update followed by a halving multiplies it by at
 most $300001/200000$. Thus $2^d 100000^h ≤ 300001^h$. Since
 $300001^{306} < 2^{485} 100000^{306}$, a positive depth requires
 $485h > 306d$. This rational cutoff holds at arbitrary depth.
-The [profile](Problema/Profile.lean) records multiplicities above the
+The [profile](../Problema/Profile.lean) records multiplicities above the
 cutoff and, for a composed census, the explicit small representatives.
 
 Each binary class has one child of height $h$ and one of height $h+1$.
-[Prefix.exact_count](Problema/Prefix.lean) proves that grouping by
+[Prefix.exact_count](../Problema/Prefix.lean) proves that grouping by
 depth and height gives the same number of leaves for **any** Boolean
 test of those two quantities. A separate theorem supplies the Collatz
 interpretation. It requires the predicate at every additional prefix.
 The identities of the remaining classes are defined by the original
 splits. Equal heights do not imply equal convergence outcomes.
 
-[Packed.correct](Problema/Packed.lean) encodes the multiplicities as
+[Packed.correct](../Problema/Packed.lean) encodes the multiplicities as
 digits of an integer $v$ in radix $r$, starting at the cutoff. When
 the cutoff stays fixed the new value is $v+rv$. When it rises by
 one the new value is $v+⌊v/r⌋$. The bound on all possible leaves
@@ -2309,14 +2313,14 @@ Neither the bound nor its improvement measures a probability of convergence.
 
 ### Collatz descent
 
-The [ordinary map](Problema/Collatz.lean) halves even naturals and
+The [ordinary map](../Problema/Collatz.lean) halves even naturals and
 sends odd ones to $3n+1$. The search starts at 2. `descent_iff`
 proves the equivalence between eventual descent for all starts above 1
 and reaching 1 from all positive starts. `open_horizon` constructs
 arbitrarily delayed starts. No fixed time horizon suffices.
 
 **Exact partition.** Accelerate by absorbing the forced halving after
-an odd update. The Rust [generator](src/collatz.rs) simulates each chosen
+an odd update. The Rust [generator](../src/collatz.rs) simulates each chosen
 representative. Lean splits arithmetic progressions algebraically.
 For a path of $d$ accelerated steps with $o$ odd updates, `lift`
 proves that increasing the start by $2^d k$ preserves the path and
@@ -2347,7 +2351,7 @@ Starts 2 through 15 are checked separately within 24 ordinary steps.
 Consequently at most a fraction $(121/128)^m$ of residues can be
 heavy enough. Take $m=41p$ and use $10·121^{41}≤128^{41}$.
 Reduction modulo $2^{82p}$ is injective on any block of that length.
-The [bound request](GUIDE.md#bound-the-exceptions-without-listing-them)
+The [bound request](guide.md#bound-the-exceptions-without-listing-them)
 therefore certifies at most $10^{-p}$ exceptions per full block within
 $164p$ ordinary steps. `initial` bounds exceptions below $N$ by
 $(N+2^{82p})/10^p$, including the last partial block.
@@ -2377,7 +2381,7 @@ for every $e$. Substituting $d$ gives a contradiction. An effective sound and co
 finite certificate scheme would also recognize the property by enumerating all
 certificates until a check succeeded.
 
-[Limits](Problema/Limits.lean) proves the reductions and diagonal step. It states the
+[Limits](../Problema/Limits.lean) proves the reductions and diagonal step. It states the
 indexing assumption explicitly. Applying it to ordinary computation uses an enumeration
 of programs containing the proposed recognizer, as in the
 [diagonal halting argument](https://plato.stanford.edu/entries/computability/).
@@ -2386,7 +2390,7 @@ unsolved instance is undecidable.
 
 ## 6. Representing Lean’s mathematical axioms
 
-[`Foundation`](Problema/Foundation.lean) reads the types of the three
+[`Foundation`](../Problema/Foundation.lean) reads the types of the three
 [standard axioms](https://lean-lang.org/doc/reference/latest/Axioms/) from the
 pinned Lean environment with `type_of%`. Each type is a parameter to the
 translation. Only the three `lean_*` instances supply the actual constants.

@@ -548,7 +548,7 @@ pub fn run(mode: Mode, summary: Option<&Path>) -> Result<()> {
     for (name, r) in obj(&result["benchmarks"])? {
         ensure!(qualified(r), "unexpected results for {name}");
     }
-    for (name, text) in [("COVERAGE.md", table), ("standard/results.json", json)] {
+    for (name, text) in [("docs/coverage.md", table), ("standard/results.json", json)] {
         let file = root.join(name);
         match mode {
             Mode::Write => fs::write(file, text)?,
