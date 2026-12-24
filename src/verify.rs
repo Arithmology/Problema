@@ -275,6 +275,8 @@ pub(crate) fn prepare_model(
         targets.push(format!("{prefix}.counted"));
     }
     let mut proofs_code = vec![];
+    let mut stated: Option<String> = None;
+    let mut unread = false;
     let mut add = |name: &str, goal: String, proof: &str| {
         targets.push(format!("{prefix}.{name}"));
         proofs_code.push(format!("theorem {name} : {goal} := {proof}\n"));
@@ -292,6 +294,19 @@ pub(crate) fn prepare_model(
             format!("Faithful reference compiled {stmt}"),
             fidelity_proof(&m, p),
         );
+        // Lean reads the very texts shown to the reader: the problem as
+        // compact JSON and the statement in the certificate.
+        if let Some(topic) = reference::topic(p) {
+            let goal = format!(
+                "Stated Topic.{topic} {} {} reference",
+                reference::literal(&p.to_string()),
+                reference::literal(string(&b["fidelity"])?)
+            );
+            add("stated", goal.clone(), "by stated");
+            stated = Some(goal);
+        } else {
+            unread = true;
+        }
     }
     let mut support = String::new();
     let mut label = String::new();
@@ -313,6 +328,13 @@ pub(crate) fn prepare_model(
         "VERIFIED fidelity".into()
     } else if negative {
         add("refuted", format!("¬ {stmt}.coherent"), &proofs.coherence);
+        if let Some(s) = &stated {
+            add(
+                "refused",
+                format!("{s} ∧ Faithful reference compiled {stmt} ∧ ¬ {stmt}.coherent"),
+                "⟨stated, faithful, refuted⟩",
+            );
+        }
         "REFUTED coherence".into()
     } else {
         let a = &proofs.answer;
@@ -322,16 +344,31 @@ pub(crate) fn prepare_model(
         if only != Coherence {
             if counter {
                 add("incorrect", format!("¬ {stmt}.valid {a}"), &proofs.validity);
+                if let Some(s) = &stated {
+                    add(
+                        "rebutted",
+                        format!("{s} ∧ Faithful reference compiled {stmt} ∧ ¬ {stmt}.valid {a}"),
+                        "⟨stated, faithful, incorrect⟩",
+                    );
+                }
             } else {
                 add("correct", format!("{stmt}.valid {a}"), &proofs.validity);
             }
         }
         if only == All && !counter {
-            add(
-                "released",
-                format!("Released reference compiled {stmt} {a} ∧ {support}"),
-                "⟨⟨faithful, coherent, correct⟩, coverage⟩",
-            );
+            let released = format!("Released reference compiled {stmt} {a} ∧ {support}");
+            match &stated {
+                Some(s) => add(
+                    "released",
+                    format!("{s} ∧ {released}"),
+                    "⟨stated, ⟨faithful, coherent, correct⟩, coverage⟩",
+                ),
+                None => add(
+                    "released",
+                    released,
+                    "⟨⟨faithful, coherent, correct⟩, coverage⟩",
+                ),
+            }
         }
         match (only, counter) {
             (Coherence, _) => "VERIFIED coherence",
@@ -344,6 +381,9 @@ pub(crate) fn prepare_model(
     };
     if only == All {
         status = format!("VERIFIED fidelity / VERIFIED coverage {label} / {status}");
+    }
+    if unread {
+        status += " / UNPROVED wording: Lean has no reading for this family";
     }
     let code = format!(
         "namespace {prefix}\n{}{}\nend {prefix}\n",

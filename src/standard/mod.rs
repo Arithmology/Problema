@@ -170,9 +170,11 @@ fn validate(catalog: &V, suites: &[V]) -> Result<()> {
 fn outcome(bundle: &V, p: &V, q: &str, e: &V) -> &'static str {
     let negative = has(bundle, "refutation");
     let targets: &[&str] = if negative {
-        &["faithful", "coverage", "refuted"]
+        &["faithful", "stated", "coverage", "refuted", "refused"]
     } else {
-        &["faithful", "coverage", "coherent", "correct", "released"]
+        &[
+            "faithful", "stated", "coverage", "coherent", "correct", "released",
+        ]
     };
     let mut targets = targets.to_vec();
     if matches!(

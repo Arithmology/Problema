@@ -554,15 +554,21 @@ fn require_exact_evidence_and_expected_count() {
     let p = j!({"ask":"count"});
     let oracle = j!({"count":1,"refute":[]});
     let mut b = j!({"problem":p,"coverage":{"status":"inhabited"},"answer":1,
-    "provenance":{"axioms":{"faithful":[],"coverage":[],"coherent":[],"correct":[],"released":[]}}});
+    "provenance":{"axioms":{"faithful":[],"stated":[],"coverage":[],"coherent":[],"correct":[],
+    "released":[]}}});
     assert_eq!(outcome(&b, &p, "count", &oracle), "answer");
     b["answer"] = j!(true);
     assert_eq!(outcome(&b, &p, "count", &oracle), "mismatch");
-    b["provenance"]["axioms"]
-        .as_object_mut()
-        .unwrap()
-        .shift_remove("released");
-    assert_eq!(outcome(&b, &p, "count", &oracle), "unverified");
+    b["answer"] = j!(1);
+    // A check whose texts Lean did not read is not a published result.
+    for target in ["stated", "released"] {
+        let mut c = b.clone();
+        c["provenance"]["axioms"]
+            .as_object_mut()
+            .unwrap()
+            .shift_remove(target);
+        assert_eq!(outcome(&c, &p, "count", &oracle), "unverified");
+    }
 }
 
 #[test]

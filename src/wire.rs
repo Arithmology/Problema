@@ -82,7 +82,11 @@ pub(crate) fn external(v: &V) -> Result<()> {
                     walk(x, depth + 1)?;
                 }
             }
-            V::Number(n) => ensure!(!n.as_str().contains(['.', 'e', 'E']), "expected integer"),
+            V::Number(n) => {
+                ensure!(!n.as_str().contains(['.', 'e', 'E']), "expected integer");
+                // Lean reads the JSON text back, and it writes zero as 0.
+                ensure!(n.as_str() != "-0", "write 0 instead of -0");
+            }
             _ => (),
         }
         Ok(())
