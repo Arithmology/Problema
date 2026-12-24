@@ -128,7 +128,7 @@ space variables, solutions with no value away from the start, and undefined
 initial times. They include the Lorenz, pendulum, heat, wave and
 Korteweg–de Vries equations.
 
-Edition 23 preserves all 4,167 earlier checks and adds 429 across six
+Edition 23 preserves all 4,167 earlier checks and adds 429 across five
 families. It adds no family. Linear systems gain `fieldsolve`, over every
 finite field and number field, and polynomial identities gain `ringpoly`,
 over the integers, the integers modulo $n$, those fields and towers of monic
