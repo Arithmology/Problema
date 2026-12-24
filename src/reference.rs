@@ -214,6 +214,47 @@ fn probabilities(v: &V) -> Result<String> {
     ))
 }
 
+/// The stated field, printed from the question. Only the irreducibility
+/// evidence, a proof hint for the kernel, comes from the candidate's search.
+pub(crate) fn field(v: &V) -> Result<String> {
+    let prime = |p: &V| -> Result<String> {
+        Ok(format!(
+            "(Number.modulo {} (Prime.of_test (by decide +kernel)))",
+            int(p)?
+        ))
+    };
+    Ok(match op(v)? {
+        ("rationals", []) => "Number.rationals".into(),
+        ("modulo", [p]) => prime(p)?,
+        ("adjoin", [base, cs @ ..]) => {
+            let found = exact::field(v)?;
+            let ints = collect(cs.iter().map(|c| Ok(format!("({} : Int)", int(c)?))))?;
+            match op(base)? {
+                ("rationals", []) => format!(
+                    "(Number.adjoin Number.rationals [{}] (Extension.certify_sound [{}] {} (by decide +kernel)))",
+                    ints.iter()
+                        .map(|c| format!("({c} : Rat)"))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    ints.join(", "),
+                    exact::evidence(&found.evidence)
+                ),
+                ("modulo", [p]) => format!(
+                    "(Number.adjoin {} [{}] ((Extension.finite_iff (all := List.finRange {}) List.mem_finRange _).mp (by decide +kernel)))",
+                    prime(p)?,
+                    ints.iter()
+                        .map(|c| format!("Lean.Grind.Ring.intCast.intCast {c}"))
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    int(p)?
+                ),
+                _ => bail!("adjoin to the rationals or a prime field"),
+            }
+        }
+        _ => bail!("expected rationals, modulo or adjoin"),
+    })
+}
+
 pub(crate) fn column(v: &V, name: &str) -> Result<String> {
     let (tag, xs) = op(v)?;
     ensure!(tag == name, "unexpected column");

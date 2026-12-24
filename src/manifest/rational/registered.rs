@@ -213,6 +213,9 @@ pub(crate) fn signs(e: &V, _: &mut V) -> Result<Vec<String>> {
 pub(crate) fn piecewise(e: &V, _: &mut V) -> Result<Factors> {
     equations::piecewise(op(e)?.1)
 }
+pub(crate) fn fieldsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
+    systems::field(e, vars)
+}
 pub(crate) fn linsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
     systems::linear(op(e)?.1, vars)
 }

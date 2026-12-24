@@ -88,6 +88,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(signs, SignChart, None),
     family!(piecewise, Piecewise, None),
     family!(linsolve, LinearSystem, Some(linsolve::check_size)),
+    family!(fieldsolve, FieldSystem, Some(fieldsolve::check_size)),
     family!(subspaces, Subspace, Some(subspaces::check_size)),
     family!(spectrum, Spectrum, None),
     family!(factors, Factors, Some(factors::check_size)),
