@@ -265,7 +265,7 @@ and [runnable examples](../examples/Compositions.lean).
    `Topic.words`, and add its word to `TOPICS` in
    [reference.rs](../src/reference.rs). Until then its certificates have no
    `stated` and say `UNPROVED wording`, and the register counts them as
-   unverified. A family such as `fieldsolve` starts here.
+   unverified.
 6. Register the actual theorem signatures, test the executable behavior,
    record the [reach](#reach) and regenerate the table. Preserve the earlier benchmarks and review changes
    to the denominator separately.
