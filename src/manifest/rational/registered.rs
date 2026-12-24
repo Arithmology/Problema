@@ -22,6 +22,10 @@ pub(crate) struct Factors {
     // Named expressions, and one that must vanish for conditional factors.
     pub(in crate::manifest) definitions: serde_json::Map<String, V>,
     pub(in crate::manifest) condition: Option<String>,
+    // Integer tables that definitions name, and equations that hold
+    // beside the product.
+    pub(in crate::manifest) given: serde_json::Map<String, V>,
+    pub(in crate::manifest) equations: Vec<String>,
 }
 
 pub(in crate::manifest) struct Factor {
@@ -216,10 +220,10 @@ pub(crate) fn signs(e: &V, _: &mut V) -> Result<Vec<String>> {
 pub(crate) fn piecewise(e: &V, _: &mut V) -> Result<Factors> {
     equations::piecewise(op(e)?.1)
 }
-pub(crate) fn fieldsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
+pub(crate) fn fieldsolve(e: &V, vars: &mut V) -> Result<Factors> {
     systems::field(e, vars)
 }
-pub(crate) fn linsolve(e: &V, vars: &mut V) -> Result<Vec<String>> {
+pub(crate) fn linsolve(e: &V, vars: &mut V) -> Result<Factors> {
     systems::linear(op(e)?.1, vars)
 }
 pub(crate) fn subspaces(e: &V, _: &mut V) -> Result<Vec<String>> {
