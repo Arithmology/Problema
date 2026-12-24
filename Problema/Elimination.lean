@@ -21,7 +21,7 @@ variable {F : Type} [Field F] [DecidableEq F]
 local notation "Vec" => List F
 local notation "Row" => Row F
 
-theorem zero_add' (a : F) : 0 + a = a := by grind
+private theorem zero_add' (a : F) : 0 + a = a := by grind
 private theorem zero_mul' (a : F) : 0 * a = 0 := by grind
 private theorem mul_comm' (a b : F) : a * b = b * a := by grind
 private theorem div_mul_cancel' {a b : F} (h : b ≠ 0) : a / b * b = a := by

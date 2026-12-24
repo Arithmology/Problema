@@ -219,10 +219,13 @@ impl Field {
 }
 
 fn prime(p: u64) -> bool {
-    p >= 2 && (2..).take_while(|d| d * d <= p).all(|d| !p.is_multiple_of(d))
+    p >= 2
+        && (2..)
+            .take_while(|d| d * d <= p)
+            .all(|d| !p.is_multiple_of(d))
 }
 
-fn coefficient(v: &V) -> Result<Z> {
+pub(crate) fn coefficient(v: &V) -> Result<Z> {
     let n = small(v)?;
     ensure!(
         n.abs() <= COEFFICIENT_LIMIT as i128,
@@ -446,7 +449,7 @@ pub(crate) fn evidence(ev: &[Evidence]) -> String {
     format!("[{}]", items.join(", "))
 }
 
-fn integers(m: &[Z]) -> String {
+pub(crate) fn integers(m: &[Z]) -> String {
     format!(
         "[{}]",
         m.iter().map(Z::to_string).collect::<Vec<_>>().join(", ")
@@ -505,7 +508,7 @@ pub(crate) fn eval(f: &Field, v: &V) -> Result<Option<Elem>> {
     })
 }
 
-fn power(k: &V) -> Result<u32> {
+pub(crate) fn power(k: &V) -> Result<u32> {
     let k = small(k)?;
     ensure!((0..=64).contains(&k), "powers are limited to 0..64");
     Ok(k as u32)

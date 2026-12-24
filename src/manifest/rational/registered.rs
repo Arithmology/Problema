@@ -114,6 +114,9 @@ pub(crate) fn matrices(e: &V, _: &mut V) -> Result<Vec<String>> {
 pub(crate) fn polynomial(e: &V, _: &mut V) -> Result<Vec<String>> {
     algebra::polynomial(op(e)?.1)
 }
+pub(crate) fn ringpoly(e: &V, _: &mut V) -> Result<Vec<String>> {
+    algebra::ring_polynomial(e)
+}
 pub(crate) fn recurrence(e: &V, _: &mut V) -> Result<Vec<String>> {
     series::recurrence(op(e)?.1)
 }

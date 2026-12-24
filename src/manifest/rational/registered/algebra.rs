@@ -435,3 +435,198 @@ pub(super) fn derivative(cs: &[Fraction], k: usize, x: &str) -> String {
         })
         .collect())
 }
+
+// Ring elements enter as their rational coordinates. A product's chosen
+// coordinate is a sum over the ring's structure constants, and every
+// result is reduced modulo the characteristic by Nietslov's mod. Residues
+// enter from 0 to m - 1, so each reduced sum is natural. As for rational
+// polynomials, the children of the last operation are expanded here and
+// the final tables are compared and evaluated there.
+pub(super) fn ring_polynomial(e: &V) -> Result<Vec<String>> {
+    use crate::ringpoly::{self, Elem};
+    let s = ringpoly::parse(e)?;
+    let (r, n, part) = (&s.ring, s.n, s.part);
+    let size = r.size();
+    let basis = |a: usize| -> Elem {
+        let mut v = r.zero();
+        v[a] = unit();
+        v
+    };
+    // structure[a][b] is the element e_a e_b.
+    let structure: Vec<Vec<Elem>> = (0..size)
+        .map(|a| (0..size).map(|b| r.mul(&basis(a), &basis(b))).collect())
+        .collect();
+    let modulus = r.characteristic();
+    let reduce = |x: String| match &modulus {
+        Some(m) => format!("mod({x},{m})"),
+        None => x,
+    };
+    // Negation and subtraction stay natural under a modulus.
+    let negate = |x: String| match &modulus {
+        Some(m) => format!("{m}-{x}"),
+        None => format!("0-{x}"),
+    };
+    // One coordinate of a product of two ring elements.
+    let times = |x: &Elem, y: &Elem, t: usize| -> Vec<String> {
+        let mut terms = vec![];
+        for (a, u) in x.iter().enumerate().filter(|(_, u)| !u.0.is_zero()) {
+            for (b, v) in y.iter().enumerate().filter(|(_, v)| !v.0.is_zero()) {
+                let c = &structure[a][b][t];
+                if !c.0.is_zero() {
+                    terms.push(format!("{}*{}*{}", scalar(u), scalar(v), scalar(c)));
+                }
+            }
+        }
+        terms
+    };
+    let expand = |e: &V| ringpoly::expand(r, e, n);
+    let Some(table) = expand(s.expression)? else {
+        return Ok(vec![]);
+    };
+    let entry =
+        |t: &Map<Vec<usize>, Elem>, k: &Vec<usize>| t.get(k).cloned().unwrap_or_else(|| r.zero());
+    let coeff = |key: &Vec<usize>| -> Result<String> {
+        let at = |e: &V| -> Result<Elem> {
+            Ok(entry(&expand(e)?.context("undefined polynomial")?, key))
+        };
+        Ok(match op(s.expression) {
+            Ok(("neg", [v])) => reduce(negate(scalar(&at(v)?[part]))),
+            Ok((tag @ ("add" | "sub"), [a, b])) => {
+                let y = scalar(&at(b)?[part]);
+                let y = if tag == "add" {
+                    y
+                } else {
+                    format!("({})", negate(y))
+                };
+                reduce(format!("{}+{y}", scalar(&at(a)?[part])))
+            }
+            Ok((tag @ ("mul" | "pow"), [a, b])) if tag == "mul" || b != 0 => {
+                let (l, q) = if tag == "pow" {
+                    let k = fixed(b)?;
+                    (j!(["pow", a, k / 2]), j!(["pow", a, k - k / 2]))
+                } else {
+                    (a.clone(), b.clone())
+                };
+                let a = expand(&l)?.context("undefined polynomial")?;
+                let b = expand(&q)?.context("undefined polynomial")?;
+                let mut terms = vec![];
+                for (idx, c) in &a {
+                    let Some(rest) = key
+                        .iter()
+                        .zip(idx)
+                        .map(|(i, j)| i.checked_sub(*j))
+                        .collect::<Option<Vec<_>>>()
+                    else {
+                        continue;
+                    };
+                    if let Some(v) = b.get(&rest) {
+                        terms.extend(times(c, v, part));
+                    }
+                }
+                reduce(sum(terms))
+            }
+            _ => scalar(&at(s.expression)?[part]),
+        })
+    };
+    // The value at a point, one coordinate at a time. Over a ring of one
+    // coordinate the powers stay in the declaration; otherwise each
+    // monomial's value at the point enters as a ring element.
+    let value = |t: &Map<Vec<usize>, Elem>, point: &[Elem], c: usize| -> Result<String> {
+        let mut terms = vec![];
+        for (k, a) in t {
+            if size == 1 {
+                let mut term = scalar(&a[0]);
+                for (x, &j) in point.iter().zip(k) {
+                    if j > 0 {
+                        term += &format!("*{}^{j}", scalar(&x[0]));
+                    }
+                }
+                terms.push(term);
+            } else {
+                let mut m = r.int(&Z::one());
+                for (x, &j) in point.iter().zip(k) {
+                    m = r.mul(&m, &r.pow(x, j as u32));
+                }
+                terms.extend(times(a, &m, c));
+            }
+        }
+        Ok(reduce(sum(terms)))
+    };
+    let mut out = vec![];
+    let mut bytes = 0;
+    for q in s.queries {
+        let mut push = |x: String| -> Result<()> {
+            bytes += x.len();
+            ensure!(
+                bytes <= 1_900_000,
+                "the ring polynomial manifest is too large"
+            );
+            out.push(expression(x));
+            Ok(())
+        };
+        match op(q)? {
+            ("coefficient", xs) => push(coeff(&collect(xs.iter().map(fixed))?)?)?,
+            ("coefficients", []) => {
+                for key in table.keys() {
+                    push(coeff(key)?)?
+                }
+            }
+            ("identity", [x]) => {
+                if let Some(row) = expand(x)? {
+                    let test = if table.keys().ne(row.keys()) {
+                        "0".to_string()
+                    } else {
+                        table
+                            .values()
+                            .zip(row.values())
+                            .flat_map(|(a, b)| a.iter().zip(b).map(|(x, y)| same(x, y)))
+                            .fold("1".to_string(), |a, b| product(&a, &b))
+                    };
+                    push(test)?
+                }
+            }
+            ("functional", [x]) => {
+                if let Some(row) = expand(x)? {
+                    let mut diff = table.clone();
+                    for (k, v) in &row {
+                        let d = r.sub(&entry(&diff, k), v);
+                        diff.insert(k.clone(), d);
+                    }
+                    let elements = r
+                        .elements()
+                        .context("functional identity needs a finite ring")?;
+                    let mut points: Vec<Vec<Elem>> = vec![vec![]];
+                    for _ in 0..n {
+                        points = points
+                            .iter()
+                            .flat_map(|p| {
+                                elements.iter().map(move |x| {
+                                    let mut q = p.clone();
+                                    q.push(x.clone());
+                                    q
+                                })
+                            })
+                            .collect();
+                    }
+                    let mut residues = vec![];
+                    for p in &points {
+                        for c in 0..size {
+                            residues.push(value(&diff, p, c)?);
+                        }
+                    }
+                    push(zero(&sum(residues)))?
+                }
+            }
+            ("evaluate", xs) => {
+                let point: Option<Vec<Elem>> = collect(xs.iter().map(|x| ringpoly::eval(r, x)))?
+                    .into_iter()
+                    .collect();
+                if let Some(p) = point {
+                    push(value(&table, &p, part)?)?
+                }
+            }
+            _ => bail!("unknown ring polynomial query"),
+        }
+    }
+    image_factors(out)
+}

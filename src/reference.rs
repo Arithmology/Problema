@@ -216,6 +216,44 @@ fn probabilities(v: &V) -> Result<String> {
 
 /// The stated field, printed from the question. Only the irreducibility
 /// evidence, a proof hint for the kernel, comes from the candidate's search.
+/// A ring bundle read directly from the JSON: integers enter extensions by
+/// the ring's own integer map.
+pub(crate) fn ring(v: &V) -> Result<String> {
+    let casts = |cs: &[V]| -> Result<String> {
+        let xs = collect(cs.iter().map(|c| {
+            Ok(format!(
+                "Lean.Grind.Ring.intCast.intCast ({} : Int)",
+                int(c)?
+            ))
+        }))?;
+        Ok(xs.join(", "))
+    };
+    Ok(match op(v)? {
+        ("integers", []) => "Number.integers".into(),
+        ("residues", [n]) => format!("(Number.residues {})", int(n)?),
+        ("rationals", []) => "(Number.Field.infinite Number.rationals)".into(),
+        ("modulo", [p]) => format!(
+            "(Number.prime {} (Prime.of_test (by decide +kernel)))",
+            int(p)?
+        ),
+        ("adjoin", [base, cs @ ..]) => match op(base)? {
+            ("rationals", []) => format!("(Number.Field.infinite {})", field(v)?),
+            ("modulo", [p]) => {
+                exact::field(v)?;
+                format!(
+                    "(Number.galois {} (Prime.of_test (by decide +kernel)) [{}] ((Extension.finite_iff (all := List.finRange {}) List.mem_finRange _).mp (by decide +kernel)))",
+                    int(p)?,
+                    casts(cs)?,
+                    int(p)?
+                )
+            }
+            _ => bail!("adjoin to the rationals or a prime field"),
+        },
+        ("extend", [base, cs @ ..]) => format!("(Number.extend {} [{}])", ring(base)?, casts(cs)?),
+        _ => bail!("expected integers, residues, rationals, modulo, adjoin or extend"),
+    })
+}
+
 pub(crate) fn field(v: &V) -> Result<String> {
     let prime = |p: &V| -> Result<String> {
         Ok(format!(

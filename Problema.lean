@@ -28,6 +28,7 @@ import Problema.Distribution
 import Problema.Topology
 import Problema.LinearSystem
 import Problema.FieldSystem
+import Problema.RingPolynomial
 import Problema.Subspace
 import Problema.Spectrum
 import Problema.Factors
