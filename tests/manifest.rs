@@ -272,6 +272,34 @@ fn linear_systems_declare_the_minors_of_their_own_equations() {
 }
 
 #[test]
+fn subspaces_declare_the_minors_of_their_own_generators() {
+    // (1,1) and (2,2) span a line with no second basis vector. (1,0)
+    // projects to (1/2,1/2) and leaves (1/2,-1/2) at squared distance 1/2.
+    // Nietslov receives the generators and their minors, never a basis
+    // vector, dot product or rank.
+    let v = json!(["vector", 1, 0]);
+    let p = json!({"where":["subspaces",["span",2,["vector",1,1],["vector",2,2]],
+        ["project",v,0],["residual",v,1],["distancesq",v],["basis",1,0],["dimension"]],"ask":"all"});
+    let d = manifest(&p).unwrap();
+    assert!(!d.to_string().contains('/'), "{d}");
+    assert_eq!(
+        d["constraints"],
+        json!([
+            "(x*gm-(gm-t2i0))*(x*gm-t2i1)*(x*gm-d2)*(x*b1-(min(1,abs(b1))*b1i0+max(0,1-abs(b1))))*(x-(r2))=0"
+        ])
+    );
+    // Every set of generators counts, so no basis is chosen.
+    let gram = json!({"value":"h0*(1)+h1*(g0s1+g1s1)+h2*(g1s2)"});
+    assert_eq!(d["definitions"]["gm"], gram);
+    assert_eq!(d["definitions"]["g1s2"], json!({"value":"(0-2+2)^2"}));
+    let image = json!({"kind":"image","values":["-1/2","1/2","1"]});
+    assert_eq!(
+        manifest_answer(&p, &image).unwrap(),
+        json!([[-1, 2], [1, 2], [1, 1]])
+    );
+}
+
+#[test]
 fn registered_systems_declare_auxiliary_coordinates() {
     let p = json!({"where":["polysys",["triangular",["monic",-2,0],["monic",["sparse",["term",-1,1]],0]],["zeros"],["sparse",["term",1,0,1]]],"ask":"all"});
     let d = manifest(&p).unwrap();

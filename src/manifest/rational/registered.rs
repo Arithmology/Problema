@@ -226,7 +226,7 @@ pub(crate) fn fieldsolve(e: &V, vars: &mut V) -> Result<Factors> {
 pub(crate) fn linsolve(e: &V, vars: &mut V) -> Result<Factors> {
     systems::linear(op(e)?.1, vars)
 }
-pub(crate) fn subspaces(e: &V, _: &mut V) -> Result<Vec<String>> {
+pub(crate) fn subspaces(e: &V, _: &mut V) -> Result<Factors> {
     systems::subspaces(e)
 }
 pub(crate) fn spectrum(e: &V, _: &mut V) -> Result<Factors> {

@@ -231,17 +231,25 @@ impl<'a> Minors<'a> {
         name
     }
 
-    // The square of the minor on these rows and columns, reduced modulo p
-    // over a prime field. None when each product in its expansion has a zero
-    // entry.
-    fn square(&mut self, rs: &[usize], cs: &[usize]) -> Result<Option<String>> {
+    // The minor on these rows and columns: a signed sum of products of
+    // entries, or the determinant of an integer table. None when each
+    // product in its expansion has a zero entry.
+    fn minor(&mut self, rs: &[usize], cs: &[usize]) -> Result<Option<String>> {
         let rows = self.rows;
         let entry = |i: usize, j: usize| &rows[rs[i]][cs[j]];
-        let det = if rs.len() == 1 {
-            if entry(0, 0).is_zero() {
+        Ok(Some(if rs.is_empty() {
+            "1".into()
+        } else if rs.len() == 1 {
+            let x = entry(0, 0);
+            if x.is_zero() {
                 return Ok(None);
             }
-            coefficient(&entry(0, 0).abs())
+            let t = coefficient(&x.abs());
+            if x.is_negative() {
+                format!("(0-{t})")
+            } else {
+                t
+            }
         } else if rs.len() <= WRITTEN {
             let mut terms = vec![];
             for (p, odd) in permutations(rs.len()) {
@@ -250,17 +258,7 @@ impl<'a> Minors<'a> {
                     continue;
                 }
                 let negative = xs.iter().filter(|x| x.is_negative()).count() % 2 == 1;
-                let factors: Vec<_> = xs
-                    .iter()
-                    .filter(|x| !x.abs().is_one())
-                    .map(|x| coefficient(&x.abs()))
-                    .collect();
-                let product = if factors.is_empty() {
-                    "1".into()
-                } else {
-                    factors.join("*")
-                };
-                terms.push((odd != negative, product));
+                terms.push((odd != negative, magnitude(&xs)));
             }
             if terms.is_empty() {
                 return Ok(None);
@@ -275,6 +273,17 @@ impl<'a> Minors<'a> {
             let name = format!("M{}", self.given.len());
             self.given.insert(name.clone(), j!({ "entries": table }));
             format!("det({name})")
+        }))
+    }
+
+    // The square of the minor on these rows and columns, reduced modulo p
+    // over a prime field.
+    fn square(&mut self, rs: &[usize], cs: &[usize]) -> Result<Option<String>> {
+        let det = match self.minor(rs, cs)? {
+            None => return Ok(None),
+            // A square needs no sign.
+            Some(_) if rs.len() == 1 => coefficient(&self.rows[rs[0]][cs[0]].abs()),
+            Some(det) => det,
         };
         Ok(Some(match self.modulus {
             None => format!("{det}^2"),
@@ -282,20 +291,27 @@ impl<'a> Minors<'a> {
         }))
     }
 
-    // The squares of the minors of order s whose last column is c.
+    // Stop counting minors before writing too many of them.
+    fn count(&mut self, minors: Option<usize>) -> Result<()> {
+        self.written += minors
+            .filter(|k| *k <= MINORS - self.written)
+            .context("too many minors for a manifest")?;
+        Ok(())
+    }
+
+    // The squares of the minors of order s whose last column is c and whose
+    // other columns come before c among the first n.
     fn group(&mut self, c: usize, s: usize) -> Result<Option<String>> {
         if let Some(g) = self.groups.get(&(c, s)) {
             return Ok(g.clone());
         }
-        let m = self.rows.len();
-        let count = binomial(c, s - 1)
+        let (m, before) = (self.rows.len(), c.min(self.n));
+        let count = binomial(before, s - 1)
             .zip(binomial(m, s))
             .and_then(|(a, b)| a.checked_mul(b));
-        self.written += count
-            .filter(|k| *k <= MINORS - self.written)
-            .context("linear system has too many minors for a manifest")?;
+        self.count(count)?;
         let mut terms = vec![];
-        for mut cs in subsets(c, s - 1) {
+        for mut cs in subsets(before, s - 1) {
             cs.push(c);
             for rs in subsets(m, s) {
                 terms.extend(self.square(&rs, &cs)?);
@@ -304,6 +320,15 @@ impl<'a> Minors<'a> {
         let g = (!terms.is_empty()).then(|| self.define(format!("g{c}s{s}"), terms.join("+")));
         self.groups.insert((c, s), g.clone());
         Ok(g)
+    }
+
+    // The squares of the minors of order s among the first k columns.
+    fn sigma(&mut self, k: usize, s: usize) -> Result<Option<String>> {
+        let mut gs = vec![];
+        for c in s - 1..k {
+            gs.extend(self.group(c, s)?);
+        }
+        Ok((!gs.is_empty()).then(|| gs.join("+")))
     }
 
     // The rank of the first k columns: the number of orders whose minors
@@ -315,21 +340,47 @@ impl<'a> Minors<'a> {
         }
         let mut orders = vec![];
         for s in 1..=k.min(self.rows.len()) {
-            let mut gs = vec![];
-            for c in s - 1..k {
-                gs.extend(self.group(c, s)?);
-            }
             // Every product of a larger minor contains one of these products.
-            if gs.is_empty() {
+            let Some(g) = self.sigma(k, s)? else {
                 break;
-            }
-            orders.push(nonzero(&gs.join("+")));
+            };
+            orders.push(nonzero(&g));
         }
         Ok(if orders.is_empty() {
             "0".into()
         } else {
             self.define(name, orders.join("+"))
         })
+    }
+
+    // The sum over the sets S of s columns among the first k, and the sets R
+    // of s+1 rows that contain row i, of det([A_S e_i][R])·det([A_S a_c][R]),
+    // where a_c is column c and e_i the unit vector of row i. Expanding the
+    // first determinant along e_i leaves the minor on the rows R without i.
+    fn cross(&mut self, i: usize, c: usize, k: usize, s: usize) -> Result<Option<String>> {
+        ensure!(i < self.rows.len(), "row index out of range");
+        let others = self.rows.len() - 1;
+        let count = binomial(k, s)
+            .zip(binomial(others, s))
+            .and_then(|(a, b)| a.checked_mul(b)?.checked_mul(2));
+        self.count(count)?;
+        let mut terms = vec![];
+        for cs in subsets(k, s) {
+            let mut wide = cs.clone();
+            wide.push(c);
+            for rs in subsets(others, s) {
+                let rs: Vec<_> = rs.iter().map(|&r| r + usize::from(r >= i)).collect();
+                // Row i sits at position p of R, counting from zero.
+                let p = rs.iter().filter(|&&r| r < i).count();
+                let mut full = rs.clone();
+                full.insert(p, i);
+                if let (Some(a), Some(b)) = (self.minor(&rs, &cs)?, self.minor(&full, &wide)?) {
+                    let t = if a == "1" { b } else { format!("{a}*{b}") };
+                    terms.push(((p + s) % 2 == 1, t));
+                }
+            }
+        }
+        Ok((!terms.is_empty()).then(|| signed(terms)))
     }
 
     // Column k is free when it leaves the rank of the columns before it
@@ -479,7 +530,7 @@ impl<'a> Minors<'a> {
             .sum();
         ensure!(
             widest <= 1_900_000 && total <= 12_000_000,
-            "linear system declaration exceeds manifest limits"
+            "minor declaration exceeds manifest limits"
         );
         let mut out = Factors::from(residuals);
         let reached = |(k, _): &(String, V)| used.contains(k);
@@ -528,6 +579,19 @@ fn signed(terms: Vec<(bool, String)>) -> String {
         out += &t;
     }
     if out.is_empty() { "0".into() } else { out }
+}
+
+// The product of the absolute values, leaving out ones.
+fn magnitude(xs: &[&Z]) -> String {
+    let factors: Vec<_> = (xs.iter())
+        .filter(|x| !x.abs().is_one())
+        .map(|x| coefficient(&x.abs()))
+        .collect();
+    if factors.is_empty() {
+        "1".into()
+    } else {
+        factors.join("*")
+    }
 }
 
 fn times(a: &Z, x: &str) -> String {
@@ -657,90 +721,298 @@ fn fraction(x: &Fraction) -> V {
     }
 }
 
-pub(super) fn subspaces(e: &V) -> Result<Vec<String>> {
-    use crate::subspaces::{Row, dot, span};
+// Every query is written from the generators and its test vector, the
+// columns of one integer matrix A, each scaled by the common denominator of
+// its entries. Scaling a column changes neither a span nor whether a vector
+// lies in it. The generators span s dimensions when their minors of order s
+// do not all vanish and those of order s+1 do. For that s, sums over the sets
+// S of s generators, R' of s coordinates and R of s+1 coordinates give
+//     Σ det(A[R', S])² · u·(w - Pw) = Σ det([A_S u][R])·det([A_S w][R]),
+// where P projects onto the span. By Cauchy–Binet each side sums, over S, the
+// Gram determinant of S and that of its Gram matrix bordered by u and w. The
+// bordered one is the Gram determinant times u·(w - Pw) when S is a basis,
+// and both vanish when it is not, so the sums choose no basis. With u = w a
+// test vector this gives its squared distance, and with u a unit vector a
+// coordinate of its residual. Basis vector k is the residual of the
+// generator that raises the rank of the generators before it from k to k+1,
+// over those generators.
+pub(super) fn subspaces(e: &V) -> Result<Factors> {
+    use crate::subspaces::{Row, span};
     let (n, vs, qs) = span(e)?;
-    let mut basis = vec![];
-    let mut directions = vec![];
-    let mut rank = vec![];
-    let norm = |r: &Row| sum(r.xs.iter().map(|z| format!("{}^2", lit(z))).collect());
+    let m = vs.len();
+    let mut columns = vec![];
     for v in vs {
         let Some(row) = Row::read(v, n)? else {
-            return Ok(vec![]);
+            return Ok(Factors::default());
         };
-        let r = row.residual(&basis)?;
-        rank.push(nonzero(&norm(&r)));
-        if !r.zero() {
-            directions.push(row);
-            basis.push(r)
-        }
+        columns.push(row);
     }
-    let project = |x: &Row, bs: &[Row], i: usize| {
-        let mut terms = vec![];
-        for b in bs {
-            terms.push(format!(
-                "{}*{}/{}",
-                lit(&b.xs[i]),
-                lit(&dot(&x.xs, &b.xs)),
-                dot(&b.xs, &b.xs)
-            ));
-        }
-        format!("({})", sum(terms))
-    };
-    let mut out = vec![];
-    let rank = sum(rank);
+    // Each test vector once, after the generators. An undefined one leaves
+    // its query without a value.
+    let mut tested = vec![];
     for q in qs {
-        let tag = string(&q[0])?;
-        let text = match tag {
-            "dimension" => rank.clone(),
-            "independent" => zero(&format!("{}-({rank})", vs.len())),
-            "basis" => {
-                let (k, i) = (fixed(&q[1])?, fixed(&q[2])?);
-                let Some(x) = directions.get(k) else { continue };
-                format!(
-                    "({}-{})/{}",
-                    lit(&x.xs[i]),
-                    project(x, &basis[..k], i),
-                    x.den
-                )
+        let x = match string(&q[0])? {
+            "dimension" | "independent" | "basis" => None,
+            _ => Row::read(&q[1], n)?,
+        };
+        tested.push(x.map(|x| match columns[m..].iter().position(|c| *c == x) {
+            Some(k) => m + k,
+            None => {
+                columns.push(x);
+                columns.len() - 1
             }
-            _ => {
-                let Some(x) = Row::read(&q[1], n)? else {
+        }));
+    }
+    let rows: Vec<Vec<Z>> = (0..n)
+        .map(|r| columns.iter().map(|c| c.xs[r].clone()).collect())
+        .collect();
+    let scales: Vec<_> = columns[..m].iter().map(|c| c.den.clone()).collect();
+    let mut g = Generators::new(&rows, m)?;
+    let mut residuals = vec![];
+    for (q, c) in qs.iter().zip(tested) {
+        let tag = string(&q[0])?;
+        let index = |v: &V| -> Result<usize> {
+            let i = fixed(v)?;
+            ensure!(i < n, "subspace index out of range");
+            Ok(i)
+        };
+        residuals.push(match (tag, c) {
+            ("dimension", _) => format!("(x-({}))", g.rank),
+            ("independent", _) => format!("(x-{})", equals(&g.rank, m)),
+            ("basis", _) => {
+                let (k, i) = (fixed(&q[1])?, index(&q[2])?);
+                ensure!(k < m, "subspace index out of range");
+                let Some(d) = g.pivots(k, &scales)? else {
                     continue;
                 };
-                let res = |i: usize| format!("({}-{})", lit(&x.xs[i]), project(&x, &basis, i));
+                // No generator raises the rank from k when d vanishes.
+                let t = g.basis(k, i)?;
+                format!("(x*{d}-({}*{t}+{}))", nonzero(&d), zero(&d))
+            }
+            (_, None) => continue,
+            (_, Some(c)) => {
+                let x = &columns[c];
+                let scale = coefficient(&x.den);
                 match tag {
-                    "perpendicular" => zero(&sum(basis
-                        .iter()
-                        .map(|b| {
-                            format!(
-                                "({})^2",
-                                sum(b
-                                    .xs
-                                    .iter()
-                                    .zip(&x.xs)
-                                    .map(|(a, b)| format!("{}*{}", lit(a), lit(b)))
-                                    .collect())
-                            )
-                        })
-                        .collect())),
-                    "contains" => {
-                        let r = x.residual(&basis)?;
-                        zero(&norm(&r))
+                    "contains" => match g.distance(c)?.as_str() {
+                        "0" => "(x-1)".into(),
+                        d => format!("(x-{})", zero(d)),
+                    },
+                    "perpendicular" => format!("(x-{})", g.perpendicular(c)),
+                    "distancesq" => {
+                        let d = match scale.as_str() {
+                            "1" => g.gram.clone(),
+                            s => product(&format!("{s}^2"), &g.gram),
+                        };
+                        format!("(x*{d}-{})", g.distance(c)?)
                     }
-                    "distancesq" => format!(
-                        "({})/{}^2",
-                        sum((0..n).map(|i| format!("{}^2", res(i))).collect()),
-                        x.den
-                    ),
-                    "residual" => format!("{}/{}", res(fixed(&q[2])?), x.den),
-                    _ => format!("{}/{}", project(&x, &basis, fixed(&q[2])?), x.den),
+                    "residual" => {
+                        let i = index(&q[2])?;
+                        let d = product(&scale, &g.gram);
+                        format!("(x*{d}-{})", g.residual(i, c)?)
+                    }
+                    "project" => {
+                        let i = index(&q[2])?;
+                        let d = product(&scale, &g.gram);
+                        let mut terms = vec![(true, g.residual(i, c)?)];
+                        let v = &x.xs[i];
+                        if !v.is_zero() {
+                            terms.insert(0, (v.is_negative(), times(&v.abs(), &g.gram)));
+                        }
+                        format!("(x*{d}-({}))", signed(terms))
+                    }
+                    _ => bail!("invalid subspace query"),
                 }
             }
-        };
-        out.push(expression(text));
+        });
     }
-    image_factors(out)
+    g.minors.finish(residuals)
+}
+
+// The minors of the generators, the first m columns, and of the test
+// vectors after them, each with the generators before it.
+struct Generators<'a> {
+    minors: Minors<'a>,
+    m: usize,
+    rank: String,
+    // [rank = s] and the squares of the minors of order s, for each order s
+    // that the generators can reach.
+    orders: Vec<(String, String)>,
+    // The squares of the generators' minors of order rank: by Cauchy–Binet,
+    // the sum of the Gram determinants of the bases among them.
+    gram: String,
+}
+
+impl<'a> Generators<'a> {
+    fn new(rows: &'a [Vec<Z>], m: usize) -> Result<Self> {
+        let mut minors = Minors::new(rows, m, None);
+        let rank = minors.rank(m)?;
+        // Nietslov charges every atom of an open group, so the indicators
+        // are named groups of their own.
+        let has = |minors: &mut Minors, s: usize| match equals(&rank, s) {
+            t if t.len() == 1 => t,
+            t => minors.define(format!("h{s}"), t),
+        };
+        let mut orders = vec![(has(&mut minors, 0), "1".to_string())];
+        for s in 1..=m.min(rows.len()) {
+            match minors.sigma(m, s)? {
+                Some(g) => orders.push((has(&mut minors, s), g)),
+                None => break,
+            }
+        }
+        let gram = weigh(orders.iter().map(|(t, g)| (t.clone(), Some(g.clone()))));
+        let gram = if gram.bytes().all(|c| c.is_ascii_digit()) {
+            gram
+        } else {
+            minors.define("gm".into(), gram)
+        };
+        Ok(Self {
+            minors,
+            m,
+            rank,
+            orders,
+            gram,
+        })
+    }
+
+    // A named sum over the orders the generators can reach.
+    fn over_orders(
+        &mut self,
+        name: String,
+        mut term: impl FnMut(&mut Minors<'a>, usize) -> Result<Option<String>>,
+    ) -> Result<String> {
+        if self.minors.sizes.contains_key(&name) {
+            return Ok(name);
+        }
+        let mut terms = vec![];
+        for (s, (t, _)) in self.orders.iter().enumerate() {
+            terms.push((t.clone(), term(&mut self.minors, s)?));
+        }
+        let value = weigh(terms.into_iter());
+        Ok(if value == "0" {
+            value
+        } else {
+            self.minors.define(name, value)
+        })
+    }
+
+    // The squared distance of column c from the span, times gram and the
+    // square of its scale.
+    fn distance(&mut self, c: usize) -> Result<String> {
+        self.over_orders(format!("d{c}"), |a, s| a.group(c, s + 1))
+    }
+
+    // Coordinate i of the residual of column c, times gram and its scale.
+    fn residual(&mut self, i: usize, c: usize) -> Result<String> {
+        let m = self.m;
+        self.over_orders(format!("t{c}i{i}"), |a, s| a.cross(i, c, m, s))
+    }
+
+    // Whether column c is orthogonal to every generator.
+    fn perpendicular(&self, c: usize) -> String {
+        let rows = self.minors.rows;
+        let mut dots = vec![];
+        for j in 0..self.m {
+            let mut terms = vec![];
+            for row in rows {
+                let (a, b) = (&row[j], &row[c]);
+                if !a.is_zero() && !b.is_zero() {
+                    terms.push((a.is_negative() != b.is_negative(), magnitude(&[a, b])));
+                }
+            }
+            if !terms.is_empty() {
+                dots.push(format!("({})^2", signed(terms)));
+            }
+        }
+        if dots.is_empty() {
+            "1".into()
+        } else {
+            zero(&sum(dots))
+        }
+    }
+
+    // Generator j is basis vector k when it raises the rank of those before
+    // it from k. The sum over such j of the squares of the minors of order k
+    // of the generators before j, times the scale of j. None when no
+    // generator can raise the rank from k.
+    fn pivots(&mut self, k: usize, scales: &[Z]) -> Result<Option<String>> {
+        let name = format!("b{k}");
+        if self.minors.sizes.contains_key(&name) {
+            return Ok(Some(name));
+        }
+        let mut terms = vec![];
+        for (j, scale) in scales.iter().enumerate().skip(k) {
+            let Some(pivot) = self.pivot(j, k)? else {
+                continue;
+            };
+            let scale = coefficient(scale);
+            let squares = match k {
+                0 => Some(scale),
+                _ => (self.minors.sigma(j, k)?).map(|g| format!("({g})*{scale}")),
+            };
+            terms.push((pivot, squares));
+        }
+        let value = weigh(terms.into_iter());
+        Ok((value != "0").then(|| self.minors.define(name, value)))
+    }
+
+    // Coordinate i of basis vector k, times the matching term of pivots.
+    fn basis(&mut self, k: usize, i: usize) -> Result<String> {
+        let name = format!("b{k}i{i}");
+        if self.minors.sizes.contains_key(&name) {
+            return Ok(name);
+        }
+        let mut terms = vec![];
+        for j in k..self.m {
+            let Some(pivot) = self.pivot(j, k)? else {
+                continue;
+            };
+            terms.push((pivot, self.minors.cross(i, j, j, k)?));
+        }
+        let value = weigh(terms.into_iter());
+        Ok(if value == "0" {
+            value
+        } else {
+            self.minors.define(name, value)
+        })
+    }
+
+    // [the generators before j have rank k and generator j raises it].
+    fn pivot(&mut self, j: usize, k: usize) -> Result<Option<String>> {
+        let name = format!("p{j}k{k}");
+        if self.minors.sizes.contains_key(&name) {
+            return Ok(Some(name));
+        }
+        let before = self.minors.rank(j)?;
+        let at = equals(&before, k);
+        if at == "0" {
+            return Ok(None);
+        }
+        let raises = format!("(1-{})", self.minors.free(j)?);
+        Ok(Some(self.minors.define(name, product(&at, &raises))))
+    }
+}
+
+// [a = s], where a is a closed expression or an integer.
+fn equals(a: &str, s: usize) -> String {
+    match a.parse::<usize>() {
+        Ok(v) => u8::from(v == s).to_string(),
+        Err(_) => zero(&format!("{a}-{s}")),
+    }
+}
+
+// The sum of the weighted terms, leaving out the ones that vanish.
+fn weigh(terms: impl Iterator<Item = (String, Option<String>)>) -> String {
+    let mut out = vec![];
+    for (weight, term) in terms {
+        let Some(term) = term else { continue };
+        match weight.as_str() {
+            "0" => {}
+            "1" => out.push(term),
+            _ => out.push(format!("{weight}*({term})")),
+        }
+    }
+    sum(out)
 }
 
 pub(super) fn conics(args: &[V]) -> Result<Vec<String>> {
