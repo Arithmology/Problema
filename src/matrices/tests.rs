@@ -208,6 +208,54 @@ fn every_order_certifies() -> Result<()> {
     Ok(())
 }
 
+// The declaration for Nietslov names minors of the entries. Apart from
+// definition names, its only numbers are entries, at most 6 in a singular
+// table, and the witness constant. It holds no determinant, minor or
+// singularity decision that Problema computed.
+#[test]
+fn declarations_hold_only_entries() -> Result<()> {
+    let numbers = |doc: &V| {
+        let s = doc.to_string();
+        let mut out = vec![];
+        let mut digits = String::new();
+        let mut named = false;
+        for c in s.chars() {
+            if c.is_ascii_digit() {
+                digits.push(c);
+            } else {
+                if !digits.is_empty() && !named {
+                    out.push(digits.parse::<u64>().unwrap_or(u64::MAX));
+                }
+                digits.clear();
+                named = c.is_ascii_alphabetic();
+            }
+        }
+        out
+    };
+    for n in 4..=8 {
+        let a = matrix(&table(n, 40 + n as u64, false));
+        let s = matrix(&table(n, 50 + n as u64, true));
+        for q in [
+            j!(["determinant", a]),
+            j!(["entry", ["inverse", a], n - 1, 0]),
+            j!(["trace", ["inverse", s]]),
+        ] {
+            let doc = crate::manifest(&j!({"where":["matrices",q],"ask":"all"}))?;
+            assert!(numbers(&doc).iter().all(|x| *x <= 6), "{doc}");
+        }
+    }
+    // Every entry of an inverse of order 8 would exceed Nietslov's 2 MiB
+    // of expanded text for one equation.
+    let a = matrix(&table(8, 48, false));
+    let e = crate::manifest(&j!({"where":["matrices",["entries",["inverse",a]]],"ask":"all"}));
+    assert!(
+        e.unwrap_err()
+            .to_string()
+            .contains("exceeds manifest limits")
+    );
+    Ok(())
+}
+
 #[test]
 fn certificates_and_fidelity() -> Result<()> {
     let a = j!([
