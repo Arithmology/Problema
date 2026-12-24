@@ -12,6 +12,19 @@ pub(super) fn image(e: &V) -> Result<V> {
             .into_iter()
             .map(|x| format!("{x}=0"))
             .collect()
+    } else if regression::several(e) {
+        // A single system keeps its equations apart. A union of systems
+        // multiplies their sums of squares.
+        let d = statistics::design(e, &mut vars)?;
+        definitions = d.definitions;
+        match &d.systems[..] {
+            [] => vec!["0*x+1=0".into()],
+            [one] => one.iter().map(|r| format!("{r}=0")).collect(),
+            all => vec![format!(
+                "{}=0",
+                all.iter().map(|s| squares(s)).collect::<Vec<_>>().join("*")
+            )],
+        }
     } else {
         let fs = factors(e, &mut vars)?;
         definitions = fs.definitions;
@@ -43,6 +56,17 @@ pub(super) fn image(e: &V) -> Result<V> {
 pub(super) fn factors(e: &V, vars: &mut V) -> Result<registered::Factors> {
     Ok(match e[0].as_str() {
         Some("values") => image_factors(collect(op(e)?.1.iter().map(term))?)?.into(),
+        Some("regression") if regression::several(e) => {
+            let d = statistics::design(e, vars)?;
+            let mut out: registered::Factors = d
+                .systems
+                .iter()
+                .map(|s| squares(s))
+                .collect::<Vec<_>>()
+                .into();
+            out.definitions = d.definitions;
+            out
+        }
         Some("regression" | "probabilities" | "moments") => {
             image_factors(statistics::observations(e)?)?.into()
         }
@@ -51,6 +75,12 @@ pub(super) fn factors(e: &V, vars: &mut V) -> Result<registered::Factors> {
             (f.manifest)(e, vars)?
         }
     })
+}
+
+// A system holds exactly when the squares of its equations add up to zero.
+fn squares(system: &[String]) -> String {
+    let terms = system.iter().map(|r| format!("({r})^2")).collect();
+    format!("({})", sum(terms))
 }
 
 // Products of input coefficients can exceed the 48-digit literal bound.

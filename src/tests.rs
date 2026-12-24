@@ -65,7 +65,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 1542);
+    assert_eq!(names.len(), 1555);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -2125,6 +2125,611 @@ fn regression_input_limits() -> Result<()> {
     ] {
         assert!(propose(&j!({"where":e,"ask":"one"})).is_err());
     }
+    Ok(())
+}
+
+// The same data as a design with one predictor. Slope is coefficient 1.
+fn as_design(e: &V) -> V {
+    let mut d = e.as_array().unwrap().clone();
+    d[2] = j!(["predictors", d[2]]);
+    for q in &mut d[4..] {
+        if q[0] == "slope" {
+            *q = j!(["coefficient", 1]);
+        }
+    }
+    V::Array(d)
+}
+
+#[test]
+fn design_with_one_predictor_matches_the_line() -> Result<()> {
+    let samples: Vec<[i64; 3]> = (0..27)
+        .map(|n| [n % 3 - 1, n / 3 % 3 - 1, n / 9 - 1])
+        .collect();
+    let col = |[a, b, c]: [i64; 3]| j!(["values", a, b, c]);
+    for &xs in &samples {
+        for &ys in &samples {
+            let e = j!([
+                "regression",
+                ["weights", ["div", 1, 2], 1, ["div", 1, 2]],
+                col(xs),
+                col(ys),
+                ["slope"],
+                ["intercept"],
+                ["predict", xs[0]],
+                ["predict", ["div", 1, 2]],
+                ["residual", xs[0], ys[0]],
+                ["mse"],
+                ["rss"],
+                ["rsquared"]
+            ]);
+            assert_eq!(regression::values(&as_design(&e))?, regression::values(&e)?);
+        }
+    }
+    // Every published question keeps its answer in the design form.
+    let suites: V = serde_json::from_str(&fs::read_to_string("standard/benchmarks.json")?)?;
+    let mut count = 0;
+    for s in array(&suites)? {
+        if s["family"] != "statistics-regression" {
+            continue;
+        }
+        for p in family::expand(&s["template"])? {
+            let mut q = p.clone();
+            q["where"] = as_design(&p["where"]);
+            assert_eq!(
+                propose(&q)?["answer"],
+                propose(&p)?["answer"],
+                "{}",
+                s["id"]
+            );
+            count += 1;
+        }
+    }
+    assert!(count > 0);
+    Ok(())
+}
+
+#[test]
+fn design_against_direct_normal_equations() -> Result<()> {
+    // Three weighted rows on {-1,0,1} and a fourth row of weight zero whose
+    // measurements are undefined. Rank and null vectors come from integer
+    // cross products, not elimination.
+    type F = fractions::Fraction;
+    let ratio = |a: i64, b: i64| F::new(Z::from(a), Z::from(b)).unwrap();
+    let int = |a: i64| ratio(a, 1);
+    let add = |a: &F, b: &F| F::new(&a.0 * &b.1 + &b.0 * &a.1, &a.1 * &b.1).unwrap();
+    let mul = |a: &F, b: &F| F::new(&a.0 * &b.0, &a.1 * &b.1).unwrap();
+    let neg = |a: &F| F::new(-&a.0, a.1.clone()).unwrap();
+    let cross = |a: [i64; 3], b: [i64; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let dot = |a: [i64; 3], b: [i64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let samples: Vec<[i64; 3]> = (0..27)
+        .map(|n| [n % 3 - 1, n / 3 % 3 - 1, n / 9 - 1])
+        .collect();
+    let weights = [1, 2, 1];
+    let undefined = j!(["div", 1, 0]);
+    let col = |v: [i64; 3]| j!(["values", v[0], v[1], v[2], undefined]);
+    let mut checked = 0;
+    for (a, &x1) in samples.iter().enumerate() {
+        for &x2 in &samples[a..] {
+            for &ys in samples.iter().step_by(4) {
+                let rows: Vec<[i64; 3]> = (0..3).map(|i| [1, x1[i], x2[i]]).collect();
+                let point = [1, 1, -1];
+                let mut queries = vec![
+                    j!(["intercept"]),
+                    j!(["coefficient", 1]),
+                    j!(["coefficient", 2]),
+                    j!(["predict", 1, -1]),
+                ];
+                for r in &rows {
+                    queries.push(j!(["predict", r[1], r[2]]));
+                }
+                queries.push(j!(["residual", rows[0][1], rows[0][2], 5]));
+                queries.extend([j!(["mse"]), j!(["rss"]), j!(["rsquared"])]);
+                let mut e = vec![
+                    j!("regression"),
+                    j!(["weights", 1, 2, 1, 0]),
+                    j!(["predictors", col(x1), col(x2)]),
+                    col(ys),
+                ];
+                e.extend(queries);
+                let out = regression::values(&V::Array(e))?;
+                // Null vectors of the weighted rows decide identification.
+                let mut null = vec![];
+                let det = dot(rows[0], cross(rows[1], rows[2]));
+                let pairs = [(0, 1), (0, 2), (1, 2)];
+                let independent = pairs
+                    .iter()
+                    .map(|&(i, j)| cross(rows[i], rows[j]))
+                    .find(|c| *c != [0, 0, 0]);
+                if det == 0 {
+                    match independent {
+                        Some(c) => null.push(c),
+                        None => {
+                            let r = rows[0];
+                            null.push([-r[1], 1, 0]);
+                            null.push([-r[2], 0, 1]);
+                        }
+                    }
+                }
+                let fixed = |g: [i64; 3]| null.iter().all(|&v| dot(g, v) == 0);
+                for (j, o) in out[..3].iter().enumerate() {
+                    let mut g = [0; 3];
+                    g[j] = 1;
+                    assert_eq!(o.is_some(), fixed(g), "{x1:?} {x2:?} {j}");
+                }
+                assert_eq!(out[3].is_some(), fixed(point));
+                // Fitted values: weighted residuals are orthogonal to every
+                // column, and fitted values obey the dependencies of rows.
+                let fitted: Vec<F> = out[4..7].iter().map(|o| o.clone().unwrap()).collect();
+                let residual: Vec<F> = (0..3).map(|i| add(&int(ys[i]), &neg(&fitted[i]))).collect();
+                let columns: Vec<[i64; 3]> = (0..3)
+                    .map(|l| [rows[0][l], rows[1][l], rows[2][l]])
+                    .collect();
+                for c in &columns {
+                    let s = (0..3).fold(int(0), |s, i| {
+                        add(&s, &mul(&int(weights[i] * c[i]), &residual[i]))
+                    });
+                    assert_eq!(s, int(0));
+                }
+                let mut left = vec![];
+                if det == 0 {
+                    match [(0, 1), (0, 2), (1, 2)]
+                        .iter()
+                        .map(|&(i, j)| cross(columns[i], columns[j]))
+                        .find(|c| *c != [0, 0, 0])
+                    {
+                        Some(c) => left.push(c),
+                        None => {
+                            left.push([1, -1, 0]);
+                            left.push([1, 0, -1]);
+                        }
+                    }
+                }
+                for c in left {
+                    let s = (0..3).fold(int(0), |s, i| add(&s, &mul(&int(c[i]), &fitted[i])));
+                    assert_eq!(s, int(0));
+                }
+                if det != 0 {
+                    let b: Vec<F> = out[..3].iter().map(|o| o.clone().unwrap()).collect();
+                    for (i, r) in rows.iter().enumerate() {
+                        let p = (0..3).fold(int(0), |s, l| add(&s, &mul(&int(r[l]), &b[l])));
+                        assert_eq!(p, fitted[i]);
+                    }
+                }
+                assert_eq!(out[7], Some(add(&int(5), &neg(&fitted[0]))));
+                let rss = (0..3).fold(int(0), |s, i| {
+                    add(&s, &mul(&int(weights[i]), &mul(&residual[i], &residual[i])))
+                });
+                assert_eq!(out[8], Some(mul(&rss, &ratio(1, 4))));
+                assert_eq!(out[9], Some(rss.clone()));
+                let mean = ratio(ys[0] + 2 * ys[1] + ys[2], 4);
+                let spread = (0..3).fold(int(0), |s, i| {
+                    let d = add(&int(ys[i]), &neg(&mean));
+                    add(&s, &mul(&int(weights[i]), &mul(&d, &d)))
+                });
+                let expected = (!spread.0.is_zero()).then(|| {
+                    add(
+                        &int(1),
+                        &neg(&F::new(&rss.0 * &spread.1, &rss.1 * &spread.0).unwrap()),
+                    )
+                });
+                assert_eq!(out[10], expected);
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 2000);
+    Ok(())
+}
+
+#[test]
+fn design_certificates_and_rank_loss() -> Result<()> {
+    let design = |cols: V, ys: V, qs: Vec<V>, ask: &str| {
+        let mut e = vec![j!("regression"), j!(["weights", 1, 1, 1, 1]), cols, ys];
+        e.extend(qs);
+        j!({"where":e,"ask":ask})
+    };
+    let tilted = j!(["predictors", ["values", 0, 1, 2, 3], ["values", 0, 1, 0, 1]]);
+    // The second predictor doubles the first, so only their sum b1 + 2 b2
+    // is fixed, along with the intercept and fitted values.
+    let doubled = j!(["predictors", ["values", 0, 1, 2, 3], ["values", 0, 2, 4, 6]]);
+    let ys = j!(["values", 1, 3, 4, 7]);
+    let ps = vec![
+        design(
+            tilted.clone(),
+            ys.clone(),
+            vec![
+                j!(["intercept"]),
+                j!(["coefficient", 1]),
+                j!(["coefficient", 2]),
+                j!(["predict", 1, 1]),
+                j!(["residual", 0, 0, 1]),
+                j!(["mse"]),
+                j!(["rss"]),
+                j!(["rsquared"]),
+            ],
+            "all",
+        ),
+        design(
+            doubled.clone(),
+            ys.clone(),
+            vec![j!(["coefficient", 1])],
+            "unique",
+        ),
+        design(
+            doubled.clone(),
+            ys.clone(),
+            vec![j!(["predict", 1, 2])],
+            "unique",
+        ),
+        design(
+            doubled.clone(),
+            ys.clone(),
+            vec![j!(["predict", 1, 1])],
+            "unique",
+        ),
+        design(
+            doubled,
+            ys.clone(),
+            vec![j!(["intercept"]), j!(["mse"])],
+            "all",
+        ),
+        design(tilted.clone(), ys.clone(), vec![j!(["mse"])], "prove-le"),
+        j!({"where":["regression",["weights",1,0,1,1],
+            ["predictors",["values",0,["div",1,0],2,3],["values",1,2,0,1]],
+            ["values",1,["div",1,0],4,7],["coefficient",2],["rss"]],"ask":"all"}),
+        j!({"where":["regression",["weights",1,-1],["predictors",["values",0,1]],
+            ["values",2,3],["mse"]],"ask":"count"}),
+        design(
+            tilted,
+            j!(["values", 2, 2, 2, 2]),
+            vec![j!(["rsquared"])],
+            "count",
+        ),
+    ];
+    let mut ps = ps;
+    ps[5]["bound"] = j!(["div", 1, 32]);
+    let bs = certify(ps.clone())?;
+    assert_eq!(
+        bs[0]["answer"],
+        j!([[7, 4], [3, 4], [13, 4], [1, 16], [1, 4], [74, 75]])
+    );
+    assert_eq!(bs[1]["refutation"], j!(["empty"]));
+    assert_eq!(bs[2]["answer"], j!([14, 5]));
+    assert_eq!(bs[3]["refutation"], j!(["empty"]));
+    assert_eq!(bs[4]["answer"], j!([[9, 10], [7, 40]]));
+    assert_eq!(bs[5]["refutation"], j!(["counterexample", [1, 16]]));
+    assert_eq!(bs[6]["answer"], j!([[1, 1], [0, 1]]));
+    for b in &bs[7..] {
+        assert_eq!(b["answer"], 0);
+    }
+    assert_eq!(compare(&ps[2], &ps[3], None)?["assignment"], j!([14, 5]));
+    for (i, key, v, only) in [
+        (
+            1,
+            "coverage",
+            j!({"status":"inhabited","witness":[0,1]}),
+            Judgment::Coverage,
+        ),
+        (2, "answer", j!([3, 1]), Judgment::Validity),
+        (
+            0,
+            "answer",
+            j!([[7, 4], [3, 4], [13, 4], [1, 16], [74, 75]]),
+            Judgment::Validity,
+        ),
+        (
+            5,
+            "refutation",
+            j!(["counterexample", [1, 4]]),
+            Judgment::Coherence,
+        ),
+    ] {
+        let mut bad = bs[i].clone();
+        bad[key] = v;
+        let c = verify::prepare(&ps[i], bad, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let c = verify::prepare(&ps[0], bs[0].clone(), Judgment::Fidelity, 0)?;
+    reject_lean(&c.code.replacen(".mse", ".rss", 1), &c.targets);
+    let mut bad = bs[2].clone();
+    bad["fidelity"] = j!(bad["fidelity"]
+        .as_str()
+        .unwrap()
+        .replace("predict(1, 2)", "predict(1, 1)"));
+    assert!(verify::prepare(&ps[2], bad, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn design_input_limits() -> Result<()> {
+    let row = |n: usize| {
+        j!(["values"]
+            .into_iter()
+            .map(V::from)
+            .chain((0..n).map(|i| j!(i)))
+            .collect::<Vec<_>>())
+    };
+    let ones = |n: usize| {
+        j!(["weights"]
+            .into_iter()
+            .map(V::from)
+            .chain((0..n).map(|_| j!(1)))
+            .collect::<Vec<_>>())
+    };
+    let many = |k: usize| {
+        let cols: Vec<V> = (0..k)
+            .map(|j| {
+                j!(["values"]
+                    .into_iter()
+                    .map(V::from)
+                    .chain((0..10).map(|i| j!((i * (j + 2)) % 7)))
+                    .collect::<Vec<_>>())
+            })
+            .collect();
+        let mut p = vec![j!("predictors")];
+        p.extend(cols);
+        j!({"where":["regression",ones(10),p,row(10),["mse"]],"ask":"one"})
+    };
+    assert!(propose(&many(8)).is_ok());
+    assert!(propose(&many(9)).is_err());
+    let p = j!({"where":["regression",ones(64),["predictors",row(64)],row(64),["coefficient",1]],"ask":"unique"});
+    assert_eq!(certify(vec![p])?[0]["answer"], j!([1, 1]));
+    let w = j!(["weights", 1, 1]);
+    let x = j!(["values", 1, 2]);
+    let two = j!(["predictors", x, x]);
+    for e in [
+        j!([
+            "regression",
+            ones(65),
+            ["predictors", row(65)],
+            row(65),
+            ["mse"]
+        ]),
+        j!(["regression", w, ["predictors"], x, ["mse"]]),
+        j!(["regression", w, ["predictors", ["values", 1]], x, ["mse"]]),
+        j!([
+            "regression",
+            w,
+            ["predictors", ["weights", 1, 2]],
+            x,
+            ["mse"]
+        ]),
+        j!(["regression", w, two, w, ["mse"]]),
+        j!(["regression", w, two, x, ["slope"]]),
+        j!(["regression", w, two, x, ["coefficient", 0]]),
+        j!(["regression", w, two, x, ["coefficient", 3]]),
+        j!(["regression", w, two, x, ["coefficient", ["var", "x"]]]),
+        j!(["regression", w, two, x, ["predict", 1]]),
+        j!(["regression", w, two, x, ["predict", 1, ["var", "x"]]]),
+        j!(["regression", w, two, x, ["residual", 1, 2]]),
+        j!(["regression", w, two, x, ["intercept", 0]]),
+        j!(["regression", w, two, x, ["correlation"]]),
+    ] {
+        assert!(propose(&j!({"where":e,"ask":"one"})).is_err(), "{e}");
+    }
+    Ok(())
+}
+
+// Questions of a suite in grid order, as the register expands them.
+fn suite_questions(s: &V) -> Result<Vec<(V, &'static str, V)>> {
+    fn substitute(v: &mut V, n: &V) {
+        match v {
+            V::String(x) if x == "$n" => *v = n.clone(),
+            V::Array(xs) => xs.iter_mut().for_each(|x| substitute(x, n)),
+            V::Object(o) => o.values_mut().for_each(|x| substitute(x, n)),
+            _ => (),
+        }
+    }
+    let f = &s["template"];
+    let mut base = obj(f)?.clone();
+    base.shift_remove("parameters");
+    base.shift_remove("questions");
+    let mut out = vec![];
+    for (n, e) in array(&f["parameters"]["n"])?
+        .iter()
+        .zip(array(&s["expect"])?)
+    {
+        for q in array(&f["questions"])? {
+            let mut p = base.clone();
+            p.extend(obj(q)?.clone());
+            let mut p = V::Object(p);
+            substitute(&mut p, n);
+            let role = match string(&q["ask"])? {
+                "prove-le" => "prove",
+                "one" => "one",
+                "unique" => "unique",
+                "all" => "all",
+                "count" => "count",
+                "min" => "min",
+                "max" => "max",
+                "classify" => "classify",
+                other => bail!("unknown role {other}"),
+            };
+            out.push((p, role, e.clone()));
+        }
+    }
+    Ok(out)
+}
+
+/// Certify every published proportion and regression question and compare
+/// each outcome with the register. SUITES may name a file of further suites
+/// in the format of standard/benchmarks.json.
+#[test]
+#[ignore = "certifies every published proportion and regression question"]
+fn published_ratio_and_regression_suites_keep_their_results() -> Result<()> {
+    let text = |path: &std::ffi::OsStr| -> Result<V> {
+        Ok(serde_json::from_str(&fs::read_to_string(path)?)?)
+    };
+    let register = text("standard/results.json".as_ref())?;
+    let mut suites: Vec<V> = array(&text("standard/benchmarks.json".as_ref())?)?
+        .iter()
+        .filter(|s| {
+            matches!(
+                s["family"].as_str(),
+                Some("rational-ratios" | "statistics-regression")
+            )
+        })
+        .cloned()
+        .collect();
+    let published = suites.len();
+    if let Some(path) = std::env::var_os("SUITES") {
+        suites.extend(array(&text(&path)?)?.iter().cloned());
+    }
+    let mut checked = 0;
+    for (k, s) in suites.iter().enumerate() {
+        let id = string(&s["id"])?;
+        let questions = suite_questions(s)?;
+        let bundles = certify(questions.iter().map(|q| q.0.clone()).collect())?;
+        let mut rows = vec![];
+        for ((p, role, e), b) in questions.iter().zip(&bundles) {
+            let negative = has(b, "refutation");
+            let count = &e["count"];
+            ensure!(&b["problem"] == p, "{id}: certificate for another problem");
+            ensure!(
+                b["coverage"]["status"] == if count == 0 { "empty" } else { "inhabited" },
+                "{id} {role}: coverage {}",
+                b["coverage"]
+            );
+            ensure!(
+                array(&e["refute"])?.contains(&j!(role)) == negative,
+                "{id} {role}: {b}"
+            );
+            let shape = if count == 0 {
+                "empty"
+            } else if count == 1 {
+                "singleton"
+            } else if count == "infinite" {
+                "unbounded"
+            } else {
+                "boundedMany"
+            };
+            match *role {
+                "count" => ensure!(&b["answer"] == count, "{id}: count {}", b["answer"]),
+                "classify" => ensure!(b["answer"] == shape, "{id}: shape {}", b["answer"]),
+                _ => (),
+            }
+            rows.push(if negative { "refuted" } else { "answer" });
+            checked += 1;
+        }
+        if k < published {
+            let expected: Vec<&str> = array(&register["benchmarks"][id]["rows"])?
+                .iter()
+                .flat_map(|r| r.as_array().into_iter().flatten())
+                .map(|v| v.as_str().unwrap_or_default())
+                .collect();
+            assert_eq!(rows, expected, "{id}");
+            if s["tier"] == "core" {
+                let r = family::prove(&s["template"], None, None)?;
+                assert_eq!(r["scope"], "all integers", "{id}");
+            }
+        }
+        println!("{id}: {} questions agree", questions.len());
+    }
+    assert!(checked > 0);
+    Ok(())
+}
+
+/// Problems outside the published suites that the pinned Nietslov reads.
+/// It may leave any of them unknown but must agree where it answers.
+fn nietslov_agrees(problems: &[V]) -> Result<usize> {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+    let tool = std::env::var_os("NIETSLOV").context("set NIETSLOV to its executable")?;
+    let mut agent = Command::new(&tool)
+        .args(["agent", "--jsonl"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let mut input = agent.stdin.take().unwrap();
+    let mut lines = BufReader::new(agent.stdout.take().unwrap()).lines();
+    let mut request = |message: V| -> Result<V> {
+        writeln!(input, "{message}")?;
+        let line = lines.next().context("Nietslov closed its stream")??;
+        let reply: V = serde_json::from_str(&line)?;
+        ensure!(reply["ok"] == true, "Nietslov rejected a request: {reply}");
+        Ok(reply["result"].clone())
+    };
+    let sorted = |v: &V| -> V {
+        let mut xs = v.as_array().cloned().unwrap_or_default();
+        xs.sort_by_key(V::to_string);
+        V::Array(xs)
+    };
+    let mut solved = 0;
+    for p in problems {
+        let doc = manifest::manifest(p)?;
+        request(j!({"operation":"compile_manifest","manifest":doc}))?;
+        let found = request(j!({"operation":"manifest","manifest":doc}))?;
+        if found["status"] == "unknown" {
+            continue;
+        }
+        let replay = request(j!({"operation":"verify","verifier":"native","manifest":doc,
+            "certificate":found["certificate"]}))?;
+        ensure!(
+            found["status"] == "found"
+                && replay["valid"] == true
+                && replay["binding"] == "against_input"
+                && replay["answer"] == found["answer"],
+            "unverified answer for {p}: {replay}"
+        );
+        let theirs = manifest::manifest_answer(p, &replay["answer"])?;
+        let ours = propose(p)?;
+        let ours = if has(&ours, "answer") {
+            ours["answer"].clone()
+        } else {
+            V::Null
+        };
+        let agree = match p["ask"].as_str() {
+            Some("all") => sorted(&theirs) == sorted(&ours),
+            _ => theirs == ours,
+        };
+        ensure!(agree, "Nietslov answers {theirs}, Problema {ours} for {p}");
+        solved += 1;
+    }
+    Ok(solved)
+}
+
+#[test]
+#[ignore = "needs NIETSLOV, the path of a Nietslov executable"]
+fn nietslov_reads_designs_with_several_predictors() -> Result<()> {
+    let tilted = j!(["predictors", ["values", 0, 1, 2, 3], ["values", 0, 1, 0, 1]]);
+    let doubled = j!(["predictors", ["values", 0, 1, 2, 3], ["values", 0, 2, 4, 6]]);
+    let ys = j!(["values", 1, 3, 4, 7]);
+    let ws = j!(["weights", 1, ["div", 1, 2], 1, 2]);
+    let mut ps = vec![];
+    for cols in [&tilted, &doubled] {
+        for q in [
+            j!(["intercept"]),
+            j!(["coefficient", 1]),
+            j!(["coefficient", 2]),
+            j!(["predict", 1, 1]),
+            j!(["predict", 1, 2]),
+            j!(["predict", ["div", 1, 3], ["div", 2, 3]]),
+            j!(["predict", 1, ["div", 1, 0]]),
+            j!(["residual", 2, 4, ["div", 9, 2]]),
+            j!(["mse"]),
+            j!(["rss"]),
+            j!(["rsquared"]),
+        ] {
+            for ask in ["all", "count"] {
+                ps.push(j!({"where":["regression",ws,cols,ys,q],"ask":ask}));
+            }
+        }
+        ps.push(j!({"where":["regression",ws,cols,ys,["mse"],["coefficient",1]],"ask":"all"}));
+    }
+    ps.push(j!({"where":["regression",["weights",1,0,1,1],
+        ["predictors",["values",0,["div",1,0],2,3],["values",1,2,0,1]],
+        ["values",1,["div",1,0],4,7],["coefficient",2]],"ask":"all"}));
+    ps.push(j!({"where":["regression",["weights",1,1,1,1],tilted,["values",2,2,2,2],["rsquared"]],"ask":"all"}));
+    ps.push(j!({"where":["regression",["weights",1,-1,1,1],tilted,ys,["mse"]],"ask":"all"}));
+    let solved = nietslov_agrees(&ps)?;
+    println!("Nietslov solves {solved} of {} design questions", ps.len());
+    assert!(solved >= ps.len() / 2);
     Ok(())
 }
 

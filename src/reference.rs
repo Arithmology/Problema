@@ -250,6 +250,9 @@ fn regression(e: &V) -> Result<String> {
     let [space, x, y, queries @ ..] = op(e)?.1 else {
         bail!("missing regression data")
     };
+    if let ("predictors", cols) = op(x)? {
+        return design(space, cols, y, queries);
+    }
     let mut readings = Vec::new();
     for q in queries {
         readings.push(match op(q)? {
@@ -267,6 +270,40 @@ fn regression(e: &V) -> Result<String> {
         "(Regression.reading {} {} {} [{}])",
         column(space, "weights")?,
         column(x, "values")?,
+        column(y, "values")?,
+        readings.join(", ")
+    ))
+}
+
+// With several predictors the specification takes the value that every
+// minimizing coefficient vector shares. Coefficient 0 is the intercept.
+fn design(space: &V, cols: &[V], y: &V, queries: &[V]) -> Result<String> {
+    let point = |ts: &[V]| -> Result<String> {
+        Ok(format!(
+            "[{}]",
+            collect(ts.iter().map(fraction))?.join(", ")
+        ))
+    };
+    let mut readings = Vec::new();
+    for q in queries {
+        readings.push(match op(q)? {
+            ("intercept", []) => ".coefficient 0".into(),
+            ("coefficient", [j]) => {
+                format!(".coefficient {}", j.as_u64().context("invalid position")?)
+            }
+            ("predict", ts) => format!(".predict {}", point(ts)?),
+            ("residual", [ts @ .., v]) => format!(".residual {} {}", point(ts)?, fraction(v)?),
+            ("mse", []) => ".mse".into(),
+            ("rss", []) => ".rss".into(),
+            ("rsquared", []) => ".rsquared".into(),
+            _ => bail!("invalid regression query"),
+        });
+    }
+    let columns = collect(cols.iter().map(|c| column(c, "values")))?;
+    Ok(format!(
+        "(LeastSquares.reading {} [{}] {} [{}])",
+        column(space, "weights")?,
+        columns.join(", "),
         column(y, "values")?,
         readings.join(", ")
     ))
@@ -370,7 +407,7 @@ fn rationals(p: &V) -> Result<String> {
     };
     // Reference specifications may use existence and choice. Only the compiled
     // evaluator must be executable.
-    let prefix = if fragments::find(&p["where"]).is_some() {
+    let prefix = if fragments::find(&p["where"]).is_some() || regression::several(&p["where"]) {
         "noncomputable "
     } else {
         ""

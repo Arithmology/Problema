@@ -318,7 +318,8 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 // Rewrite to the verified evaluator before checking a witness.
                 let mut simplify = "dsimp";
                 for e in [&left["where"], &right["where"]] {
-                    let lemma = fragments::find(e).map(|f| f.exact);
+                    let design = regression::several(e).then_some("LeastSquares.exact");
+                    let lemma = fragments::find(e).map(|f| f.exact).or(design);
                     if let Some(exact) = lemma
                         && !unfold.contains(&exact)
                     {

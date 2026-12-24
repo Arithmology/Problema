@@ -136,6 +136,8 @@ pub(crate) fn fidelity_proof(m: &Model, p: &V) -> &'static str {
         && m.kind == Kind::Rational
     {
         f.fidelity
+    } else if regression::several(&p["where"]) && m.kind == Kind::Rational {
+        "by simp only [reference, LeastSquares.exact]; exact ⟨rfl, rfl, rfl, rfl⟩"
     } else if p["where"][0] == "regression" && m.kind == Kind::Rational {
         "by simp only [reference, Regression.exact]; exact ⟨rfl, rfl, rfl, rfl⟩"
     } else if p["where"][0] == "moments" && m.kind == Kind::Rational {
