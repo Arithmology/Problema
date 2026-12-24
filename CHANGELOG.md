@@ -11,6 +11,12 @@ What changed, newest first. Dates are those of the merge.
 - The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
 - The README, the documentation and this changelog follow the structure shared by every Porismo project.
 
+- The coverage register now separates [how much of a target is proved](docs/coverage.md#targets-and-proofs)
+  from how strong the evidence is. Of the 66 families, 14 are proved for the
+  whole target and 52 for a part of it. Each part lists its missing pieces and,
+  where one exists, the limit that no procedure can pass. The earlier headline
+  counted all 66 as complete.
+
 - CI now checks [compatibility with Nietslov](docs/guide.md#manifest). A pinned
   build reads all 4,069 published questions and solves 2,836. Each solution is
   verified, decoded and compared with the certified answer. The earlier check

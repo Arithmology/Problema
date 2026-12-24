@@ -1,0 +1,556 @@
+{
+  "integer-bands": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every tree of affine bounds, intersection, translation, reflection and the unrestricted line",
+    "claim": "Identity and an integer upper bound",
+    "missing": []
+  },
+  "integer-unions": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite Boolean combination of affine bounds on one integer, with translations and reflections",
+    "claim": "Identity and an integer upper bound",
+    "missing": []
+  },
+  "integer-squares": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every integer radicand in $x^2=n$",
+    "claim": "Identity and an integer upper bound",
+    "missing": []
+  },
+  "integer-quadratics": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients",
+    "claim": "Identity and an integer upper bound",
+    "missing": []
+  },
+  "integer-powers": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every integer exponent and target in $x^m=n$, with $x^0=1$ and exact reciprocals",
+    "claim": "Identity and an integer upper bound",
+    "missing": []
+  },
+  "finite-products": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint",
+    "claim": "Any integer cost and Boolean test",
+    "missing": []
+  },
+  "finite-sets": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite list of sets and binary relations with arbitrary finite dimensions",
+    "claim": "Any integer cost and Boolean test on the assignment",
+    "missing": []
+  },
+  "finite-permutations": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Any finite position and symbol universes, integer multiplicities and a Boolean condition on the arrangement",
+    "claim": "Any integer cost and Boolean claim on the position-to-symbol function",
+    "missing": []
+  },
+  "integer-lines": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite affine system with at most one free integer after equalities, including canonical remainder equalities",
+    "claim": "Any affine cost and conjunction of affine comparisons",
+    "missing": []
+  },
+  "integer-regions": {
+    "proof": "Problema/IntegerRegion.lean",
+    "proved": "Integer boxes with lower and upper bounds on the sum, exact population, lexicographic ranks and inverse ranks, and extrema of subset sums",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Inequalities with arbitrary integer coefficients",
+      "Regions without finite bounds"
+    ]
+  },
+  "integer-quantifiers": {
+    "proof": "Problema/IntProjection.lean",
+    "proved": "Nested quantification over integer difference constraints with affine dependence on a projected integer coordinate",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Sums of several variables, arbitrary integer coefficients and divisibility, which complete Presburger arithmetic",
+      "Projections onto several coordinates"
+    ]
+  },
+  "integer-divisibility": {
+    "proof": "Problema/Divisors.lean",
+    "proved": "Signed divisibility expressions, gcd, lcm, exact division and simultaneous divisor and multiple sets in finite windows",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Common multiples without a finite window"
+    ]
+  },
+  "integer-nonlinear-systems": {
+    "proof": "Problema/Nonlinear.lean",
+    "proved": "Conics in two integer coordinates restricted by a linear or monic quadratic equation on one integral linear form, with membership, infinitude and finite projections",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Quadratic equations in two integers without the extra restriction, such as Pell's equation",
+      "Higher degrees and more unknowns inside finite boxes"
+    ],
+    "limit": "No procedure decides whether an arbitrary polynomial system has an integer solution (Matiyasevich)"
+  },
+  "rational-values": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite list of exact rational expressions with arithmetic, order tests, guards, extrema and partial division",
+    "claim": "Order of the rational values and an upper bound given by another expression",
+    "missing": []
+  },
+  "rational-ratios": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates",
+    "claim": "Rational order and an exact or undefined upper bound",
+    "missing": [
+      "Several unknowns in one proportion"
+    ]
+  },
+  "rational-equations": {
+    "proof": "Problema/Equation.lean",
+    "proved": "Rational or integer solutions of equalities between two polynomial quotients, retaining every pole exclusion and detecting infinite solution sets",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Several unknowns, such as $1/x+1/y=1/2$"
+    ]
+  },
+  "real-algebraic": {
+    "proof": "Problema/Radical.lean",
+    "proved": "Arithmetic and exact comparisons in one quadratic extension with a nonnegative rational radicand, including square radicands in the formal algebra",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Several radicals at once, nested radicals and higher roots",
+      "Real roots of arbitrary rational polynomials"
+    ]
+  },
+  "real-inequalities": {
+    "proof": "Problema/SignChart.lean",
+    "proved": "Boolean combinations of signs of factored univariate rational functions over ordered fields, with open and closed endpoints, poles and extrema",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Polynomials that are not supplied as rational linear factors",
+      "Several variables"
+    ]
+  },
+  "real-absolute": {
+    "proof": "Problema/Piecewise.lean",
+    "proved": "Continuous piecewise affine functions with rational knots and coefficients, absolute values, isolated roots and flat intervals",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Jumps between pieces",
+      "Pieces of higher degree"
+    ]
+  },
+  "polynomial-identities": {
+    "proof": "Problema/Polynomial.lean",
+    "proved": "Rational multivariate polynomial expressions in any finite dimension, exact identities, coefficients and values",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Coefficients outside the rationals, such as finite fields and integers modulo $n$"
+    ]
+  },
+  "polynomial-factors": {
+    "proof": "Problema/Factors.lean",
+    "proved": "Univariate rational polynomials, Euclidean division, divisibility, linear factor multiplicities and verification of supplied factorizations",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Complete factorization into irreducible factors",
+      "Multiplicities of factors of higher degree",
+      "Several variables"
+    ]
+  },
+  "polynomial-roots": {
+    "proof": "Problema/PolynomialRoot.lean",
+    "proved": "All rational or integer roots of nonzero univariate rational polynomials and detection of the identically zero case",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Irrational real roots",
+      "Complex roots"
+    ]
+  },
+  "polynomial-systems": {
+    "proof": "Problema/PolySystem.lean",
+    "proved": "Rational solutions of monic triangular systems with coefficients polynomial in earlier coordinates, extra polynomial equalities and polynomial projections",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Systems that are not supplied in triangular form",
+      "Real and complex solutions",
+      "Solutions as functions of a parameter"
+    ],
+    "limit": "No procedure is known that decides whether an arbitrary system has a rational solution"
+  },
+  "linear-spaces": {
+    "proof": "Problema/Subspace.lean",
+    "proved": "Spans of finite lists of rational vectors, independence, dimension, orthogonal bases, projections and squared distances",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Fields other than the rationals"
+    ]
+  },
+  "linear-systems": {
+    "proof": "Problema/LinearSystem.lean",
+    "proved": "Arbitrary rectangular rational systems, consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Fields other than the rationals"
+    ]
+  },
+  "linear-matrices": {
+    "proof": "Problema/Matrix.lean",
+    "proved": "Rectangular rational matrices with compatible shapes, natural powers and transposes, with determinants and two-sided inverses for orders through three",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Determinants and inverses of order four and above"
+    ]
+  },
+  "linear-spectra": {
+    "proof": "Problema/Spectrum.lean",
+    "proved": "Rational eigenvalues, eigenvectors, diagonalizations and spectral projections of rational 2 × 2 matrices",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Matrices larger than 2 × 2",
+      "Irrational and complex eigenvalues"
+    ]
+  },
+  "geometry-plane": {
+    "proof": "Problema/Plane.lean",
+    "proved": "Ordered triples in the rational plane, congruence and similarity, reflection, oriented copies and unique circumcenters",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Ruler and compass constructions with irrational coordinates"
+    ]
+  },
+  "geometry-coordinate": {
+    "proof": "Problema/Coordinate.lean",
+    "proved": "Rational plane points and affine loci, unique intersections, perpendicular projections, incidence and squared distances",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Intersections with circles and other conics",
+      "Irrational distances"
+    ]
+  },
+  "geometry-solid": {
+    "proof": "Problema/Solid.lean",
+    "proved": "Unions, intersections and differences of half-open rational boxes in three dimensions, with exact volume and surface area",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Solids with oblique faces, such as tetrahedra",
+      "Spheres, cylinders and cones"
+    ]
+  },
+  "trigonometry-triangles": {
+    "proof": "Problema/Triangle.lean",
+    "proved": "Ordered rational plane triangles with exact rational lengths, ratios, angles represented by sine and cosine, areas and radii where defined",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Irrational lengths",
+      "Triangles given by sides and angles instead of coordinates"
+    ]
+  },
+  "trigonometry-identities": {
+    "proof": "Problema/TrigIdentity.lean",
+    "proved": "Polynomial expressions in sines and cosines of signed integer combinations of independent rational unit-circle points, identities and constant offsets",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Quotients such as the tangent, with their excluded angles"
+    ]
+  },
+  "trigonometry-equations": {
+    "proof": "Problema/Rotation.lean",
+    "proved": "Simultaneous sine and cosine equations on bounded intervals of rational turns, with affine phases and unequal absolute rates in the first equation",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Sums of different waves, such as $\\sin x+\\cos x=1$",
+      "Solutions that are not rational turns"
+    ]
+  },
+  "calculus-limits": {
+    "proof": "Problema/FunctionLimit.lean",
+    "proved": "Finite left, right and two-sided limits of rational polynomial quotients at rational points, with separate left and right branches",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite limits and limits at infinity",
+      "Roots, exponentials, logarithms and trigonometric functions"
+    ],
+    "limit": "No procedure decides limits of arbitrary elementary expressions (Richardson)"
+  },
+  "calculus-derivatives": {
+    "proof": "Problema/Derivative.lean",
+    "proved": "Iterated derivatives of univariate rational polynomials at rational points, rational stationary points and strict local extrema",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Quotients, roots, exponentials, logarithms and trigonometric functions",
+      "Irrational stationary points and extrema on closed intervals",
+      "Several variables"
+    ],
+    "limit": "No procedure decides extrema of arbitrary elementary expressions (Richardson)"
+  },
+  "calculus-integrals": {
+    "proof": "Problema/Integral.lean",
+    "proved": "Oriented tagged Riemann integrals and anchored antiderivatives of polynomials over rational intervals with rational partitions",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Rational functions and elementary functions",
+      "Improper integrals"
+    ],
+    "limit": "No procedure decides which arbitrary elementary expressions have elementary integrals (Richardson)"
+  },
+  "sequence-recurrences": {
+    "proof": "Problema/Recurrence.lean",
+    "proved": "Any finite system of simultaneous rational affine updates, observed through affine forms at natural indices",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Coefficients that depend on the index",
+      "Nonlinear recurrences",
+      "Closed forms as answers"
+    ],
+    "limit": "No procedure decides whether an arbitrary computable recurrence ever reaches a given value (Turing)"
+  },
+  "sequence-sums": {
+    "proof": "Problema/Summation.lean",
+    "proved": "Finite sums of geometrically weighted polynomials along affine grids, sums and differences of series, and forward differences of total rational sequences",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Binomial, factorial and other hypergeometric terms",
+      "Closed forms as answers"
+    ]
+  },
+  "sequence-convergence": {
+    "proof": "Problema/Convergence.lean",
+    "proved": "Rational limits and sums of signed geometric modes with a certified vanishing tail or a telescoping difference",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Power laws, alternating series and power series",
+      "Irrational sums"
+    ],
+    "limit": "No procedure decides convergence of an arbitrary computable series (Turing)"
+  },
+  "probability-events": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite list of optional rational weights and queries for probabilities and pairwise independence of events, optionally conditioned on another event",
+    "claim": "Rational order on defined probabilities and indicators, with an exact or undefined upper bound",
+    "missing": [
+      "Infinite probability spaces",
+      "Mutual independence of more than two events"
+    ]
+  },
+  "probability-distributions": {
+    "proof": "Problema/Distribution.lean",
+    "proved": "Finite mixtures of atoms and bounded uniform laws, cumulative cuts, interval probabilities and lower quantiles at rational levels",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinitely many values, such as the geometric and Poisson distributions",
+      "Densities that vary within a piece, such as the exponential and normal"
+    ]
+  },
+  "probability-moments": {
+    "proof": "Problema/Standard.lean",
+    "proved": "All finite lists of optional rational weights and queries for expectation, population variance and covariance on aligned columns",
+    "claim": "Rational order on defined moments and an exact or undefined upper bound",
+    "missing": [
+      "Distributions with infinitely many values"
+    ]
+  },
+  "statistics-estimation": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Finite weighted rational samples, arbitrary total maps, independent combinations and repeated draws, with support, probabilities, moments, bias and losses",
+    "claim": "Rational order on distinct defined results, with an exact or undefined upper bound",
+    "missing": [
+      "Samples from infinite or continuous distributions"
+    ]
+  },
+  "statistics-inference": {
+    "proof": "Problema/Inference.lean",
+    "proved": "Finite weighted models with rational labels and a fixed score and level, including exact tests, power, inverted confidence sets and interval bounds",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Tests and intervals for continuous models, such as the normal and Student's $t$"
+    ]
+  },
+  "statistics-regression": {
+    "proof": "Problema/Standard.lean",
+    "proved": "All finite weighted rational data for one affine predictor, including singular fits, predictions, residuals, losses and $R^2$",
+    "claim": "Rational order on distinct results identified by all minimizers, with an exact or undefined upper bound",
+    "missing": [
+      "More than one predictor"
+    ]
+  },
+  "combinatorics-counting": {
+    "proof": "Problema/CountingSieve.lean",
+    "proved": "Words and injections on a finite alphabet hitting exactly a requested number of possibly overlapping groups",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Identities for every size at once, such as binomial sums",
+      "Partitions, surjections and other structures"
+    ]
+  },
+  "combinatorics-generating": {
+    "proof": "Problema/Generating.lean",
+    "proved": "Ordinary rational generating series built from finite lists, pointwise combinations, products, natural powers and formal division with a nonzero constant divisor term",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Exponential generating functions",
+      "Algebraic series and composition"
+    ]
+  },
+  "combinatorics-symmetry": {
+    "proof": "Problema/Symmetry.lean",
+    "proved": "Rotation and dihedral orbits of words on finite alphabets, with sums and products of orbit counts",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Arbitrary finite groups of permutations",
+      "Counts by the number of times each color is used"
+    ]
+  },
+  "graph-colorings": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function",
+    "claim": "Any integer cost and Boolean claim on that function",
+    "missing": []
+  },
+  "graph-paths": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Any finite grid schema with graph tests on fixed or variable relations, Boolean combinations and side conditions",
+    "claim": "Any integer cost on assignments and any graph test as a claim",
+    "missing": []
+  },
+  "graph-flows": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Finite grid schemas with directed integer flows, cuts, matchings in any finite graph, Boolean combinations and side conditions",
+    "claim": "Any integer objective and any network test on the assignment",
+    "missing": []
+  },
+  "ode": {
+    "proof": "Problema/ODE.lean",
+    "proved": "Polynomial solutions of $y^{(n)}=P(t)$ over the rationals with derivative values or paired endpoint conditions, including definite integrals",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Equations with the unknown on the right-hand side, including systems and nonlinear equations",
+      "Solutions that are not polynomials"
+    ],
+    "limit": "No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)"
+  },
+  "pde": {
+    "proof": "Problema/PDE.lean",
+    "proved": "Polynomial solutions of $u_t+v(t)u_x=q(t)$ with a polynomial trace at a rational time, including both first partials",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Second and higher order, such as the heat and wave equations",
+      "Nonlinear equations and systems",
+      "Several space variables",
+      "Boundary data on a domain"
+    ],
+    "limit": "No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)"
+  },
+  "groups": {
+    "proof": "Problema/Group.lean",
+    "proved": "Finite multiplication tables, generated subgroups and homomorphisms with their kernels and images",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite groups, such as finitely generated abelian groups",
+      "Permutation and matrix groups given by generators"
+    ],
+    "limit": "No procedure decides equality of words in arbitrary finitely presented groups (Novikov and Boone)"
+  },
+  "rings": {
+    "proof": "Problema/Ring.lean",
+    "proved": "Finite associative unital rings with two-sided ideals, quotient classes, order, units and univariate equations",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite rings, such as the integers and polynomial rings with their ideals"
+    ],
+    "limit": "No procedure decides equality of words in arbitrary finitely presented rings (Markov and Post)"
+  },
+  "fields": {
+    "proof": "Problema/Field.lean",
+    "proved": "Finite field tables, nested arithmetic, subfields, embeddings and evaluation across field extensions",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite fields, such as number fields and their extensions"
+    ]
+  },
+  "analysis-continuity": {
+    "proof": "Problema/Continuous.lean",
+    "proved": "Polynomial quotient branches at rational junctions and pointwise or uniform convergence of $Q(x)+P(x)x^k$ on closed rational intervals",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Functions beyond quotients of polynomials",
+      "Other sequences and series of functions"
+    ],
+    "limit": "No procedure decides continuity of arbitrary elementary expressions (Richardson)"
+  },
+  "analysis-compactness": {
+    "proof": "Problema/Compact.lean",
+    "proved": "Finite unions of rational tails $a+b/k$ for positive integers $k$, including isolated points, open ball covers and first uncovered terms",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Closed and bounded sets on the line and in space",
+      "Metrics other than the distance on the line"
+    ]
+  },
+  "analysis-measure": {
+    "proof": "Problema/Measure.lean",
+    "proved": "Finite generated sigma algebras with nonnegative rational point weights, inner and outer measures and signed integrals of measurable functions",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Lebesgue measure and integrals on the line",
+      "Countable spaces"
+    ]
+  },
+  "topology-spaces": {
+    "proof": "Problema/Topology.lean",
+    "proved": "Arbitrary finite topologies generated by subbases, point neighborhoods, interiors, closures, bases and continuous maps",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite spaces, such as the line, products and quotients"
+    ]
+  },
+  "topology-connectedness": {
+    "proof": "Problema/Connected.lean",
+    "proved": "Connected components of subspaces of arbitrary finite topologies, clopen counts and connectedness",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite spaces, such as regions of the line and plane"
+    ]
+  },
+  "topology-equivalence": {
+    "proof": "Problema/Homeomorphism.lean",
+    "proved": "Homeomorphisms of finite spaces via comparison of specialization orders, possible images and separation and neighborhood invariants",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite spaces, such as triangulated surfaces and their homology"
+    ],
+    "limit": "No procedure decides homeomorphism of triangulated spaces of dimension four and above (Markov)"
+  },
+  "logic-entailment": {
+    "proof": "Problema/Standard.lean",
+    "proved": "Every finite number of bits and Boolean predicate on them",
+    "claim": "Additive integer weights and any Boolean claim",
+    "missing": []
+  },
+  "logic-quantifiers": {
+    "proof": "Problema/Quantified.lean",
+    "proved": "Finite relational structures with partially specified tables, equality, nested quantifiers, model counting, witnesses and consequence",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Theories with infinite models, such as dense orders and Presburger arithmetic"
+    ],
+    "limit": "No procedure decides validity in every structure (Church and Turing)"
+  },
+  "logic-induction": {
+    "proof": "Problema/Induction.lean",
+    "proved": "Finite guarded rules, least inductive closures, invariants, fixed points and derivation traces",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Infinite inductive types, such as numbers, lists and trees"
+    ],
+    "limit": "No procedure decides every statement about the natural numbers (Church and Gödel)"
+  },
+  "logic-conjectures": {
+    "proof": "Problema/Conjecture.lean",
+    "proved": "Finite guarded Horn theories with minimal sufficient premise sets, least proof depths and countermodels",
+    "claim": "Rational order on distinct defined results and an optional upper bound",
+    "missing": [
+      "Clauses with variables and functions",
+      "Negation and equality"
+    ],
+    "limit": "No procedure decides provability in an arbitrary theory (Church and Turing)"
+  }
+}

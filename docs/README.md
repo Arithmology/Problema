@@ -15,7 +15,7 @@ Everything about Problema beyond the [README](../README.md), one page per purpos
 
 ## Results
 
-- [Coverage](coverage.md): which of the 66 families are proved for every input, generated from the fixed workload.
+- [Coverage](coverage.md): how much of each of the 66 families is proved for every input, and what is missing.
 - [Coverage standard](../standard/README.md): how the workload is defined and extended.
 
 ## Project

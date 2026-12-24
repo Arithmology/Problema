@@ -399,10 +399,82 @@ fn published_table_matches_workload_and_results() -> Result<()> {
     }
     assert_eq!(names.len(), 132);
     assert_eq!(obj(&proofs["axioms"])?.len(), names.len());
-    let table = report::render(&catalog, array(&data)?, &snapshot)?;
+    let scopes = read("standard/scopes.json")?;
+    let table = report::render(&catalog, &scopes, array(&data)?, &snapshot)?;
     assert_eq!(
         table,
         fs::read_to_string(replay::root().join("docs/coverage.md"))?
+    );
+    Ok(())
+}
+
+// A level says how strong the evidence is. The scopes say how much of each
+// target it covers, so a broad name can never stand for a narrower proof.
+#[test]
+fn every_family_states_its_proof_and_its_gaps() -> Result<()> {
+    let catalog = read("standard/catalog.json")?;
+    let scopes = read("standard/scopes.json")?;
+    let snapshot = published_results()?;
+    let mut families = vec![];
+    for group in obj(&catalog["domains"])?.values() {
+        families.extend(obj(group)?.keys().map(String::as_str));
+    }
+    fields(&scopes, &families)?;
+    let mut whole = vec![];
+    for family in families {
+        let scope = &scopes[family];
+        let mut expected = vec!["proof", "proved", "claim", "missing"];
+        if has(scope, "limit") {
+            expected.push("limit");
+        }
+        fields(scope, &expected)?;
+        for key in &expected {
+            let values = match *key {
+                "missing" => array(&scope[key])?.to_vec(),
+                _ => vec![scope[key].clone()],
+            };
+            for v in &values {
+                assert!(!string(v)?.trim().is_empty(), "{family}: empty {key}");
+            }
+        }
+        // The linked file must contain the theorem that the register replays.
+        let theorem = string(&snapshot["proofs"]["targets"][family][0])?;
+        let module = theorem
+            .split('.')
+            .nth(1)
+            .context("theorem without a module")?;
+        let source = fs::read_to_string(replay::root().join(string(&scope["proof"])?))?;
+        assert!(
+            source
+                .lines()
+                .any(|line| line == format!("namespace {module}")
+                    || line == format!("namespace Problema.Standard.{module}")),
+            "{family}: {module} is not proved in the linked file"
+        );
+        if array(&scope["missing"])?.is_empty() {
+            whole.push(family);
+        }
+    }
+    // Moving a family into this list claims its entire target. Do it only with
+    // the theorem that closes its last gap.
+    assert_eq!(
+        whole,
+        [
+            "integer-bands",
+            "integer-unions",
+            "integer-squares",
+            "integer-quadratics",
+            "integer-powers",
+            "finite-products",
+            "finite-sets",
+            "finite-permutations",
+            "integer-lines",
+            "rational-values",
+            "graph-colorings",
+            "graph-paths",
+            "graph-flows",
+            "logic-entailment",
+        ]
     );
     Ok(())
 }

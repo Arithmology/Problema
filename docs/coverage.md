@@ -1,87 +1,183 @@
 # Mathematical coverage · Edition 21
 
-**66 of 66 target families meet the measured standard.** 66 have been assessed across the roadmap of 22 areas. 0 remain unassessed.
+**Of 66 target families, 14 are proved for the whole target, 52 for a part of it and 0 not at all.** [Targets and proofs](#targets-and-proofs) names each part and what is missing.
 
-**66 complete · 66 composable.** Lean and Nanoda check all eight question types for every input of the [declared family scopes](../standard/README.md#typed-proofs) and every finite sequence of [reversible designs](../Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+Lean and Nanoda check all eight question types for every input inside those parts. For 66 families the proofs also cover every finite sequence of [reversible designs](../Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
 **Operational results** · 4069/4069 checks matched expectations, including 858 certified refutations. Each check is one question at one parameter value.
 
 **Certified reformulations** · 17/4069 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](../examples/reformulation/README.md).
 
-These counts describe the [project roadmap](../standard/catalog.json) and the [fixed workload](../standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](../standard/README.md) and [machine-readable results](../standard/results.json).
+These two counts describe the [fixed workload](../standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](../standard/README.md) and [machine-readable results](../standard/results.json).
 
-## Assessed families
+## Targets and proofs
 
-Each stage shows successes over all planned checks, including probes beyond the qualification suite. A proposal can be an answer or a refutation. Only results replayed by Lean and Nanoda count as certified.
+**Proved** is the input to the completeness theorem in the linked file. **Missing** lists the pieces of the target outside that theorem. A target counts as whole only when nothing is missing. *Italics* mark questions no procedure can settle, or for which none is known. They never count as proved.
 
-| Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| integer-bands | 5 · Composable | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
-| integer-unions | 5 · Composable | 5/5 | 79/79 | 79/79 | 79/79 | 79/79 | 1/1 | 15/15 |
-| integer-squares | 5 · Composable | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
-| integer-quadratics | 5 · Composable | 3/3 | 88/88 | 88/88 | 88/88 | 88/88 | 1/1 | 3/3 |
-| integer-powers | 5 · Composable | 1/1 | 101/101 | 101/101 | 101/101 | 101/101 | 1/1 | 12/12 |
-| finite-products | 5 · Composable | 4/4 | 30/30 | 30/30 | 30/30 | 30/30 | 1/1 | 2/2 |
-| finite-sets | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
-| finite-permutations | 5 · Composable | 10/10 | 61/61 | 61/61 | 61/61 | 61/61 | 2/2 | 9/9 |
-| integer-lines | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
-| integer-regions | 5 · Composable | 7/7 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
-| integer-quantifiers | 5 · Composable | 6/6 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 16/16 |
-| integer-divisibility | 5 · Composable | 5/5 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 12/12 |
-| integer-nonlinear-systems | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 15/15 |
-| rational-values | 5 · Composable | 5/5 | 77/77 | 77/77 | 77/77 | 77/77 | 1/1 | 18/18 |
-| rational-ratios | 5 · Composable | 6/6 | 91/91 | 91/91 | 91/91 | 91/91 | 1/1 | 23/23 |
-| rational-equations | 5 · Composable | 6/6 | 67/67 | 67/67 | 67/67 | 67/67 | 1/1 | 21/21 |
-| real-algebraic | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
-| real-inequalities | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 16/16 |
-| real-absolute | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
-| polynomial-identities | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
-| polynomial-factors | 5 · Composable | 6/6 | 54/54 | 54/54 | 54/54 | 54/54 | 1/1 | 14/14 |
-| polynomial-roots | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
-| polynomial-systems | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 15/15 |
-| linear-spaces | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
-| linear-systems | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 9/9 |
-| linear-matrices | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 10/10 |
-| linear-spectra | 5 · Composable | 6/6 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 8/8 |
-| geometry-plane | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
-| geometry-coordinate | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 16/16 |
-| geometry-solid | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
-| trigonometry-triangles | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
-| trigonometry-identities | 5 · Composable | 6/6 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 16/16 |
-| trigonometry-equations | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
-| calculus-limits | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
-| calculus-derivatives | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
-| calculus-integrals | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 16/16 |
-| sequence-recurrences | 5 · Composable | 5/5 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 10/10 |
-| sequence-sums | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 16/16 |
-| sequence-convergence | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 16/16 |
-| probability-events | 5 · Composable | 6/6 | 78/78 | 78/78 | 78/78 | 78/78 | 1/1 | 26/26 |
-| probability-distributions | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
-| probability-moments | 5 · Composable | 6/6 | 85/85 | 85/85 | 85/85 | 85/85 | 1/1 | 20/20 |
-| statistics-estimation | 5 · Composable | 6/6 | 69/69 | 69/69 | 69/69 | 69/69 | 1/1 | 22/22 |
-| statistics-inference | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 20/20 |
-| statistics-regression | 5 · Composable | 7/7 | 90/90 | 90/90 | 90/90 | 90/90 | 1/1 | 22/22 |
-| combinatorics-counting | 5 · Composable | 6/6 | 66/66 | 66/66 | 66/66 | 66/66 | 1/1 | 18/18 |
-| combinatorics-generating | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
-| combinatorics-symmetry | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 16/16 |
-| graph-colorings | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
-| graph-paths | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
-| graph-flows | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
-| ode | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 10/10 |
-| pde | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
-| groups | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
-| rings | 5 · Composable | 6/6 | 60/60 | 60/60 | 60/60 | 60/60 | 1/1 | 21/21 |
-| fields | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 17/17 |
-| analysis-continuity | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
-| analysis-compactness | 5 · Composable | 6/6 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 16/16 |
-| analysis-measure | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 20/20 |
-| topology-spaces | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 14/14 |
-| topology-connectedness | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 14/14 |
-| topology-equivalence | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
-| logic-entailment | 5 · Composable | 5/5 | 36/36 | 36/36 | 36/36 | 36/36 | 3/3 | 5/5 |
-| logic-quantifiers | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 16/16 |
-| logic-induction | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 24/24 |
-| logic-conjectures | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 16/16 |
+| Area | Target | Proved | Missing |
+|---|---|---|---|
+| Linear integer arithmetic | Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`) | [Every tree of affine bounds, intersection, translation, reflection and the unrestricted line](../Problema/Standard.lean) | — |
+|  | Finite unions and exclusions of integer intervals (`integer-unions`) | [Every finite Boolean combination of affine bounds on one integer, with translations and reflections](../Problema/Standard.lean) | — |
+| Nonlinear integer arithmetic | All integer roots of x² = n (`integer-squares`) | [Every integer radicand in $x^2=n$](../Problema/Standard.lean) | — |
+|  | General quadratic equations in one integer (`integer-quadratics`) | [Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients](../Problema/Standard.lean) | — |
+|  | Higher integer powers and exact roots (`integer-powers`) | [Every integer exponent and target in $x^m=n$, with $x^0=1$ and exact reciprocals](../Problema/Standard.lean) | — |
+| Finite discrete mathematics | Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`) | [Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint](../Problema/Standard.lean) | — |
+|  | Sets, subsets and set operations as first-class values (`finite-sets`) | [Every finite list of sets and binary relations with arbitrary finite dimensions](../Problema/Standard.lean) | — |
+|  | Permutations and arrangements with repeated elements (`finite-permutations`) | [Any finite position and symbol universes, integer multiplicities and a Boolean condition on the arrangement](../Problema/Standard.lean) | — |
+| Multivariable linear integer arithmetic | Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`) | [Every finite affine system with at most one free integer after equalities, including canonical remainder equalities](../Problema/Standard.lean) | — |
+|  | Coupled inequalities with two or more free integers (`integer-regions`) | [Integer boxes with lower and upper bounds on the sum, exact population, lexicographic ranks and inverse ranks, and extrema of subset sums](../Problema/IntegerRegion.lean) | Inequalities with arbitrary integer coefficients<br>Regions without finite bounds |
+|  | Quantified linear formulas and projections (`integer-quantifiers`) | [Nested quantification over integer difference constraints with affine dependence on a projected integer coordinate](../Problema/IntProjection.lean) | Sums of several variables, arbitrary integer coefficients and divisibility, which complete Presburger arithmetic<br>Projections onto several coordinates |
+| General integer arithmetic | Divisor sets, common divisors and common multiples (`integer-divisibility`) | [Signed divisibility expressions, gcd, lcm, exact division and simultaneous divisor and multiple sets in finite windows](../Problema/Divisors.lean) | Common multiples without a finite window |
+|  | Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) | [Conics in two integer coordinates restricted by a linear or monic quadratic equation on one integral linear form, with membership, infinitude and finite projections](../Problema/Nonlinear.lean) | Quadratic equations in two integers without the extra restriction, such as Pell's equation<br>Higher degrees and more unknowns inside finite boxes<br>*No procedure decides whether an arbitrary polynomial system has an integer solution (Matiyasevich)* |
+| Rational arithmetic | Exact fraction arithmetic, normalization and ordering (`rational-values`) | [Every finite list of exact rational expressions with arithmetic, order tests, guards, extrema and partial division](../Problema/Standard.lean) | — |
+|  | Ratios, proportions and rates (`rational-ratios`) | [Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates](../Problema/Standard.lean) | Several unknowns in one proportion |
+|  | Rational equations with denominator restrictions (`rational-equations`) | [Rational or integer solutions of equalities between two polynomial quotients, retaining every pole exclusion and detecting infinite solution sets](../Problema/Equation.lean) | Several unknowns, such as $1/x+1/y=1/2$ |
+| Real arithmetic | Exact radicals, algebraic numbers and comparisons (`real-algebraic`) | [Arithmetic and exact comparisons in one quadratic extension with a nonnegative rational radicand, including square radicands in the formal algebra](../Problema/Radical.lean) | Several radicals at once, nested radicals and higher roots<br>Real roots of arbitrary rational polynomials |
+|  | Real polynomial and rational inequalities (`real-inequalities`) | [Boolean combinations of signs of factored univariate rational functions over ordered fields, with open and closed endpoints, poles and extrema](../Problema/SignChart.lean) | Polynomials that are not supplied as rational linear factors<br>Several variables |
+|  | Piecewise and absolute-value equations (`real-absolute`) | [Continuous piecewise affine functions with rational knots and coefficients, absolute values, isolated roots and flat intervals](../Problema/Piecewise.lean) | Jumps between pieces<br>Pieces of higher degree |
+| Polynomial algebra | Expansion and identities over specified coefficient domains (`polynomial-identities`) | [Rational multivariate polynomial expressions in any finite dimension, exact identities, coefficients and values](../Problema/Polynomial.lean) | Coefficients outside the rationals, such as finite fields and integers modulo $n$ |
+|  | Division, factorization and multiplicities (`polynomial-factors`) | [Univariate rational polynomials, Euclidean division, divisibility, linear factor multiplicities and verification of supplied factorizations](../Problema/Factors.lean) | Complete factorization into irreducible factors<br>Multiplicities of factors of higher degree<br>Several variables |
+|  | Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`) | [All rational or integer roots of nonzero univariate rational polynomials and detection of the identically zero case](../Problema/PolynomialRoot.lean) | Irrational real roots<br>Complex roots |
+|  | Multivariate and parameterized polynomial systems (`polynomial-systems`) | [Rational solutions of monic triangular systems with coefficients polynomial in earlier coordinates, extra polynomial equalities and polynomial projections](../Problema/PolySystem.lean) | Systems that are not supplied in triangular form<br>Real and complex solutions<br>Solutions as functions of a parameter<br>*No procedure is known that decides whether an arbitrary system has a rational solution* |
+| Linear algebra | Spans, independence, bases and dimensions (`linear-spaces`) | [Spans of finite lists of rational vectors, independence, dimension, orthogonal bases, projections and squared distances](../Problema/Subspace.lean) | Fields other than the rationals |
+|  | Linear systems over fields, rank and null spaces (`linear-systems`) | [Arbitrary rectangular rational systems, consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries](../Problema/LinearSystem.lean) | Fields other than the rationals |
+|  | Matrix operations, determinants and inverses (`linear-matrices`) | [Rectangular rational matrices with compatible shapes, natural powers and transposes, with determinants and two-sided inverses for orders through three](../Problema/Matrix.lean) | Determinants and inverses of order four and above |
+|  | Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) | [Rational eigenvalues, eigenvectors, diagonalizations and spectral projections of rational 2 × 2 matrices](../Problema/Spectrum.lean) | Matrices larger than 2 × 2<br>Irrational and complex eigenvalues |
+| Geometry | Euclidean plane constructions, congruence and similarity (`geometry-plane`) | [Ordered triples in the rational plane, congruence and similarity, reflection, oriented copies and unique circumcenters](../Problema/Plane.lean) | Ruler and compass constructions with irrational coordinates |
+|  | Coordinate loci, distances and intersections (`geometry-coordinate`) | [Rational plane points and affine loci, unique intersections, perpendicular projections, incidence and squared distances](../Problema/Coordinate.lean) | Intersections with circles and other conics<br>Irrational distances |
+|  | Volumes, surfaces and spatial intersections (`geometry-solid`) | [Unions, intersections and differences of half-open rational boxes in three dimensions, with exact volume and surface area](../Problema/Solid.lean) | Solids with oblique faces, such as tetrahedra<br>Spheres, cylinders and cones |
+| Trigonometry | Triangle lengths and angles (`trigonometry-triangles`) | [Ordered rational plane triangles with exact rational lengths, ratios, angles represented by sine and cosine, areas and radii where defined](../Problema/Triangle.lean) | Irrational lengths<br>Triangles given by sides and angles instead of coordinates |
+|  | Trigonometric identities on declared domains (`trigonometry-identities`) | [Polynomial expressions in sines and cosines of signed integer combinations of independent rational unit-circle points, identities and constant offsets](../Problema/TrigIdentity.lean) | Quotients such as the tangent, with their excluded angles |
+|  | Periodic equations and restricted intervals (`trigonometry-equations`) | [Simultaneous sine and cosine equations on bounded intervals of rational turns, with affine phases and unequal absolute rates in the first equation](../Problema/Rotation.lean) | Sums of different waves, such as $\sin x+\cos x=1$<br>Solutions that are not rational turns |
+| Calculus | Limits and one-sided behavior (`calculus-limits`) | [Finite left, right and two-sided limits of rational polynomial quotients at rational points, with separate left and right branches](../Problema/FunctionLimit.lean) | Infinite limits and limits at infinity<br>Roots, exponentials, logarithms and trigonometric functions<br>*No procedure decides limits of arbitrary elementary expressions (Richardson)* |
+|  | Differentiation and extrema (`calculus-derivatives`) | [Iterated derivatives of univariate rational polynomials at rational points, rational stationary points and strict local extrema](../Problema/Derivative.lean) | Quotients, roots, exponentials, logarithms and trigonometric functions<br>Irrational stationary points and extrema on closed intervals<br>Several variables<br>*No procedure decides extrema of arbitrary elementary expressions (Richardson)* |
+|  | Antiderivatives and definite integrals (`calculus-integrals`) | [Oriented tagged Riemann integrals and anchored antiderivatives of polynomials over rational intervals with rational partitions](../Problema/Integral.lean) | Rational functions and elementary functions<br>Improper integrals<br>*No procedure decides which arbitrary elementary expressions have elementary integrals (Richardson)* |
+| Sequences and series | Recurrences and closed forms (`sequence-recurrences`) | [Any finite system of simultaneous rational affine updates, observed through affine forms at natural indices](../Problema/Recurrence.lean) | Coefficients that depend on the index<br>Nonlinear recurrences<br>Closed forms as answers<br>*No procedure decides whether an arbitrary computable recurrence ever reaches a given value (Turing)* |
+|  | Finite summation identities (`sequence-sums`) | [Finite sums of geometrically weighted polynomials along affine grids, sums and differences of series, and forward differences of total rational sequences](../Problema/Summation.lean) | Binomial, factorial and other hypergeometric terms<br>Closed forms as answers |
+|  | Infinite sums and convergence (`sequence-convergence`) | [Rational limits and sums of signed geometric modes with a certified vanishing tail or a telescoping difference](../Problema/Convergence.lean) | Power laws, alternating series and power series<br>Irrational sums<br>*No procedure decides convergence of an arbitrary computable series (Turing)* |
+| Probability | Event spaces, conditioning and independence (`probability-events`) | [Every finite list of optional rational weights and queries for probabilities and pairwise independence of events, optionally conditioned on another event](../Problema/Standard.lean) | Infinite probability spaces<br>Mutual independence of more than two events |
+|  | Discrete and continuous distributions (`probability-distributions`) | [Finite mixtures of atoms and bounded uniform laws, cumulative cuts, interval probabilities and lower quantiles at rational levels](../Problema/Distribution.lean) | Infinitely many values, such as the geometric and Poisson distributions<br>Densities that vary within a piece, such as the exponential and normal |
+|  | Expectation, variance and covariance (`probability-moments`) | [All finite lists of optional rational weights and queries for expectation, population variance and covariance on aligned columns](../Problema/Standard.lean) | Distributions with infinitely many values |
+| Statistics | Estimators and sampling distributions (`statistics-estimation`) | [Finite weighted rational samples, arbitrary total maps, independent combinations and repeated draws, with support, probabilities, moments, bias and losses](../Problema/Standard.lean) | Samples from infinite or continuous distributions |
+|  | Hypothesis tests and intervals with explicit assumptions (`statistics-inference`) | [Finite weighted models with rational labels and a fixed score and level, including exact tests, power, inverted confidence sets and interval bounds](../Problema/Inference.lean) | Tests and intervals for continuous models, such as the normal and Student's $t$ |
+|  | Regression and residuals (`statistics-regression`) | [All finite weighted rational data for one affine predictor, including singular fits, predictions, residuals, losses and $R^2$](../Problema/Standard.lean) | More than one predictor |
+| Advanced combinatorics | Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`) | [Words and injections on a finite alphabet hitting exactly a requested number of possibly overlapping groups](../Problema/CountingSieve.lean) | Identities for every size at once, such as binomial sums<br>Partitions, surjections and other structures |
+|  | Generating functions and coefficient extraction (`combinatorics-generating`) | [Ordinary rational generating series built from finite lists, pointwise combinations, products, natural powers and formal division with a nonzero constant divisor term](../Problema/Generating.lean) | Exponential generating functions<br>Algebraic series and composition |
+|  | Counting up to symmetry (`combinatorics-symmetry`) | [Rotation and dihedral orbits of words on finite alphabets, with sums and products of orbit counts](../Problema/Symmetry.lean) | Arbitrary finite groups of permutations<br>Counts by the number of times each color is used |
+| Graph theory | Coloring arbitrary finite graphs (`graph-colorings`) | [Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function](../Problema/Standard.lean) | — |
+|  | Paths, connectivity and trees (`graph-paths`) | [Any finite grid schema with graph tests on fixed or variable relations, Boolean combinations and side conditions](../Problema/Standard.lean) | — |
+|  | Flows, cuts and matchings (`graph-flows`) | [Finite grid schemas with directed integer flows, cuts, matchings in any finite graph, Boolean combinations and side conditions](../Problema/Standard.lean) | — |
+| Differential equations | Ordinary differential equations with initial or boundary data (`ode`) | [Polynomial solutions of $y^{(n)}=P(t)$ over the rationals with derivative values or paired endpoint conditions, including definite integrals](../Problema/ODE.lean) | Equations with the unknown on the right-hand side, including systems and nonlinear equations<br>Solutions that are not polynomials<br>*No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)* |
+|  | Partial differential equations with domains and boundary data (`pde`) | [Polynomial solutions of $u_t+v(t)u_x=q(t)$ with a polynomial trace at a rational time, including both first partials](../Problema/PDE.lean) | Second and higher order, such as the heat and wave equations<br>Nonlinear equations and systems<br>Several space variables<br>Boundary data on a domain<br>*No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)* |
+| Abstract algebra | Group operations, subgroups and homomorphisms (`groups`) | [Finite multiplication tables, generated subgroups and homomorphisms with their kernels and images](../Problema/Group.lean) | Infinite groups, such as finitely generated abelian groups<br>Permutation and matrix groups given by generators<br>*No procedure decides equality of words in arbitrary finitely presented groups (Novikov and Boone)* |
+|  | Rings, ideals and quotient structures (`rings`) | [Finite associative unital rings with two-sided ideals, quotient classes, order, units and univariate equations](../Problema/Ring.lean) | Infinite rings, such as the integers and polynomial rings with their ideals<br>*No procedure decides equality of words in arbitrary finitely presented rings (Markov and Post)* |
+|  | Field operations and extensions (`fields`) | [Finite field tables, nested arithmetic, subfields, embeddings and evaluation across field extensions](../Problema/Field.lean) | Infinite fields, such as number fields and their extensions |
+| Mathematical analysis | Continuity and uniform convergence (`analysis-continuity`) | [Polynomial quotient branches at rational junctions and pointwise or uniform convergence of $Q(x)+P(x)x^k$ on closed rational intervals](../Problema/Continuous.lean) | Functions beyond quotients of polynomials<br>Other sequences and series of functions<br>*No procedure decides continuity of arbitrary elementary expressions (Richardson)* |
+|  | Compactness in metric spaces (`analysis-compactness`) | [Finite unions of rational tails $a+b/k$ for positive integers $k$, including isolated points, open ball covers and first uncovered terms](../Problema/Compact.lean) | Closed and bounded sets on the line and in space<br>Metrics other than the distance on the line |
+|  | Measurability and integration (`analysis-measure`) | [Finite generated sigma algebras with nonnegative rational point weights, inner and outer measures and signed integrals of measurable functions](../Problema/Measure.lean) | Lebesgue measure and integrals on the line<br>Countable spaces |
+| Topology | Open sets, bases and continuous maps (`topology-spaces`) | [Arbitrary finite topologies generated by subbases, point neighborhoods, interiors, closures, bases and continuous maps](../Problema/Topology.lean) | Infinite spaces, such as the line, products and quotients |
+|  | Components and connectedness (`topology-connectedness`) | [Connected components of subspaces of arbitrary finite topologies, clopen counts and connectedness](../Problema/Connected.lean) | Infinite spaces, such as regions of the line and plane |
+|  | Homeomorphisms and topological invariants (`topology-equivalence`) | [Homeomorphisms of finite spaces via comparison of specialization orders, possible images and separation and neighborhood invariants](../Problema/Homeomorphism.lean) | Infinite spaces, such as triangulated surfaces and their homology<br>*No procedure decides homeomorphism of triangulated spaces of dimension four and above (Markov)* |
+| Mathematical logic | Propositional validity, equivalence and countermodels (`logic-entailment`) | [Every finite number of bits and Boolean predicate on them](../Problema/Standard.lean) | — |
+|  | First-order reasoning with explicit theories (`logic-quantifiers`) | [Finite relational structures with partially specified tables, equality, nested quantifiers, model counting, witnesses and consequence](../Problema/Quantified.lean) | Theories with infinite models, such as dense orders and Presburger arithmetic<br>*No procedure decides validity in every structure (Church and Turing)* |
+|  | Inductive definitions and induction proofs (`logic-induction`) | [Finite guarded rules, least inductive closures, invariants, fixed points and derivation traces](../Problema/Induction.lean) | Infinite inductive types, such as numbers, lists and trees<br>*No procedure decides every statement about the natural numbers (Church and Gödel)* |
+|  | Theorem generation and proof search in declared theories (`logic-conjectures`) | [Finite guarded Horn theories with minimal sufficient premise sets, least proof depths and countermodels](../Problema/Conjecture.lean) | Clauses with variables and functions<br>Negation and equality<br>*No procedure decides provability in an arbitrary theory (Church and Turing)* |
+
+### Objectives and claims
+
+Every proof also fixes what `min` and `max` optimize and which universal claims `prove` can settle.
+
+| Objective and universal claim | Families |
+|---|---|
+| Additive integer weights and any Boolean claim | logic-entailment |
+| Any affine cost and conjunction of affine comparisons | integer-lines |
+| Any integer cost and Boolean claim on that function | graph-colorings |
+| Any integer cost and Boolean claim on the position-to-symbol function | finite-permutations |
+| Any integer cost and Boolean test | finite-products |
+| Any integer cost and Boolean test on the assignment | finite-sets |
+| Any integer cost on assignments and any graph test as a claim | graph-paths |
+| Any integer objective and any network test on the assignment | graph-flows |
+| Identity and an integer upper bound | integer-bands, integer-unions, integer-squares, integer-quadratics, integer-powers |
+| Order of the rational values and an upper bound given by another expression | rational-values |
+| Rational order and an exact or undefined upper bound | rational-ratios |
+| Rational order on defined moments and an exact or undefined upper bound | probability-moments |
+| Rational order on defined probabilities and indicators, with an exact or undefined upper bound | probability-events |
+| Rational order on distinct defined results and an optional upper bound | integer-regions, integer-quantifiers, integer-divisibility, integer-nonlinear-systems, rational-equations, real-algebraic, real-inequalities, real-absolute, polynomial-identities, polynomial-factors, polynomial-roots, polynomial-systems, linear-spaces, linear-systems, linear-matrices, linear-spectra, geometry-plane, geometry-coordinate, geometry-solid, trigonometry-triangles, trigonometry-identities, trigonometry-equations, calculus-limits, calculus-derivatives, calculus-integrals, sequence-recurrences, sequence-sums, sequence-convergence, probability-distributions, statistics-inference, combinatorics-counting, combinatorics-generating, combinatorics-symmetry, ode, pde, groups, rings, fields, analysis-continuity, analysis-compactness, analysis-measure, topology-spaces, topology-connectedness, topology-equivalence, logic-quantifiers, logic-induction, logic-conjectures |
+| Rational order on distinct defined results, with an exact or undefined upper bound | statistics-estimation |
+| Rational order on distinct results identified by all minimizers, with an exact or undefined upper bound | statistics-regression |
+
+## Evidence
+
+[Levels](../standard/README.md#cumulative-levels) grade the evidence for the proved part. They don't say how much of the target it covers. Each stage shows successes over all planned checks, including probes beyond the qualification suite. A proposal can be an answer or a refutation. Only results replayed by Lean and Nanoda count as certified.
+
+| Family | Reach | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| integer-bands | whole | 5 · Composable | 3/3 | 50/50 | 50/50 | 50/50 | 50/50 | 1/1 | 1/1 |
+| integer-unions | whole | 5 · Composable | 5/5 | 79/79 | 79/79 | 79/79 | 79/79 | 1/1 | 15/15 |
+| integer-squares | whole | 5 · Composable | 1/1 | 28/28 | 28/28 | 28/28 | 28/28 | 1/1 | — |
+| integer-quadratics | whole | 5 · Composable | 3/3 | 88/88 | 88/88 | 88/88 | 88/88 | 1/1 | 3/3 |
+| integer-powers | whole | 5 · Composable | 1/1 | 101/101 | 101/101 | 101/101 | 101/101 | 1/1 | 12/12 |
+| finite-products | whole | 5 · Composable | 4/4 | 30/30 | 30/30 | 30/30 | 30/30 | 1/1 | 2/2 |
+| finite-sets | whole | 5 · Composable | 6/6 | 41/41 | 41/41 | 41/41 | 41/41 | 2/2 | 9/9 |
+| finite-permutations | whole | 5 · Composable | 10/10 | 61/61 | 61/61 | 61/61 | 61/61 | 2/2 | 9/9 |
+| integer-lines | whole | 5 · Composable | 4/4 | 44/44 | 44/44 | 44/44 | 44/44 | 2/2 | 3/3 |
+| integer-regions | part | 5 · Composable | 7/7 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
+| integer-quantifiers | part | 5 · Composable | 6/6 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 16/16 |
+| integer-divisibility | part | 5 · Composable | 5/5 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 12/12 |
+| integer-nonlinear-systems | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 15/15 |
+| rational-values | whole | 5 · Composable | 5/5 | 77/77 | 77/77 | 77/77 | 77/77 | 1/1 | 18/18 |
+| rational-ratios | part | 5 · Composable | 6/6 | 91/91 | 91/91 | 91/91 | 91/91 | 1/1 | 23/23 |
+| rational-equations | part | 5 · Composable | 6/6 | 67/67 | 67/67 | 67/67 | 67/67 | 1/1 | 21/21 |
+| real-algebraic | part | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
+| real-inequalities | part | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 16/16 |
+| real-absolute | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
+| polynomial-identities | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
+| polynomial-factors | part | 5 · Composable | 6/6 | 54/54 | 54/54 | 54/54 | 54/54 | 1/1 | 14/14 |
+| polynomial-roots | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
+| polynomial-systems | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 15/15 |
+| linear-spaces | part | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
+| linear-systems | part | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 9/9 |
+| linear-matrices | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 10/10 |
+| linear-spectra | part | 5 · Composable | 6/6 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 8/8 |
+| geometry-plane | part | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
+| geometry-coordinate | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 16/16 |
+| geometry-solid | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
+| trigonometry-triangles | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
+| trigonometry-identities | part | 5 · Composable | 6/6 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 16/16 |
+| trigonometry-equations | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
+| calculus-limits | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
+| calculus-derivatives | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
+| calculus-integrals | part | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 16/16 |
+| sequence-recurrences | part | 5 · Composable | 5/5 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 10/10 |
+| sequence-sums | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 16/16 |
+| sequence-convergence | part | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 16/16 |
+| probability-events | part | 5 · Composable | 6/6 | 78/78 | 78/78 | 78/78 | 78/78 | 1/1 | 26/26 |
+| probability-distributions | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
+| probability-moments | part | 5 · Composable | 6/6 | 85/85 | 85/85 | 85/85 | 85/85 | 1/1 | 20/20 |
+| statistics-estimation | part | 5 · Composable | 6/6 | 69/69 | 69/69 | 69/69 | 69/69 | 1/1 | 22/22 |
+| statistics-inference | part | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 20/20 |
+| statistics-regression | part | 5 · Composable | 7/7 | 90/90 | 90/90 | 90/90 | 90/90 | 1/1 | 22/22 |
+| combinatorics-counting | part | 5 · Composable | 6/6 | 66/66 | 66/66 | 66/66 | 66/66 | 1/1 | 18/18 |
+| combinatorics-generating | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
+| combinatorics-symmetry | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 16/16 |
+| graph-colorings | whole | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
+| graph-paths | whole | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
+| graph-flows | whole | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
+| ode | part | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 10/10 |
+| pde | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
+| groups | part | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
+| rings | part | 5 · Composable | 6/6 | 60/60 | 60/60 | 60/60 | 60/60 | 1/1 | 21/21 |
+| fields | part | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 17/17 |
+| analysis-continuity | part | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
+| analysis-compactness | part | 5 · Composable | 6/6 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 16/16 |
+| analysis-measure | part | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 20/20 |
+| topology-spaces | part | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 14/14 |
+| topology-connectedness | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 14/14 |
+| topology-equivalence | part | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
+| logic-entailment | whole | 5 · Composable | 5/5 | 36/36 | 36/36 | 36/36 | 36/36 | 3/3 | 5/5 |
+| logic-quantifiers | part | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 16/16 |
+| logic-induction | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 24/24 |
+| logic-conjectures | part | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 16/16 |
 
 ¹ Distinct input forms generated over those specified. Changing integer values or the question does not add a form.
 
@@ -159,35 +255,6 @@ Levels 4 and 5 require separate [proof replays](../src/standard/grade.rs). The l
 | logic-quantifiers | 5/5 | 6/6 | 11/11 | 11/11 | 5/5 | 7/7 | 3/3 | 9/9 |
 | logic-induction | 5/5 | 9/9 | 13/13 | 13/13 | 6/6 | 6/6 | 3/3 | 8/8 |
 | logic-conjectures | 3/3 | 9/9 | 9/9 | 12/12 | 5/5 | 5/5 | 3/3 | 12/12 |
-
-## Canonical targets
-
-The number beside each family is its cumulative level. **—** means unassessed. **0** means an attempted family has no demonstrated positive result here. Only levels **3–5** count toward the measured column.
-
-| Area | Measured | Target families and levels |
-|---|---:|---|
-| Linear integer arithmetic | 2/2 | **5** Intersections of affine bounds on one integer, including translations and reflections (`integer-bands`)<br>**5** Finite unions and exclusions of integer intervals (`integer-unions`) |
-| Nonlinear integer arithmetic | 3/3 | **5** All integer roots of x² = n (`integer-squares`)<br>**5** General quadratic equations in one integer (`integer-quadratics`)<br>**5** Higher integer powers and exact roots (`integer-powers`) |
-| Finite discrete mathematics | 3/3 | **5** Constraints on products of integer ranges, Booleans and labels, including tables (`finite-products`)<br>**5** Sets, subsets and set operations as first-class values (`finite-sets`)<br>**5** Permutations and arrangements with repeated elements (`finite-permutations`) |
-| Multivariable linear integer arithmetic | 3/3 | **5** Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`)<br>**5** Coupled inequalities with two or more free integers (`integer-regions`)<br>**5** Quantified linear formulas and projections (`integer-quantifiers`) |
-| General integer arithmetic | 2/2 | **5** Divisor sets, common divisors and common multiples (`integer-divisibility`)<br>**5** Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) |
-| Rational arithmetic | 3/3 | **5** Exact fraction arithmetic, normalization and ordering (`rational-values`)<br>**5** Ratios, proportions and rates (`rational-ratios`)<br>**5** Rational equations with denominator restrictions (`rational-equations`) |
-| Real arithmetic | 3/3 | **5** Exact radicals, algebraic numbers and comparisons (`real-algebraic`)<br>**5** Real polynomial and rational inequalities (`real-inequalities`)<br>**5** Piecewise and absolute-value equations (`real-absolute`) |
-| Polynomial algebra | 4/4 | **5** Expansion and identities over specified coefficient domains (`polynomial-identities`)<br>**5** Division, factorization and multiplicities (`polynomial-factors`)<br>**5** Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`)<br>**5** Multivariate and parameterized polynomial systems (`polynomial-systems`) |
-| Linear algebra | 4/4 | **5** Spans, independence, bases and dimensions (`linear-spaces`)<br>**5** Linear systems over fields, rank and null spaces (`linear-systems`)<br>**5** Matrix operations, determinants and inverses (`linear-matrices`)<br>**5** Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) |
-| Geometry | 3/3 | **5** Euclidean plane constructions, congruence and similarity (`geometry-plane`)<br>**5** Coordinate loci, distances and intersections (`geometry-coordinate`)<br>**5** Volumes, surfaces and spatial intersections (`geometry-solid`) |
-| Trigonometry | 3/3 | **5** Triangle lengths and angles (`trigonometry-triangles`)<br>**5** Trigonometric identities on declared domains (`trigonometry-identities`)<br>**5** Periodic equations and restricted intervals (`trigonometry-equations`) |
-| Calculus | 3/3 | **5** Limits and one-sided behavior (`calculus-limits`)<br>**5** Differentiation and extrema (`calculus-derivatives`)<br>**5** Antiderivatives and definite integrals (`calculus-integrals`) |
-| Sequences and series | 3/3 | **5** Recurrences and closed forms (`sequence-recurrences`)<br>**5** Finite summation identities (`sequence-sums`)<br>**5** Infinite sums and convergence (`sequence-convergence`) |
-| Probability | 3/3 | **5** Event spaces, conditioning and independence (`probability-events`)<br>**5** Discrete and continuous distributions (`probability-distributions`)<br>**5** Expectation, variance and covariance (`probability-moments`) |
-| Statistics | 3/3 | **5** Estimators and sampling distributions (`statistics-estimation`)<br>**5** Hypothesis tests and intervals with explicit assumptions (`statistics-inference`)<br>**5** Regression and residuals (`statistics-regression`) |
-| Advanced combinatorics | 3/3 | **5** Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`)<br>**5** Generating functions and coefficient extraction (`combinatorics-generating`)<br>**5** Counting up to symmetry (`combinatorics-symmetry`) |
-| Graph theory | 3/3 | **5** Coloring arbitrary finite graphs (`graph-colorings`)<br>**5** Paths, connectivity and trees (`graph-paths`)<br>**5** Flows, cuts and matchings (`graph-flows`) |
-| Differential equations | 2/2 | **5** Ordinary differential equations with initial or boundary data (`ode`)<br>**5** Partial differential equations with domains and boundary data (`pde`) |
-| Abstract algebra | 3/3 | **5** Group operations, subgroups and homomorphisms (`groups`)<br>**5** Rings, ideals and quotient structures (`rings`)<br>**5** Field operations and extensions (`fields`) |
-| Mathematical analysis | 3/3 | **5** Continuity and uniform convergence (`analysis-continuity`)<br>**5** Compactness in metric spaces (`analysis-compactness`)<br>**5** Measurability and integration (`analysis-measure`) |
-| Topology | 3/3 | **5** Open sets, bases and continuous maps (`topology-spaces`)<br>**5** Components and connectedness (`topology-connectedness`)<br>**5** Homeomorphisms and topological invariants (`topology-equivalence`) |
-| Mathematical logic | 4/4 | **5** Propositional validity, equivalence and countermodels (`logic-entailment`)<br>**5** First-order reasoning with explicit theories (`logic-quantifiers`)<br>**5** Inductive definitions and induction proofs (`logic-induction`)<br>**5** Theorem generation and proof search in declared theories (`logic-conjectures`) |
 
 ## Workload
 
