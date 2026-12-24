@@ -576,4 +576,6 @@ pub fn run(mode: Mode, summary: Option<&Path>) -> Result<()> {
     Ok(())
 }
 #[cfg(test)]
+mod outside;
+#[cfg(test)]
 mod tests;
