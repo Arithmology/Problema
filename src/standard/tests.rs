@@ -704,49 +704,60 @@ fn agreement_accepts_other_witnesses_but_not_other_values() {
     }
 }
 
+/// Start Nietslov and return a function that solves one question and replays
+/// the certificate, or returns nothing if the question stays open.
+pub(super) fn nietslov() -> Result<impl FnMut(&V) -> Result<Option<V>>> {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+    let tool = std::env::var_os("NIETSLOV").context("set NIETSLOV to its executable")?;
+    let mut agent = Command::new(&tool)
+        .args(["agent", "--jsonl"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let mut input = agent.stdin.take().unwrap();
+    let mut lines = BufReader::new(agent.stdout.take().unwrap()).lines();
+    let mut request = move |message: V| -> Result<V> {
+        writeln!(input, "{message}")?;
+        let line = lines.next().context("Nietslov closed its stream")??;
+        let reply: V = serde_json::from_str(&line)?;
+        ensure!(reply["ok"] == true, "Nietslov rejected a request: {reply}");
+        Ok(reply["result"].clone())
+    };
+    Ok(move |p: &V| {
+        let doc = manifest(p)?;
+        request(j!({"operation":"compile_manifest","manifest":doc}))?;
+        let found = request(j!({"operation":"manifest","manifest":doc}))?;
+        if found["status"] == "unknown" {
+            return Ok(None);
+        }
+        let replay = request(j!({"operation":"verify","verifier":"native","manifest":doc,
+            "certificate":found["certificate"]}))?;
+        ensure!(
+            found["status"] == "found"
+                && replay["valid"] == true
+                && replay["binding"] == "against_input"
+                && replay["answer"] == found["answer"],
+            "unverified answer: {replay}"
+        );
+        manifest_answer(p, &replay["answer"]).map(Some)
+    })
+}
+
 /// Nietslov is the consumer the manifests are written for. CI runs this test
 /// against a pinned build. The coverage job certifies the same proposals, so
 /// this one needs no Lean.
 #[test]
 #[ignore = "needs NIETSLOV, the path of a Nietslov executable"]
 fn nietslov_reads_every_question_and_agrees_on_answers() -> Result<()> {
-    use std::io::{BufRead, BufReader, Write};
-    use std::process::{Command, Stdio};
-    let tool = std::env::var_os("NIETSLOV").context("set NIETSLOV to its executable")?;
     let data = workload()?;
     let pending = std::sync::Mutex::new(array(&data)?.iter());
     let compare = || -> Result<(usize, usize)> {
-        let mut agent = Command::new(&tool)
-            .args(["agent", "--jsonl"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()?;
-        let mut input = agent.stdin.take().unwrap();
-        let mut lines = BufReader::new(agent.stdout.take().unwrap()).lines();
-        let mut request = |message: V| -> Result<V> {
-            writeln!(input, "{message}")?;
-            let line = lines.next().context("Nietslov closed its stream")??;
-            let reply: V = serde_json::from_str(&line)?;
-            ensure!(reply["ok"] == true, "Nietslov rejected a request: {reply}");
-            Ok(reply["result"].clone())
-        };
+        let mut solve = nietslov()?;
         let mut check = |p: &V, role: &str, e: &V| -> Result<bool> {
-            let doc = manifest(p)?;
-            request(j!({"operation":"compile_manifest","manifest":doc}))?;
-            let found = request(j!({"operation":"manifest","manifest":doc}))?;
-            if found["status"] == "unknown" {
+            let Some(theirs) = solve(p)? else {
                 return Ok(false);
-            }
-            let replay = request(j!({"operation":"verify","verifier":"native","manifest":doc,
-                "certificate":found["certificate"]}))?;
-            ensure!(
-                found["status"] == "found"
-                    && replay["valid"] == true
-                    && replay["binding"] == "against_input"
-                    && replay["answer"] == found["answer"],
-                "unverified answer: {replay}"
-            );
-            let theirs = manifest_answer(p, &replay["answer"])?;
+            };
             let ours = &generate::propose(p)?["answer"];
             ensure!(
                 theirs.is_null() == array(&e["refute"])?.contains(&j!(role))
