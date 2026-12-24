@@ -103,6 +103,7 @@ end
 private def Scope.expr : Scope → Lean.Expr
   | .integer => mkConst ``Scope.integer
   | .ratio => mkConst ``Scope.ratio
+  | .observe o => mkApp (mkConst ``Scope.observe) o.expr
   | .result => mkConst ``Scope.result
   | .named ds => mkApp (mkConst ``Scope.named) ds.expr
   | .integers ns => mkApp (mkConst ``Scope.integers) ns.expr

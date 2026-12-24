@@ -88,6 +88,7 @@ def scopeOf (fs : Fields) (rule : Data) : Option (Scope × Data × Nat) :=
     | _, _, _ => none
   | none, none, none, none =>
     match rule with
+    | e!["ratios", r, e!["observe", o]] => some (.observe o, r, 0)
     | e!["ratios", r] => some (.ratio, r, 0)
     | _ =>
       if (Wording.openings.lookup (Wording.head rule)).isSome then some (.result, rule, 0)

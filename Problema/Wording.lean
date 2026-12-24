@@ -8,10 +8,12 @@ statement of a question and `Wording.read` the question of a statement.
 
 namespace Problema
 
-/-- What the unknown ranges over: one number, or named coordinates. -/
+/-- What the unknown ranges over: one number, the observed value of rational
+unknowns, or named coordinates. -/
 inductive Scope where
   | integer
   | ratio
+  | observe (quantity : Data)
   | result
   | named (domains : Fields)
   | integers (names : Items)
@@ -200,13 +202,28 @@ def head : Data → Nat
   | .list (.cons (.word f) _) => f
   | _ => 0
 
-def opening (rule : Data) : Nat := ((openings.lookup (head rule)).getD 0)
+/-- A regression on a list of predictors. -/
+def listed : Data → Bool
+  | .list (.cons (.word r) (.cons _ (.cons (.list (.cons (.word p) _)) _))) =>
+    Nat.beq r w!"regression" && Nat.beq p w!"predictors"
+  | _ => false
+
+/-- The opening line of a rule, if it has one: by the first word of the rule,
+except for a regression on a list of predictors. -/
+def line (rule : Data) : Option Nat :=
+  bif listed rule then some design else openings.lookup (head rule)
+
+def opening (rule : Data) : Nat := (line rule).getD 0
 
 /-- Everything before the rule. -/
 def lines : Scope → Data → List Nat
   | .integer, _ => t!"Let $x be any integer.\n"
   | .ratio, _ =>
     t!"Let $x be any rational number. An equation with an undefined quotient is false.\n"
+  | .observe o, _ =>
+    t!"Choose $x as the observed value at any rational assignment of the other variables. \
+      An equation with an undefined quotient is false.\n" ++
+      (t!"Observe $x = " ++ (expr o ++ t!".\n"))
   | .result, rule => Word.bytes (opening rule) ++ [10]
   | .named ds, _ => t!"Choose a named assignment.\n" ++ domains ds
   | .integers ns, _ => t!"Choose an integer assignment.\n" ++ names w!" be any integer.\n" ns
@@ -297,6 +314,12 @@ def readSets : Nat → List Nat → Option (Fields × Items × List Nat)
       let (us, vs, r) ← readSets f (← strip t!".\n" r)
       some (.cons (Word.pack (span letter cs).1) d us, vs, r)
 
+/-- The observed quantity and what follows `Require `. -/
+def readObserved (f : Nat) (cs : List Nat) : Option (Scope × List Nat) := do
+  let (o, r) ← term f (← strip t!"Observe $x = " cs)
+  let r ← strip t!".\n" r
+  some (.observe o, ← strip t!"Require " r)
+
 def readScope (f : Nat) (cs : List Nat) : Option (Scope × List Nat) :=
   match strip t!"Choose a named assignment.\n" cs with
   | some r => (readDomains f r).map fun (ds, r) => (.named ds, r)
@@ -316,6 +339,10 @@ def readScope (f : Nat) (cs : List Nat) : Option (Scope × List Nat) :=
   match strip
     t!"Let $x be any rational number. An equation with an undefined quotient is false.\n" cs with
   | some r => (strip t!"Require " r).map fun r => (.ratio, r)
+  | none =>
+  match strip t!"Choose $x as the observed value at any rational assignment of the other \
+    variables. An equation with an undefined quotient is false.\n" cs with
+  | some r => readObserved f r
   | none => (strip t!"Require " (skip cs)).map fun r => (.result, r)
 
 def readRequest (f : Nat) (cs : List Nat) : Option Request :=
@@ -380,7 +407,8 @@ def plainVariables : Items → Bool
 def plainScope : Scope → Data → Bool
   | .integer, _ => true
   | .ratio, _ => true
-  | .result, rule => (openings.lookup (head rule)).isSome
+  | .observe o, _ => plain o
+  | .result, rule => (line rule).isSome
   | .named ds, _ => plainDomains ds
   | .integers ns, _ => plainNames ns
   | .booleans ns, _ => plainNames ns

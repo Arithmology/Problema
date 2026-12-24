@@ -2,6 +2,7 @@ import Problema.Reading
 import Problema.Probability
 import Problema.Moments
 import Problema.Regression
+import Problema.LeastSquares
 import Problema.Estimation
 import Problema.Inference
 import Problema.Distribution
@@ -62,7 +63,29 @@ def regressionQuery : Data → Option Regression.Query
   | e!["rsquared"] => some .rsquared
   | _ => none
 
+/-- The values of a point, then the observed value. -/
+def pointAndValue : Items → Option (List (Option Rat) × Option Rat)
+  | .cons v .nil => do some ([], ← fraction v)
+  | .cons t rest => do
+    let (ts, v) ← pointAndValue rest
+    some ((← fraction t) :: ts, v)
+  | .nil => none
+
+/-- A query about a fit on several predictors. Coefficient zero is the intercept. -/
+def designQuery : Data → Option LeastSquares.Query
+  | e!["intercept"] => some (.coefficient 0)
+  | e!["coefficient", j] => do some (.coefficient (← nat j))
+  | e!["predict" | ts] => do some (.predict (← each fraction ts))
+  | e!["residual" | ts] => do let (ts, v) ← pointAndValue ts; some (.residual ts v)
+  | e!["mse"] => some .mse
+  | e!["rss"] => some .rss
+  | e!["rsquared"] => some .rsquared
+  | _ => none
+
 def regression : Items → Option Values
+  | i![w, e!["predictors" | xs], y | qs] => do
+    some (LeastSquares.reading (← column w!"weights" w) (← each (column w!"values") xs)
+      (← column w!"values" y) (← each designQuery qs))
   | i![w, x, y | qs] => do
     some (Regression.reading (← column w!"weights" w) (← column w!"values" x)
       (← column w!"values" y) (← each regressionQuery qs))

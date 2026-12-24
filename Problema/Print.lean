@@ -512,12 +512,18 @@ theorem head_eq (d : Data) : head d = Wording.head d := by
   | .list (.cons (.int _) _) | .list (.cons (.bool _) _) | .list (.cons (.list _) _)
   | .list (.cons (.object _) _) => rfl
 
+noncomputable def line (rule : Data) : Option Nat :=
+  cond (Wording.listed rule) (some Wording.design) (find (head rule) Wording.openings)
+
+theorem line_eq (rule : Data) : line rule = Wording.line rule := by
+  rw [line, find_eq, head_eq, Wording.line]
+
 noncomputable def opening (rule : Data) : Nat :=
-  Option.rec 0 (fun t => t) (find (head rule) Wording.openings)
+  Option.rec 0 (fun t => t) (line rule)
 
 theorem opening_eq (rule : Data) : opening rule = Wording.opening rule := by
-  rw [opening, find_eq, head_eq, Wording.opening]
-  cases Wording.openings.lookup (Wording.head rule) <;> rfl
+  rw [opening, line_eq, Wording.opening]
+  cases Wording.line rule <;> rfl
 
 noncomputable def endpoint (d : Data) (k : List Char) : List Char :=
   match d with
@@ -575,6 +581,10 @@ noncomputable def lines (o : Scope) (rule : Data) (k : List Char) : List Char :=
   | .integer => spell w!"Let $x be any integer.\n" k
   | .ratio =>
     spell w!"Let $x be any rational number. An equation with an undefined quotient is false.\n" k
+  | .observe o =>
+    spell w!"Choose $x as the observed value at any rational assignment of the other variables. \
+      An equation with an undefined quotient is false.\n"
+      (spell w!"Observe $x = " (expr o false (spell w!".\n" k)))
   | .result => spell (opening rule) (Char.ofNat 10 :: k)
   | .named ds => spell w!"Choose a named assignment.\n" (domains ds k)
   | .integers ns =>
@@ -681,6 +691,8 @@ theorem lines_eq (o : Scope) (rule : Data) (k : List Char) :
   match o with
   | .integer => simp only [lines, Wording.lines, spell_eq]
   | .ratio => simp only [lines, Wording.lines, spell_eq]
+  | .observe o =>
+    simp only [lines, Wording.lines, chars_append, List.append_assoc, spell_eq, expr_eq]
   | .result =>
     simp only [lines, Wording.lines, chars_append, List.append_assoc, spell_eq, opening_eq]
     rfl
@@ -963,7 +975,8 @@ noncomputable def scopeCheck (o : Scope) (rule : Data) : Bool :=
   match o with
   | .integer => true
   | .ratio => true
-  | .result => Option.rec false (fun _ => true) (find (head rule) Wording.openings)
+  | .observe o => check o false
+  | .result => Option.rec false (fun t => every (fun c => Nat.blt c 128) t) (line rule)
   | .named ds => domainsCheck ds
   | .integers ns => namesCheck ns
   | .booleans ns => namesCheck ns
@@ -1089,27 +1102,29 @@ theorem variables_check (vs : Items) (h : variablesCheck vs = true) :
   | .cons (.list .nil) _ | .cons (.list (.cons (.int _) _)) _ | .cons (.list (.cons (.bool _) _)) _
   | .cons (.list (.cons (.list _) _)) _ | .cons (.list (.cons (.object _) _)) _ => cases h
 
-theorem opening_low (rule : Data) : Low (Word.bytes (Wording.opening rule)) := by
-  rw [Wording.opening]
-  cases h : Wording.openings.lookup (Wording.head rule) with
-  | none => exact Low.nil
-  | some t => exact fun c hc => ((Wording.opening_checked h).1 c hc).2
-
 theorem scope_check (o : Scope) (rule : Data) (h : scopeCheck o rule = true) :
     Wording.plainScope o rule = true ∧ Low (Wording.lines o rule) := by
   match o with
   | .integer => exact ⟨rfl, (by unfold Low; decide : Low t!"Let $x be any integer.\n")⟩
   | .ratio => exact ⟨rfl, (by unfold Low; decide : Low
       t!"Let $x be any rational number. An equation with an undefined quotient is false.\n")⟩
+  | .observe o =>
+    have := check_eq o h
+    exact ⟨this.1, .append (by unfold Low; decide +kernel) (.append (by unfold Low; decide)
+      (this.2.append (by unfold Low; decide)))⟩
   | .result =>
-    refine ⟨?_, (opening_low rule).append (.cons (by decide) .nil)⟩
-    have h : (Option.rec false (fun _ => true) (find (head rule) Wording.openings) : Bool) = true :=
-      h
-    rw [find_eq, head_eq] at h
-    rw [Wording.plainScope]
-    cases ho : Wording.openings.lookup (Wording.head rule)
-    · rw [ho] at h; cases h
-    · rfl
+    have h : (Option.rec false (fun t => every (fun c => Nat.blt c 128) t) (line rule) : Bool) =
+      true := h
+    rw [line_eq] at h
+    cases ho : Wording.line rule with
+    | none => rw [ho] at h; cases h
+    | some t =>
+      rw [ho] at h
+      have h : every (fun c => Nat.blt c 128) t = true := h
+      rw [every_eq, List.all_eq_true] at h
+      refine ⟨by rw [Wording.plainScope, ho]; rfl, ?_⟩
+      rw [Wording.lines, Wording.opening, ho, Option.getD_some]
+      exact .append (fun c hc => by simpa [Nat.blt_eq] using h c hc) (.cons (by decide) .nil)
   | .named ds =>
     have := domains_check ds h
     exact ⟨this.1, .append (by unfold Low; decide) this.2⟩

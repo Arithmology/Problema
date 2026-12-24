@@ -349,12 +349,12 @@ theorem append_ne {a b : List Nat} (h : apart a b = true) (k : List Nat) : ¬ b 
   rw [List.append_nil, h1] at h2
   cases h2
 
-theorem skip_line {t : List Nat} (h : ∀ c ∈ t, c ≠ 10 ∧ c < 128) (k : List Nat) :
+theorem skip_line {t : List Nat} (h : ∀ c ∈ t, c ≠ 10) (k : List Nat) :
     skip (t ++ 10 :: k) = k := by
   induction t with
   | nil => simp [skip]
   | cons c t ih =>
-    simp [skip, (h c List.mem_cons_self).1, ih fun d hd => h d (List.mem_cons_of_mem _ hd)]
+    simp [skip, h c List.mem_cons_self, ih fun d hd => h d (List.mem_cons_of_mem _ hd)]
 
 /-- The lowest bit of each of `n` bytes. -/
 def ones : Nat → Nat
@@ -469,16 +469,30 @@ def apartAll (t : List Nat) : Bool :=
   apart t!"Choose a named assignment.\n" t && apart t!"Choose an integer assignment.\n" t &&
   apart t!"Choose a Boolean assignment.\n" t && apart t!"Choose sets and relations.\n" t &&
   apart t!"Let $x be any integer.\n" t &&
-  apart t!"Let $x be any rational number. An equation with an undefined quotient is false.\n" t
+  apart t!"Let $x be any rational number. An equation with an undefined quotient is false.\n" t &&
+  apart t!"Choose $x as the observed value at any rational assignment of the other variables. \
+    An equation with an undefined quotient is false.\n" t
+
+/-- A word without a line break, in any script. -/
+def unbroken (w : Nat) : Bool := (Word.bytes w).all fun c => !Nat.beq c 10
+
+theorem unbroken_bytes {w : Nat} (h : unbroken w = true) : ∀ c ∈ Word.bytes w, c ≠ 10 := by
+  intro c hc e
+  have := List.all_eq_true.1 h c hc
+  rw [e] at this
+  exact absurd this (by decide)
 
 theorem openings_checked :
-    openings.all (fun o => oneLine o.2 && apartAll (Word.bytes o.2)) = true := by decide +kernel
+    openings.all (fun o => unbroken o.2 && apartAll (Word.bytes o.2)) = true := by decide +kernel
+
+theorem design_checked : unbroken design && apartAll (Word.bytes design) = true := by
+  decide +kernel
 
 theorem opening_checked {f t : Nat} (h : openings.lookup f = some t) :
-    (∀ c ∈ Word.bytes t, c ≠ 10 ∧ c < 128) ∧ apartAll (Word.bytes t) = true := by
+    (∀ c ∈ Word.bytes t, c ≠ 10) ∧ apartAll (Word.bytes t) = true := by
   have hm : ∀ (l : List (Nat × Nat)), l.lookup f = some t →
-      l.all (fun o => oneLine o.2 && apartAll (Word.bytes o.2)) = true →
-        oneLine t = true ∧ apartAll (Word.bytes t) = true := by
+      l.all (fun o => unbroken o.2 && apartAll (Word.bytes o.2)) = true →
+        unbroken t = true ∧ apartAll (Word.bytes t) = true := by
     intro l
     induction l with
     | nil => simp
@@ -489,7 +503,19 @@ theorem opening_checked {f t : Nat} (h : openings.lookup f = some t) :
       · rintro ⟨⟩ ⟨h, -⟩; exact h
       · exact fun h1 h2 => ih h1 h2.2
   have := hm _ h openings_checked
-  exact ⟨oneLine_bytes this.1, this.2⟩
+  exact ⟨unbroken_bytes this.1, this.2⟩
+
+theorem line_checked {rule : Data} {t : Nat} (h : line rule = some t) :
+    (∀ c ∈ Word.bytes t, c ≠ 10) ∧ apartAll (Word.bytes t) = true := by
+  unfold line at h
+  cases hl : listed rule
+  · rw [hl, cond_false] at h
+    exact opening_checked h
+  · rw [hl, cond_true, Option.some.injEq] at h
+    subst h
+    have := design_checked
+    rw [Bool.and_eq_true] at this
+    exact ⟨unbroken_bytes this.1, this.2⟩
 
 theorem name_read {n : Nat} {k : List Nat} (h : all letter n = true)
     (hk : ∀ c r, k = c :: r → letter c = false) :
@@ -741,13 +767,32 @@ theorem scope_read (o : Scope) (rule : Data) (h : plainScope o rule = true) (f :
   | .result =>
     simp only [plainScope, Option.isSome_iff_exists] at h
     obtain ⟨t, ht⟩ := h
-    obtain ⟨h7, ha⟩ := opening_checked ht
+    obtain ⟨h7, ha⟩ := line_checked ht
     simp only [apartAll, Bool.and_eq_true] at ha
-    obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := ha
+    obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h8⟩ := ha
     simp only [lines, opening, ht, Option.getD_some, List.append_assoc, List.cons_append,
       List.nil_append, readScope, strip_apart h1, strip_apart h2, strip_apart h3, strip_apart h4,
-      strip_apart h5, strip_apart h6, skip_line h7]
+      strip_apart h5, strip_apart h6, strip_apart h8, skip_line h7]
     simp [strip_append]
+  | .observe o =>
+    simp only [plainScope] at h
+    simp only [lines, List.length_append] at hf
+    have h1 := strip_apart (a := t!"Choose a named assignment.\n") (b := t!"Choose $x as the observed value at any rational assignment of the other variables. \
+    An equation with an undefined quotient is false.\n") rfl
+    have h2 := strip_apart (a := t!"Choose an integer assignment.\n") (b := t!"Choose $x as the observed value at any rational assignment of the other variables. \
+    An equation with an undefined quotient is false.\n") rfl
+    have h3 := strip_apart (a := t!"Choose a Boolean assignment.\n") (b := t!"Choose $x as the observed value at any rational assignment of the other variables. \
+    An equation with an undefined quotient is false.\n") rfl
+    have h4 := strip_apart (a := t!"Choose sets and relations.\n") (b := t!"Choose $x as the observed value at any rational assignment of the other variables. \
+    An equation with an undefined quotient is false.\n") rfl
+    have h5 := strip_apart (a := t!"Let $x be any integer.\n") (b := t!"Choose $x as the observed value at any rational assignment of the other variables. \
+    An equation with an undefined quotient is false.\n") rfl
+    have h6 := strip_apart (a := t!"Let $x be any rational number. An equation with an undefined \
+      quotient is false.\n") (b := t!"Choose $x as the observed value at any rational assignment of the other variables. \
+    An equation with an undefined quotient is false.\n") rfl
+    have hk : End (t!".\n" ++ (t!"Require " ++ k)) := ⟨rfl, by decide⟩
+    have he := term_expr o f _ h (by omega) hk
+    simp [lines, readScope, readObserved, h1, h2, h3, h4, h5, h6, strip_append, he]
 
 theorem request_read (a : Request) (h : plainRequest a = true) (f : Nat) (hf : (request a).length ≤ f) :
     readRequest f (request a) = some a := by

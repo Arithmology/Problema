@@ -6,6 +6,7 @@ import Problema.ReadingLogic
 import Problema.ReadingNamed
 import Problema.ReadingSets
 import Problema.Ratios
+import Problema.Proportions
 /-!
 What a question means. `Topic` lists the subjects of the dictionary. Each of
 them turns a statement into its rows, its rule and what is asked about them.
@@ -139,11 +140,111 @@ def ratioRule : Data → Option ((Rat → Bool) × Ratio.Formula)
   | _ => none
 termination_by structural d => d
 
+/-! ### Several rational unknowns and an observed quantity -/
+
+/-- The name of `["var", name]`: nothing if it is not a word. -/
+def varName : Data → Option (List Nat)
+  | e!["var", .word n] => some [n]
+  | e!["var", _] => some []
+  | _ => none
+
+mutual
+/-- The names of the variables in an expression, as they are met. -/
+def varNames : Data → List Nat
+  | .list (.cons t args) =>
+    match varName (.list (.cons t args)) with
+    | some ns => ns
+    | none => namesOf args
+  | _ => []
+def namesOf : Items → List Nat
+  | .nil => []
+  | .cons x xs => varNames x ++ namesOf xs
+end
+
+/-- Put a name into a list of distinct names in dictionary order. -/
+def insertName (n : Nat) : List Nat → List Nat
+  | [] => [n]
+  | m :: ms =>
+    if n = m then m :: ms
+    else if Word.before (Word.bytes n) (Word.bytes m) then n :: m :: ms
+    else m :: insertName n ms
+
+/-- The unknowns: the distinct names in dictionary order. -/
+def unknowns (ns : List Nat) : List Nat := ns.foldr insertName []
+
+def placeOf (n : Nat) : List Nat → Option Nat
+  | [] => none
+  | m :: ms => if n = m then some 0 else (placeOf n ms).map (· + 1)
+
+/-- An expression without variables. -/
+def known (d : Data) : Bool := (varNames d).isEmpty
+
+def addTerms : List (Option Data) → List (Option Data) → List (Option Data) :=
+  List.zipWith fun t u => match t, u with
+    | some t, some u => some e!["add", t, u]
+    | t, u => t.or u
+
+def subTerms : List (Option Data) → List (Option Data) → List (Option Data) :=
+  List.zipWith fun t u => match t, u with
+    | some t, some u => some e!["sub", t, u]
+    | none, some u => some e!["neg", u]
+    | t, none => t
+
+def scaleTerms (f : Data → Data) (ts : List (Option Data)) : List (Option Data) :=
+  ts.map fun t => t.map f
+
+mutual
+/-- The coefficient of each unknown and then the constant of an affine
+expression, as expressions in the numbers of the question. -/
+def linear (us : List Nat) (d : Data) : Option (List (Option Data)) :=
+  if known d then some (List.replicate us.length none ++ [some d]) else
+  match d with
+  | e!["var", .word u] =>
+    (placeOf u us).map fun i => (List.replicate (us.length + 1) none).set i (some (.int 1))
+  | e!["add", a, b | rest] => do linearSum us (← linear us a) (.cons b rest)
+  | e!["sub", a, b] => do some (subTerms (← linear us a) (← linear us b))
+  | e!["neg", a] => do some (scaleTerms (fun t => e!["neg", t]) (← linear us a))
+  | e!["mul", c, a] =>
+    if known c then do some (scaleTerms (fun t => e!["mul", c, t]) (← linear us a))
+    else if known a then do some (scaleTerms (fun t => e!["mul", t, a]) (← linear us c))
+    else none
+  | e!["div", a, c] =>
+    if known c then do some (scaleTerms (fun t => e!["div", t, c]) (← linear us a)) else none
+  | _ => none
+def linearSum (us : List Nat) (ts : List (Option Data)) : Items → Option (List (Option Data))
+  | .nil => some ts
+  | .cons b rest => do linearSum us (addTerms ts (← linear us b)) rest
+end
+
+def coefficients : List (Option Data) → Option (List (Option Rat))
+  | [] => some []
+  | t :: ts => do some ((← fraction (t.getD (.int 0))) :: (← coefficients ts))
+
+/-- An affine quantity in the unknowns. -/
+def affine (us : List Nat) (d : Data) : Option Proportion.Affine := do
+  let cs ← coefficients (← linear us d)
+  some ⟨cs.dropLast, ← cs.getLast?⟩
+
+/-- A rule about ratios of affine quantities. -/
+def proportionRule (us : List Nat) : Data → Option Proportion.Formula
+  | e!["and", p, q] => do some (.both (← proportionRule us p) (← proportionRule us q))
+  | e!["or", p, q] => do some (.either (← proportionRule us p) (← proportionRule us q))
+  | e!["eq", e!["div", m, n], r] => do some (.ratio (← affine us m) (← affine us n) (← fraction r))
+  | _ => none
+termination_by structural d => d
+
+/-- The rule and the observed quantity, in the unknowns that either names. -/
+def proportions (rule o : Data) : Option Proportion.Problem := do
+  let us := unknowns (varNames rule ++ varNames o)
+  some ⟨us.length, ← proportionRule us rule, ← affine us o⟩
+
 /-- The rows are the rational numbers. -/
 def ratio (q : Statement) : Option Reference :=
   match q.scope with
   | .ratio => (ratioRule q.rule).bind fun (p, f) =>
     asked none (fun x => p x = true) .classifySize (onlyX f.space.cost) atMost q.request
+  | .observe o => (proportions q.rule o).bind fun p =>
+    asked none (fun x => p.holds x) .classifySize (onlyX p.space.cost) atMost q.request
   | _ => none
 
 /-! ### Named coordinates -/
@@ -226,6 +327,7 @@ def Statement.topic (q : Statement) : Nat :=
   match q.scope with
   | .integer => w!"integer"
   | .ratio => w!"ratio"
+  | .observe _ => w!"ratio"
   | .named _ => w!"domains"
   | .integers _ => w!"integers"
   | .booleans _ => w!"booleans"
