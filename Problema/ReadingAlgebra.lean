@@ -149,8 +149,7 @@ def matrix : Data → Option Shaped
     let a ← matrix a; some ⟨a.rows, a.columns, .scale (← fraction c) a.value⟩
   | e!["transpose", a] => do let a ← matrix a; some ⟨a.columns, a.rows, .transpose a.value⟩
   | e!["inverse", a] => do
-    let ⟨n, a⟩ ← (← matrix a).square
-    if h : n ≤ 3 then some ⟨n, n, .inverse a h⟩ else none
+    let ⟨n, a⟩ ← (← matrix a).square; some ⟨n, n, .inverse a⟩
   | e!["power", a, k] => do
     let ⟨n, a⟩ ← (← matrix a).square; some ⟨n, n, .power a (← nat k)⟩
   | e!["add", a, b] => do (← matrix a).join .add (← matrix b)
@@ -164,9 +163,7 @@ def matricesQuery : Data → Option Matrix.Query
   | e!["entry", a, i, j] => do
     let a ← matrix a; some (.entry a.value (← place a.rows i) (← place a.columns j))
   | e!["trace", a] => do let ⟨_, a⟩ ← (← matrix a).square; some (.trace a)
-  | e!["determinant", a] => do
-    let ⟨n, a⟩ ← (← matrix a).square
-    if h : n ≤ 3 then some (.determinant a h) else none
+  | e!["determinant", a] => do let ⟨_, a⟩ ← (← matrix a).square; some (.determinant a)
   | _ => none
 
 def matrices (qs : Items) : Option Values := do
