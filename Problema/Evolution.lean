@@ -3,8 +3,8 @@ import Problema.Standard
 /-!
 Polynomial evolution systems with any number of unknowns and space variables.
 Every equation gives the highest time derivative of one unknown. The solver
-finds the power series at a chosen point. No other solution exists, and every
-smooth function that solves the system has the same derivatives there.
+finds the power series at a chosen point. No other series solves the system,
+and any solution that obeys the rules of calculus has the same derivatives there.
 -/
 
 namespace Problema.Evolution
@@ -687,7 +687,7 @@ theorem rise_ne_zero (k l : Nat) : rise k l ≠ 0 := by
     · exact ih h
     · exact absurd (Rat.natCast_eq_zero_iff.mp h) (by omega)
 
-section Formal
+section
 variable {K : Type} [Scalars K]
 
 /-- Differentiate l times in the first variable. -/
@@ -720,7 +720,7 @@ def Solves (n : Nat) (t : Rat) (x : Nat → Rat) (s : List Equation)
       ticks n l (u i) 0 = p.eval (Series.ops K n) (fun j => Series.var (x j) n j)) ∧
     ticks n e.initial.length (u i) = e.rate.eval (Series.ops K (n+1)) (symbol n t x u)
 
-end Formal
+end
 
 /-- One row of time coefficients for each unknown. -/
 abbrev Table (n : Nat) := List (List (Poly n))
@@ -758,7 +758,7 @@ def run (n : Nat) (t : Rat) (x : Nat → Rat) (s : List Equation) : Nat → Tabl
     let us := run n t x s r
     List.zipWith (fun e a => a ++ [next n t x us r e]) s us
 
-section Rows
+section
 variable {n : Nat} {t : Rat} {x : Nat → Rat} {s : List Equation}
 
 theorem seeds_length (l : Nat) (ps : List (Expr Nat)) : (seeds n x l ps).length = ps.length := by
@@ -826,9 +826,9 @@ theorem stable {i : Nat} {e : Equation} (h : s[i]? = some e) {k r q : Nat}
     have hq : r ≤ q := hq
     rw [row_succ h, coeff_append _ _ _ (by rw [row_length h]; omega), ih]
 
-end Rows
+end
 
-section Agreement
+section
 variable {K : Type} [Scalars K]
 
 /-- The first r coefficients agree. -/
@@ -965,7 +965,7 @@ theorem unique (hs : proper n s = true) {u w : Nat → Series K (n+1)} (hu : Sol
   have lt : k < s[i].initial.length + (k+1) := by omega
   exact (hu.holds hs (k+1) i _ he k lt).symm.trans (hw.holds hs (k+1) i _ he k lt)
 
-end Agreement
+end
 
 /-- A commutative ring of functions of time and n space variables, with a
     derivative for each variable and evaluation at a base point. Time is
@@ -1297,7 +1297,7 @@ def Jet.exists (n : Nat) (s : List Equation) (d : Jet) : Bool :=
 def Jet.value (n : Nat) (u : Nat → Series Rat (n+1)) (d : Jet) : Rat :=
   Series.origin (n+1) (d.of n u)
 
-section Values
+section
 variable {K : Type} [Scalars K] {n : Nat} {t : Rat} {x : Nat → Rat} {s : List Equation}
 
 theorem Solves.value (hs : proper n s = true) {u : Nat → Series K (n+1)} (hu : Solves n t x s u)
@@ -1320,7 +1320,7 @@ theorem Functions.Solves.value {R : Type} [Scalars R] {F : Functions K R n} {u :
   rw [← F.taylor_origin (n+1) 0, F.taylor_jet u d mem, (hu.taylor hs hb).value hs hd lt]
   exact congrArg _ ((solution_solves hs).value hs hd lt).symm
 
-end Values
+end
 
 /-- After r steps every time coefficient is zero. -/
 def Ends (n : Nat) (s : List Equation) (r : Nat) (u : Nat → Series Rat (n+1)) : Prop :=
@@ -1335,7 +1335,7 @@ def closes (n : Nat) (t : Rat) (x : Nat → Rat) (s : List Equation) (r : Nat) :
     | some e => Poly.same (n+1) (Poly.ticks n e.initial.length (us.row i))
         (e.rate.eval (Poly.ops (n+1)) (Symbol.compute n t x us))
 
-section Polynomial
+section
 variable {n : Nat} {t : Rat} {x : Nat → Rat} {s : List Equation}
 
 theorem read_ticks (l : Nat) (a : Poly (n+1)) :
@@ -1468,7 +1468,7 @@ theorem compute_length (us : Table n) (d : Jet) :
   | nil => exact ticks _ _
   | cons j js ih => exact Nat.le_trans (Nat.le_of_eq (List.length_map ..)) ih
 
-end Polynomial
+end
 
 def order (s : List Equation) (i : Nat) : Nat :=
   match s[i]? with

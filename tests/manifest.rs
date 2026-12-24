@@ -1,4 +1,4 @@
-use problema::{Value, family, manifest, manifest_answer, read};
+use problema::{Value, family, manifest, manifest_answer, manifest_parts, read};
 use serde_json::json;
 
 #[test]
@@ -156,11 +156,50 @@ fn all_published_questions_use_native_vocabulary() {
                 goal.keys().next().unwrap().as_str(),
                 "count" | "minimizer" | "maximizer" | "sum" | "image"
             ));
-            assert_eq!(d.as_object().unwrap().len(), 4);
+            let defined = d.get("definitions").is_some();
+            assert_eq!(d.as_object().unwrap().len(), 4 + usize::from(defined));
             count += 1;
         }
     }
     assert!(count > 0);
+}
+
+#[test]
+fn differential_equations_export_their_recurrence_unsolved() {
+    // The solution of y' = 3 + y² from y(0) = 2 has y' = 7 and y″ = 28 at zero.
+    let mut p = json!({"where":["evolution",
+        ["system",["start",0],["equation",["d","y","t"],["add",3,["pow","y",2]],["initial",2]]],
+        ["at","y",["d","y","t"],["d","y",["t",2]]]],"ask":"all"});
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["constraints"], json!(["(x-(2))*(x-(c1))*(x-(c2*2))=0"]));
+    let named = json!({"c1":{"value":"3+2^2"},"c2":{"value":"c1*2"}});
+    assert_eq!(d["definitions"], named);
+    let text = d.to_string();
+    assert!(!text.contains('7') && !text.contains("28"));
+    let parts = manifest_parts(&p).unwrap();
+    assert_eq!(parts.len(), 3);
+    assert!(parts.iter().all(|part| part["definitions"] == named));
+    let image = json!({"kind":"image","values":["2","7","28"]});
+    assert_eq!(
+        manifest_answer(&p, &image).unwrap(),
+        json!([[2, 1], [7, 1], [28, 1]])
+    );
+    // Away from the start one more constraint asks the later coefficients to
+    // vanish. The sine never ends. A quadratic does, and needs no constraint.
+    p["where"][1][2] = json!([
+        "equation",
+        ["d", "y", ["t", 2]],
+        ["neg", "y"],
+        ["initial", 0, 1]
+    ]);
+    p["where"][2] = json!(["at", ["t", 1], "y"]);
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["constraints"].as_array().unwrap().len(), 2);
+    assert_eq!(d["constraints"][1], "((-c8)^2)=0");
+    assert_eq!(d["definitions"]["c8"]["value"], "-c7/272");
+    p["where"][1][2] = json!(["equation", ["d", "y", "t"], ["mul", 2, "t"], ["initial", 5]]);
+    let d = manifest(&p).unwrap();
+    assert_eq!(d["constraints"].as_array().unwrap().len(), 1);
 }
 
 #[test]

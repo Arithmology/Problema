@@ -75,7 +75,7 @@ Change `ask` in a problem file to request `one`, `unique`, `all`, `count`, `min`
 | Prove the family for every integer parameter | `problema family examples/split.json --symbolic` |
 | Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |
 
-The guide has [a worked example for each of 73 tasks](docs/guide.md#find-a-task), from finite sums to differential equations.
+The guide has [a worked example for each of 74 tasks](docs/guide.md#find-a-task), from finite sums to differential equations.
 
 **Full documentation:** [Guide](docs/guide.md) · [Reference](docs/reference.md) · [All pages](docs/README.md)
 

@@ -1687,6 +1687,48 @@ list of values and first partials, including undefined inputs.
 The [Rust solver](../src/pde.rs) combines monomial integration and
 differentiation. Lean and Nanoda check the certificates.
 
+**Systems of differential equations.** The [reference](../Problema/Evolution.lean)
+concerns unknowns $u_1,\ldots,u_m$ of time and $n$ space variables. Equation
+$i$ is $\partial_t^{k_i}u_i=P_i$, where $P_i$ is a polynomial in $t$, $x$ and
+the derivatives $\partial_t^l\partial_x^\alpha u_j$ with $l<k_j$. The data are
+polynomials $\partial_t^lu_i(a,x)=p_{i,l}(x)$ for $l<k_i$. All of $m$, $n$,
+$k_i$, $\alpha$ and the degrees are arbitrary. `Evolution.Solves` asks for
+power series in $n+1$ variables around $(a,c)$ that satisfy these identities,
+with derivatives taken term by term and Cauchy products.
+
+Write $u_i=\sum_r u_{i,r}(x)(t-a)^r$. The coefficient of $(t-a)^r$ gives
+
+$$
+(r+1)\cdots(r+k_i)\,u_{i,r+k_i}=[(t-a)^r]\,P_i.
+$$
+
+The right side uses only $u_{j,s}$ with $s<r+k_j$, so `run` computes one more
+coefficient of every unknown per step, as a polynomial in space.
+`existence` shows that the result solves the system. `Solves.holds` shows by
+induction that every solution has the computed coefficients, and `unique`
+follows.
+
+Series are formal, so convergence plays no role. `Functions` lists the laws
+that connect them with calculus: linear, commuting partial derivatives,
+Leibniz' rule, the derivatives of constants and coordinates, and evaluation at
+a point. In any ring of functions with these laws, `Functions.Solves.value`
+proves that every solution has the computed derivatives at the initial time.
+The smooth real functions near a point have them by ordinary calculus. Lean
+doesn't check that last step.
+
+At another time the reading requires every unknown to be a polynomial in $t$
+that ends after a given number of steps. `closes` substitutes the truncated
+series into the equations, and `closes_iff` proves that they hold exactly when
+all later coefficients vanish. `after_exact` then evaluates the finite sum.
+Otherwise the reading has no observations.
+
+`Evolution.reading` chooses a solution from the equations and data alone.
+`Evolution.exact` identifies its observations with the computed list,
+including undefined inputs. `Standard.Evolutions.complete` and
+`Standard.Evolutions.composable` cover all eight questions. The
+[Rust candidate](../src/evolution.rs) runs the same recurrence. Lean and
+Nanoda check the certificates.
+
 **Continuity and uniform convergence.** The [reference](../Problema/Continuous.lean)
 uses the rational metric. For each rational $\varepsilon>0$, the patched
 function must be defined and within $\varepsilon$ of its assigned value

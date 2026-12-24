@@ -1,4 +1,4 @@
-# Mathematical coverage standard · Edition 21
+# Mathematical coverage standard · Edition 22
 
 [Current register](../docs/coverage.md) · [Catalog](catalog.json) · [Scopes](scopes.json) · [Workload](benchmarks.json) · [Results](results.json)
 
@@ -120,6 +120,14 @@ families. Each has a symbolic template covering all eight questions,
 separate completeness and composition proofs, and concrete tests of
 boundaries, composition and scale.
 
+Edition 22 preserves all 4,069 earlier checks and adds 98 for systems of
+differential equations. It widens `ode` and `pde` and adds no family. One
+proof about polynomial systems of any order now supports both, beside their
+earlier proofs. The new suites cover nonlinear and coupled equations, several
+space variables, solutions with no value away from the start, and undefined
+initial times. They include the Lorenz, pendulum, heat, wave and
+Korteweg–de Vries equations.
+
 ## Units and denominators
 
 - **Reach.** Count each family of the catalog once, as proved for its whole
@@ -166,17 +174,16 @@ the two apart. The register prints it, and no other file repeats it.
 
 | Field | Content |
 |---|---|
-| `proof` | The file with the registered completeness theorem |
-| `proved` | The input to that theorem |
-| `claim` | The objectives and universal claims it includes |
-| `missing` | Pieces of the target outside the theorem. An empty list claims the whole target |
+| `proved` | The input to each registered completeness theorem, under the name of its file |
+| `claim` | The objectives and universal claims the theorems include |
+| `missing` | Pieces of the target outside every theorem. An empty list claims the whole target |
 | `limit` | Optional. Questions in the target that no procedure can settle, or for which none is known |
 
 Read the gaps from the Lean input type, never from the benchmarks or the name.
 When in doubt, list the piece as missing. A limit never counts as proved.
 The [scope test](../src/standard/tests.rs) requires an entry for every family,
-finds the theorem in the linked file and pins the families that claim their
-whole target.
+finds each registered theorem in its file and pins the families that claim
+their whole target.
 
 ## Typed proofs
 
@@ -279,7 +286,7 @@ and proof sizes separately with [reformulate](../examples/reformulation/README.m
 
 The JSON rows follow the order of `n` and the columns follow `roles`.
 `answer` and `refuted` are matches. `input` and `search` indicate a declined
-input or proposal. All 3,648 cells of the first 366 suites (editions 1–20)
+input or proposal. All 4,069 cells of the first 408 suites (editions 1–21)
 must remain matched, including probes. Only later `probe` cases can decline.
 `wrong-input`, `mismatch`, `timeout` and `unverified` fail the run at any tier.
 A stage prefix identifies earlier failures. A failed verification batch

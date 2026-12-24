@@ -11,6 +11,13 @@ What changed, newest first. Dates are those of the merge.
 - The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
 - The README, the documentation and this changelog follow the structure shared by every Porismo project.
 
+- Added [systems of differential equations](docs/guide.md#systems-of-differential-equations):
+  polynomial right sides of any order, with any number of unknowns and space
+  variables, nonlinear ones included. Lean proves that the solution exists as a
+  power series, is unique and has the reported derivatives. Edition 22 adds 98
+  checks, including the Lorenz, heat, wave and Korteweg–de Vries equations, and
+  preserves all 4,069 earlier results.
+
 - The coverage register now separates [how much of a target is proved](docs/coverage.md#targets-and-proofs)
   from how strong the evidence is. Of the 66 families, 14 are proved for the
   whole target and 52 for a part of it. Each part lists its missing pieces and,

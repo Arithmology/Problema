@@ -1,18 +1,18 @@
-# Mathematical coverage · Edition 21
+# Mathematical coverage · Edition 22
 
 **Of 66 target families, 14 are proved for the whole target, 52 for a part of it and 0 not at all.** [Targets and proofs](#targets-and-proofs) names each part and what is missing.
 
 Lean and Nanoda check all eight question types for every input inside those parts. For 66 families the proofs also cover every finite sequence of [reversible designs](../Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 4069/4069 checks matched expectations, including 858 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 4167/4167 checks matched expectations, including 870 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/4069 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](../examples/reformulation/README.md).
+**Certified reformulations** · 17/4167 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](../examples/reformulation/README.md).
 
 These two counts describe the [fixed workload](../standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](../standard/README.md) and [machine-readable results](../standard/results.json).
 
 ## Targets and proofs
 
-**Proved** is the input to the completeness theorem in the linked file. **Missing** lists the pieces of the target outside that theorem. A target counts as whole only when nothing is missing. *Italics* mark questions no procedure can settle, or for which none is known. They never count as proved.
+**Proved** is the input to the completeness theorem in the linked file. Some targets have more than one. **Missing** lists the pieces of the target outside that theorem. A target counts as whole only when nothing is missing. *Italics* mark questions no procedure can settle, or for which none is known. They never count as proved.
 
 | Area | Target | Proved | Missing |
 |---|---|---|---|
@@ -67,8 +67,8 @@ These two counts describe the [fixed workload](../standard/benchmarks.json). A l
 | Graph theory | Coloring arbitrary finite graphs (`graph-colorings`) | [Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function](../Problema/Standard.lean) | — |
 |  | Paths, connectivity and trees (`graph-paths`) | [Any finite grid schema with graph tests on fixed or variable relations, Boolean combinations and side conditions](../Problema/Standard.lean) | — |
 |  | Flows, cuts and matchings (`graph-flows`) | [Finite grid schemas with directed integer flows, cuts, matchings in any finite graph, Boolean combinations and side conditions](../Problema/Standard.lean) | — |
-| Differential equations | Ordinary differential equations with initial or boundary data (`ode`) | [Polynomial solutions of $y^{(n)}=P(t)$ over the rationals with derivative values or paired endpoint conditions, including definite integrals](../Problema/ODE.lean) | Equations with the unknown on the right-hand side, including systems and nonlinear equations<br>Solutions that are not polynomials<br>*No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)* |
-|  | Partial differential equations with domains and boundary data (`pde`) | [Polynomial solutions of $u_t+v(t)u_x=q(t)$ with a polynomial trace at a rational time, including both first partials](../Problema/PDE.lean) | Second and higher order, such as the heat and wave equations<br>Nonlinear equations and systems<br>Several space variables<br>Boundary data on a domain<br>*No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)* |
+| Differential equations | Ordinary differential equations with initial or boundary data (`ode`) | [Every derivative at the initial time for systems $y_i^{(k_i)}=P_i(t,y,y',\ldots)$ of any size and order with polynomial right sides and rational initial values. At other times, the values of solutions that are polynomials in time](../Problema/Evolution.lean)<br>[Polynomial solutions of $y^{(n)}=P(t)$ over the rationals with derivative values or paired endpoint conditions, including definite integrals](../Problema/ODE.lean) | Values away from the initial time when the solution is not a polynomial in time<br>Endpoint conditions when the unknown is on the right-hand side<br>Equations not solved for the highest derivative, or whose right-hand side is not a polynomial<br>*No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)* |
+|  | Partial differential equations with domains and boundary data (`pde`) | [Every derivative at the initial time for systems $\partial_t^{k_i}u_i=P_i(t,x,u,\partial u,\ldots)$ of any size, order and number of space variables with polynomial right sides and initial data. At other times, the values of solutions that are polynomials in time](../Problema/Evolution.lean)<br>[Polynomial solutions of $u_t+v(t)u_x=q(t)$ with a polynomial trace at a rational time, including both first partials](../Problema/PDE.lean) | Values away from the initial time when the solution is not a polynomial in time<br>Boundary data on a domain<br>Equations not solved for the highest time derivative, or whose right-hand side is not a polynomial<br>*No procedure decides how long the solution of an arbitrary polynomial system exists (Graça, Campagnolo and Buescu)* |
 | Abstract algebra | Group operations, subgroups and homomorphisms (`groups`) | [Finite multiplication tables, generated subgroups and homomorphisms with their kernels and images](../Problema/Group.lean) | Infinite groups, such as finitely generated abelian groups<br>Permutation and matrix groups given by generators<br>*No procedure decides equality of words in arbitrary finitely presented groups (Novikov and Boone)* |
 |  | Rings, ideals and quotient structures (`rings`) | [Finite associative unital rings with two-sided ideals, quotient classes, order, units and univariate equations](../Problema/Ring.lean) | Infinite rings, such as the integers and polynomial rings with their ideals<br>*No procedure decides equality of words in arbitrary finitely presented rings (Markov and Post)* |
 |  | Field operations and extensions (`fields`) | [Finite field tables, nested arithmetic, subfields, embeddings and evaluation across field extensions](../Problema/Field.lean) | Infinite fields, such as number fields and their extensions |
@@ -163,8 +163,8 @@ Every proof also fixes what `min` and `max` optimize and which universal claims 
 | graph-colorings | whole | 5 · Composable | 9/9 | 52/52 | 52/52 | 52/52 | 52/52 | 2/2 | 14/14 |
 | graph-paths | whole | 5 · Composable | 11/11 | 58/58 | 58/58 | 58/58 | 58/58 | 2/2 | 10/10 |
 | graph-flows | whole | 5 · Composable | 10/10 | 54/54 | 54/54 | 54/54 | 54/54 | 2/2 | 10/10 |
-| ode | part | 5 · Composable | 6/6 | 55/55 | 55/55 | 55/55 | 55/55 | 1/1 | 10/10 |
-| pde | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
+| ode | part | 5 · Composable | 13/13 | 106/106 | 106/106 | 106/106 | 106/106 | 1/1 | 40/40 |
+| pde | part | 5 · Composable | 13/13 | 108/108 | 108/108 | 108/108 | 108/108 | 1/1 | 57/57 |
 | groups | part | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
 | rings | part | 5 · Composable | 6/6 | 60/60 | 60/60 | 60/60 | 60/60 | 1/1 | 21/21 |
 | fields | part | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 17/17 |
@@ -240,8 +240,8 @@ Levels 4 and 5 require separate [proof replays](../src/standard/grade.rs). The l
 | graph-colorings | 5/5 | 4/4 | 5/5 | 18/18 | 3/3 | 3/3 | 3/3 | 11/11 |
 | graph-paths | 5/5 | 4/4 | 6/6 | 22/22 | 3/3 | 3/3 | 3/3 | 12/12 |
 | graph-flows | 3/3 | 9/9 | 3/3 | 22/22 | 4/4 | 4/4 | 3/3 | 6/6 |
-| ode | 3/3 | 10/10 | 11/11 | 7/7 | 5/5 | 8/8 | 3/3 | 8/8 |
-| pde | 3/3 | 10/10 | 12/12 | 6/6 | 9/9 | 6/6 | 6/6 | 9/9 |
+| ode | 3/3 | 20/20 | 24/24 | 15/15 | 10/10 | 14/14 | 6/6 | 14/14 |
+| pde | 5/5 | 15/15 | 25/25 | 13/13 | 18/18 | 11/11 | 6/6 | 15/15 |
 | groups | 3/3 | 6/6 | 10/10 | 11/11 | 3/3 | 7/7 | 3/3 | 10/10 |
 | rings | 4/4 | 10/10 | 14/14 | 10/10 | 6/6 | 6/6 | 3/3 | 7/7 |
 | fields | 7/7 | 8/8 | 13/13 | 13/13 | 3/3 | 5/5 | 3/3 | 6/6 |
@@ -670,5 +670,19 @@ Probes count toward operational results. Declined probes expose limits outside t
 | logic-conjectures | composition | Compose two branches of different lengths. A direct rule lowers the shortest proof height from three to one | 8/8 | — |
 | logic-conjectures | composition | Combine two independent pairs of sufficient hypotheses. A shortcut through atom 1 replaces exactly two of four minimal conjunctions | 8/8 | — |
 | logic-conjectures | scale | Recover the least countermodel on 64 atoms after a chain of sixteen rule applications. Bits 0 through 14 and bit 63 hold | 1/1 | — |
+| ode | composition | For y′ = n + y² with y(0) = 0, the first, third and fifth derivatives at zero are n, 2n² and 16n³. The solution is a tangent, a constant or a hyperbolic tangent | 12/12 | — |
+| ode | composition | Write θ″ = −sin θ as a polynomial system for θ, its sine and its cosine. From θ(0) = 0 and θ′(0) = n, compare θ‴ = −n and θ⁽⁵⁾ = n³ + n with the invariant sin² + cos² | 12/12 | — |
+| ode | boundary | For y″ = −ny with y(0) = 2 and y′(0) = 3, only n = 0 gives a polynomial. Other values of n have y″(0) and no result at t = 1 | 6/6 | — |
+| ode | boundary | The solution of y′ = tⁿ from y(0) = 0 has degree n + 1. Degree 16 is the last one reported at another time | 4/4 | — |
+| ode | boundary | Start y′ = 2 from y = 1 at t = 1/n and read y(1) = 3 − 2/n. An undefined start has no results | 9/9 | — |
+| ode | composition | Solve a′ = n, b′ = a² and c″ = ta from t = 1. All three unknowns are polynomials, sampled at t = 5/2 | 6/6 | — |
+| ode | scale | Recover the exact ninth derivatives of all three Lorenz coordinates at (1,1,1) with the parameters 10, 28 and 8/3 | 2/2 | — |
+| pde | composition | The plane heat equation carries x⁴ + nx²y² to t = 1/2. At (1,−1) compare u = 10 + 4n, u_t = 24 + 8n and u_xy = −4n | 12/12 | — |
+| pde | composition | The plane wave equation starts from x²y² with velocity nxy. At (1,2) and t = 1 compare u = 28/3 + 2n, u_t = 34/3 + 2n and u_xx = 10 | 6/6 | — |
+| pde | composition | Under u_t + uu_x = 0 the line nx evolves to nx/(1 + nt). At x = 3 and t = 0 compare u_t = −3n², u_tt = 6n³ and u_xt = −n² | 12/12 | — |
+| pde | boundary | Add nu to the heat equation. From x² the solution is a polynomial in time only for n = 0, so n = 1 has no results at t = 1 | 6/6 | — |
+| pde | composition | Two diffusing species react by u_t = u_xx − uv and v_t = v_xx + uv from x² and nx. Their sum obeys the heat equation, while u_tt = n² − 9n at x = 1 | 9/9 | — |
+| pde | scale | Follow the Korteweg–de Vries equation u_t + 6uu_x + u_xxx = 0 from x³ − x and recover u_xttt at x = 1 | 1/1 | — |
+| pde | scale | Spread (x + y + z)⁶ by the heat equation in three dimensions and recover u(1,2,3) at t = 1 | 1/1 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every pull request and on main.
