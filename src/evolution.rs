@@ -19,8 +19,8 @@ pub(crate) const OPERATORS: &[&str] = &[
 ];
 // Time coefficients computed beyond the initial data for another time.
 const STEPS: usize = 16;
-// Products of coefficients that Lean multiplies over all groups.
-const WORK: usize = 1 << 20;
+// Coefficients that Lean combines over all groups.
+const WORK: usize = 1 << 16;
 
 struct System<'a> {
     start: &'a V,
@@ -544,6 +544,28 @@ fn dense(keys: &[&[usize]]) -> usize {
         .sum()
 }
 
+// The size in Lean of each power of time.
+fn sizes<N>(p: &Poly<N>) -> Vec<(usize, usize)> {
+    let mut out: Map<usize, Vec<&[usize]>> = Map::new();
+    for k in p.keys() {
+        out.entry(k[0]).or_default().push(&k[1..]);
+    }
+    out.into_iter().map(|(t, ks)| (t, dense(&ks))).collect()
+}
+
+// The powers of time that a result needs, from the first to the last.
+#[derive(Clone, Copy)]
+struct Rows(usize, usize);
+
+impl Rows {
+    fn size<N>(self, p: &Poly<N>) -> usize {
+        let rows = sizes(p).into_iter();
+        rows.filter(|(t, _)| (self.0..=self.1).contains(t))
+            .map(|(_, n)| n)
+            .sum()
+    }
+}
+
 struct Solver<'a, N: Number> {
     system: &'a System<'a>,
     start: N,
@@ -579,7 +601,7 @@ impl<'a, N: Number> Solver<'a, N> {
             let (mut u, mut factorial) = (Poly::new(), Z::one());
             for (l, t) in q.initial.iter().enumerate() {
                 factorial *= l.max(1);
-                let p = s.eval(t, 0, &|a| s.symbol(&[], a))?;
+                let p = s.eval(t, Rows(0, 0), &|a| s.symbol(&[], a))?;
                 s.extend(&mut u, p, l, &factorial)?;
             }
             s.unknowns.push(u);
@@ -622,19 +644,11 @@ impl<'a, N: Number> Solver<'a, N> {
         Ok(Poly::from([(k, N::power(&whole(1), 0)?)]))
     }
 
-    // Drop powers of time above the limit.
-    fn product(&self, a: &Poly<N>, b: &Poly<N>, limit: usize) -> Result<Poly<N>> {
-        let rows = |p: &Poly<N>| {
-            let mut out: Map<usize, Vec<&[usize]>> = Map::new();
-            for k in p.keys() {
-                out.entry(k[0]).or_default().push(&k[1..]);
-            }
-            let sizes = out.into_iter().map(|(t, ks)| (t, dense(&ks)));
-            sizes.collect::<Vec<_>>()
-        };
-        let (x, y) = (rows(a), rows(b));
-        for (i, m) in x {
-            let row = y.iter().filter(|(k, _)| i + k <= limit).map(|(_, n)| n);
+    // Drop powers of time after the last row.
+    fn product(&self, a: &Poly<N>, b: &Poly<N>, last: usize) -> Result<Poly<N>> {
+        let right = sizes(b);
+        for (i, m) in sizes(a) {
+            let row = right.iter().filter(|(k, _)| i + k <= last).map(|(_, n)| n);
             self.charge(m * row.sum::<usize>())?;
         }
         let names = &mut self.names.borrow_mut();
@@ -647,7 +661,7 @@ impl<'a, N: Number> Solver<'a, N> {
         let (a, b) = (named(a), named(b));
         let mut out = Poly::new();
         for (j, c) in &a {
-            for (k, d) in b.iter().filter(|(k, _)| j[0] + k[0] <= limit) {
+            for (k, d) in b.iter().filter(|(k, _)| j[0] + k[0] <= last) {
                 let exponents = j.iter().zip(k).map(|(x, y)| x + y).collect();
                 insert(&mut out, exponents, c.mul(d)?)?;
             }
@@ -658,23 +672,37 @@ impl<'a, N: Number> Solver<'a, N> {
     fn eval(
         &self,
         t: &Term,
-        limit: usize,
+        rows: Rows,
         atom: &dyn Fn(&Symbol) -> Result<Poly<N>>,
     ) -> Result<Poly<N>> {
-        let child = |t: &Term| self.eval(t, limit, atom);
+        let child = |t: &Term| self.eval(t, rows, atom);
+        // Every earlier power of time can contribute to a product.
+        let full = |t: &Term| self.eval(t, Rows(0, rows.1), atom);
+        let join = |a: &Term, b: &Term, sign| {
+            let (a, b) = (child(a)?, child(b)?);
+            self.charge(rows.size(&a) + rows.size(&b))?;
+            sum(&a, &b, sign)
+        };
         Ok(match t {
             Term::Constant(c) => {
                 let c = fractions::eval(c)?.context("undefined constant")?;
                 self.constant(N::constant(&c)?)?
             }
-            Term::Symbol(s) => atom(s)?,
-            Term::Add(a, b) => sum(&child(a)?, &child(b)?, 1)?,
-            Term::Sub(a, b) => sum(&child(a)?, &child(b)?, -1)?,
-            Term::Mul(a, b) => self.product(&child(a)?, &child(b)?, limit)?,
+            Term::Symbol(s) => {
+                let p = atom(s)?;
+                if let Symbol::Jet(_, time, places) = s {
+                    self.charge((time + places.len()) * rows.size(&p))?;
+                }
+                p
+            }
+            Term::Add(a, b) => join(a, b, 1)?,
+            Term::Sub(a, b) => join(a, b, -1)?,
+            Term::Mul(a, b) => self.product(&full(a)?, &full(b)?, rows.1)?,
             Term::Pow(a, k) => {
-                let (base, mut out) = (child(a)?, self.constant(N::power(&whole(1), 0)?)?);
+                let mut out = self.constant(N::power(&whole(1), 0)?)?;
+                let base = full(a)?;
                 for _ in 0..*k {
-                    out = self.product(&base, &out, limit)?;
+                    out = self.product(&base, &out, rows.1)?;
                 }
                 out
             }
@@ -695,9 +723,9 @@ impl<'a, N: Number> Solver<'a, N> {
         })
     }
 
-    fn rate(&self, unknowns: &[Poly<N>], i: usize, limit: usize) -> Result<Poly<N>> {
+    fn rate(&self, unknowns: &[Poly<N>], i: usize, rows: Rows) -> Result<Poly<N>> {
         let t = &self.system.equations[i].rate;
-        self.eval(t, limit, &|s| self.symbol(unknowns, s))
+        self.eval(t, rows, &|s| self.symbol(unknowns, s))
     }
 
     // Each step reads one more time coefficient from the right sides.
@@ -707,7 +735,7 @@ impl<'a, N: Number> Solver<'a, N> {
             let mut next = self.unknowns.clone();
             for (i, u) in next.iter_mut().enumerate() {
                 let order = self.system.equations[i].initial.len();
-                let mut p = self.rate(&self.unknowns, i, r)?;
+                let mut p = self.rate(&self.unknowns, i, Rows(r, r))?;
                 p.retain(|k, _| k[0] == r);
                 let rise = (r + 1..=r + order).map(Z::from).product();
                 self.extend(u, p, r + order, &rise)?;
@@ -728,7 +756,7 @@ impl<'a, N: Number> Solver<'a, N> {
         }
         let mut rest = vec![];
         for i in 0..unknowns.len() {
-            let p = self.rate(&unknowns, i, usize::MAX)?.into_iter();
+            let p = self.rate(&unknowns, i, Rows(0, usize::MAX))?.into_iter();
             rest.extend(p.filter(|(k, _)| k[0] >= STEPS).map(|(_, c)| c));
         }
         Ok((unknowns, rest))
@@ -783,7 +811,7 @@ pub(crate) fn observe<N: Number>(e: &V) -> Result<Observations<N>> {
         for t in &g.observations {
             let atom = |a: &Symbol| s.constant(evaluate(&s.symbol(unknowns, a)?, &point)?);
             let value = if t.defined()? {
-                let p = s.eval(t, 0, &atom)?;
+                let p = s.eval(t, Rows(0, 0), &atom)?;
                 Some(
                     p.into_values()
                         .next()
