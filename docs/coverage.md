@@ -1,12 +1,12 @@
-# Mathematical coverage · Edition 22
+# Mathematical coverage · Edition 23
 
 **Of 66 target families, 14 are proved for the whole target, 52 for a part of it and 0 not at all.** [Targets and proofs](#targets-and-proofs) names each part and what is missing.
 
 Lean and Nanoda check all eight question types for every input inside those parts. For 66 families the proofs also cover every finite sequence of [reversible designs](../Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
-**Operational results** · 4167/4167 checks matched expectations, including 870 certified refutations. Each check is one question at one parameter value.
+**Operational results** · 4596/4596 checks matched expectations, including 939 certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · 17/4167 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](../examples/reformulation/README.md).
+**Certified reformulations** · 17/4596 checks used a verified counting plan, including 1 that translated between families. [Compare routes and replay solutions](../examples/reformulation/README.md).
 
 These two counts describe the [fixed workload](../standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](../standard/README.md) and [machine-readable results](../standard/results.json).
 
@@ -27,21 +27,21 @@ These two counts describe the [fixed workload](../standard/benchmarks.json). A l
 | Multivariable linear integer arithmetic | Affine systems with at most one free integer after equalities, including fixed remainders (`integer-lines`) | [Every finite affine system with at most one free integer after equalities, including canonical remainder equalities](../Problema/Standard.lean) | — |
 |  | Coupled inequalities with two or more free integers (`integer-regions`) | [Integer boxes with lower and upper bounds on the sum, exact population, lexicographic ranks and inverse ranks, and extrema of subset sums](../Problema/IntegerRegion.lean) | Inequalities with arbitrary integer coefficients<br>Regions without finite bounds |
 |  | Quantified linear formulas and projections (`integer-quantifiers`) | [Nested quantification over integer difference constraints with affine dependence on a projected integer coordinate](../Problema/IntProjection.lean) | Sums of several variables, arbitrary integer coefficients and divisibility, which complete Presburger arithmetic<br>Projections onto several coordinates |
-| General integer arithmetic | Divisor sets, common divisors and common multiples (`integer-divisibility`) | [Signed divisibility expressions, gcd, lcm, exact division and simultaneous divisor and multiple sets in finite windows](../Problema/Divisors.lean) | Common multiples without a finite window |
+| General integer arithmetic | Divisor sets, common divisors and common multiples (`integer-divisibility`) | [Signed divisibility expressions, gcd, lcm, exact division and simultaneous divisor and multiple sets in finite windows](../Problema/Divisors.lean) | Common multiples without a finite window<br>Primality tests and prime factorizations, such as whether a twelve-digit number is prime |
 |  | Coupled nonlinear equations in several integers (`integer-nonlinear-systems`) | [Conics in two integer coordinates restricted by a linear or monic quadratic equation on one integral linear form, with membership, infinitude and finite projections](../Problema/Nonlinear.lean) | Quadratic equations in two integers without the extra restriction, such as Pell's equation<br>Higher degrees and more unknowns inside finite boxes<br>*No procedure decides whether an arbitrary polynomial system has an integer solution (Matiyasevich)* |
 | Rational arithmetic | Exact fraction arithmetic, normalization and ordering (`rational-values`) | [Every finite list of exact rational expressions with arithmetic, order tests, guards, extrema and partial division](../Problema/Standard.lean) | — |
-|  | Ratios, proportions and rates (`rational-ratios`) | [Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates](../Problema/Standard.lean) | Several unknowns in one proportion |
+|  | Ratios, proportions and rates (`rational-ratios`) | [Every finite conjunction and disjunction of ratios of affine quantities equal to a rate, over one rational unknown or over several with an affine observed quantity, with exact or undefined coefficients and rates](../Problema/Proportions.lean) | Proportions with unknowns on both sides, such as $x/3 = 12/x$, which clear to polynomial equations |
 |  | Rational equations with denominator restrictions (`rational-equations`) | [Rational or integer solutions of equalities between two polynomial quotients, retaining every pole exclusion and detecting infinite solution sets](../Problema/Equation.lean) | Several unknowns, such as $1/x+1/y=1/2$ |
 | Real arithmetic | Exact radicals, algebraic numbers and comparisons (`real-algebraic`) | [Arithmetic and exact comparisons in one quadratic extension with a nonnegative rational radicand, including square radicands in the formal algebra](../Problema/Radical.lean) | Several radicals at once, nested radicals and higher roots<br>Real roots of arbitrary rational polynomials |
 |  | Real polynomial and rational inequalities (`real-inequalities`) | [Boolean combinations of signs of factored univariate rational functions over ordered fields, with open and closed endpoints, poles and extrema](../Problema/SignChart.lean) | Polynomials that are not supplied as rational linear factors<br>Several variables |
 |  | Piecewise and absolute-value equations (`real-absolute`) | [Continuous piecewise affine functions with rational knots and coefficients, absolute values, isolated roots and flat intervals](../Problema/Piecewise.lean) | Jumps between pieces<br>Pieces of higher degree |
-| Polynomial algebra | Expansion and identities over specified coefficient domains (`polynomial-identities`) | [Rational multivariate polynomial expressions in any finite dimension, exact identities, coefficients and values](../Problema/Polynomial.lean) | Coefficients outside the rationals, such as finite fields and integers modulo $n$ |
+| Polynomial algebra | Expansion and identities over specified coefficient domains (`polynomial-identities`) | [Rational multivariate polynomial expressions in any finite dimension, exact identities, coefficients and values](../Problema/Polynomial.lean)<br>[Multivariate polynomial expressions over the integers, the integers modulo $n$, the rationals, number fields, finite fields and towers of extensions of these by roots of monic polynomials, with exact identities, identities as functions on finite rings, coefficients and values](../Problema/RingPolynomial.lean) | Coefficient rings outside finite towers of monic extensions, such as rational functions, power series and $\mathbb{Z}[1/2]$ |
 |  | Division, factorization and multiplicities (`polynomial-factors`) | [Univariate rational polynomials, Euclidean division, divisibility, linear factor multiplicities and verification of supplied factorizations](../Problema/Factors.lean) | Complete factorization into irreducible factors<br>Multiplicities of factors of higher degree<br>Several variables |
 |  | Cubic, quartic and higher degree roots with a specified answer domain (`polynomial-roots`) | [All rational or integer roots of nonzero univariate rational polynomials and detection of the identically zero case](../Problema/PolynomialRoot.lean) | Irrational real roots<br>Complex roots |
 |  | Multivariate and parameterized polynomial systems (`polynomial-systems`) | [Rational solutions of monic triangular systems with coefficients polynomial in earlier coordinates, extra polynomial equalities and polynomial projections](../Problema/PolySystem.lean) | Systems that are not supplied in triangular form<br>Real and complex solutions<br>Solutions as functions of a parameter<br>*No procedure is known that decides whether an arbitrary system has a rational solution* |
 | Linear algebra | Spans, independence, bases and dimensions (`linear-spaces`) | [Spans of finite lists of rational vectors, independence, dimension, orthogonal bases, projections and squared distances](../Problema/Subspace.lean) | Fields other than the rationals |
-|  | Linear systems over fields, rank and null spaces (`linear-systems`) | [Arbitrary rectangular rational systems, consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries](../Problema/LinearSystem.lean) | Fields other than the rationals |
-|  | Matrix operations, determinants and inverses (`linear-matrices`) | [Rectangular rational matrices with compatible shapes, natural powers and transposes, with determinants and two-sided inverses for orders through three](../Problema/Matrix.lean) | Determinants and inverses of order four and above |
+|  | Linear systems over fields, rank and null spaces (`linear-systems`) | [Arbitrary rectangular rational systems, consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries](../Problema/LinearSystem.lean)<br>[Rectangular systems over the integers modulo a prime, the rationals and their simple algebraic extensions, which include every number field and every finite field, with consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries](../Problema/FieldSystem.lean) | Fields with transcendental elements, such as rational functions in a parameter |
+|  | Matrix operations, determinants and inverses (`linear-matrices`) | [Rectangular rational matrices with compatible shapes, natural powers and transposes, with determinants and two-sided inverses of every order](../Problema/Matrix.lean) | Entries outside the rationals, such as finite fields and number fields |
 |  | Eigenvalues, eigenvectors and diagonalization (`linear-spectra`) | [Rational eigenvalues, eigenvectors, diagonalizations and spectral projections of rational 2 × 2 matrices](../Problema/Spectrum.lean) | Matrices larger than 2 × 2<br>Irrational and complex eigenvalues |
 | Geometry | Euclidean plane constructions, congruence and similarity (`geometry-plane`) | [Ordered triples in the rational plane, congruence and similarity, reflection, oriented copies and unique circumcenters](../Problema/Plane.lean) | Ruler and compass constructions with irrational coordinates |
 |  | Coordinate loci, distances and intersections (`geometry-coordinate`) | [Rational plane points and affine loci, unique intersections, perpendicular projections, incidence and squared distances](../Problema/Coordinate.lean) | Intersections with circles and other conics<br>Irrational distances |
@@ -60,7 +60,7 @@ These two counts describe the [fixed workload](../standard/benchmarks.json). A l
 |  | Expectation, variance and covariance (`probability-moments`) | [All finite lists of optional rational weights and queries for expectation, population variance and covariance on aligned columns](../Problema/Standard.lean) | Distributions with infinitely many values |
 | Statistics | Estimators and sampling distributions (`statistics-estimation`) | [Finite weighted rational samples, arbitrary total maps, independent combinations and repeated draws, with support, probabilities, moments, bias and losses](../Problema/Standard.lean) | Samples from infinite or continuous distributions |
 |  | Hypothesis tests and intervals with explicit assumptions (`statistics-inference`) | [Finite weighted models with rational labels and a fixed score and level, including exact tests, power, inverted confidence sets and interval bounds](../Problema/Inference.lean) | Tests and intervals for continuous models, such as the normal and Student's $t$ |
-|  | Regression and residuals (`statistics-regression`) | [All finite weighted rational data for one affine predictor, including singular fits, predictions, residuals, losses and $R^2$](../Problema/Standard.lean) | More than one predictor |
+|  | Regression and residuals (`statistics-regression`) | [All finite weighted rational data for any number of affine predictors with an intercept, including rank-deficient designs, the coefficients, predictions and residuals shared by every minimizer, losses and $R^2$](../Problema/LeastSquares.lean) | Fits without an intercept, other criteria such as least absolute deviations, and nonlinear models |
 | Advanced combinatorics | Symbolic counting identities and inclusion-exclusion (`combinatorics-counting`) | [Words and injections on a finite alphabet hitting exactly a requested number of possibly overlapping groups](../Problema/CountingSieve.lean) | Identities for every size at once, such as binomial sums<br>Partitions, surjections and other structures |
 |  | Generating functions and coefficient extraction (`combinatorics-generating`) | [Ordinary rational generating series built from finite lists, pointwise combinations, products, natural powers and formal division with a nonzero constant divisor term](../Problema/Generating.lean) | Exponential generating functions<br>Algebraic series and composition |
 |  | Counting up to symmetry (`combinatorics-symmetry`) | [Rotation and dihedral orbits of words on finite alphabets, with sums and products of orbit counts](../Problema/Symmetry.lean) | Arbitrary finite groups of permutations<br>Counts by the number of times each color is used |
@@ -126,18 +126,18 @@ Every proof also fixes what `min` and `max` optimize and which universal claims 
 | integer-divisibility | part | 5 · Composable | 5/5 | 62/62 | 62/62 | 62/62 | 62/62 | 1/1 | 12/12 |
 | integer-nonlinear-systems | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 15/15 |
 | rational-values | whole | 5 · Composable | 5/5 | 77/77 | 77/77 | 77/77 | 77/77 | 1/1 | 18/18 |
-| rational-ratios | part | 5 · Composable | 6/6 | 91/91 | 91/91 | 91/91 | 91/91 | 1/1 | 23/23 |
+| rational-ratios | part | 5 · Composable | 12/12 | 201/201 | 201/201 | 201/201 | 201/201 | 1/1 | 79/79 |
 | rational-equations | part | 5 · Composable | 6/6 | 67/67 | 67/67 | 67/67 | 67/67 | 1/1 | 21/21 |
 | real-algebraic | part | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 14/14 |
 | real-inequalities | part | 5 · Composable | 6/6 | 57/57 | 57/57 | 57/57 | 57/57 | 1/1 | 16/16 |
 | real-absolute | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 21/21 |
-| polynomial-identities | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 18/18 |
+| polynomial-identities | part | 5 · Composable | 11/11 | 160/160 | 160/160 | 160/160 | 160/160 | 1/1 | 66/66 |
 | polynomial-factors | part | 5 · Composable | 6/6 | 54/54 | 54/54 | 54/54 | 54/54 | 1/1 | 14/14 |
 | polynomial-roots | part | 5 · Composable | 6/6 | 63/63 | 63/63 | 63/63 | 63/63 | 1/1 | 17/17 |
 | polynomial-systems | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 15/15 |
 | linear-spaces | part | 5 · Composable | 6/6 | 53/53 | 53/53 | 53/53 | 53/53 | 1/1 | 16/16 |
-| linear-systems | part | 5 · Composable | 6/6 | 58/58 | 58/58 | 58/58 | 58/58 | 1/1 | 9/9 |
-| linear-matrices | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 10/10 |
+| linear-systems | part | 5 · Composable | 9/9 | 110/110 | 110/110 | 110/110 | 110/110 | 1/1 | 33/33 |
+| linear-matrices | part | 5 · Composable | 12/12 | 148/148 | 148/148 | 148/148 | 148/148 | 1/1 | 20/20 |
 | linear-spectra | part | 5 · Composable | 6/6 | 56/56 | 56/56 | 56/56 | 56/56 | 1/1 | 8/8 |
 | geometry-plane | part | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 18/18 |
 | geometry-coordinate | part | 5 · Composable | 6/6 | 64/64 | 64/64 | 64/64 | 64/64 | 1/1 | 16/16 |
@@ -156,7 +156,7 @@ Every proof also fixes what `min` and `max` optimize and which universal claims 
 | probability-moments | part | 5 · Composable | 6/6 | 85/85 | 85/85 | 85/85 | 85/85 | 1/1 | 20/20 |
 | statistics-estimation | part | 5 · Composable | 6/6 | 69/69 | 69/69 | 69/69 | 69/69 | 1/1 | 22/22 |
 | statistics-inference | part | 5 · Composable | 6/6 | 65/65 | 65/65 | 65/65 | 65/65 | 1/1 | 20/20 |
-| statistics-regression | part | 5 · Composable | 7/7 | 90/90 | 90/90 | 90/90 | 90/90 | 1/1 | 22/22 |
+| statistics-regression | part | 5 · Composable | 13/13 | 176/176 | 176/176 | 176/176 | 176/176 | 1/1 | 44/44 |
 | combinatorics-counting | part | 5 · Composable | 6/6 | 66/66 | 66/66 | 66/66 | 66/66 | 1/1 | 18/18 |
 | combinatorics-generating | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 18/18 |
 | combinatorics-symmetry | part | 5 · Composable | 6/6 | 61/61 | 61/61 | 61/61 | 61/61 | 1/1 | 16/16 |
@@ -203,18 +203,18 @@ Levels 4 and 5 require separate [proof replays](../src/standard/grade.rs). The l
 | integer-divisibility | 3/3 | 11/11 | 13/13 | 14/14 | 5/5 | 5/5 | 3/3 | 8/8 |
 | integer-nonlinear-systems | 3/3 | 10/10 | 8/8 | 16/16 | 8/8 | 6/6 | 3/3 | 10/10 |
 | rational-values | 7/7 | 9/9 | 10/10 | 14/14 | 10/10 | 10/10 | 6/6 | 11/11 |
-| rational-ratios | 7/7 | 11/11 | 16/16 | 16/16 | 7/7 | 10/10 | 10/10 | 14/14 |
+| rational-ratios | 21/21 | 25/25 | 32/32 | 32/32 | 18/18 | 24/24 | 24/24 | 25/25 |
 | rational-equations | 3/3 | 13/13 | 10/10 | 16/16 | 6/6 | 6/6 | 3/3 | 10/10 |
 | real-algebraic | 5/5 | 6/6 | 12/12 | 8/8 | 5/5 | 5/5 | 3/3 | 13/13 |
 | real-inequalities | 5/5 | 6/6 | 11/11 | 11/11 | 5/5 | 7/7 | 3/3 | 9/9 |
 | real-absolute | 6/6 | 12/12 | 16/16 | 9/9 | 3/3 | 3/3 | 3/3 | 12/12 |
-| polynomial-identities | 5/5 | 10/10 | 9/9 | 9/9 | 7/7 | 7/7 | 5/5 | 11/11 |
+| polynomial-identities | 17/17 | 23/23 | 21/21 | 21/21 | 19/19 | 19/19 | 17/17 | 23/23 |
 | polynomial-factors | 3/3 | 11/11 | 10/10 | 12/12 | 5/5 | 3/3 | 3/3 | 7/7 |
 | polynomial-roots | 3/3 | 9/9 | 11/11 | 15/15 | 5/5 | 5/5 | 3/3 | 12/12 |
 | polynomial-systems | 3/3 | 10/10 | 15/15 | 9/9 | 3/3 | 3/3 | 3/3 | 15/15 |
 | linear-spaces | 5/5 | 4/4 | 10/10 | 10/10 | 5/5 | 7/7 | 6/6 | 6/6 |
-| linear-systems | 3/3 | 10/10 | 12/12 | 12/12 | 6/6 | 3/3 | 3/3 | 9/9 |
-| linear-matrices | 5/5 | 6/6 | 11/11 | 11/11 | 7/7 | 9/9 | 3/3 | 12/12 |
+| linear-systems | 9/9 | 16/16 | 20/20 | 18/18 | 12/12 | 11/11 | 9/9 | 15/15 |
+| linear-matrices | 14/14 | 19/19 | 24/24 | 26/26 | 15/15 | 17/17 | 6/6 | 27/27 |
 | linear-spectra | 3/3 | 8/8 | 12/12 | 12/12 | 6/6 | 5/5 | 3/3 | 7/7 |
 | geometry-plane | 6/6 | 11/11 | 12/12 | 9/9 | 6/6 | 8/8 | 3/3 | 10/10 |
 | geometry-coordinate | 3/3 | 7/7 | 11/11 | 11/11 | 7/7 | 7/7 | 7/7 | 11/11 |
@@ -233,7 +233,7 @@ Levels 4 and 5 require separate [proof replays](../src/standard/grade.rs). The l
 | probability-moments | 7/7 | 8/8 | 12/12 | 15/15 | 12/12 | 12/12 | 7/7 | 12/12 |
 | statistics-estimation | 5/5 | 11/11 | 12/12 | 12/12 | 7/7 | 7/7 | 6/6 | 9/9 |
 | statistics-inference | 8/8 | 7/7 | 9/9 | 12/12 | 7/7 | 9/9 | 6/6 | 7/7 |
-| statistics-regression | 8/8 | 7/7 | 16/16 | 16/16 | 11/11 | 11/11 | 8/8 | 13/13 |
+| statistics-regression | 16/16 | 16/16 | 30/30 | 30/30 | 22/22 | 22/22 | 16/16 | 24/24 |
 | combinatorics-counting | 6/6 | 5/5 | 13/13 | 13/13 | 5/5 | 6/6 | 8/8 | 10/10 |
 | combinatorics-generating | 5/5 | 6/6 | 11/11 | 11/11 | 9/9 | 9/9 | 3/3 | 7/7 |
 | combinatorics-symmetry | 6/6 | 6/6 | 12/12 | 12/12 | 5/5 | 5/5 | 8/8 | 7/7 |
@@ -684,5 +684,31 @@ Probes count toward operational results. Declined probes expose limits outside t
 | pde | composition | Two diffusing species react by u_t = u_xx − uv and v_t = v_xx + uv from x² and nx. Their sum obeys the heat equation, while u_tt = n² − 9n at x = 1 | 9/9 | — |
 | pde | scale | Follow the Korteweg–de Vries equation u_t + 6uu_x + u_xxx = 0 from x³ − x and recover u_xttt at x = 1 | 1/1 | — |
 | pde | scale | Spread (x + y + z)⁶ by the heat equation in three dimensions and recover u(1,2,3) at t = 1 | 1/1 | — |
+| linear-systems | boundary | Over the field of four elements, a singular pair of equations is consistent exactly when n is odd | 24/24 | — |
+| linear-systems | composition | Solve two equations over the eighth cyclotomic field and report the coordinate of r² in each unknown | 24/24 | — |
+| linear-systems | scale | Interpolate x⁶ + n through the six nodes r, r + 1, …, r + 5 of the field of 2,401 elements by eliminating a 6 × 6 Vandermonde system | 4/4 | — |
+| polynomial-identities | boundary | Over the integers modulo 6, (x + n)³ agrees with x³ + n³ at every point although their coefficients differ for odd n | 24/24 | — |
+| polynomial-identities | boundary | Over the rationals with √2 adjoined, dividing by r² − n leaves the polynomial undefined exactly when n = 2 | 24/24 | — |
+| polynomial-identities | composition | In the integers with i and then √2 adjoined, report the i√2-coordinate of (1 + i√2)ⁿ | 24/24 | — |
+| polynomial-identities | composition | With ε² = 0, the ε-coordinate of xⁿ at 3 + ε is the derivative n·3ⁿ⁻¹ | 24/24 | — |
+| polynomial-identities | scale | Over the field of 256 elements, 272 products of field elements reduce (x + r)¹⁶ to x¹⁶ + r¹⁶ | 1/1 | — |
+| linear-matrices | boundary | A 4 × 4 determinant and inverse as the last row passes through the sum of the others | 24/24 | — |
+| linear-matrices | boundary | Determinant and inverse trace of a scaled 5 × 5 Hilbert matrix, singular at scale zero | 18/18 | — |
+| linear-matrices | composition | Inverse of a product with a square of order six and the determinant of the product | 10/10 | — |
+| linear-matrices | boundary | Even the zeroth power of the inverse of a singular 7 × 7 matrix is undefined | 12/12 | — |
+| linear-matrices | scale | Determinants of 8 × 8 tridiagonal matrices, singular for the unit diagonal | 12/12 | — |
+| linear-matrices | scale | A corner entry of the inverse of an 8 × 8 tridiagonal matrix | 8/8 | — |
+| statistics-regression | boundary | Two predictors fix every coefficient until the second doubles the first, which leaves the intercept and their joint effect | 24/24 | — |
+| statistics-regression | composition | Every minimizing plane agrees on predictions and residuals in the span of the weighted rows and on the losses, though no slope is fixed | 10/10 | — |
+| statistics-regression | boundary | A row of weight zero may leave its measurements undefined, a negative weight or an undefined measurement at positive weight leaves no fit and an undefined query point has no prediction | 12/12 | — |
+| statistics-regression | boundary | A constant response leaves R² undefined beside a zero loss, while an exact fit through three rows has R² one | 16/16 | — |
+| statistics-regression | scale | Recover three coefficients and the intercept exactly from a predictor near both signs of 10³⁰ and extrapolate one step | 12/12 | — |
+| statistics-regression | composition | A design with a single listed predictor keeps every distinct result of the line under rescaled weights | 12/12 | — |
+| rational-ratios | boundary | Observe a+b when a/b = n for two rational unknowns, with a vanishing sum and a vanishing numerator | 24/24 | — |
+| rational-ratios | boundary | The excluded denominator a-b removes one observed value of 2a+nb unless the observation is constant | 18/18 | — |
+| rational-ratios | composition | A sum a+b = n and a ratio a/b = 1 fix both unknowns unless the shared value is the excluded zero | 24/24 | — |
+| rational-ratios | composition | A second alternative in another unknown restores the observed value a = 0 only when the first one does | 8/8 | — |
+| rational-ratios | scale | Solve a+b = n and (a-b)/(a+b) = 0 for both signs of 10³⁰ | 12/12 | — |
+| rational-ratios | composition | The alternative rates u/n = 2 or u/n = n stated with an observed unknown keep the results of the one-unknown form | 24/24 | — |
 
 Generated by `cargo run --locked -- measure --write`. CI replays the workload and checks this table on every pull request and on main.
