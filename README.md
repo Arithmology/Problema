@@ -30,7 +30,7 @@ The question is sound and the answer is incomplete. Exit code `2` means the refu
 
 - **Version.** 0.1.0, pre-release.
 - **Maturity.** Actively developed. The [coverage register](docs/coverage.md) states what is proved and where the limits are.
-- **Outside test.** Of 1,420 questions from DeepMind's Mathematics Dataset, Problema [can state 85% and certifies 83%](standard/outside/README.md). No certified answer differs from the published one.
+- **Outside test.** Of 1,420 questions from DeepMind's Mathematics Dataset, Problema [can state 85% and certifies 83%](standard/outside/README.md), a quarter of those by joining several certificates in a last step that is not proved. No certified answer differs from the published one.
 - **Platforms.** Linux and macOS, with Rust 1.100.0 and Lean 4.37.1. [CI](https://github.com/Porismo/Problema/actions/workflows/check.yml) runs on Ubuntu 24.04.
 - **Maintainer.** [Mikko Kotila](https://github.com/mikkokotila), as part of [Porismo](https://github.com/Porismo).
 - **Changes.** See the [changelog](CHANGELOG.md).

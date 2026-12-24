@@ -11,7 +11,8 @@ algebra to probability.
 **Of 1,420 questions, Problema can state 1,208 (85%) and certifies an answer
 to 1,172 (83%).** 1,171 of these answers equal the published one and none
 differs from it. The remaining question has no single answer, which Problema
-proves.
+proves. For 314 of the 1,172, the answer is joined from several certificates
+by a last step that is [not proved](#what-a-certificate-covers-here).
 
 ## Result
 
