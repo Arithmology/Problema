@@ -24,9 +24,12 @@ lake build
 lake env leanchecker -v Problema
 lake env lean -DwarningAsError=true examples/Compositions.lean
 lake env lean -DwarningAsError=true tests/Composition.lean
-cargo test --locked -- --test-threads=2
+cargo test --locked -- --test-threads=4
 cargo run --locked -- measure --check
 ```
+
+CI runs them once for each pull request, on the merge result, and again on
+`main`. It also [compares every published question with Nietslov](docs/guide.md#manifest).
 
 The suite independently rechecks the library, exercises 192 integer cases,
 checks every binary Boolean relation and every three-bit truth table with a
@@ -60,6 +63,7 @@ rows is accepted exactly when the selected positions form an initial segment.
 The ranking harness checks that one repair is overflow-safe and gives
 the least offset forcing strict descent under the search limits.
 These checks cover those functions only.
+CI reuses an earlier verdict while the rules and the pinned verifier are unchanged.
 Kani is optional for local use of the engine.
 
 ```sh

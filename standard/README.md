@@ -278,8 +278,8 @@ and [runnable examples](../examples/Compositions.lean).
    Return no branches for an empty image. Use only the family input, never
    a proposed answer. The registry test checks the example, and the
    [manifest test](../tests/manifest.rs) checks every published question.
-   Run it with `NIETSLOV=/path/to/nietslov cargo test --test manifest` to
-   compile the declarations in the receiving engine.
+   CI also has a pinned [Nietslov](../docs/guide.md#manifest)
+   read and solve the declarations, then compares the answers.
 5. Register the actual theorem signatures, test the executable behavior and
    regenerate the table. Preserve the earlier benchmarks and review changes
    to the denominator separately.

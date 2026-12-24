@@ -158,23 +158,6 @@ fn all_published_questions_use_native_vocabulary() {
             ));
             assert_eq!(d.as_object().unwrap().len(), 4);
             count += 1;
-            // Optional direct contract check against an installed compiler.
-            if let Some(bin) = std::env::var_os("NIETSLOV") {
-                use std::io::Write;
-                use std::process::{Command, Stdio};
-                let mut child = Command::new(bin)
-                    .args(["compile_manifest", "-"])
-                    .stdin(Stdio::piped())
-                    .stdout(Stdio::null())
-                    .spawn()
-                    .unwrap();
-                writeln!(child.stdin.take().unwrap(), "{d}").unwrap();
-                assert!(
-                    child.wait().unwrap().success(),
-                    "question {count} in {}",
-                    suite["id"]
-                );
-            }
         }
     }
     assert!(count > 0);

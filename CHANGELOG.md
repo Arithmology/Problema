@@ -11,6 +11,18 @@ What changed, newest first. Dates are those of the merge.
 - The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
 - The README, the documentation and this changelog follow the structure shared by every Porismo project.
 
+- CI now checks [compatibility with Nietslov](docs/guide.md#manifest). A pinned
+  build reads all 4,069 published questions and solves 2,836. Each solution is
+  verified, decoded and compared with the certified answer. The earlier check
+  only compiled the questions, and was skipped unless a variable named a
+  local build.
+
+- Decoded listings now use the certified form. Neighbouring intervals are
+  merged, and equations list their points.
+
+- CI checks each pull request once, on its merge result. Coverage batches
+  share proof replays, and each version of the Kani rules is verified once.
+
 ### 2026-12-22
 
 - Added [history generalization](docs/guide.md#generalize-a-verified-history).
