@@ -2516,6 +2516,493 @@ fn design_input_limits() -> Result<()> {
     Ok(())
 }
 
+// The same proportion in a fresh unknown u, observing u.
+fn as_problem(e: &V) -> V {
+    fn rename(v: &V) -> V {
+        match v {
+            V::Array(xs) if xs.len() == 2 && xs[0] == "var" && xs[1] == "x" => j!(["var", "u"]),
+            V::Array(xs) => V::Array(xs.iter().map(rename).collect()),
+            v => v.clone(),
+        }
+    }
+    j!(["ratios", rename(&e[1]), ["observe", ["var", "u"]]])
+}
+
+#[test]
+fn proportions_in_one_unknown_match_the_formula() -> Result<()> {
+    let suites: V = serde_json::from_str(&fs::read_to_string("standard/benchmarks.json")?)?;
+    let mut count = 0;
+    for s in array(&suites)? {
+        if s["family"] != "rational-ratios" {
+            continue;
+        }
+        for p in family::expand(&s["template"])? {
+            let mut q = p.clone();
+            q["where"] = as_problem(&p["where"]);
+            let (a, b) = (propose(&q)?, propose(&p)?);
+            for key in ["answer", "refutation"] {
+                assert_eq!(a.get(key), b.get(key), "{p}");
+            }
+            count += 1;
+        }
+    }
+    assert_eq!(count, 91);
+    // Every quotient of two affine quantities over a small grid, alone and
+    // combined with its neighbour.
+    let values = [j!(-1), j!(0), j!(2), j!(["div", 1, 0])];
+    let x = j!(["var", "x"]);
+    let mut atoms = vec![];
+    for (i, a) in values.iter().enumerate() {
+        for b in &values[..3] {
+            for c in &values {
+                for d in &values[..3] {
+                    let rate = [j!(1), j!(0), j!(["div", 1, 2])][i % 3].clone();
+                    let num = j!(["add", ["mul", a, x], b]);
+                    let den = j!(["add", ["mul", c, x], d]);
+                    atoms.push(j!(["eq", ["div", num, den], rate]));
+                }
+            }
+        }
+    }
+    let mut trees = atoms.clone();
+    for w in atoms.windows(2).step_by(3) {
+        trees.push(j!(["and", w[0], w[1]]));
+        trees.push(j!(["or", w[0], w[1]]));
+    }
+    for tree in trees {
+        let e = j!(["ratios", tree]);
+        assert_eq!(
+            ratios::solve(&as_problem(&e))?.listing(),
+            ratios::solve(&e)?.listing(),
+            "{e}"
+        );
+    }
+    Ok(())
+}
+
+// Decide membership without the candidate's analysis: solve the fibre of
+// the observation, then test denominators on a grid of the fibre's
+// parameters. A product of k nonzero affine functions cannot vanish on a
+// grid with k + 1 values per parameter.
+fn fibre_member(e: &V, z: &fractions::Fraction) -> Result<bool> {
+    use fractions::Fraction;
+    let q = |n: Z, d: Z| Fraction::new(n, d).unwrap();
+    let add = |a: &Fraction, b: &Fraction| q(&a.0 * &b.1 + &b.0 * &a.1, &a.1 * &b.1);
+    let mul = |a: &Fraction, b: &Fraction| q(&a.0 * &b.0, &a.1 * &b.1);
+    let sub = |a: &Fraction, b: &Fraction| add(a, &Fraction(-&b.0, b.1.clone()));
+    let int = |k: usize| Fraction(Z::from(k), Z::one());
+    let names = ratios::unknowns(e)?;
+    let n = names.len();
+    fn dnf(e: &V) -> Vec<Vec<V>> {
+        match (e[0].as_str(), &e[1], &e[2]) {
+            (Some("and"), p, r) => {
+                let (l, r) = (dnf(p), dnf(r));
+                l.iter()
+                    .flat_map(|a| r.iter().map(move |b| [a.clone(), b.clone()].concat()))
+                    .collect()
+            }
+            (Some("or"), p, r) => [dnf(p), dnf(r)].concat(),
+            _ => vec![vec![e.clone()]],
+        }
+    }
+    let Some(o) = ratios::affine(&e[2][1], &names)?.numeric()? else {
+        return Ok(false);
+    };
+    'branch: for branch in dnf(&e[1]) {
+        // Rows c·v = r, and denominators d·v + d₀.
+        let mut rows = vec![(o[..n].to_vec(), sub(z, &o[n]))];
+        let mut poles = vec![];
+        for atom in &branch {
+            let num = ratios::affine(&atom[1][1], &names)?.numeric()?;
+            let den = ratios::affine(&atom[1][2], &names)?.numeric()?;
+            let (Some(a), Some(c), Some(r)) = (num, den, fractions::eval(&atom[2])?) else {
+                continue 'branch;
+            };
+            let coeffs = (0..n).map(|i| sub(&a[i], &mul(&r, &c[i]))).collect();
+            rows.push((coeffs, sub(&mul(&r, &c[n]), &a[n])));
+            poles.push(c);
+        }
+        // Forward elimination with the leftmost nonzero pivot per row.
+        let mut pivots: Vec<(usize, Vec<Fraction>, Fraction)> = vec![];
+        for (mut c, mut r) in rows {
+            for (j, pc, pr) in &pivots {
+                let k = c[*j].clone();
+                if !k.0.is_zero() {
+                    c = c.iter().zip(pc).map(|(x, y)| sub(x, &mul(&k, y))).collect();
+                    r = sub(&r, &mul(&k, pr));
+                }
+            }
+            match c.iter().position(|x| !x.0.is_zero()) {
+                None if r.0.is_zero() => (),
+                None => continue 'branch,
+                Some(j) => {
+                    let inv = q(c[j].1.clone(), c[j].0.clone());
+                    let c: Vec<_> = c.iter().map(|x| mul(x, &inv)).collect();
+                    let r = mul(&r, &inv);
+                    for (_, pc, pr) in &mut pivots {
+                        let k = pc[j].clone();
+                        if !k.0.is_zero() {
+                            *pc = pc
+                                .iter()
+                                .zip(&c)
+                                .map(|(x, y)| sub(x, &mul(&k, y)))
+                                .collect();
+                            *pr = sub(pr, &mul(&k, &r));
+                        }
+                    }
+                    pivots.push((j, c, r));
+                }
+            }
+        }
+        let free: Vec<usize> = (0..n)
+            .filter(|j| pivots.iter().all(|p| p.0 != *j))
+            .collect();
+        let size = poles.len() + 1;
+        let total = size.pow(free.len() as u32);
+        for code in 0..total {
+            let mut v = vec![Fraction(Z::zero(), Z::one()); n];
+            for (i, j) in free.iter().enumerate() {
+                v[*j] = int(code / size.pow(i as u32) % size);
+            }
+            for (j, c, r) in &pivots {
+                let rest = free.iter().fold(Fraction(Z::zero(), Z::one()), |s, k| {
+                    add(&s, &mul(&c[*k], &v[*k]))
+                });
+                v[*j] = sub(r, &rest);
+            }
+            let value =
+                |p: &[Fraction]| (0..n).fold(p[n].clone(), |s, i| add(&s, &mul(&p[i], &v[i])));
+            if poles.iter().all(|p| !value(p).0.is_zero()) {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+#[test]
+fn proportions_against_sampled_fibres() -> Result<()> {
+    let mut seed: u64 = 7;
+    let mut next = |k: u64| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) % k
+    };
+    let names = ["a", "b", "c"];
+    let mut shapes = [0; 4];
+    for round in 0..400 {
+        let n = 2 + round % 2;
+        let quantity = |next: &mut dyn FnMut(u64) -> u64| {
+            let mut terms = vec![j!("add")];
+            for v in &names[..n] {
+                let k = next(5) as i64 - 2;
+                if k != 0 {
+                    terms.push(j!(["mul", k, ["var", v]]));
+                }
+            }
+            terms.push(if next(17) == 0 {
+                j!(["div", 1, 0])
+            } else {
+                j!(next(5) as i64 - 2)
+            });
+            if terms.len() == 2 {
+                terms.pop().unwrap()
+            } else {
+                V::Array(terms)
+            }
+        };
+        let rates = [j!(0), j!(1), j!(2), j!(-1), j!(["div", 1, 2])];
+        let atom = |next: &mut dyn FnMut(u64) -> u64| {
+            j!([
+                "eq",
+                ["div", quantity(next), quantity(next)],
+                rates[next(5) as usize]
+            ])
+        };
+        let tree = match next(4) {
+            0 => atom(&mut next),
+            1 => j!(["and", atom(&mut next), atom(&mut next)]),
+            2 => j!(["or", atom(&mut next), atom(&mut next)]),
+            _ => j!([
+                "and",
+                ["or", atom(&mut next), atom(&mut next)],
+                atom(&mut next)
+            ]),
+        };
+        let e = j!(["ratios", tree, ["observe", quantity(&mut next)]]);
+        let space = ratios::solve(&e)?;
+        let mut zs: Vec<_> = space.points.iter().cloned().collect();
+        for k in -8i64..=8 {
+            zs.push(fractions::Fraction::new(Z::from(k), Z::from(2)).unwrap());
+        }
+        zs.push(fractions::Fraction(Z::from(1000), Z::one()));
+        zs.push(fractions::Fraction(Z::from(-777), Z::from(5)));
+        for z in &zs {
+            assert_eq!(space.contains(z), fibre_member(&e, z)?, "{e} at {z:?}");
+        }
+        shapes[usize::from(space.outside) * 2 + usize::from(!space.points.is_empty())] += 1;
+    }
+    // Empty, finite, every rational and cofinite with exceptions all occur.
+    assert!(shapes.iter().all(|k| *k >= 10), "{shapes:?}");
+    Ok(())
+}
+
+#[test]
+fn proportion_certificates_and_excluded_values() -> Result<()> {
+    let v = |name: &str| j!(["var", name]);
+    let (a, b, c) = (v("a"), v("b"), v("c"));
+    let ratio = |num: V, den: V, rate: V| j!(["eq", ["div", num, den], rate]);
+    let problem = |tree: V, q: V, ask: &str| j!({"where":["ratios",tree,["observe",q]],"ask":ask});
+    let double = ratio(a.clone(), b.clone(), j!(2));
+    let pair = j!([
+        "and",
+        ratio(j!(["add", a, b]), j!(1), j!(2)),
+        ratio(j!(["sub", a, b]), j!(["add", a, b]), j!(0))
+    ]);
+    let pole = ratio(a.clone(), j!(["sub", a, b]), j!(3));
+    let undefined = j!(["add", ["mul", ["div", 1, 0], a], b]);
+    let choice = j!([
+        "and",
+        [
+            "or",
+            ratio(a.clone(), j!(1), j!(1)),
+            ratio(a.clone(), j!(1), j!(3))
+        ],
+        ratio(b.clone(), a.clone(), j!(2))
+    ]);
+    let mut ps = vec![
+        problem(double.clone(), j!(["add", a, b]), "all"),
+        problem(double.clone(), j!(["sub", a, ["mul", 2, b]]), "unique"),
+        problem(pair.clone(), j!(["add", a, ["mul", 3, b]]), "unique"),
+        problem(pole.clone(), j!(["add", a, b, 1]), "all"),
+        problem(ratio(a.clone(), b.clone(), j!(1)), j!(["add", a, c]), "all"),
+        problem(
+            j!([
+                "and",
+                ratio(j!(["add", a, b]), j!(1), j!(1)),
+                ratio(j!(["add", a, b]), j!(1), j!(2))
+            ]),
+            a.clone(),
+            "one",
+        ),
+        problem(
+            j!([
+                "and",
+                ratio(j!(["add", a, b]), j!(1), j!(0)),
+                ratio(a.clone(), j!(["add", a, b]), j!(0))
+            ]),
+            b.clone(),
+            "count",
+        ),
+        problem(
+            j!([
+                "or",
+                ratio(a.clone(), b.clone(), j!(1)),
+                [
+                    "and",
+                    ratio(a.clone(), j!(1), j!(0)),
+                    ratio(b.clone(), j!(1), j!(0))
+                ]
+            ]),
+            a.clone(),
+            "all",
+        ),
+        problem(
+            j!([
+                "or",
+                ratio(undefined.clone(), j!(1), j!(1)),
+                ratio(b.clone(), j!(1), j!(3))
+            ]),
+            b.clone(),
+            "all",
+        ),
+        problem(
+            j!([
+                "or",
+                ratio(undefined.clone(), j!(1), j!(1)),
+                ratio(b.clone(), j!(1), j!(3))
+            ]),
+            undefined,
+            "count",
+        ),
+        problem(pole.clone(), b.clone(), "prove-le"),
+        problem(pair, a.clone(), "prove-le"),
+        problem(choice.clone(), b.clone(), "min"),
+        problem(choice.clone(), b.clone(), "max"),
+        problem(choice, b.clone(), "classify"),
+        problem(
+            ratio(j!(["add", a, b]), j!(["sub", a, c]), j!(1)),
+            j!(["add", ["sub", a, c], 2]),
+            "all",
+        ),
+        problem(ratio(a.clone(), b.clone(), j!(1)), j!(["add", a, c]), "min"),
+    ];
+    ps[10]["bound"] = j!(5);
+    ps[11]["bound"] = j!(2);
+    let bs = certify(ps.clone())?;
+    let pt = |n: i64, d: i64| j!([n, d]);
+    assert_eq!(bs[0]["answer"], j!(["rationals-except", pt(0, 1)]));
+    assert_eq!(bs[1]["answer"], pt(0, 1));
+    assert_eq!(bs[2]["answer"], pt(4, 1));
+    assert_eq!(bs[3]["answer"], j!(["rationals-except", pt(1, 1)]));
+    assert_eq!(bs[4]["answer"], j!(["rationals-except"]));
+    assert!(has(&bs[5], "refutation"));
+    assert_eq!(bs[6]["answer"], 0);
+    assert_eq!(bs[7]["answer"], j!(["rationals-except"]));
+    assert_eq!(bs[8]["answer"], j!([pt(3, 1)]));
+    assert_eq!(bs[9]["answer"], 0);
+    assert_eq!(bs[10]["refutation"], j!(["counterexample", pt(6, 1)]));
+    assert_eq!(bs[11]["answer"], true);
+    assert_eq!(bs[12]["answer"], pt(2, 1));
+    assert_eq!(bs[13]["answer"], pt(6, 1));
+    assert_eq!(bs[14]["answer"], "boundedMany");
+    assert_eq!(bs[15]["answer"], j!(["rationals-except", pt(2, 1)]));
+    assert!(has(&bs[16], "refutation"));
+    let mut constant = ps[1].clone();
+    constant["ask"] = j!("all");
+    assert_eq!(compare(&ps[0], &constant, None)?["assignment"], pt(0, 1));
+    for (i, key, value, only) in [
+        (1, "answer", pt(1, 1), Judgment::Validity),
+        (3, "answer", j!(["rationals-except"]), Judgment::Validity),
+        (
+            10,
+            "refutation",
+            j!(["counterexample", pt(0, 1)]),
+            Judgment::Coherence,
+        ),
+        (
+            5,
+            "coverage",
+            j!({"status":"inhabited","witness":[1,1]}),
+            Judgment::Coverage,
+        ),
+        (12, "answer", pt(6, 1), Judgment::Validity),
+    ] {
+        let mut bad = bs[i].clone();
+        bad[key] = value;
+        let c = verify::prepare(&ps[i], bad, only, 0)?;
+        reject_lean(&c.code, &c.targets);
+    }
+    let c = verify::prepare(&ps[0], bs[0].clone(), Judgment::Fidelity, 0)?;
+    let tampered = c.code.replace(
+        "def expr := (Proportion.Problem.mk 2",
+        "def expr := (Proportion.Problem.mk 3",
+    );
+    assert_ne!(tampered, c.code);
+    reject_lean(&tampered, &c.targets);
+    let mut bad = bs[0].clone();
+    bad["fidelity"] = j!(bad["fidelity"]
+        .as_str()
+        .unwrap()
+        .replace("($a + $b)", "($a - $b)"));
+    assert!(verify::prepare(&ps[0], bad, Judgment::Fidelity, 0).is_err());
+    Ok(())
+}
+
+#[test]
+fn proportion_input_limits() -> Result<()> {
+    let sum = |k: usize| {
+        let mut xs = vec![j!("add")];
+        xs.extend(
+            ["a", "b", "c", "d", "e", "f", "g"][..k]
+                .iter()
+                .map(|v| j!(["var", v])),
+        );
+        V::Array(xs)
+    };
+    let one = |tree: V| j!({"where":["ratios",tree,["observe",["var","a"]]],"ask":"one"});
+    let atom = |q: V| j!(["eq", ["div", q, 1], 1]);
+    assert!(propose(&one(atom(sum(6))))?.get("answer").is_some());
+    assert!(propose(&one(atom(sum(7)))).is_err());
+    let either = j!(["or", atom(j!(["var", "a"])), atom(j!(["var", "b"]))]);
+    let mut wide = either.clone();
+    for _ in 0..5 {
+        wide = j!(["and", wide, either]);
+    }
+    assert!(propose(&one(wide.clone())).is_ok());
+    assert!(propose(&one(j!(["or", wide, atom(j!(["var", "c"]))]))).is_err());
+    let a = j!(["var", "a"]);
+    for e in [
+        j!(["ratios", atom(j!(["var", "x"])), ["observe", a]]),
+        j!(["ratios", atom(j!(["mul", a, a])), ["observe", a]]),
+        j!(["ratios", atom(j!(["div", 1, a])), ["observe", a]]),
+        j!(["ratios", ["eq", ["div", a, 1], a], ["observe", a]]),
+        j!(["ratios", atom(a.clone()), ["observe"]]),
+        j!(["ratios", atom(a.clone()), ["observe", a, a]]),
+        j!(["ratios", atom(a.clone()), ["observe", ["var", "Bad"]]]),
+        j!(["ratios", atom(a.clone()), ["observe", ["var", "abcdefghi"]]]),
+        j!(["ratios", atom(a.clone()), ["observe", ["add", a]]]),
+        j!(["ratios", atom(a.clone()), ["values", a]]),
+    ] {
+        assert!(propose(&j!({"where":e,"ask":"one"})).is_err(), "{e}");
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs NIETSLOV, the path of a Nietslov executable"]
+fn nietslov_reads_proportions_in_several_unknowns() -> Result<()> {
+    let v = |name: &str| j!(["var", name]);
+    let (a, b, c) = (v("a"), v("b"), v("c"));
+    let ratio = |num: V, den: V, rate: V| j!(["eq", ["div", num, den], rate]);
+    let trees = [
+        ratio(a.clone(), b.clone(), j!(2)),
+        j!([
+            "and",
+            ratio(j!(["add", a, b]), j!(1), j!(2)),
+            ratio(j!(["sub", a, b]), j!(["add", a, b]), j!(0))
+        ]),
+        ratio(a.clone(), j!(["sub", a, b]), j!(3)),
+        j!([
+            "and",
+            [
+                "or",
+                ratio(a.clone(), j!(1), j!(1)),
+                ratio(a.clone(), j!(1), j!(3))
+            ],
+            ratio(b.clone(), a.clone(), j!(2))
+        ]),
+        j!([
+            "and",
+            ratio(j!(["add", a, b]), j!(1), j!(1)),
+            ratio(j!(["add", a, b]), j!(1), j!(2))
+        ]),
+        j!([
+            "or",
+            ratio(j!(["add", ["mul", ["div", 1, 0], a], b]), j!(1), j!(1)),
+            ratio(b.clone(), j!(1), j!(3))
+        ]),
+        j!([
+            "and",
+            ratio(j!(["add", a, b, c]), j!(1), j!(6)),
+            [
+                "and",
+                ratio(j!(["sub", a, b]), j!(1), j!(1)),
+                ratio(c.clone(), j!(1), j!(2))
+            ]
+        ]),
+    ];
+    let quantities = [
+        a.clone(),
+        j!(["add", a, b]),
+        j!(["sub", b, ["mul", 2, a]]),
+        b.clone(),
+    ];
+    let mut ps = vec![];
+    for tree in &trees {
+        for q in &quantities {
+            for ask in ["all", "count", "one"] {
+                ps.push(j!({"where":["ratios",tree,["observe",q]],"ask":ask}));
+            }
+        }
+    }
+    let solved = nietslov_agrees(&ps)?;
+    eprintln!("Nietslov solves {solved} of {} proportions", ps.len());
+    assert!(solved >= ps.len() / 2);
+    Ok(())
+}
+
 // Questions of a suite in grid order, as the register expands them.
 fn suite_questions(s: &V) -> Result<Vec<(V, &'static str, V)>> {
     fn substitute(v: &mut V, n: &V) {

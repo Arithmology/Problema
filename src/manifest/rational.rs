@@ -7,7 +7,12 @@ mod statistics;
 pub(super) fn image(e: &V) -> Result<V> {
     let mut vars = j!({"x":"rational"});
     let mut definitions = Default::default();
-    let constraints: Vec<_> = if e[0] == "ratios" {
+    let constraints: Vec<_> = if ratios::several(e) {
+        proportion(e, &mut vars)?
+            .into_iter()
+            .map(|x| format!("{x}=0"))
+            .collect()
+    } else if e[0] == "ratios" {
         ratio(&e[1], &mut vars)?
             .into_iter()
             .map(|x| format!("{x}=0"))
@@ -241,6 +246,101 @@ fn term(e: &V) -> Result<Q> {
         (name, [a, b]) => term(a)?.combine(name, &term(b)?)?,
         _ => bail!("invalid rational term"),
     })
+}
+
+fn fresh(vars: &mut V) -> Result<String> {
+    let c = ('a'..='z')
+        .find(|c| *c != 'i' && !has(vars, &c.to_string()))
+        .context("too many rational unknowns and inverse witnesses")?
+        .to_string();
+    vars[&c] = j!("rational");
+    Ok(c)
+}
+
+fn ratio_text(q: &fractions::Fraction) -> String {
+    if q.1.is_one() {
+        number_text(&value(&q.0))
+    } else {
+        format!("(({})/{})", q.0, q.1)
+    }
+}
+
+// Coefficients over the letters, then the constant.
+fn linear_text(q: &[fractions::Fraction], letters: &[String]) -> String {
+    let mut parts: Vec<_> = q
+        .iter()
+        .zip(letters)
+        .filter(|(c, _)| !c.0.is_zero())
+        .map(|(c, l)| product(&ratio_text(c), l))
+        .collect();
+    if let Some(c) = q.get(letters.len()).filter(|c| !c.0.is_zero()) {
+        parts.push(ratio_text(c));
+    }
+    if parts.is_empty() {
+        "0".into()
+    } else {
+        format!("({})", parts.join("+"))
+    }
+}
+
+// Several unknowns get letters of their own, and the observation adds the
+// equation x = quantity. Every letter also appears with coefficient zero in
+// that equation, so a letter that only occurs in a false atom stays declared.
+fn proportion(e: &V, vars: &mut V) -> Result<Vec<String>> {
+    let names = ratios::unknowns(e)?;
+    let letters = collect(names.iter().map(|_| fresh(vars)))?;
+    let cover: String = letters.iter().map(|l| format!("+0*{l}")).collect();
+    let Some(q) = ratios::affine(&e[2][1], &names)?.numeric()? else {
+        return Ok(vec![format!("(0*x+1{cover})")]);
+    };
+    let mut eqs = proportion_tree(&e[1], &names, &letters, vars)?;
+    eqs.push(format!("(x-{}{cover})", linear_text(&q, &letters)));
+    Ok(eqs)
+}
+
+fn proportion_tree(
+    e: &V,
+    names: &[String],
+    letters: &[String],
+    vars: &mut V,
+) -> Result<Vec<String>> {
+    let (kind, [a, b]) = op(e)? else {
+        bail!("expected binary ratio formula")
+    };
+    if kind != "eq" {
+        let l = proportion_tree(a, names, letters, vars)?;
+        let r = proportion_tree(b, names, letters, vars)?;
+        if kind == "and" {
+            return Ok([l, r].concat());
+        }
+        ensure!(l.len() * r.len() <= 256, "ratio expansion limit");
+        return Ok(l
+            .iter()
+            .flat_map(|x| r.iter().map(move |y| format!("({x}*{y})")))
+            .collect());
+    }
+    let parts = (
+        ratios::affine(&a[1], names)?.numeric()?,
+        ratios::affine(&a[2], names)?.numeric()?,
+        fractions::eval(b)?,
+    );
+    let (Some(num), Some(den), Some(rate)) = parts else {
+        return Ok(vec!["(0*x+1)".into()]);
+    };
+    if den.iter().all(|c| c.0.is_zero()) {
+        return Ok(vec!["(0*x+1)".into()]);
+    }
+    let d = linear_text(&den, letters);
+    let mut eqs = vec![format!(
+        "({}-{}+0*x)",
+        linear_text(&num, letters),
+        product(&ratio_text(&rate), &d)
+    )];
+    if den[..letters.len()].iter().any(|c| !c.0.is_zero()) {
+        let inv = fresh(vars)?;
+        eqs.push(format!("({inv}*{d}-1)"));
+    }
+    Ok(eqs)
 }
 
 // A fresh inverse witness rules out a pole in its own branch.

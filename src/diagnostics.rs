@@ -319,7 +319,8 @@ pub fn compare(left: &V, right: &V, emit: Option<&Path>) -> Result<V> {
                 let mut simplify = "dsimp";
                 for e in [&left["where"], &right["where"]] {
                     let design = regression::several(e).then_some("LeastSquares.exact");
-                    let lemma = fragments::find(e).map(|f| f.exact).or(design);
+                    let observed = ratios::several(e).then_some("Proportion.Problem.holds_iff");
+                    let lemma = fragments::find(e).map(|f| f.exact).or(design).or(observed);
                     if let Some(exact) = lemma
                         && !unfold.contains(&exact)
                     {

@@ -90,7 +90,7 @@ fn coverage(p: &V, m: &Model, obs: &V) -> Result<(String, String)> {
             if m.kind == Kind::Ratio {
                 return Ok((
                     format!("Coverage reference.feasible (some {w})"),
-                    format!("by change expr.test {w} = true; decide +kernel"),
+                    ratios::member(&p["where"], &w),
                 ));
             }
             if m.kind == Kind::Rational {
