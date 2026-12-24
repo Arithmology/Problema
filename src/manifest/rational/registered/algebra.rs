@@ -226,100 +226,456 @@ pub(super) fn trigpoly(args: &[V]) -> Result<Vec<String>> {
     image_factors(out)
 }
 
-fn minor(a: &[Vec<Fraction>], i: usize, j: usize) -> Result<String> {
-    let mut m = a.to_vec();
-    m.remove(i);
-    for row in &mut m {
-        row.remove(j);
+/// A signed product of atomic texts, or `None` for zero. Integer literals
+/// give their sign to the operator, so the reader meets no parenthesized
+/// constant.
+type Term = Option<(bool, Vec<String>)>;
+
+fn one() -> Term {
+    Some((false, vec![]))
+}
+// A numerator or denominator of a rational term.
+fn atom(s: &str) -> Term {
+    let inner = s.strip_prefix('(').and_then(|s| s.strip_suffix(')'));
+    match inner.unwrap_or(s).parse::<Z>() {
+        Ok(z) if z.is_zero() => None,
+        Ok(z) => Some((
+            z.is_negative(),
+            Some(coefficient(&z.abs()))
+                .filter(|c| c != "1")
+                .into_iter()
+                .collect(),
+        )),
+        Err(_) => Some((false, vec![s.into()])),
     }
-    let v = if m.is_empty() {
-        unit()
-    } else {
-        crate::matrices::eliminate(m)?.0
+}
+fn times(a: &Term, b: &Term) -> Term {
+    let ((p, x), (q, y)) = (a.as_ref()?, b.as_ref()?);
+    Some((p != q, x.iter().chain(y).cloned().collect()))
+}
+fn negate(a: Term) -> Term {
+    a.map(|(s, x)| (!s, x))
+}
+fn text(a: &Term) -> String {
+    let Some((s, x)) = a else {
+        return "0".into();
     };
-    Ok(if (i + j).is_multiple_of(2) {
-        scalar(&v)
+    let body = if x.is_empty() {
+        "1".into()
     } else {
-        format!("(0-{})", scalar(&v))
-    })
+        x.join("*")
+    };
+    match (s, x.len()) {
+        (true, _) => format!("(0-{body})"),
+        (false, 0 | 1) => body,
+        _ => format!("({body})"),
+    }
 }
-fn determinant(a: &[Vec<Fraction>]) -> Result<String> {
-    Ok(format!(
-        "({})",
-        sum(collect(a[0].iter().enumerate().map(|(j, x)| Ok(format!(
-            "{}*{}",
-            scalar(x),
-            minor(a, 0, j)?
-        ))))?)
-    ))
+// The value of a product of literals. Only denominators are folded: they
+// are coefficients of the input, like the closed denominators of terms.
+fn numeral(a: &Term) -> Option<Z> {
+    let Some((s, x)) = a else {
+        return Some(Z::zero());
+    };
+    let z = x
+        .iter()
+        .try_fold(Z::one(), |z, f| Some(z * f.parse::<Z>().ok()?))?;
+    Some(if *s { -z } else { z })
 }
-pub(super) fn matrices(qs: &[V]) -> Result<Vec<String>> {
-    use crate::matrices::evaluate;
-    let mut out = vec![];
-    for q in qs {
-        let p = &q[1];
-        let (kind, items) = op(p)?;
-        let Some(m) = evaluate(p)? else { continue };
-        if q[0] == "determinant" {
-            out.push(expression(determinant(&m)?));
-            continue;
+fn tidy(a: Term) -> Term {
+    numeral(&a).map_or(a, |z| atom(&z.to_string()))
+}
+fn power(a: &Term, k: usize) -> Term {
+    match numeral(a) {
+        Some(z) => atom(&z.pow(k as u32).to_string()),
+        None if k == 1 => a.clone(),
+        None => Some((false, vec![format!("{}^{k}", text(a))])),
+    }
+}
+// One when a denominator is defined. The power and the inverse of an
+// undefined matrix stay undefined.
+fn defined(a: &Term) -> Term {
+    match numeral(a) {
+        Some(z) if z.is_zero() => None,
+        Some(_) => one(),
+        None => Some((false, vec![format!("min(1,abs({}))", text(a))])),
+    }
+}
+
+// Integer numerators over one denominator, written in the entries of the
+// question. A zero denominator is undefined.
+#[derive(Clone)]
+struct Grid {
+    rows: Vec<Vec<Term>>,
+    den: Term,
+}
+
+impl Grid {
+    fn undefined(m: usize, n: usize) -> Self {
+        Self {
+            rows: vec![vec![None; n]; m],
+            den: None,
         }
-        if q[0] == "trace" {
-            out.push(expression(sum(m
-                .iter()
-                .enumerate()
-                .map(|(i, row)| scalar(&row[i]))
-                .collect())));
-            continue;
+    }
+    fn key(&self) -> String {
+        let row = |r: &Vec<Term>| r.iter().map(text).collect::<Vec<_>>().join(",");
+        self.rows.iter().map(row).collect::<Vec<_>>().join(";")
+    }
+}
+
+/// Minors, products and powers are named definitions over earlier names.
+/// Nietslov expands them as text and evaluates each closed group once, so
+/// the declaration holds no value that Problema computed.
+#[derive(Default)]
+struct Board {
+    defs: serde_json::Map<String, V>,
+    names: Map<String, String>,
+    sizes: Map<String, usize>,
+    minors: Map<(String, u16, u16), Term>,
+}
+
+impl Board {
+    // The length of a text once every name is replaced by its value.
+    fn size(&self, s: &str) -> usize {
+        let words = s.split(|c: char| !c.is_ascii_alphanumeric());
+        let (added, named) = words.fold((0, 0), |(a, n), w| match self.sizes.get(w) {
+            Some(k) => (a + k + 2, n + w.len()),
+            None => (a, n),
+        });
+        s.len() + added - named
+    }
+
+    // A signed sum. Two or more products become one definition.
+    fn sum(&mut self, terms: Vec<Term>) -> Term {
+        let terms: Vec<_> = terms.into_iter().flatten().collect();
+        if terms.len() < 2 {
+            return terms.into_iter().next();
         }
-        let grid = |x: &V| evaluate(x)?.context("undefined matrix");
-        let at = |i: usize, j: usize| -> Result<String> {
-            Ok(match kind {
-                "inverse" => {
-                    let a = grid(&items[0])?;
-                    format!("{}/{}", minor(&a, j, i)?, determinant(&a)?)
-                }
-                "scale" => format!(
-                    "{}*{}",
-                    scalar(&fractions::eval(&p[1])?.context("missing scale")?),
-                    scalar(&grid(&p[2])?[i][j])
-                ),
-                "add" | "sub" => format!(
-                    "{}{}{}",
-                    scalar(&grid(&p[1])?[i][j]),
-                    if kind == "add" { "+" } else { "-" },
-                    scalar(&grid(&p[2])?[i][j])
-                ),
-                "mul" | "power" if kind == "mul" || p[2] != 0 => {
-                    let (a, b) = if kind == "power" {
-                        let k = fixed(&p[2])?;
-                        (
-                            grid(&j!(["power", p[1], k / 2]))?,
-                            grid(&j!(["power", p[1], k - k / 2]))?,
-                        )
-                    } else {
-                        (grid(&p[1])?, grid(&p[2])?)
-                    };
-                    sum(a[i]
-                        .iter()
-                        .zip(&b)
-                        .map(|(x, y)| format!("{}*{}", scalar(x), scalar(&y[j])))
-                        .collect())
-                }
-                _ => scalar(&m[i][j]),
+        let mut value = String::new();
+        for (s, x) in &terms {
+            if *s {
+                value.push('-')
+            } else if !value.is_empty() {
+                value.push('+')
+            }
+            value += &if x.is_empty() {
+                "1".into()
+            } else {
+                x.join("*")
+            };
+        }
+        self.define(value)
+    }
+
+    fn define(&mut self, value: String) -> Term {
+        if let Some(name) = self.names.get(&value) {
+            return Some((false, vec![name.clone()]));
+        }
+        // Names sort in the order of their definitions.
+        let name = format!("m{:04}", self.names.len());
+        self.sizes.insert(name.clone(), self.size(&value));
+        self.defs.insert(name.clone(), j!({ "value": value }));
+        self.names.insert(value, name.clone());
+        Some((false, vec![name]))
+    }
+
+    // The minor of a row set and an equal column set, expanded along its
+    // first row. Minors that the reader has not met yet come first, so that
+    // it evaluates them with most of its nesting budget.
+    fn minor(&mut self, a: &[Vec<Term>], key: &str, rs: u16, cs: u16) -> Term {
+        let r = rs.trailing_zeros() as usize;
+        if rs.count_ones() == 1 {
+            return a[r][cs.trailing_zeros() as usize].clone();
+        }
+        let id = (key.to_string(), rs, cs);
+        if let Some(t) = self.minors.get(&id) {
+            return t.clone();
+        }
+        let sub = rs & !(1 << r);
+        let mut kids: Vec<_> = (0..16usize)
+            .filter(|c| cs >> c & 1 == 1)
+            .enumerate()
+            .collect();
+        kids.sort_by_key(|&(_, c)| {
+            sub.count_ones() > 1
+                && self
+                    .minors
+                    .contains_key(&(key.to_string(), sub, cs & !(1 << c)))
+        });
+        let mut terms = vec![];
+        for (t, c) in kids {
+            if a[r][c].is_some() {
+                let m = self.minor(a, key, sub, cs & !(1 << c));
+                let p = times(&m, &a[r][c]);
+                terms.push(if t % 2 == 1 { negate(p) } else { p });
+            }
+        }
+        let v = self.sum(terms);
+        self.minors.insert(id, v.clone());
+        v
+    }
+
+    fn determinant(&mut self, g: &Grid) -> Term {
+        let all = (1 << g.rows.len()) - 1;
+        self.minor(&g.rows, &g.key(), all, all)
+    }
+
+    fn product(&mut self, a: &Grid, b: &Grid) -> Grid {
+        let rows = (0..a.rows.len())
+            .map(|i| {
+                (0..b.rows[0].len())
+                    .map(|j| {
+                        let ps = (0..b.rows.len()).map(|k| times(&a.rows[i][k], &b.rows[k][j]));
+                        self.sum(ps.collect())
+                    })
+                    .collect()
             })
+            .collect();
+        Grid {
+            rows,
+            den: tidy(times(&a.den, &b.den)),
+        }
+    }
+
+    // The adjugate over the determinant, by the cofactors of the same
+    // definitions.
+    fn inverse(&mut self, a: Grid) -> Grid {
+        let n = a.rows.len();
+        if a.den.is_none() {
+            return Grid::undefined(n, n);
+        }
+        let (key, all) = (a.key(), (1 << n) - 1);
+        // Nietslov decides whether the determinant vanishes.
+        let d = self.minor(&a.rows, &key, all, all);
+        let d = match &d {
+            Some((false, x)) if x.len() == 1 && self.sizes.contains_key(&x[0]) => d,
+            _ => self.define(text(&d)),
         };
-        if q[0] == "entry" {
-            out.push(expression(at(fixed(&q[2])?, fixed(&q[3])?)?))
-        } else {
-            for (i, r) in m.iter().enumerate() {
-                for j in 0..r.len() {
-                    out.push(expression(at(i, j)?))
+        let cofactor = |b: &mut Self, i: usize, j: usize| {
+            let c = if n == 1 {
+                one()
+            } else {
+                b.minor(&a.rows, &key, all & !(1 << j), all & !(1 << i))
+            };
+            times(&if (i + j) % 2 == 1 { negate(c) } else { c }, &a.den)
+        };
+        let rows = (0..n)
+            .map(|i| (0..n).map(|j| cofactor(self, i, j)).collect())
+            .collect();
+        Grid {
+            rows,
+            den: times(&d, &defined(&a.den)),
+        }
+    }
+
+    fn grid(&mut self, e: &V) -> Result<Grid> {
+        let map = |g: Grid, f: &dyn Fn(&Term) -> Term| Grid {
+            rows: g.rows.iter().map(|r| r.iter().map(f).collect()).collect(),
+            den: g.den,
+        };
+        Ok(match op(e)? {
+            ("matrix", rows) => literal(collect(
+                rows.iter().map(|r| collect(op(r)?.1.iter().map(term))),
+            )?),
+            ("identity", [n]) => {
+                let n = fixed(n)?;
+                let row = |i| (0..n).map(|j| if i == j { one() } else { None }).collect();
+                Grid {
+                    rows: (0..n).map(row).collect(),
+                    den: one(),
                 }
+            }
+            ("scale", [c, a]) => {
+                let Q(n, d) = term(c)?;
+                let a = self.grid(a)?;
+                let den = tidy(times(&atom(&d), &a.den));
+                Grid {
+                    den,
+                    ..map(a, &|x| times(&atom(&n), x))
+                }
+            }
+            ("transpose", [a]) => {
+                let a = self.grid(a)?;
+                let rows = (0..a.rows[0].len())
+                    .map(|j| a.rows.iter().map(|r| r[j].clone()).collect())
+                    .collect();
+                Grid { rows, den: a.den }
+            }
+            (tag @ ("add" | "sub"), [x, y]) => {
+                let (a, b) = (self.grid(x)?, self.grid(y)?);
+                let (p, q, den) = if a.den == b.den {
+                    (one(), one(), a.den.clone())
+                } else {
+                    (b.den.clone(), a.den.clone(), tidy(times(&a.den, &b.den)))
+                };
+                let rows = (a.rows.iter().zip(&b.rows))
+                    .map(|(r, s)| {
+                        (r.iter().zip(s))
+                            .map(|(x, y)| {
+                                let y = times(y, &q);
+                                let y = if tag == "sub" { negate(y) } else { y };
+                                self.sum(vec![times(x, &p), y])
+                            })
+                            .collect()
+                    })
+                    .collect();
+                Grid { rows, den }
+            }
+            ("mul", [x, y]) => {
+                let (a, b) = (self.grid(x)?, self.grid(y)?);
+                self.product(&a, &b)
+            }
+            ("power", [x, k]) => {
+                let (a, k) = (self.grid(x)?, fixed(k)?);
+                let mut out = self.grid(&j!(["identity", a.rows.len()]))?;
+                let mut base = a.clone();
+                for bit in (0..usize::BITS - k.leading_zeros()).rev() {
+                    out = self.product(&out, &out);
+                    if k >> bit & 1 == 1 {
+                        out = self.product(&out, &base);
+                    }
+                }
+                base.rows = out.rows;
+                base.den = if k == 0 {
+                    defined(&a.den)
+                } else {
+                    power(&a.den, k)
+                };
+                base
+            }
+            ("inverse", [x]) => {
+                let a = self.grid(x)?;
+                self.inverse(a)
+            }
+            _ => bail!("invalid matrix expression"),
+        })
+    }
+}
+
+// The entries over the least common multiple of their denominators. An
+// undefined entry makes the whole matrix undefined.
+fn literal(qs: Vec<Vec<Q>>) -> Grid {
+    let (m, n) = (qs.len(), qs[0].len());
+    let dens: Vec<Vec<_>> = qs
+        .iter()
+        .map(|r| r.iter().map(|q| atom(&q.1)).collect())
+        .collect();
+    if dens.iter().flatten().any(Option::is_none) {
+        return Grid::undefined(m, n);
+    }
+    let (mut lcm, mut symbolic) = (Z::one(), Vec::<String>::new());
+    for d in dens.iter().flatten() {
+        match numeral(d) {
+            Some(z) => lcm = lcm.lcm(&z),
+            None if symbolic.contains(&text(d)) => {}
+            None => symbolic.push(text(d)),
+        }
+    }
+    let scale = |own: &Term| {
+        let k = numeral(own).map_or_else(|| lcm.clone(), |z| &lcm / z);
+        let rest = symbolic
+            .iter()
+            .filter(|s| numeral(own).is_some() || **s != text(own));
+        rest.fold(atom(&k.to_string()), |f, s| times(&f, &atom(s)))
+    };
+    let rows = (qs.iter().zip(&dens))
+        .map(|(r, ds)| {
+            (r.iter().zip(ds))
+                .map(|(q, d)| times(&atom(&q.0), &scale(d)))
+                .collect()
+        })
+        .collect();
+    let den = symbolic
+        .iter()
+        .fold(atom(&lcm.to_string()), |f, s| times(&f, &atom(s)));
+    Grid { rows, den }
+}
+
+pub(super) fn matrices(qs: &[V], vars: &mut V) -> Result<Factors> {
+    let mut b = Board::default();
+    let mut values = vec![];
+    for q in qs {
+        let g = b.grid(&q[1])?;
+        let n = g.rows.len();
+        if g.den.is_none() {
+            continue;
+        }
+        match q[0].as_str() {
+            Some("determinant") => values.push((b.determinant(&g), power(&g.den, n))),
+            Some("trace") => {
+                let t = b.sum((0..n).map(|i| g.rows[i][i].clone()).collect());
+                values.push((t, g.den.clone()))
+            }
+            Some("entry") => {
+                let x = &g.rows[fixed(&q[2])?][fixed(&q[3])?];
+                values.push((x.clone(), g.den.clone()))
+            }
+            Some("entries") => {
+                values.extend(g.rows.iter().flatten().map(|x| (x.clone(), g.den.clone())))
+            }
+            _ => bail!("invalid matrix query"),
+        }
+    }
+    // A determinant of the entries can vanish. An inverse witness rules out
+    // the pole. When every such value has the same denominator, the values
+    // are conditional and the witness is their condition. Otherwise each
+    // factor carries its own.
+    let mut poles: Vec<_> = values
+        .iter()
+        .filter(|(_, d)| numeral(d).is_none())
+        .map(|(_, d)| text(d))
+        .collect();
+    poles.dedup();
+    let mut out = Factors::default();
+    let (mut first, mut rest) = (0, 0);
+    for (n, d) in values {
+        let (n, pole) = (text(&n), text(&d));
+        let f = match numeral(&d) {
+            Some(z) if z.is_zero() => continue,
+            Some(z) if z.is_one() => format!("(x-{n})"),
+            Some(_) => format!("(x*{pole}-{n})"),
+            None if poles.len() == 1 => format!("(x*{pole}-{n})"),
+            None => format!("((x*{pole}-{n})^2+(w*{pole}-1)^2)"),
+        };
+        let conditional = numeral(&d).is_none() && poles.len() == 1;
+        first += b.size(&f) + 1;
+        rest += if conditional { 0 } else { b.size(&f) + 1 };
+        out.push(f);
+        out.factors.last_mut().unwrap().conditional = conditional;
+    }
+    if !poles.is_empty() {
+        vars["w"] = j!("rational");
+    }
+    if let [pole] = &poles[..] {
+        let c = format!("(w*{pole}-1)");
+        rest += b.size(&c);
+        out.condition = Some(c);
+    }
+    // Nietslov bounds every expanded equation and all the text it compiles.
+    let total: usize = b.sizes.values().sum();
+    ensure!(
+        first.max(rest) <= 1_900_000 && total <= 12_000_000,
+        "matrix declaration exceeds manifest limits"
+    );
+    // Keep the definitions that the equations reach.
+    let mut used = Set::new();
+    let mut pending: Vec<String> = out.factors.iter().map(|f| f.residual.clone()).collect();
+    pending.extend(out.condition.clone());
+    while let Some(s) = pending.pop() {
+        for w in s.split(|c: char| !c.is_ascii_alphanumeric()) {
+            if let Some(v) = b.defs.get(w)
+                && used.insert(w.to_string())
+            {
+                pending.push(v["value"].as_str().unwrap_or_default().into());
             }
         }
     }
-    image_factors(out)
+    out.definitions = b
+        .defs
+        .into_iter()
+        .filter(|(k, _)| used.contains(k))
+        .collect();
+    Ok(out)
 }
 
 pub(super) fn factors_of(args: &[V]) -> Result<Vec<String>> {

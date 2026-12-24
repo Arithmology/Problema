@@ -1,4 +1,5 @@
 import Problema.Standard
+import Problema.LinearSystem
 
 namespace Problema.Matrix
 
@@ -229,19 +230,269 @@ theorem inverse_exact (h : n ≤ 3) (a : Table n n) :
   · rename_i he
     rw [invert, ite_eq_left ((singular_iff h a).mpr he)]
 
-/-- The diagonal expansion avoids constructing minors. -/
-def diagonal : {n : Nat} → n ≤ 3 → Table n n → Rat
-  | 0, _, _ => 1
-  | 1, _, a => a 0 0
-  | 2, _, a => a 0 0*a 1 1 - a 1 0*a 0 1
-  | 3, _, a =>
-    a 0 0*a 1 1*a 2 2 + a 0 1*a 1 2*a 2 0 + a 0 2*a 1 0*a 2 1 -
-    (a 0 2*a 1 1*a 2 0 + a 0 1*a 1 0*a 2 2 + a 0 0*a 1 2*a 2 1)
-  | _+4, h, _ => by omega
 
-theorem diagonal_exact (h : n ≤ 3) (a : Table n n) : det h a = diagonal h a := by
+/-! ### Every order -/
+
+/-- The entry at a row and column, zero outside the table. -/
+def element (a : Table m n) (i j : Nat) : Rat :=
+  if h : i < m ∧ j < n then a ⟨i, h.1⟩ ⟨j, h.2⟩ else 0
+
+/-- Expansion along row r. Choosing c from pre ++ c :: post leaves pre ++ post,
+    in order, to the minor. Signs alternate, starting with plus. -/
+def cofactors (a : Table m n) (r : Nat) (minor : List Nat → Rat) :
+    List Nat → List Nat → Rat
+  | _, [] => 0
+  | pre, c :: post => element a r c * minor (pre ++ post) - cofactors a r minor (pre ++ [c]) post
+
+/-- Cofactor expansion along the first of the rows, over the columns in order. -/
+def expand (a : Table m n) : List Nat → List Nat → Rat
+  | [], _ => 1
+  | r :: rs, cs => cofactors a r (expand a rs) [] cs
+
+/-- First-row cofactor expansion of a square table of any order. -/
+def determinant (a : Table n n) : Rat := expand a (List.range n) (List.range n)
+
+theorem det_eq (h : n ≤ 3) (a : Table n n) : det h a = determinant a := by
   have : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 := by omega
-  rcases this with rfl|rfl|rfl|rfl <;> simp only [det, diagonal] <;> grind
+  rcases this with rfl|rfl|rfl|rfl <;>
+    simp [det, determinant, expand, cofactors, element, List.range_succ] <;> grind
+
+/-- Values indexed by a membership list of columns. -/
+inductive Trie where
+  | leaf (x : Rat)
+  | node (absent present : Trie)
+
+def Trie.get : Trie → List Bool → Rat
+  | .leaf x, _ => x
+  | .node _ t, true :: bs => t.get bs
+  | .node t _, false :: bs => t.get bs
+  | .node _ _, [] => 0
+
+/-- Columns i, i+1, ... are each absent or present in turn. -/
+def Trie.build (f : List Nat → Rat) (i : Nat) : Nat → Trie
+  | 0 => .leaf (f [])
+  | k+1 => .node (build f (i+1) k) (build (fun cs => f (i :: cs)) (i+1) k)
+
+/-- The membership list of increasing columns among i, i+1, ... -/
+def key (i : Nat) : Nat → List Nat → List Bool
+  | 0, _ => []
+  | k+1, [] => false :: key (i+1) k []
+  | k+1, c :: cs =>
+    if c = i then true :: key (i+1) k cs else false :: key (i+1) k (c :: cs)
+
+theorem Trie.get_build (f : List Nat → Rat) (i k : Nat) (cs : List Nat)
+    (hs : cs.Pairwise (· < ·)) (hb : ∀ c ∈ cs, i ≤ c ∧ c < i + k) :
+    (Trie.build f i k).get (key i k cs) = f cs := by
+  induction k generalizing f i cs with
+  | zero =>
+    cases cs with
+    | nil => rfl
+    | cons c _ => have := hb c (List.mem_cons_self ..); omega
+  | succ k ih =>
+    cases cs with
+    | nil => exact ih f (i+1) [] hs (by simp)
+    | cons c cs =>
+      have hc := hb c (List.mem_cons_self ..)
+      rw [List.pairwise_cons] at hs
+      by_cases e : c = i
+      · subst e
+        simp only [key, eq_self, ↓reduceIte, build, get]
+        refine ih (fun cs => f (c :: cs)) (c+1) cs hs.2 fun d hd => ?_
+        have := hs.1 d hd; have := hb d (List.mem_cons_of_mem _ hd); omega
+      · simp only [key, e, ↓reduceIte, build, get]
+        refine ih f (i+1) (c :: cs) (List.pairwise_cons.mpr hs) fun d hd => ?_
+        rcases List.mem_cons.mp hd with rfl | hd
+        · omega
+        · have := hs.1 d hd; have := hb d (List.mem_cons_of_mem _ hd); omega
+
+/-- Minors of the last k rows for every choice of k columns. Each is built
+    from the stored minors of one row fewer. The let names them once, so
+    compiled code shares them as the kernel does. -/
+def minors (a : Table n n) : Nat → Trie
+  | 0 => .leaf 1
+  | k+1 =>
+    let t := minors a k
+    .build (cofactors a (n-(k+1)) (fun cs => t.get (key 0 n cs)) []) 0 n
+
+/-- The determinant from all 2ⁿ stored minors. -/
+def memo (a : Table n n) : Rat := (minors a n).get (key 0 n (List.range n))
+
+private theorem cofactors_congr (a : Table m n) (r : Nat) (f g : List Nat → Rat)
+    (cs : List Nat) (h : ∀ ds, ds.Sublist cs → ds.length + 1 = cs.length → f ds = g ds) :
+    ∀ pre post, pre ++ post = cs → cofactors a r f pre post = cofactors a r g pre post := by
+  intro pre post
+  induction post generalizing pre with
+  | nil => intro; rfl
+  | cons c post ih =>
+    intro e
+    have s : (pre ++ post).Sublist cs := e ▸ (List.sublist_cons_self c post).append_left pre
+    have l : (pre ++ post).length + 1 = cs.length := by rw [← e]; simp; omega
+    simp only [cofactors, h _ s l, ih (pre ++ [c]) (by rw [← e]; simp)]
+
+theorem minors_exact (a : Table n n) (k : Nat) (hk : k ≤ n) (cs : List Nat)
+    (hs : cs.Pairwise (· < ·)) (hb : ∀ c ∈ cs, c < n) (hl : cs.length = k) :
+    (minors a k).get (key 0 n cs) = expand a (List.range' (n-k) k) cs := by
+  induction k generalizing cs with
+  | zero => rfl
+  | succ k ih =>
+    rw [minors, Trie.get_build _ _ _ _ hs (fun c hc => ⟨Nat.zero_le _, by simpa using hb c hc⟩),
+      List.range'_succ, (by omega : n - (k+1) + 1 = n - k), expand]
+    refine cofactors_congr _ _ _ _ cs (fun ds hd hl' => ?_) [] cs rfl
+    exact ih (by omega) ds (hs.sublist hd) (fun c hc => hb c (hd.subset hc)) (by omega)
+
+theorem determinant_exact (a : Table n n) : determinant a = memo a := by
+  rw [memo, minors_exact a n (Nat.le_refl n) _ List.pairwise_lt_range
+    (fun _ => List.mem_range.mp) List.length_range, Nat.sub_self, ← List.range_eq_range']
+  rfl
+
+open LinearSystem in
+/-- The system a x = e_k, one equation for each row of a. -/
+def system (a : Table n n) (k : Fin n) : List Row :=
+  List.ofFn fun i => ⟨List.ofFn (a i), unit n i k⟩
+
+open LinearSystem in
+/-- Solve for every column of the inverse. Each system must be consistent
+    and leave no column free. -/
+def eliminate (a : Table n n) : Option (Table n n) :=
+  let forms := List.ofFn fun k => compile n (system a k)
+  if forms.all fun f => f.ok && f.mask.count true == 0 then
+    let columns := forms.map fun f => f.back 1 []
+    some fun i k => (columns.getD k.val []).getD i.val 0
+  else none
+
+section
+open LinearSystem
+
+private theorem dot_ofFn (f g : Fin n → Rat) :
+    dot (List.ofFn f) (List.ofFn g) = sum fun t => f t * g t := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [List.ofFn_succ, List.ofFn_succ, dot, ih, sum_succ (fun t => f t * g t)]
+
+private theorem dot_replicate (v : Vec) (k : Nat) : dot v (List.replicate k 0) = 0 := by
+  induction v generalizing k with
+  | nil => rfl
+  | cons x v ih =>
+    cases k with
+    | zero => rfl
+    | succ k => rw [List.replicate_succ, dot, ih, Rat.mul_zero, Rat.add_zero]
+
+private theorem ofFn_getD (x : Vec) (h : x.length = n) :
+    List.ofFn (fun i : Fin n => x.getD i.val 0) = x := by
+  apply List.ext_getElem (by simp [h])
+  intro i h₁ h₂
+  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem h₂]
+
+private theorem fits_iff (a : Table n n) (k : Fin n) (t : Rat) (x : Fin n → Rat) :
+    Fits n (system a k) t (List.ofFn x) ↔ ∀ i, (sum fun s => a i s * x s) = unit n i k * t := by
+  simp only [Fits, system, List.length_ofFn, List.mem_ofFn, true_and]
+  constructor
+  · intro h i
+    rw [← dot_ofFn]
+    exact h _ ⟨i, rfl⟩
+  · rintro h _ ⟨i, rfl⟩
+    rw [dot_ofFn]
+    exact h i
+
+private theorem all_ofFn (f : Fin n → Form) (p : Form → Bool) :
+    (List.ofFn f).all p = true ↔ ∀ k, p (f k) = true := by
+  simp [List.all_eq_true, List.mem_ofFn]
+
+private theorem null_eq (rs : List Row) (h : (compile n rs).mask.count true = 0) {x : Vec}
+    (hx : Fits n rs 0 x) : x = List.replicate n 0 := by
+  have assigned (y : Vec) : Assigned n rs [] y := fun i hi => by
+    have := (free_iff n rs i).mp hi
+    exact absurd (List.mem_of_getElem? this) (List.count_eq_zero.mp h)
+  have zero : Fits n rs 0 (List.replicate n 0) :=
+    ⟨List.length_replicate .., fun r _ => by rw [dot_replicate, Rat.mul_zero]⟩
+  rw [((parametrization n rs 0 [] x).mp ⟨hx, assigned x⟩).2,
+    ((parametrization n rs 0 [] _).mp ⟨zero, assigned _⟩).2]
+
+private theorem sum_mul_sub (f g h : Fin n → Rat) :
+    (sum fun s => f s * (g s - h s)) = (sum fun s => f s * g s) - sum fun s => f s * h s := by
+  induction n with
+  | zero => exact Rat.sub_self.symm
+  | succ n ih =>
+    rw [sum_succ, sum_succ (fun s => f s * g s), sum_succ (fun s => f s * h s), ih]
+    grind
+
+theorem eliminate_some {a b : Table n n} (h : eliminate a = some b) : IsInverse a b := by
+  dsimp only [eliminate] at h
+  split at h
+  · rename_i hall
+    rw [all_ofFn] at hall
+    have hk (k : Fin n) := by simpa using hall k
+    have entry (i k : Fin n) : b i k = ((compile n (system a k)).back 1 []).getD i.val 0 := by
+      rw [← Option.some.inj h]
+      simp [List.getD_eq_getElem?_getD]
+    have sol (k : Fin n) := ((parametrization n (system a k) 1 [] _).mpr ⟨.inl (hk k).1, rfl⟩).1
+    have col (k : Fin n) : List.ofFn (fun i => b i k) = (compile n (system a k)).back 1 [] := by
+      simp only [entry]
+      exact ofFn_getD _ (sol k).1
+    have hab : mul a b = unit n := by
+      funext i k
+      have s := sol k
+      rw [← col k, fits_iff] at s
+      have e := s i
+      rw [Rat.mul_one] at e
+      exact e
+    refine ⟨hab, ?_⟩
+    funext t j
+    have hv : Fits n (system a j) 0 (List.ofFn fun s => mul b a s j - unit n s j) := by
+      rw [fits_iff]
+      intro i
+      rw [Rat.mul_zero, sum_mul_sub]
+      have e₁ := congrFun (congrFun (associative a b a) i) j
+      rw [hab, left_unit] at e₁
+      change mul a (mul b a) i j - mul a (unit n) i j = 0
+      rw [← e₁, right_unit, Rat.sub_self]
+    have := congrArg (fun l => l.getD t.val 0) (null_eq _ (hk j).2 hv)
+    simp [List.getD_eq_getElem?_getD] at this
+    grind
+  · contradiction
+
+theorem eliminate_none {a : Table n n} (h : eliminate a = none) : ¬ ∃ b, IsInverse a b := by
+  rintro ⟨b, hab, hba⟩
+  dsimp only [eliminate] at h
+  split at h
+  · contradiction
+  · rename_i hall
+    apply hall
+    rw [all_ofFn]
+    intro k
+    have u : Unique n (system a k) := by
+      refine ⟨List.ofFn fun i => b i k, ?_, fun y hy => ?_⟩
+      · rw [fits_iff]
+        intro i
+        rw [Rat.mul_one]
+        exact congrFun (congrFun hab i) k
+      · have hl := hy.1
+        rw [← ofFn_getD y hl] at hy ⊢
+        rw [fits_iff] at hy
+        congr 1
+        funext t
+        let c : Table n 1 := fun s _ => y.getD s.val 0
+        have e := congrFun (congrFun (associative b a c) t) 0
+        rw [hba, left_unit] at e
+        simp only [mul, c, hy, Rat.mul_one] at e
+        rw [e]
+        exact congrFun (congrFun (right_unit b) t) k
+    obtain ⟨ok, cnt⟩ := (unique_iff n _).mp u
+    simp [ok, cnt]
+
+end
+
+theorem inverse_eliminate (a : Table n n) : inverse a = eliminate a := by
+  unfold inverse
+  split
+  · rename_i he
+    cases hx : eliminate a with
+    | none => exact absurd he (eliminate_none hx)
+    | some b => exact congrArg some (inverse_unique (Classical.choose_spec he) (eliminate_some hx))
+  · rename_i he
+    cases hx : eliminate a with
+    | none => rfl
+    | some b => exact absurd ⟨b, eliminate_some hx⟩ he
 
 /-- A literal is defined only when all entries are defined and its shape is exact. -/
 def literal (m n : Nat) (xs : List (List (Option Rat))) : Option (Table m n) := do
@@ -266,7 +517,7 @@ inductive Expr : Nat → Nat → Type where
   | transpose (a : Expr m n) : Expr n m
   | mul (a : Expr m n) (b : Expr n k) : Expr m k
   | power (a : Expr n n) (e : Nat) : Expr n n
-  | inverse (a : Expr n n) (h : n ≤ 3) : Expr n n
+  | inverse (a : Expr n n) : Expr n n
 
 noncomputable def Expr.read : Expr m n → Option (Table m n)
   | .literal m n xs => Matrix.literal m n xs
@@ -285,7 +536,7 @@ noncomputable def Expr.read : Expr m n → Option (Table m n)
     return fun i j => x j i
   | .mul a b => do return Matrix.mul (← a.read) (← b.read)
   | .power a e => do return Matrix.power (← a.read) e
-  | .inverse a _ => a.read.bind Matrix.inverse
+  | .inverse a => a.read.bind Matrix.inverse
 
 def Expr.eval : Expr m n → Option (Table m n)
   | .literal m n xs => Matrix.literal m n xs
@@ -304,21 +555,21 @@ def Expr.eval : Expr m n → Option (Table m n)
     return fun i j => x j i
   | .mul a b => do return lookup (product (← a.eval) (← b.eval))
   | .power a e => do return lookup (fast (← a.eval) e)
-  | .inverse a h => do
-    let x ← invert h (← a.eval)
+  | .inverse a => do
+    let x ← eliminate (← a.eval)
     return lookup (tabulate x)
 
 theorem Expr.correct (a : Expr m n) : a.read = a.eval := by
   induction a <;> simp only [read, eval, *, fast_exact, product_exact]
-  rename_i n a h _
-  simp only [tabulate_exact, show Matrix.inverse = invert h from funext (inverse_exact h)]
+  rename_i n a _
+  simp only [tabulate_exact, show Matrix.inverse = eliminate from funext inverse_eliminate]
   cases a.eval <;> simp
 
 inductive Query where
   | entry (a : Expr m n) (i : Fin m) (j : Fin n)
   | entries (a : Expr m n)
   | trace (a : Expr n n)
-  | determinant (a : Expr n n) (h : n ≤ 3)
+  | determinant (a : Expr n n)
 
 def entries (a : Table m n) : List Rat := (List.ofFn fun i => List.ofFn (a i)).flatten
 
@@ -326,18 +577,17 @@ noncomputable def Query.read : Query → List (Option Rat)
   | .entry a i j => [a.read.map fun x => x i j]
   | .entries a => (a.read.toList.flatMap Matrix.entries).map some
   | .trace a => [a.read.map fun x => sum fun i => x i i]
-  | .determinant a h => [a.read.map (det h)]
+  | .determinant a => [a.read.map Matrix.determinant]
 
 def Query.eval : Query → List (Option Rat)
   | .entry a i j => [a.eval.map fun x => x i j]
   | .entries a => (a.eval.toList.flatMap Matrix.entries).map some
   | .trace a => [a.eval.map fun x => sum fun i => x i i]
-  | .determinant a h => [a.eval.map (diagonal h)]
+  | .determinant a => [a.eval.map memo]
 
 theorem Query.correct (q : Query) : q.read = q.eval := by
   cases q <;> simp only [read, eval, Expr.correct]
-  rename_i n a h
-  rw [show det h = diagonal h from funext (diagonal_exact h)]
+  rw [show Matrix.determinant = memo from funext determinant_exact]
 
 noncomputable def reading (qs : List Query) := qs.flatMap Query.read
 def solve (qs : List Query) := qs.flatMap Query.eval
