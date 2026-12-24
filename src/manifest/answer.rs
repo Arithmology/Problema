@@ -158,7 +158,15 @@ fn intervals(p: &V, ask: &str, cells: &[Interval]) -> Result<V> {
     let high = cells.last().and_then(|c| c.hi.as_ref());
     Ok(match ask {
         "count" | "classify" => size(ask, unions::count(cells)),
-        "all" => unions::all(cells),
+        // Match the certified listing: points for an equation, maximal runs otherwise.
+        "all"
+            if generate::sparse(&p["where"])
+                && cells.iter().all(|c| c.lo.is_some() && c.lo == c.hi) =>
+        {
+            let points = cells.iter().map(|c| linear::optional(&c.lo));
+            V::Array(std::iter::once(j!("set")).chain(points).collect())
+        }
+        "all" => unions::all(&unions::join(cells.to_vec(), vec![])),
         "one" => cells
             .first()
             .and_then(Interval::first)
