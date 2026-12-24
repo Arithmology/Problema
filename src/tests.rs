@@ -2388,13 +2388,25 @@ fn lean_refuses_forged_wording() -> Result<()> {
                 "Choose an integer assignment.",
             ),
         ),
-        // A different JSON object.
+        // A different JSON object, and the same object spaced differently.
         (other.to_string(), text.clone()),
+        (json.replacen('{', "{ ", 1), text.clone()),
     ];
     for (forged_json, forged_text) in forgeries {
         assert!(forged_json != json || forged_text != text);
-        let err = stated(&forged_json, &forged_text).unwrap_err();
-        assert!(format!("{err:#}").contains("error"), "{err:#}");
+        // Lean itself refuses: the kernel rejects an equation, or the tactic
+        // finds no reading. Rust compares nothing here.
+        let err = format!("{:#}", stated(&forged_json, &forged_text).unwrap_err());
+        assert!(
+            err.contains("Submission.lean") && err.contains("error"),
+            "{err}"
+        );
+        assert!(
+            ["(kernel)", "has no reading", "canonical form"]
+                .iter()
+                .any(|m| err.contains(m)),
+            "{err}"
+        );
     }
     Ok(())
 }
