@@ -24,7 +24,11 @@ fn plan(p: &V) -> Result<(Vec<V>, Join)> {
         // Split a product only when every factor is a scalar equation or
         // supplies a complete union of one-coordinate polynomial systems.
         let mut vars = j!({"x":"rational"});
-        let fs = rational::factors(e, &mut vars)?.0;
+        let registered::Factors {
+            factors: fs,
+            definitions,
+            condition,
+        } = rational::factors(e, &mut vars)?;
         let implicit = |f: &registered::Factor| f.branches.is_empty();
         if (fs.len() < 2 && fs.iter().all(implicit))
             || (obj(&vars)?.len() != 1 && fs.iter().any(implicit))
@@ -36,10 +40,17 @@ fn plan(p: &V) -> Result<(Vec<V>, Join)> {
         for f in fs {
             let mut branches = f.branches;
             if branches.is_empty() {
-                branches.push(registered::Branch::new(vec![format!("{}=0", f.residual)]));
+                let condition = condition.iter().filter(|_| f.conditional);
+                let equations = [&f.residual].into_iter().chain(condition);
+                branches.push(registered::Branch::new(
+                    equations.map(|r| format!("{r}=0")).collect(),
+                ));
             }
             for b in branches {
-                let doc = j!({"version":1,"unknowns":{(b.coordinate):"rational"},"constraints":b.constraints,"goal":{"image":b.image}});
+                let mut doc = j!({"version":1,"unknowns":{(b.coordinate):"rational"},"constraints":b.constraints,"goal":{"image":b.image}});
+                if !definitions.is_empty() {
+                    doc["definitions"] = definitions.clone().into();
+                }
                 bytes += serde_json::to_vec(&doc)?.len();
                 ensure!(bytes <= 2_097_152, "manifest parts exceed 2 MiB");
                 docs.push(doc);

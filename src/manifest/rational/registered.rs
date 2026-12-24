@@ -17,11 +17,17 @@ mod tables;
 // A factor retains its one-document residual. When a polynomial branch
 // has sign conditions, it can also expose an equivalent union of systems.
 #[derive(Default)]
-pub(crate) struct Factors(pub(in crate::manifest) Vec<Factor>);
+pub(crate) struct Factors {
+    pub(in crate::manifest) factors: Vec<Factor>,
+    // Named expressions, and one that must vanish for conditional factors.
+    pub(in crate::manifest) definitions: serde_json::Map<String, V>,
+    pub(in crate::manifest) condition: Option<String>,
+}
 
 pub(in crate::manifest) struct Factor {
     pub residual: String,
     pub branches: Vec<Branch>,
+    pub conditional: bool,
 }
 
 pub(in crate::manifest) struct Branch {
@@ -52,7 +58,11 @@ impl Factors {
     }
 
     fn split(&mut self, residual: String, branches: Vec<Branch>) {
-        self.0.push(Factor { residual, branches });
+        self.factors.push(Factor {
+            residual,
+            branches,
+            conditional: false,
+        });
     }
 }
 
@@ -125,7 +135,7 @@ pub(crate) fn ode(e: &V, vars: &mut V) -> Result<Vec<String>> {
 pub(crate) fn pde(e: &V, _: &mut V) -> Result<Vec<String>> {
     analysis::pde(op(e)?.1)
 }
-pub(crate) fn evolution(e: &V, _: &mut V) -> Result<Vec<String>> {
+pub(crate) fn evolution(e: &V, _: &mut V) -> Result<Factors> {
     analysis::evolution(e)
 }
 pub(crate) fn continuity(e: &V, _: &mut V) -> Result<Vec<String>> {
