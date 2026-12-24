@@ -124,10 +124,10 @@ prints for what was read. Reading undoes writing for all data
 letters, and a family has its opening line. So such a question has a text, and a
 text has at most one meaning. The kernel does not run the readers. It runs fast
 writers from [`Problema.Print`](../Problema/Print.lean) and compares letters,
-and `read_json` and `read_wording` turn that comparison into a reading. For a
-text with letters beyond ASCII, such as a name in another script or the opening
-line of `fieldsolve` and `ringpoly`, the kernel runs both readers instead
-(`Stated.read`), which is slower. The tactic `stated` only builds the
+and `read_json` and `read_wording` turn that comparison into a reading. Every
+opening line is ASCII. For a text with letters beyond ASCII, such as a name in
+another script, the kernel runs both readers instead (`Stated.read`), which is
+slower. The tactic `stated` only builds the
 term. Lean's kernel and Nanoda check every equation, so a changed number, a
 swapped operator, a wrong opening line or a different JSON object fails in Lean
 ([test](../src/tests.rs)). The kernel reports an `application type mismatch`, or

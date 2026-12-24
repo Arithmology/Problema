@@ -274,20 +274,20 @@ def openings : List (Nat × Nat) := [
   (w!"fieldsolve", w!"Choose $x from the distinct defined results of the linear system over the \
     stated field. The field is the rationals, the integers modulo a prime, or one of these with a \
     root r of a monic irreducible polynomial adjoined; adjoin lists the polynomial's coefficients \
-    of 1, r, r^2, … below its leading 1. Field elements are written in the basis 1, r, r^2, …, and \
-    part names the reported coordinate, counted from zero; residues are reported from 0 to p − 1. \
-    Each equation lists its right-hand side first. Coordinates start at zero. Indicators are 1 for \
-    true and 0 for false. The solution query requires a unique solution. Particular solutions set \
-    free coordinates to zero. Specified solutions use the supplied free coordinates. Kernel \
-    entries name a free column then a coordinate."),
+    of 1, r, r^2, ... below its leading 1. Field elements are written in the basis 1, r, r^2, ..., \
+    and part names the reported coordinate, counted from zero; residues are reported from 0 to \
+    p - 1. Each equation lists its right-hand side first. Coordinates start at zero. Indicators \
+    are 1 for true and 0 for false. The solution query requires a unique solution. Particular \
+    solutions set free coordinates to zero. Specified solutions use the supplied free coordinates. \
+    Kernel entries name a free column then a coordinate."),
   (w!"ringpoly", w!"Choose $x from the distinct defined results of the polynomial over the stated \
     commutative ring. The ring is the integers, the residues modulo n for n at least 2, the \
     rationals, the field of integers modulo a prime, either of these with a root r of a monic \
     irreducible polynomial adjoined, or any of these rings extended by a root r of any monic \
-    polynomial; adjoin and extend list the polynomial's integer coefficients of 1, r, r^2, … below \
-    its leading 1. Elements are written by their coefficients of 1, r, r^2, …, each in the \
+    polynomial; adjoin and extend list the polynomial's integer coefficients of 1, r, r^2, ... \
+    below its leading 1. Elements are written by their coefficients of 1, r, r^2, ..., each in the \
     coordinates of the ring it extends, and part names the reported coordinate, counted from zero; \
-    residues are reported from 0 to n − 1. Root names the last adjoined root, and root k the root \
+    residues are reported from 0 to n - 1. Root names the last adjoined root, and root k the root \
     adjoined k steps before it. A monomial lists exponents in coordinate order. The coefficients \
     query reports that coordinate of every nonzero coefficient. Identity is 1 when every \
     coefficient agrees and 0 otherwise. Functional is 1 when the two polynomials agree at every \

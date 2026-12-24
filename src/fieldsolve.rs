@@ -5,7 +5,7 @@ use super::*;
 use exact::{Elem, Field};
 use fractions::Fraction;
 
-pub(crate) const WORDING: &str = "Choose $x from the distinct defined results of the linear system over the stated field. The field is the rationals, the integers modulo a prime, or one of these with a root r of a monic irreducible polynomial adjoined; adjoin lists the polynomial's coefficients of 1, r, r^2, … below its leading 1. Field elements are written in the basis 1, r, r^2, …, and part names the reported coordinate, counted from zero; residues are reported from 0 to p − 1. Each equation lists its right-hand side first. Coordinates start at zero. Indicators are 1 for true and 0 for false. The solution query requires a unique solution. Particular solutions set free coordinates to zero. Specified solutions use the supplied free coordinates. Kernel entries name a free column then a coordinate.";
+pub(crate) const WORDING: &str = "Choose $x from the distinct defined results of the linear system over the stated field. The field is the rationals, the integers modulo a prime, or one of these with a root r of a monic irreducible polynomial adjoined; adjoin lists the polynomial's coefficients of 1, r, r^2, ... below its leading 1. Field elements are written in the basis 1, r, r^2, ..., and part names the reported coordinate, counted from zero; residues are reported from 0 to p - 1. Each equation lists its right-hand side first. Coordinates start at zero. Indicators are 1 for true and 0 for false. The solution query requires a unique solution. Particular solutions set free coordinates to zero. Specified solutions use the supplied free coordinates. Kernel entries name a free column then a coordinate.";
 pub(crate) const OPERATORS: &[&str] = &[
     "fieldsolve",
     "rationals",

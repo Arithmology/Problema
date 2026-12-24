@@ -113,6 +113,12 @@ fn registered_examples_roundtrip() -> Result<()> {
     let mut introductions = Set::new();
     for f in FAMILIES {
         assert!(names.insert(f.tag) && introductions.insert(f.wording));
+        // Lean reads letters beyond ASCII only on its slow path, so openings stay ASCII.
+        assert!(
+            f.wording.is_ascii(),
+            "{} opening has letters beyond ASCII",
+            f.tag
+        );
         assert!(f.operators.contains(&f.tag));
         let example = tests::example(f.tag);
         assert_eq!(example["where"][0], f.tag);
