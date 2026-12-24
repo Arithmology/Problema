@@ -274,3 +274,188 @@ fn estimates(d: &V, qs: &[V]) -> Result<Vec<Q>> {
     }
     Ok(out)
 }
+
+// Several predictors. Unknown coordinates u solve the normal equations
+// G u = H of the design in integer units. A linear result is shared by
+// every minimizer exactly when its gradient g' is G u for some u, and then
+// it equals u.H. Each system lists equations that must all vanish. Systems
+// may reuse the same coordinates, since only one of them has to hold.
+const DESIGN: [&str; 9] = ["a", "b", "c", "d", "e", "f", "g", "h", "j"];
+pub(super) struct Design {
+    pub(super) systems: Vec<Vec<String>>,
+    pub(super) definitions: serde_json::Map<String, V>,
+}
+pub(super) fn design(e: &V, vars: &mut V) -> Result<Design> {
+    let mut out = Design {
+        systems: vec![],
+        definitions: Default::default(),
+    };
+    let [data, x, y, qs @ ..] = op(e)?.1 else {
+        bail!("missing regression data")
+    };
+    let Some(w) = moments::weights(data)? else {
+        return Ok(out);
+    };
+    let mut columns = vec![];
+    for c in op(x)?.1 {
+        let Some(col) = column(c, &w)? else {
+            return Ok(out);
+        };
+        columns.push(col);
+    }
+    let Some((ys, dy)) = column(y, &w)? else {
+        return Ok(out);
+    };
+    let n = columns.len() + 1;
+    ensure!(n <= DESIGN.len(), "too many predictors for one declaration");
+    // Integer design entries, the intercept column first.
+    let entry = |i: usize, l: usize| -> Z {
+        if l == 0 {
+            Z::one()
+        } else {
+            columns[l - 1].0[i].clone()
+        }
+    };
+    let rows: Vec<usize> = (0..w.entries.len())
+        .filter(|&i| !w.entries[i].is_zero())
+        .collect();
+    let weighted = |f: &dyn Fn(usize) -> Vec<Z>| -> String {
+        let terms = rows
+            .iter()
+            .filter_map(|&i| {
+                let mut fs = vec![w.entries[i].clone()];
+                fs.extend(f(i));
+                (!fs.iter().any(Z::is_zero))
+                    .then(|| fs.iter().map(coefficient).collect::<Vec<_>>().join("*"))
+            })
+            .collect();
+        format!("({})", sum(terms))
+    };
+    let mut define = |name: String, value: String| {
+        out.definitions.insert(name.clone(), j!({ "value": value }));
+        name
+    };
+    let mut gram = vec![vec![String::new(); n]; n];
+    for l in 0..n {
+        for m in l..n {
+            let name = define(
+                format!("wzz{l}_{m}"),
+                weighted(&|i| vec![entry(i, l), entry(i, m)]),
+            );
+            gram[l][m] = name.clone();
+            gram[m][l] = name;
+        }
+    }
+    let cross: Vec<String> = (0..n)
+        .map(|l| {
+            let value = weighted(&|i| vec![entry(i, l), ys[i].clone()]);
+            define(format!("wzy{l}"), value)
+        })
+        .collect();
+    let squares = define(
+        "wyy".into(),
+        weighted(&|i| vec![ys[i].clone(), ys[i].clone()]),
+    );
+    let level = define("wy".into(), weighted(&|i| vec![ys[i].clone()]));
+    // Each row of G u = r, with a nonzero scale on that row.
+    let normal = |scale: &[String], r: &[String]| -> Vec<String> {
+        (0..n)
+            .map(|l| {
+                let terms = (0..n)
+                    .map(|m| format!("{}*{}", gram[l][m], DESIGN[m]))
+                    .collect();
+                format!("{}*({})-{}", scale[l], sum(terms), r[l])
+            })
+            .collect()
+    };
+    let explained = format!(
+        "({})",
+        sum((0..n)
+            .map(|l| format!("{}*{}", cross[l], DESIGN[l]))
+            .collect())
+    );
+    let ones = vec!["1".to_owned(); n];
+    let dy = coefficient(&dy);
+    let total = coefficient(&w.total);
+    let residual = format!("({squares}-{explained})");
+    let literal = |s: &str| s.bytes().all(|c| c.is_ascii_digit());
+    let k = n - 1;
+    for q in qs {
+        let mut system = |value: String, guards: Vec<String>, rows: Vec<String>| {
+            out.systems
+                .push([value].into_iter().chain(rows).chain(guards).collect());
+        };
+        // The gradient of a linear result and the constant it is added to.
+        let (gradient, offset) = match op(q)? {
+            ("mse", []) => {
+                let value = format!("{total}*{dy}^2*x-{residual}");
+                system(value, vec![], normal(&ones, &cross));
+                continue;
+            }
+            ("rss", []) => {
+                let d = coefficient(&w.denominator);
+                let value = format!("{d}*{dy}^2*x-{residual}");
+                system(value, vec![], normal(&ones, &cross));
+                continue;
+            }
+            ("rsquared", []) => {
+                let v = format!("({total}*{squares}-{level}^2)");
+                let value = format!("{v}*x-{v}+{total}*{residual}");
+                system(value, vec![zero(&v)], normal(&ones, &cross));
+                continue;
+            }
+            ("intercept", []) => (unit(0, n), Q("0".into(), "1".into())),
+            ("coefficient", [j]) => (
+                unit(crate::regression::index(j, k)?, n),
+                Q("0".into(), "1".into()),
+            ),
+            ("predict", ts) if ts.len() == k => (point(ts)?, Q("0".into(), "1".into())),
+            ("residual", [ts @ .., v]) if ts.len() == k => (point(ts)?, term(v)?),
+            _ => bail!("invalid regression query"),
+        };
+        if offset.1 == "0" || gradient.iter().any(|g| g.1 == "0") {
+            continue;
+        }
+        // Row l carries g_l D_l, with D_0 = 1 and D_l the column's scale.
+        let scale: Vec<String> = gradient.iter().map(|g| g.1.clone()).collect();
+        let target: Vec<String> = gradient
+            .iter()
+            .enumerate()
+            .map(|(l, g)| match l {
+                0 => g.0.clone(),
+                _ => product(&g.0, &coefficient(&columns[l - 1].1)),
+            })
+            .collect();
+        let mut guards: Vec<String> = scale
+            .iter()
+            .chain([&offset.1])
+            .filter(|d| !literal(d))
+            .map(|d| zero(d))
+            .collect();
+        guards.dedup();
+        // x = offset + u.H / dy, or offset - u.H / dy for a residual.
+        let sign = if q[0] == "residual" { "+" } else { "-" };
+        let Q(on, od) = offset;
+        let value = format!("{dy}*{od}*x-{dy}*{on}{sign}{od}*{explained}");
+        system(value, guards, normal(&scale, &target));
+    }
+    // Declare the coordinates only for equations that use them.
+    if !out.systems.is_empty() {
+        for v in &DESIGN[..n] {
+            vars[*v] = j!("rational");
+        }
+    }
+    Ok(out)
+}
+fn unit(j: usize, n: usize) -> Vec<Q> {
+    (0..n)
+        .map(|l| Q(u8::from(l == j).to_string(), "1".into()))
+        .collect()
+}
+fn point(ts: &[V]) -> Result<Vec<Q>> {
+    let mut g = vec![Q("1".into(), "1".into())];
+    for t in ts {
+        g.push(term(t)?);
+    }
+    Ok(g)
+}
