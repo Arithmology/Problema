@@ -3,7 +3,7 @@
 [Coverage standard](../README.md) · [Results](results.jsonl) · [Sampler](sample.py) · [Translator](translate.py) · [Certification](../../src/standard/outside.rs) · [Comparison](compare.py)
 
 Every check of the [coverage standard](../README.md) was written for Problema.
-This page tries it on questions that were not: DeepMind's
+This page tries Problema on questions that were not: DeepMind's
 [Mathematics Dataset](https://github.com/google-deepmind/mathematics_dataset),
 a generator of school mathematics worded in English, from arithmetic and
 algebra to probability.
@@ -28,10 +28,10 @@ Of the 71 modules, 44 are certified completely and seven not at all. The
 [last section](#every-module) lists them.
 
 - **Second opinion.** Nietslov solves 871 of the 1,172 certified questions on
-  its own, each with the same result. It leaves 278 open, and 23 cannot be
-  exported to it.
-- **Wider sample.** Problema also answered 7,100 other questions while the
-  translator was being developed, without proofs. The picture is the same:
+  its own, each with the same result. It leaves 278 open, among them every
+  linear system and every distribution, and 23 cannot be exported to it.
+- **Wider sample.** While the translator was being developed, 7,100 other
+  questions went through Problema without proofs. The picture is the same:
   6,051 stated (85.2%), 5,905 answered, none different from the published answer
   and five without a single answer.
 - **What this does not show.** The set is school mathematics, and the sample
@@ -56,8 +56,8 @@ limit, and one proof ran out of time.
 | Square roots | 20 | 11 divide by a root and 8 need a square factor taken out of one, which the [radicals form](../../docs/guide.md#exact-quadratic-radicals) does not do. The form would do for the last one, but the translator has no rule for it. |
 | Fractional powers of a variable | 20 | No form simplifies them. |
 | Derivatives in several variables | 13 | The register lists them as missing. |
-| Larger expressions | 11 | With every definition put in place of its name, eight questions outgrow the limits on size or depth. Three nearest roots lie beyond the 4,096 candidates of a finite question. |
-| Faster proofs | 1 | Two equations in three unknown integers. The proof is valid and takes 35 seconds of processor time, but the busy laptop did not finish it within the limit of 90 seconds. |
+| Larger expressions | 11 | Eight questions outgrow the limits on size or depth, five of them because every definition is put in place of its name. Three nearest roots lie beyond the 4,096 candidates of a finite question. |
+| Faster proofs | 1 | Lean accepts the proof for two equations in three unknown integers after 36 seconds of processor time. On the busy laptop that took longer than the 90 seconds allowed. |
 
 ## Badly posed questions
 
@@ -73,7 +73,7 @@ wording leaves open. The readings were [fixed beforehand](#unclear-wording).
 | The next or general term of a listed sequence, without a rule | 40 |
 | The “common denominator” of two fractions, without “least” | 23 |
 | The unknown of an equation that has several roots | 9 |
-| The minutes “between” a time and an earlier one | 7 |
+| The minutes “between” two clock times on either side of midnight | 7 |
 
 ## What it showed about Problema
 
@@ -83,8 +83,9 @@ wording leaves open. The readings were [fixed beforehand](#unclear-wording).
 - The answers to 314 of the 1,172 certified questions are joined from several
   certificates. [That last step](#what-a-certificate-covers-here) is not proved.
 - The 23 questions that cannot be exported are integer systems whose unknowns
-  have no finite range. Problema certifies them, but a
-  [manifest](../../docs/guide.md#manifest) needs a finite search space.
+  have no finite range. Problema certifies them, but it writes such a system as
+  a [manifest](../../docs/guide.md#manifest) only in simple cases, such as one
+  equation in two unknowns.
 
 ## Method
 
