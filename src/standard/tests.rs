@@ -791,6 +791,6 @@ fn nietslov_reads_every_question_and_agrees_on_answers() -> Result<()> {
     let solved: usize = totals.iter().map(|t| t.1).sum();
     println!("Nietslov reads {read} published questions and solves {solved}");
     // Raise this floor when a newer pinned Nietslov solves more.
-    ensure!(solved >= 3176, "Nietslov solves only {solved} questions");
+    ensure!(solved >= 3204, "Nietslov solves only {solved} questions");
     Ok(())
 }

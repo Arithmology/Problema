@@ -307,7 +307,7 @@ expands definitions as text and declines when they grow too large. High
 derivatives of nonlinear systems reach that limit first.
 
 CI builds Nietslov `e32467b` and gives it all 4,596 questions in edition 23.
-It reads every question and solves 3,176. Each solution is verified against
+It reads every question and solves 3,204. Each solution is verified against
 the declaration, decoded and compared with the answer that the coverage run
 certifies. The others return `unknown`. To repeat the check on the current
 register with your own build, run
