@@ -163,32 +163,6 @@ theorem complete : Complete reference run := composable.1
 
 end Estimators
 
-namespace Ratios
-
-structure Input where
-  formula : Ratio.Formula
-  bound : Option Rat
-
-def reference (i : Input) : Spec Rat :=
-  ⟨none, i.formula.holds, i.formula.space.cost,
-    fun x => Fraction.upper i.bound x = true, .size⟩
-
-def run (i : Input) : Engine Rat :=
-  let s := i.formula.space
-  ⟨⟨none, s.holds, s.cost, fun x => Fraction.upper i.bound x = true, .size⟩,
-    s.choose, s.single, s.enumerate, s.cardinality, s.minimum, s.maximum,
-    s.upper i.bound, s.shape⟩
-
-theorem composable : Composable reference run :=
-  certify fun i => by
-    unfold reference
-    rw [i.formula.exact]
-    rfl
-
-theorem complete : Complete reference run := composable.1
-
-end Ratios
-
 namespace Squares
 
 def reference (i : Int × Int) := scalar (square i.1) i.2

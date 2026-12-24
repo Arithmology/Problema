@@ -29,6 +29,7 @@ import Problema.Topology
 import Problema.LinearSystem
 import Problema.Subspace
 import Problema.LeastSquares
+import Problema.Proportions
 import Problema.Spectrum
 import Problema.Factors
 import Problema.PolynomialRoot
