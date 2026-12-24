@@ -391,6 +391,14 @@ goal, including the rule **before** counting or optimization. Without an
 external statement, this checks agreement internal to the specification.
 Only a reader can confirm that the wording captures the intended task.
 
+Lean reads both texts too. Every certificate has a theorem `stated` that quotes
+the problem as compact JSON and the statement, letter by letter. It proves that
+Lean's own readers find the same question in both, and that the
+[Lean dictionary](../Problema/Meaning.lean) gives it the meaning that the proofs
+are about. With `--intent`, the quoted statement is the supplied one. A family
+that the dictionary does not list yet is reported as `UNPROVED wording`; see
+[adding a family](../standard/README.md#adding-a-family).
+
 For example, $x+y=10$ and $x=y$ each give **11** pairs in this square.
 The following command proves that $(0,0)$ satisfies only the second rule.
 
