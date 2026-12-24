@@ -8,13 +8,15 @@ What changed, newest first. Dates are those of the merge.
 
 ### 2026-12-24
 
-- Lean now reads the wording itself. Every certificate proves
-  [`Stated`](docs/specification.md#reading-of-the-texts): Lean's readers find
-  the same question in the JSON problem and in its English statement, and a
-  Lean dictionary of all question classes says that it means the reference
-  specification. A forged number, operator, opening line or JSON object fails
-  in Lean. Rust only prints the two texts. Inputs with `-0` are refused, since
-  Lean writes zero as `0`.
+- Lean now reads the wording itself. Every certificate that checks fidelity
+  proves [`Stated`](docs/specification.md#reading-of-the-texts): Lean's readers
+  find the same question in the JSON problem and in its English statement, and
+  a Lean dictionary of all published question classes says that it means the
+  reference specification. A forged number, operator, opening line or JSON
+  object fails in Lean. Rust only prints the two texts. The symbolic family
+  proof and the answer text are not read yet; `family --symbolic` says
+  `UNPROVED wording`. Inputs with `-0` are refused, since Lean writes zero as
+  `0`.
 
 - The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
 - The README, the documentation and this changelog follow the structure shared by every Porismo project.

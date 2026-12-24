@@ -217,9 +217,11 @@ solutions, lossy projections and combinations of unrelated problems are
 outside this preservation claim. Product and filter trees themselves are
 covered by the finite input theorem.
 
-The proof boundary is the text of each question. Lean reads the JSON object
-and its English statement itself and proves that both mean the specification
-that the other proofs are about ([reading of the texts](../docs/specification.md#reading-of-the-texts)).
+The proof boundary is the text of each concrete question. Lean reads the JSON
+object and its English statement itself and proves that both mean the
+specification that the other proofs are about
+([reading of the texts](../docs/specification.md#reading-of-the-texts)). For
+a template proved for all parameters, the boundary is still the typed input.
 Outside it remain that the words mean what the [Lean dictionary](../Problema/Meaning.lean)
 says, that a program shows the reader the same characters as the theorem,
 search heuristics, available memory and runtime. The finite theorem allows any finite size. The CLI

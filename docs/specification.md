@@ -99,7 +99,7 @@ The verifier enforces this contract per instance.
 
 Fidelity relates the reference meaning to the compiled goal. A second theorem
 relates the reference meaning to the texts that a reader sees. Every certificate
-of `generate` and `verify` proves
+that checks fidelity, as `generate` and `verify` do by default, proves
 
 ```lean
 theorem stated : Stated Topic.domains "<JSON>" "<English>" reference := by stated
@@ -119,14 +119,18 @@ agree on them:
 
 Each reader refuses a text unless it is, letter by letter, what the writer
 prints for what was read. Reading undoes writing for all data
-(`Json.read_write`) and for every statement of the grammar
-(`Wording.read_write`). So every question has a text, and a text has at most one
-meaning. The kernel does not run the readers. It runs fast writers from
-[`Problema.Print`](../Problema/Print.lean) and compares letters, and
-`read_json` and `read_wording` turn that comparison into a reading. The tactic
-`stated` only builds the term. Lean's kernel and Nanoda check every equation, so
-a changed number, a swapped operator, a wrong opening line or a different JSON
-object fails in Lean ([test](../src/tests.rs)).
+(`Json.read_write`) and for every statement that has a wording
+(`Wording.read_write`): its rule uses known shapes, its names are words of
+letters, and a family has its opening line. So such a question has a text, and a
+text has at most one meaning. The kernel does not run the readers. It runs fast
+writers from [`Problema.Print`](../Problema/Print.lean) and compares letters,
+and `read_json` and `read_wording` turn that comparison into a reading. For a
+text with letters beyond ASCII, such as a name in another script, the kernel
+runs both readers instead (`Stated.read`). The tactic `stated` only builds the
+term. Lean's kernel and Nanoda check every equation, so a changed number, a
+swapped operator, a wrong opening line or a different JSON object fails in Lean
+([test](../src/tests.rs)). The kernel reports an `application type mismatch`, or
+the tactic finds no reading of the text.
 
 The theorem names one topic of the dictionary, so a certificate exports only
 the entry it uses. Topics have distinct words, so `Stated.json_meaning` and
@@ -136,10 +140,12 @@ counterexample conjoin `stated` with the rest of the contract.
 
 Two things stay outside the proof. The words must mean what the dictionary says:
 a person checks this once by reading the `Reading` files. A program must show
-the reader the same characters as the literals in the theorem. A family without
-a topic, such as one added after this dictionary, is certified as before, and
-its status says `UNPROVED wording`. Proofs for all values of a parameter
-(`family`) and the reading of the answer text are not covered yet.
+the reader the same characters as the literals in the theorem.
+
+Not covered yet: a family without a topic, such as one added after this
+dictionary, is certified as before, and its status says `UNPROVED wording`. So
+does a proof for all values of a parameter (`family --symbolic`). Lean does not
+read the text of the answer.
 
 ### Coverage
 
