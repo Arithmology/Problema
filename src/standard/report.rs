@@ -61,13 +61,13 @@ pub(super) fn render(catalog: &V, suites: &[V], r: &V) -> Result<String> {
 
 **{supported} of {size} target families meet the measured standard.** {assessed} have been assessed across the roadmap of {areas} areas. {untested} remain unassessed.
 
-**{complete} complete · {composable} composable.** Lean and Nanoda check all eight question types for every input of the [declared family scopes](standard/README.md#typed-proofs) and every finite sequence of [reversible designs](Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+**{complete} complete · {composable} composable.** Lean and Nanoda check all eight question types for every input of the [declared family scopes](../standard/README.md#typed-proofs) and every finite sequence of [reversible designs](../Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
 **Operational results** · {hits}/{attempts} checks matched expectations, including {refuted} certified refutations. Each check is one question at one parameter value.
 
-**Certified reformulations** · {reformulated}/{attempts} checks used a verified counting plan, including {cross_family} that translated between families. [Compare routes and replay solutions](examples/reformulation/README.md).
+**Certified reformulations** · {reformulated}/{attempts} checks used a verified counting plan, including {cross_family} that translated between families. [Compare routes and replay solutions](../examples/reformulation/README.md).
 
-These counts describe the [project roadmap](standard/catalog.json) and the [fixed workload](standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](standard/README.md) and [machine-readable results](standard/results.json).
+These counts describe the [project roadmap](../standard/catalog.json) and the [fixed workload](../standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](../standard/README.md) and [machine-readable results](../standard/results.json).
 
 ## Assessed families
 
@@ -121,7 +121,7 @@ Each stage shows successes over all planned checks, including probes beyond the 
 
 ² Each universal check covers all integer parameters of one template. A dash means no check was specified. The two single-variable families test upper bounds in the Prove column.
 
-Levels 4 and 5 require separate [proof replays](src/standard/grade.rs). The last two columns count individual template proofs and concrete composition checks only.
+Levels 4 and 5 require separate [proof replays](../src/standard/grade.rs). The last two columns count individual template proofs and concrete composition checks only.
 
 ### Matched by question
 

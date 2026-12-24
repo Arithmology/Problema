@@ -1,53 +1,62 @@
 # Problema changelog
 
+What changed, newest first. Dates are those of the merge.
+
+[README](README.md) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
+
 ## Unreleased
+
+### 2026-12-24
+
+- The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
+- The README, the documentation and this changelog follow the structure shared by every Porismo project.
 
 ### 2026-12-22
 
-- Added [history generalization](GUIDE.md#generalize-a-verified-history).
+- Added [history generalization](docs/guide.md#generalize-a-verified-history).
   Widen matched families, certify minimum observation precision, transport
   witnesses and design arbitrarily long finite chains of reductions.
 
-- Added [proof progress](GUIDE.md#how-much-closer-is-a-solution) with
+- Added [proof progress](docs/guide.md#how-much-closer-is-a-solution) with
   certified remaining cost, sharp comparisons across undisclosed
   continuations and a worst-case ranking of proposed discoveries.
 
-- Added [two-sided history design](GUIDE.md#design-two-histories-together).
+- Added [two-sided history design](docs/guide.md#design-two-histories-together).
   Generate inverse families with exact step budgets, certified exclusions,
   composable residuals and recursive reductions. Power families include
   direct parameter formulas and bounded counts.
 
-- Added [history design](GUIDE.md#design-a-history) with exact inverse
+- Added [history design](docs/guide.md#design-a-history) with exact inverse
   parameter classes, nested repetition, and infinite families of positive
   starts that join a prescribed Collatz trajectory.
 
-- Added [matched problem designs](GUIDE.md#design-matched-problems)
+- Added [matched problem designs](docs/guide.md#design-matched-problems)
   with controlled parameter changes, exact outcome comparisons, boundary
   and transfer certificates, and pairs of infinite Collatz families.
 
 ### 2026-12-21
 
-- Added [inductive orbit certificates](GUIDE.md#inductive-proofs-for-repeated-processes)
+- Added [inductive orbit certificates](docs/guide.md#inductive-proofs-for-repeated-processes)
   for counter systems, exact repetition limits, infinite paths and
   families of arbitrarily late first descents.
 
-- Added [certified compression](GUIDE.md#compressing-a-search) for
+- Added [certified compression](docs/guide.md#compressing-a-search) for
   weighted paths and Collatz continuations. It preserves multiplicities,
   verifies price extrema and recovers original paths by rank.
 
-- Added [ranked dependencies](GUIDE.md#discovering-dependencies) with
+- Added [ranked dependencies](docs/guide.md#discovering-dependencies) with
   automatic affine lemma discovery, certified follow-up problems,
   composition and optional exhaustive exclusion of alternatives.
 
-- Added [Collatz descent](GUIDE.md#collatz-descent) with exact first
+- Added [Collatz descent](docs/guide.md#collatz-descent) with exact first
   descents on residue classes, follow-up problems and a uniform bound
   on the fraction of starts still unresolved at a given horizon.
 
-- Added [manifest series](GUIDE.md#stream-a-series-of-problems) for a
+- Added [manifest series](docs/guide.md#stream-a-series-of-problems) for a
   requested number of parameter values and a reproducible comparison of
   native Nietslov replay with independently certified Problema answers.
 
-- Extended [manifest export](GUIDE.md#manifest) to every family in edition 21.
+- Extended [manifest export](docs/guide.md#manifest) to every family in edition 21.
   Registering a finite rational family now requires its translation at build
   time. The compiler check follows the full benchmark register.
 
@@ -73,11 +82,11 @@
 
 ### 2026-12-20
 
-- Added [manifest export](GUIDE.md#manifest) for concrete questions, family
+- Added [manifest export](docs/guide.md#manifest) for concrete questions, family
   grids and problems constructed from counting formulas. The exporter uses
   native Nietslov v1 goals and decodes verified answers with `--answer`.
 
-- Added [estimators and sampling distributions](GUIDE.md#estimators-and-sampling-distributions)
+- Added [estimators and sampling distributions](docs/guide.md#estimators-and-sampling-distributions)
   for all eight questions. Edition 16 retains all 1,144 earlier results and
   adds 69 checks, including a sample mean over 32 independent binary draws.
 
@@ -87,32 +96,32 @@
   distributions and finite topology. Edition 17 adds 620 checks and
   preserves all 1,213 earlier results.
 
-- Added [weighted linear regression](GUIDE.md#weighted-linear-regression)
+- Added [weighted linear regression](docs/guide.md#weighted-linear-regression)
   for all eight questions. Only results shared by every minimizing line
   are eligible. Edition 15 adds 90 checks and retains all 1,054 prior results.
 
-- Added [population moments](GUIDE.md#population-moments) on finite weighted
+- Added [population moments](docs/guide.md#population-moments) on finite weighted
   spaces across all eight questions. Edition 14 adds 85 checks and retains
   all 969 previous results. Coverage replay now uses two parallel workers.
 
-- Added [finite probability events](GUIDE.md#finite-probability-events),
+- Added [finite probability events](docs/guide.md#finite-probability-events),
   including conditioning and independence across all eight questions.
   Edition 13 adds 78 checks and retains all 891 previous results.
 
-- Added [ratios, proportions and rates](GUIDE.md#ratios-proportions-and-rates)
+- Added [ratios, proportions and rates](docs/guide.md#ratios-proportions-and-rates)
   over one rational unknown, including identities with excluded points.
   Edition 12 adds 91 checks and retains all 800 previous results.
 
-- Added [exact rational arithmetic](GUIDE.md#exact-rational-values) across all
+- Added [exact rational arithmetic](docs/guide.md#exact-rational-values) across all
   eight questions. Edition 11 adds 77 checks and retains all 723 earlier results.
 
-- Added [integer unions and exclusions](GUIDE.md#integer-unions-and-exclusions)
+- Added [integer unions and exclusions](docs/guide.md#integer-unions-and-exclusions)
   for all eight questions. Edition 10 adds 78 checks and retains all 645 prior results.
 
-- Added [exact signed integer powers](GUIDE.md#exact-integer-powers), including
+- Added [exact signed integer powers](docs/guide.md#exact-integer-powers), including
   reciprocal equations. Edition 9 adds 101 checks.
 
-- Added [general integer quadratics](GUIDE.md#integer-quadratics) across all eight
+- Added [general integer quadratics](docs/guide.md#integer-quadratics) across all eight
   questions, including linear and constant cases. Edition 8 adds 87 checks.
 
 - Extended [automatic reformulation](examples/reformulation/README.md) to all eight
@@ -123,19 +132,19 @@
 
 - Added [certified counting reformulations](examples/reformulation/README.md),
   inverse generation and comparison against decision diagrams.
-- Added integer flows, cuts and bipartite matchings. [#16](https://github.com/Arithmology/Problema/pull/16)
+- Added integer flows, cuts and bipartite matchings. [#16](https://github.com/Porismo/Problema/pull/16)
 - Added reachability, connectivity, acyclicity, trees and simple paths to the
-  graph language. [#14](https://github.com/Arithmology/Problema/pull/14)
+  graph language. [#14](https://github.com/Porismo/Problema/pull/14)
 - Added permutations, repeated symbols, graph colorings and total functions.
-  [#13](https://github.com/Arithmology/Problema/pull/13) · [#12](https://github.com/Arithmology/Problema/pull/12)
+  [#13](https://github.com/Porismo/Problema/pull/13) · [#12](https://github.com/Porismo/Problema/pull/12)
 - Added finite sets, relations and propositional logic with decision diagrams.
-  [#11](https://github.com/Arithmology/Problema/pull/11) · [#10](https://github.com/Arithmology/Problema/pull/10)
-- Moved the engine and command line to Rust. [#9](https://github.com/Arithmology/Problema/pull/9)
-- Introduced the [coverage register](COVERAGE.md) and proofs of completeness
-  and composition. [#8](https://github.com/Arithmology/Problema/pull/8) · [#7](https://github.com/Arithmology/Problema/pull/7)
+  [#11](https://github.com/Porismo/Problema/pull/11) · [#10](https://github.com/Porismo/Problema/pull/10)
+- Moved the engine and command line to Rust. [#9](https://github.com/Porismo/Problema/pull/9)
+- Introduced the [coverage register](docs/coverage.md) and proofs of completeness
+  and composition. [#8](https://github.com/Porismo/Problema/pull/8) · [#7](https://github.com/Porismo/Problema/pull/7)
 - Added reversible integer reductions and proofs over parameterized families.
-  [#6](https://github.com/Arithmology/Problema/pull/6) · [#5](https://github.com/Arithmology/Problema/pull/5)
+  [#6](https://github.com/Porismo/Problema/pull/6) · [#5](https://github.com/Porismo/Problema/pull/5)
 - Added statement fidelity, finite domains and theorem-level axiom reports.
-  [#4](https://github.com/Arithmology/Problema/pull/4) · [#3](https://github.com/Arithmology/Problema/pull/3) · [#2](https://github.com/Arithmology/Problema/pull/2)
+  [#4](https://github.com/Porismo/Problema/pull/4) · [#3](https://github.com/Porismo/Problema/pull/3) · [#2](https://github.com/Porismo/Problema/pull/2)
 - Introduced mathematical problem generation and independent certificate checking.
-  [#1](https://github.com/Arithmology/Problema/pull/1)
+  [#1](https://github.com/Porismo/Problema/pull/1)

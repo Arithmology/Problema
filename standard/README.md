@@ -1,9 +1,9 @@
 # Mathematical coverage standard · Edition 21
 
-[Current register](../COVERAGE.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
+[Current register](../docs/coverage.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
 
 **Can the engine generate, solve and certify a class of problems?** This is a
-different question from [instance coverage](../SPECIFICATION.md), which asks
+different question from [instance coverage](../docs/specification.md), which asks
 whether a particular problem has a feasible assignment.
 
 The catalog is Problema's target list. Edition 1 takes the four initial
@@ -162,12 +162,12 @@ and the entire input language.
 For a declared input set $I$, question set $Q(i)$ and reference meaning $R(i,q)$, level 4
 requires a total procedure and a proof for every $i\in I$ and $q\in Q(i)$
 that it produces a faithful reading, checked feasibility and a
-[resolved outcome](../SPECIFICATION.md#universal-families). Unknown cannot
+[resolved outcome](../docs/specification.md#universal-families). Unknown cannot
 satisfy that obligation. Level 5 additionally requires closure of $I$ and
 transport of those judgments for every allowed transformation sequence,
 including multiplicity, objectives and claims where applicable. These
 obligations need precise, potentially restricted fragments. Some broad
-targets may have [inherent limits](../SPECIFICATION.md#5-why-the-verifier-may-return-unknown).
+targets may have [inherent limits](../docs/specification.md#5-why-the-verifier-may-return-unknown).
 
 The [assessor](../src/standard/grade.rs) checks two propositions against the named
 [reference and executable solver](../Problema.lean) for each family.
@@ -259,7 +259,7 @@ The proof boundary is the typed mathematical input. The Rust JSON parser,
 text interpretation, search heuristics, available memory and runtime remain
 separate concerns. The finite theorem allows any finite size. The CLI
 checks the 257-row listing in blocks and certifies the 4,097-element range
-by its length. Explicit search remains bounded. The [Boolean](../GUIDE.md#propositional-logic) and [set](../GUIDE.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../SPECIFICATION.md#typed-completeness-and-composition)
+by its length. Explicit search remains bounded. The [Boolean](../docs/guide.md#propositional-logic) and [set](../docs/guide.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../docs/specification.md#typed-completeness-and-composition)
 and [runnable examples](../examples/Compositions.lean).
 
 ### Adding a family
@@ -330,7 +330,7 @@ must remain matched, including probes. Only later `probe` cases can decline.
 A stage prefix identifies earlier failures. A failed verification batch
 credits no certificates. Failed runs cannot refresh the register.
 
-The [public resource limits](../GUIDE.md#finite-domains) apply, including
+The [public resource limits](../docs/guide.md#finite-domains) apply, including
 4,096 explicit finite assignments per batch and 64 KiB per certificate.
 The repository workload can span many inputs. Its decoder checks the whole
 collection for duplicate keys and enforces 64 KiB per compact suite. Verification
@@ -346,7 +346,7 @@ Run from the root of a built checkout.
 
 ```sh
 cargo run --locked -- measure --write
-git diff -- COVERAGE.md standard/results.json
+git diff -- docs/coverage.md standard/results.json
 cargo run --locked -- measure --check
 ```
 

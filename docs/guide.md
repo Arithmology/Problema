@@ -1,6 +1,8 @@
-# Problema user guide
+# Problema guide
 
-[Install and quickstart](README.md#install) · [Mathematical specification](SPECIFICATION.md) · [Coverage](COVERAGE.md)
+Run the engine, choose what to ask, and find a worked example for your task.
+
+[README](../README.md) · [Documentation](README.md) · [Guide](guide.md) · [Reference](reference.md)
 
 Generate a mathematical question and its solutions from one specification.
 Every published solution carries three judgments and a coverage report, all
@@ -13,8 +15,8 @@ checked by Lean and Nanoda.
 | Validity | The submitted answer meets the question's response condition. |
 | Coverage | A particular assignment satisfies the givens, or no assignment can. |
 
-[**Mathematical coverage**](COVERAGE.md) tracks which problem families the
-engine can generate, solve and certify against a fixed [standard](standard/README.md).
+[**Mathematical coverage**](coverage.md) tracks which problem families the
+engine can generate, solve and certify against a fixed [standard](../standard/README.md).
 The coverage judgment above concerns feasibility of one problem.
 
 For the same public predicate $x^2=9$ over the integers, changing one field changes
@@ -27,13 +29,93 @@ what a correct result means.
 | `unique` | Give the unique root | The promise is false. Two roots witness the failure. |
 | `max` | Give the largest root | 3, with proof that no larger root exists |
 
-[Mathematical specification and proofs](SPECIFICATION.md) · [Lean core](Problema/Core.lean) · [Examples beyond the CLI](Problema/Examples.lean)
+The [mathematical specification](specification.md) gives the proofs behind these judgments. The [Lean core](../Problema/Core.lean) and the [examples beyond the CLI](../Problema/Examples.lean) show the same contracts in Lean.
+
+## Find a task
+
+Each row runs from the repository root. Follow the link for the method, its limits and the shape of the answer.
+
+| Task | Command |
+| --- | --- |
+| Read the question before solving | `problema language examples/roots.json` |
+| Export a [mathematical manifest](#manifest) | `problema manifest examples/sum.json` |
+| Check whether the givens have a solution | `problema cover examples/roots.json` |
+| Export a proof to a new file | `problema verify examples/roots.json roots-proof.json --emit Roots.lean` |
+| Find where two questions differ | `problema compare examples/sum.json examples/diagonal.json` |
+| [Invert tests for a confidence set](#finite-hypothesis-tests-and-confidence-intervals) | `problema family examples/inference.json` |
+| [Sum a polynomial over an arithmetic grid](#finite-sums) | `problema family examples/summation.json` |
+| [Intersect lines and certify nearest points](#coordinate-geometry) | `problema family examples/coordinate.json` |
+| [Compute matrix powers and inverses](#rational-matrices) | `problema family examples/matrices.json` |
+| [Test exact multivariate identities](#multivariate-polynomial-identities) | `problema family examples/polynomial.json` |
+| [Design two histories and certify the exact cost limits](#design-two-histories-together) | `problema history examples/history/powers.json` |
+| [Prescribe observations and construct infinite families](#design-a-history) | `problema history examples/history/tower.json` |
+| [Vary one parameter, locate changes and certify transfers](#design-matched-problems) | `problema relate examples/relate/count.json` |
+| [Synthesize ranks, analyze loops and construct delayed descents](#inductive-proofs-for-repeated-processes) | `problema orbits examples/orbits/late.json` |
+| [Count paths, certify extrema and recover a ranked witness](#compressing-a-search) | `problema compress examples/compression/routing.json` |
+| [Discover dependencies and certify remaining cases](#discovering-dependencies) | `problema dependencies examples/dependencies/binary.json` |
+| [Certify Collatz descent and generate follow-up problems](#collatz-descent) | `problema collatz examples/collatz/start.json` |
+| [Jump to a term of an affine recurrence](#affine-recurrences) | `problema family examples/recurrence.json` |
+| [Count words that hit overlapping groups](#counting-by-inclusion-exclusion) | `problema family examples/counting.json` |
+| [Extract generating function coefficients](#ordinary-generating-functions) | `problema family examples/generating.json` |
+| [Find quantiles of mixed distributions](#discrete-and-continuous-distributions) | `problema family examples/distribution.json` |
+| [Check continuity on a finite space](#finite-topological-spaces) | `problema family examples/topology.json` |
+| [Solve a rational linear system](#rational-linear-systems) | `problema family examples/linsolve.json` |
+| [Project onto a rational subspace](#rational-subspaces) | `problema family examples/subspaces.json` |
+| [Diagonalize a rational 2 × 2 matrix](#rational-eigenvalues-and-diagonalization) | `problema family examples/spectrum.json` |
+| [Divide polynomials and check multiplicities](#polynomial-factors) | `problema family examples/factors.json` |
+| [Find all rational or integer roots](#rational-and-integer-polynomial-roots) | `problema family examples/polyroots.json` |
+| [Count necklaces and bracelets](#counting-up-to-symmetry) | `problema family examples/symmetry.json` |
+| [Find connected components](#connected-components-of-finite-spaces) | `problema family examples/components.json` |
+| [Decide whether two finite spaces are homeomorphic](#homeomorphisms-of-finite-spaces) | `problema family examples/homeomorphism.json` |
+| [Count models of a first-order theory](#first-order-logic-on-finite-domains) | `problema family examples/quantified.json` |
+| [Measure unions and differences of solids](#axis-aligned-solids) | `problema family examples/solids.json` |
+| [Count and index bounded integer tuples](#integer-tuples-with-a-bounded-sum) | `problema family examples/regions.json` |
+| [Eliminate unbounded integer quantifiers](#quantified-integer-projections) | `problema family examples/projections.json` |
+| [Find common divisors and multiples](#integer-divisibility) | `problema family examples/divisors.json` |
+| [Solve coupled conics over integer pairs](#coupled-nonlinear-integer-equations) | `problema family examples/nonlinear.json` |
+| [Solve rational equations while excluding poles](#rational-equations-with-denominator-restrictions) | `problema family examples/equations.json` |
+| [Project solutions of triangular polynomial systems](#triangular-polynomial-systems) | `problema family examples/polysys.json` |
+| [Test triangle similarity and construct circumcenters](#plane-constructions-and-triangle-similarity) | `problema family examples/plane.json` |
+| [Compare quadratic radicals exactly](#exact-quadratic-radicals) | `problema family examples/radicals.json` |
+| [Solve factored real inequalities](#real-polynomial-and-rational-inequalities) | `problema family examples/signs.json` |
+| [Find roots of piecewise affine functions](#piecewise-and-absolute-value-equations) | `problema family examples/piecewise.json` |
+| [Recover triangle lengths and angle ratios](#triangle-lengths-and-angles) | `problema family examples/triangles.json` |
+| [Check a trigonometric identity](#trigonometric-identities-on-the-rational-unit-circle) | `problema family examples/trigpoly.json` |
+| [Solve periodic sine and cosine equations](#periodic-sine-and-cosine-equations) | `problema family examples/rotations.json` |
+| [Compare one-sided function limits](#function-limits) | `problema family examples/approach.json` |
+| [Differentiate polynomials and find strict extrema](#polynomial-derivatives-and-strict-local-extrema) | `problema family examples/derivatives.json` |
+| [Integrate polynomials exactly](#polynomial-integrals) | `problema family examples/integrals.json` |
+| [Test convergence and sum series](#sequence-limits-and-infinite-sums) | `problema family examples/convergence.json` |
+| [Find generated subgroups and test maps](#finite-groups) | `problema family examples/finitegroups.json` |
+| [Compute in finite quotient rings](#finite-rings-and-quotients) | `problema family examples/rings.json` |
+| [Check finite fields and embeddings](#finite-fields-and-extensions) | `problema family examples/extensions.json` |
+| [Solve polynomial ODEs with mixed boundary data](#ordinary-differential-equations) | `problema family examples/ode.json` |
+| [Recover a transport solution and its partial derivatives](#polynomial-transport) | `problema family examples/pde.json` |
+| [Check continuity and uniform convergence](#continuity-and-uniform-convergence) | `problema family examples/continuity.json` |
+| [Find a missing limit point or the first uncovered term](#compactness-on-the-rational-line) | `problema family examples/compactness.json` |
+| [Compute measurable envelopes and exact integrals](#finite-measures-and-simple-integrals) | `problema family examples/measure.json` |
+| [Verify inductive invariants and derivations](#inductive-definitions-and-induction-proofs) | `problema family examples/induction.json` |
+| [Discover minimal sufficient premises and refute conjectures](#generating-and-proving-horn-implications) | `problema family examples/conjectures.json` |
+| Compute [sampling probabilities and estimation error](#estimators-and-sampling-distributions) | `problema family examples/estimation.json` |
+| Fit [weighted lines and certify residuals](#weighted-linear-regression) | `problema family examples/regression.json` |
+| Compute [expectation, variance and covariance](#population-moments) | `problema family examples/moments.json` |
+| Compute [conditional probabilities and independence](#finite-probability-events) | `problema family examples/events.json` |
+| Recover an unknown quantity from [ratios and rates](#ratios-proportions-and-rates) | `problema family examples/ratios.json` |
+| Compare and simplify [exact rational values](#exact-rational-values) | `problema family examples/fractions.json` |
+| Count ranges with exclusions and prove every parameter case | [Integer unions](#integer-unions-and-exclusions) · `problema family examples/unions.json --symbolic` |
+| Prove [exact powers](#exact-integer-powers) across a parameter family | `problema family examples/powers.json --symbolic` |
+| Solve [integer quadratics](#integer-quadratics) across all eight questions | `problema family examples/quadratics.json` |
+| Check every sample in a grid | `problema family examples/split.json` |
+| Prove the same family for every integer parameter | `problema family examples/split.json --symbolic` |
+| Compare [certified routes for all eight question types](../examples/reformulation/README.md) | `problema reformulate examples/balanced.json --baseline` |
+| Generate a problem and proof from a formula | `problema synthesize examples/reformulation/product.json` |
+| Replay the coverage register | `problema measure --check` |
 
 ## Run
 
 Use rustup and the full [Lean 4.37.1 distribution](https://github.com/leanprover/lean4/releases/tag/v4.37.1)
 on Linux or macOS. With elan installed, `lake build` selects the pinned version.
-Cargo selects Rust 1.100.0 from [rust-toolchain.toml](rust-toolchain.toml).
+Cargo selects Rust 1.100.0 from [rust-toolchain.toml](../rust-toolchain.toml).
 Build and run from a clean, trusted checkout. The binary and library use the
 built Lean modules and Nanoda policy in that checkout. Rebuild after moving it.
 
@@ -52,7 +134,7 @@ the terms with Lean, exports the theorems and their dependencies, then invokes
 the independent [Nanoda](https://github.com/ammkrn/nanoda_lib) type checker.
 The optional Lean file is written only on success and must be a new path.
 
-The [Rust API](src/lib.rs) uses the same JSON objects as the CLI. Use
+The [Rust API](../src/lib.rs) uses the same JSON objects as the CLI. Use
 `read` or `parse_json` at the input boundary to reject duplicate keys and
 oversized data. `generate` and `verify` return checked results. Inspect
 `refuted()` before using a result as an answer. For families, `expand`
@@ -86,7 +168,7 @@ problema manifest --family examples/split.json > split.jsonl
 problema manifest --formula examples/reformulation/product.json
 ```
 
-The [sum](examples/sum.json) asks for the number of ordered pairs.
+The [sum](../examples/sum.json) asks for the number of ordered pairs.
 
 ```json
 {"version":1,"unknowns":{"x":"0..10","y":"0..10"},"constraints":["(x+y)=10"],"goal":{"count":"all"}}
@@ -99,7 +181,7 @@ is a separate document for the compiler. An invalid question rejects the
 whole grid before output. Formula export declares the constructed problem
 and omits the counting plan.
 
-**Compiler compatibility.** Export targets the [Nietslov v1 grammar](https://github.com/Arithmology/Nietslov/blob/7f2262a/docs/api.md).
+**Compiler compatibility.** Export targets the [Nietslov v1 grammar](https://github.com/Porismo/Nietslov/blob/7f2262a/docs/api.md).
 A question can ask for more information than the source needs. Keep the
 original problem to interpret the result. For instance, all eight questions
 over a finite collection of fractions can use the same complete image.
@@ -238,8 +320,8 @@ The original input and mathematical limits still apply per grid and problem.
 A failed later grid can leave a prefix on stdout. Check the exit status
 and line count. An absent or ambiguous question fails before streaming.
 
-To compare both systems, run the [integration example](examples/nietslov.rs)
-from this checkout with the [proof tools](README.md) and Nietslov on PATH.
+To compare both systems, run the [integration example](../examples/nietslov.rs)
+from this checkout with the [proof tools](../README.md) and Nietslov on PATH.
 
 ```sh
 lake build
@@ -327,7 +409,7 @@ antecedent, including outer branch conditions. Paths use zero-based JSON
 array indices, including the operator at index zero. These are logical
 conditions over feasible assignments, independent of evaluation order.
 Additional named probes accept any well-typed finite Boolean expression.
-The [dispatch probes](examples/probes.json) show that a large van is possible
+The [dispatch probes](../examples/probes.json) show that a large van is possible
 and a large van with rush service is impossible. Use `--require-all` to
 require a witness for every condition. At most 64 extra checks are supported.
 Each combined constraint must fit the normal expression limits.
@@ -354,7 +436,7 @@ the joint certificate. Another proof could use fewer axioms. A disproved
 promise has a `refuted` entry. A disproved answer has an `incorrect` entry.
 
 The verifier recomputes these lists and rejects any mismatch. The emitted Lean
-file includes `#print axioms` for direct inspection. The [foundation proofs](Problema/Foundation.lean)
+file includes `#print axioms` for direct inspection. The [foundation proofs](../Problema/Foundation.lean)
 translate each of [Lean’s three standard mathematical axioms](https://lean-lang.org/doc/reference/latest/Axioms/)
 to a Problema contract and back. The translations themselves use zero axioms.
 
@@ -377,11 +459,11 @@ older annotated certificates whose provenance omits a required theorem.
 
 ## Compose certified families
 
-The [typed Lean API](Problema/Standard.lean) covers integer bands, square
+The [typed Lean API](../Problema/Standard.lean) covers integer bands, square
 equations, finite products, affine integer systems with at most one free
 coordinate, Boolean predicates, finite sets and relations, graph colorings,
 arrangements, graph paths and networks. Each exposes a reference statement and a
-solver for all eight questions. A [design](Problema/Composition.lean) changes coordinates or adds
+solver for all eight questions. A [design](../Problema/Composition.lean) changes coordinates or adds
 derived values. Applying it to both sides gives the new problem and its
 certified answers.
 
@@ -404,15 +486,15 @@ $x^2=9$. The displayed coordinate is $y=10-x$. The minimum occurs at
 $x=-3$, so the correct displayed answer is $13$. The second input, $2$,
 is the bound for the separate universal question.
 
-Run `lake env lean examples/Compositions.lean` for [all sixty-six families](examples/Compositions.lean).
-The [coverage rules](standard/README.md#typed-proofs) distinguish proofs over
+Run `lake env lean examples/Compositions.lean` for [all sixty-six families](../examples/Compositions.lean).
+The [coverage rules](../standard/README.md#typed-proofs) distinguish proofs over
 these inputs from the operational limits of the JSON tools below.
 
 ### How short can a solution or refutation be?
 
 Fix the rules and the unit of cost. For a minimum of $k$, exhibit a legal
 answer costing $k$ and prove empty coverage for every cheaper answer.
-[Hardness.lean](examples/Hardness.lean) connects these two obligations to
+[Hardness.lean](../examples/Hardness.lean) connects these two obligations to
 `Ask.optimize`, including when $k=0$.
 
 - **Rotations.** One move applies associativity at any single subexpression.
@@ -430,7 +512,7 @@ answer costing $k$ and prove empty coverage for every cheaper answer.
   These bounds concern trees without sharing. They give no estimate of
   diagram size, Lean proof length or human effort.
 
-[Impossibility.lean](examples/Impossibility.lean) asks for 26 rows of five
+[Impossibility.lean](../examples/Impossibility.lean) asks for 26 rows of five
 bits with 13 ones per column and 16 disagreements per pair of columns.
 The ten pairs demand 160 disagreements. Each row contributes at most six,
 so the total cannot exceed 156. Any nine demands can hold together.
@@ -448,7 +530,7 @@ whether a particular table is accepted. Each repair table is accepted exactly
 when its designated demand is absent. Ten tables recover the entire subset.
 Fewer cannot suffice because no table can expose two different single deletions.
 
-In [the bit example](examples/Hardness.lean), each label bans one word of
+In [the bit example](../examples/Hardness.lean), each label bans one word of
 width $d$. Every word is banned, and removing any one ban admits its word.
 Consider two tests with the width fixed.
 
@@ -472,7 +554,7 @@ In the same example, lift at least one ban. Find any allowed word. One
 question asks whether a named word is allowed. The solver sees the width
 and the promise, and learns which bans were lifted only through its answers.
 
-[Discovery](examples/Hardness.lean) counts questions on the actual run
+[Discovery](../examples/Hardness.lean) counts questions on the actual run
 of a deterministic decision tree. A proposed word takes one question to
 check, even without the promise. Finding a word can take $2^d-1$ questions
 at width $d$. After that many distinct rejections the last word must be allowed.
@@ -495,7 +577,7 @@ from a fully visible statement.
 ### How hard is it to verify a claim?
 
 Fix the claim, the allowed inputs and the cost of each observation.
-In [Verification](examples/Hardness.lean), every assignment is allowed.
+In [Verification](../examples/Hardness.lean), every assignment is allowed.
 An untrusted message selects a deterministic tree from a fixed menu.
 For a true claim at least one message must succeed. For a false claim
 the checker must reject **every** message. The budget bounds the depth
@@ -532,7 +614,7 @@ $5^n$ and $3^n$. The proof uses disjoint inputs at every gate.
 
 ### How much closer is a solution?
 
-[Progress.lean](examples/Progress.lean) asks three questions under fixed
+[Progress.lean](../examples/Progress.lean) asks three questions under fixed
 rules. Distance is the least remaining cost. Certifying it takes a completion
 at that cost and an exclusion of every cheaper one. An empty set of legal
 completions has no finite distance.
@@ -551,10 +633,10 @@ exists, the optimum improves by three to five units, even if the best
 route changes. Either endpoint is possible when only one state can finish.
 An unpriced shortcut around both states can invalidate the comparison.
 
-The [exhaustive Collatz example](examples/dependencies/exhaustive.json)
+The [exhaustive Collatz example](../examples/dependencies/exhaustive.json)
 leaves 16 classes. Suppose a method requires a separate proof for each,
 costing one unit per submission plus the work inside it, with no sharing.
-The [completion theorem](Problema/Completion.lean) makes any one of these
+The [completion theorem](../Problema/Completion.lean) makes any one of these
 class proofs sufficient for the entire conjecture. Charge one more unit
 for applying that theorem. From any old completion costing $n$, there is
 one costing at most $1+\lfloor n/16\rfloor$, saving at least 14 units.
@@ -691,7 +773,7 @@ problema generate examples/path-colors.json > colors-proof.json
 problema verify examples/path-colors.json colors-proof.json
 ```
 
-[The path example](examples/path-colors.json) assigns one color per vertex
+[The path example](../examples/path-colors.json) assigns one color per vertex
 by choosing a relation from 40 vertices to three colors. Consecutive rows
 must be disjoint. The exact count is $3 \cdot 2^{39}=1,649,267,441,664$.
 
@@ -715,7 +797,7 @@ Projection and composition are existential. Multiple witnesses for the
 same pair contribute one member. Counting solutions counts assignments
 to all declared variables, including any relation being projected.
 
-All [eight questions](examples/sets.json) are supported. Optimize with
+All [eight questions](../examples/sets.json) are supported. Optimize with
 `"cost":["size",["var","A"]]` or `"cost":["weights",2,["cells",1,-3]]`
 for two declared variables. Here each member of the first costs two and
 the two possible members of the second have individual weights. Weights can
@@ -723,7 +805,7 @@ be parameters. For `all`, the [decision diagram](#propositional-logic) uses
 `[name,x]` or `[name,x,y]` as the variable. Decisions follow declaration
 order, then universe order, with the right axis changing fastest.
 
-A [design](examples/set-design.json) can prepend a fresh set or relation
+A [design](../examples/set-design.json) can prepend a fresh set or relation
 using `["define","B",["complement",["var","A"]]]`. Later definitions may
 use earlier ones. Each original assignment extends uniquely. Drop the
 new fields to recover it. The symbolic proof checks the inverse maps,
@@ -734,7 +816,7 @@ Booleans or labels each, 32 variables and 128 membership bits in total.
 Each universe has a single type and may be empty. Limits include depth 20,
 4,096 cells per explicit table literal, 65,536 units of expression work,
 8,192 circuit gates and the existing diagram and proof budgets. A design
-may use up to 12 steps. The [mathematical proof](SPECIFICATION.md#finite-sets-and-relations)
+may use up to 12 steps. The [mathematical proof](specification.md#finite-sets-and-relations)
 allows arbitrary finite dimensions.
 
 ## Certified counting reformulations
@@ -745,7 +827,7 @@ sizes, feasible word quotas, permutations, unrestricted partial matchings
 and directed acyclic graphs. A conjunction with one independent factor per
 declared variable, in declaration order, multiplies the counts. A bound on
 one row may be removed when matching or acyclicity already implies it.
-See the [examples and formulas](examples/reformulation/README.md).
+See the [examples and formulas](../examples/reformulation/README.md).
 
 ```sh
 problema reformulate examples/balanced.json --runs 3 --baseline
@@ -765,7 +847,7 @@ the quota fixes the size of the set, the word or an individual word row.
 Other costs and claims can use a certified table of reduced solutions when
 both the square of the count and the number of original cells across those
 solutions fit 4,096. The solver retains diagram search when a rule does
-not apply. [Run all eight questions on one schedule](examples/reformulation/README.md#one-schedule-eight-questions).
+not apply. [Run all eight questions on one schedule](../examples/reformulation/README.md#one-schedule-eight-questions).
 
 ## Permutations and arrangements
 
@@ -805,14 +887,14 @@ problema family examples/arrangement-design.json
 problema generate examples/balanced.json
 ```
 
-The [permutation family](examples/permutations.json) counts permutations
+The [permutation family](../examples/permutations.json) counts permutations
 of three symbols with 0, 1, 2 and 3 fixed points. The respective counts
-are 2, 3, 0 and 1. The [design](examples/arrangement-design.json) adds
+are 2, 3, 0 and 1. The [design](../examples/arrangement-design.json) adds
 the inverse relation and the positions of A without changing multiplicity.
 
-The [balanced example](examples/balanced.json) has **1,832,624,140,942,590,534**
+The [balanced example](../examples/balanced.json) has **1,832,624,140,942,590,534**
 solutions, the number of ways to choose 32 positions out of 64. Use an
-exact integer reader. The [proof](SPECIFICATION.md#permutations-and-arrangements)
+exact integer reader. The [proof](specification.md#permutations-and-arrangements)
 allows any finite dimensions. The CLI uses one membership bit per
 position–symbol pair and the existing [diagram limits](#propositional-logic).
 The eight-symbol probe now gives **40,320** by choosing positions for
@@ -830,12 +912,12 @@ problema family examples/flows.json --symbolic
 problema family examples/cut-design.json
 ```
 
-The [maximum flow](examples/max-flow.json) delivers **three**. Send
+The [maximum flow](../examples/max-flow.json) delivers **three**. Send
 two loads to A and one to B. A sends one to B and one to T. B sends both
-loads to T. The [minimum cut](examples/min-cut.json) puts S and A
+loads to T. The [minimum cut](../examples/min-cut.json) puts S and A
 on one side. Only SB, AB and AT lead out, each with capacity one.
 Increasing capacity elsewhere cannot raise that ceiling. The
-[cut bound](SPECIFICATION.md#flows-cuts-and-matchings) proves both
+[cut bound](specification.md#flows-cuts-and-matchings) proves both
 plans optimal when the flow and cut values agree.
 
 | Arc | SA | SB | AB | AT | BT |
@@ -863,7 +945,7 @@ intermediate vertices. Circulations are permitted and distinct flows
 count separately. To maximize throughput, charge +1 per unit leaving
 the source, −1 per unit entering it and zero elsewhere.
 
-The [typed solver](Problema/Standard.lean) covers arbitrary finite
+The [typed solver](../Problema/Standard.lean) covers arbitrary finite
 dimensions. The CLI uses the [set limits](#finite-sets-and-relations).
 It certifies **13,327** partial matchings on six by six vertices and
 **130,922** on seven by seven. A restriction on eligible pairs generally
@@ -911,18 +993,18 @@ problema family examples/graph-design.json
 problema family examples/ordered-network.json
 ```
 
-The [budget example](examples/reachability.json) allows three forward
+The [budget example](../examples/reachability.json) allows three forward
 edges on vertices 0, 1 and 2. With budgets of 0, 1 and 2 edges there are
 0, 1 and 4 graphs connecting 0 to 2. At budget 2 the route through 1
 refutes the claim that the direct edge is necessary.
 
-The [ordered network](examples/ordered-network.json) has 28 possible
+The [ordered network](../examples/ordered-network.json) has 28 possible
 forward edges on eight vertices. Exactly **256,913,063** subgraphs
 connect 0 to 7. The example takes the intersection with the allowed
 edges before computing reachability, keeping backward edges out of
 the closure calculation.
 
-The [proof](SPECIFICATION.md#graph-paths-connectivity-and-trees) covers
+The [proof](specification.md#graph-paths-connectivity-and-trees) covers
 arbitrary finite dimensions. Closure costs $n^3$ work units in the CLI
 in addition to [relation and diagram budgets](#finite-sets-and-relations).
 The solver certifies **543** acyclic directed graphs on four labeled
@@ -946,7 +1028,7 @@ How many ways can we color a triangle with three labeled colors?
 ```
 
 There are **six** colorings. A witness lists one vertex–color pair per
-vertex. The [encoding proof](SPECIFICATION.md#graph-coloring) shows that
+vertex. The [encoding proof](specification.md#graph-coloring) shows that
 each coloring has exactly one such table. Permuting color names can give
 a different coloring. Unused colors are allowed.
 
@@ -966,13 +1048,13 @@ problema generate examples/chromatic.json
 problema generate examples/cycle.json
 ```
 
-The [family](examples/coloring.json) limits how many vertices may be red
-and asks all eight questions. The [five-cycle](examples/chromatic.json)
+The [family](../examples/coloring.json) limits how many vertices may be red
+and asks all eight questions. The [five-cycle](../examples/chromatic.json)
 minimizes the size of the image of the coloring. The optimum is three
 colors out of four available. If the palette is too small to color the
 graph, the minimum request is refuted.
 
-The [30-cycle](examples/cycle.json) has **1,073,741,820** proper colorings
+The [30-cycle](../examples/cycle.json) has **1,073,741,820** proper colorings
 using all three colors. Of the $2^{30}+2$ proper colorings, six alternate
 between two colors. The [set limits](#finite-sets-and-relations) apply.
 A coloring of $v$ vertices with $k$ colors uses $vk$ membership bits.
@@ -1000,7 +1082,7 @@ problema family examples/logic-design.json
 problema family examples/encoded.json --symbolic
 ```
 
-The [100-bit example](examples/no-adjacent.json) has **927,372,692,193,078,999,176**
+The [100-bit example](../examples/no-adjacent.json) has **927,372,692,193,078,999,176**
 assignments with no adjacent true bits. Its reduced ordered decision diagram
 has 198 reachable decision nodes. Keep the count as an exact integer.
 
@@ -1008,7 +1090,7 @@ has 198 reachable decision nodes. Keep the count as an exact integer.
   `["var","p"]`, `not`, `and`, `or`, `implies`, `if`, `iff` and `xor`.
   `eq` and `ne` are Boolean synonyms for `iff` and `xor`. Integer guards
   `lt`, `le`, `gt` and `ge` compare literals or family parameters.
-- The [eight roles](examples/logic.json) include `min` and `max` with
+- The [eight roles](../examples/logic.json) include `min` and `max` with
   `"cost":["weights",2,-4]`, the sum of the weights of true variables
   in declaration order. Negative weights and ties are allowed.
 - `all` returns a `nodes` array and a `root` ID in diagram form.
@@ -1017,10 +1099,10 @@ has 198 reachable decision nodes. Keep the count as an exact integer.
   precede parents. Any skipped variable is free. For example, the diagram
   `{"nodes":[["q",0,1],["p",1,2]],"root":3}` represents $p \Rightarrow q$.
 
-[Design steps](examples/logic-design.json) can prepend a fresh variable
+[Design steps](../examples/logic-design.json) can prepend a fresh variable
 with `["define","t",["xor",["var","p"],["var","q"]]]`. Its value is
 determined and its cost is zero. Each old solution extends exactly once.
-A [finite seed](examples/encoded.json) can start with `["encode"]` when
+A [finite seed](../examples/encoded.json) can start with `["encode"]` when
 every axis is a list of two distinct values. Sorted names become bits,
 false for the first choice and true for the second. Use Boolean connectives,
 integer guards and `eq` or `ne` between a variable and one of its values.
@@ -1037,12 +1119,12 @@ can use separate contiguous groups of bits internally. Witnesses and
 weights retain public order. The `all` diagram uses declaration order,
 so its size can still depend sharply on that order. A resource limit
 leaves a question unresolved.
-See the [proof and performance boundary](SPECIFICATION.md#propositional-logic).
+See the [proof and performance boundary](specification.md#propositional-logic).
 
 ## Solve integer systems without enumerating assignments
 
 How many ways can two-item and three-item packs supply exactly $n$ items?
-Which way uses the fewest packs? [The pack family](examples/packs.json)
+Which way uses the fewest packs? [The pack family](../examples/packs.json)
 asks both questions and requests the complete solution set.
 
 ```sh
@@ -1101,7 +1183,7 @@ This covers a fragment of Presburger arithmetic.
 
 ### Generate by reversing a reduction
 
-[The design example](examples/design.json) starts with $0≤x≤n$ and transforms
+[The design example](../examples/design.json) starts with $0≤x≤n$ and transforms
 it into a system in three variables. The count stays $n+1$ for $n≥0$.
 The original optimization objective changes coordinates with the constraints.
 
@@ -1153,8 +1235,8 @@ problema generate examples/dispatch.json
 problema family examples/split.json > splits.jsonl
 ```
 
-[Dispatch](examples/dispatch.json) minimizes cost over a vehicle label, a rush
-flag and an integer trip count. [Splits](examples/split.json) uses the same
+[Dispatch](../examples/dispatch.json) minimizes cost over a vehicle label, a rush
+flag and an integer trip count. [Splits](../examples/split.json) uses the same
 parameter in two domain bounds and a constraint. For $x+y=10$ it yields 11
 ordered pairs of nonnegative integers. Minimizing the larger part gives $(5,5)$.
 
@@ -1215,7 +1297,7 @@ problema family examples/fractions.json
 problema family examples/fractions.json --symbolic
 ```
 
-[The example](examples/fractions.json) takes the distinct defined values of
+[The example](../examples/fractions.json) takes the distinct defined values of
 $1/n$, $2/(2n)$ and $n/n$. For $n=-2$, the three expressions reduce to
 $-1/2$, $-1/2$ and $1$. The complete answer is `[[-1,2],[1,1]]`. The count
 is two and the minimum is $-1/2$. For $n=1$ the only solution is 1.
@@ -1278,7 +1360,7 @@ problema family examples/ratios.json
 problema family examples/ratios.json --symbolic
 ```
 
-[The example](examples/ratios.json) asks all eight questions about
+[The example](../examples/ratios.json) asks all eight questions about
 $x/n=2$ or $x/n=n$. For $n=0$, neither equation is defined. For $n=2$,
 both give the same answer 4. For $n=3$, the answers are 6 and 9.
 The symbolic command proves the decisions for every integer $n$.
@@ -1332,7 +1414,7 @@ The certified answer is `[2,3]`. Replace the `chance` query with
 The answer becomes `[0,1]`, meaning false. The joint probability is
 $1/3$ while the product of the two conditional probabilities is $4/9$.
 Omitting the final conditioning event gives `[1,1]`, meaning true.
-[The composition example](examples/Compositions.lean) checks all three results.
+[The composition example](../examples/Compositions.lean) checks all three results.
 
 | Expression | Meaning |
 |---|---|
@@ -1361,7 +1443,7 @@ problema family examples/events.json
 problema family examples/events.json --symbolic
 ```
 
-[This family](examples/events.json) uses weights $1,n,n^2$ and conditions
+[This family](../examples/events.json) uses weights $1,n,n^2$ and conditions
 on the last two outcomes. At $n=0$ neither conditional probability exists.
 At $n=1$ both are $1/2$. At $n=3$ the values are $1/4$ and $3/4$, so
 the second value refutes the proposed upper bound of $1/2$.
@@ -1416,7 +1498,7 @@ problema family examples/moments.json
 problema family examples/moments.json --symbolic
 ```
 
-[The example](examples/moments.json) uses two equiprobable outcomes and
+[The example](../examples/moments.json) uses two equiprobable outcomes and
 compares $X=(0,2/n)$ with $Y=(0,2)$. For $n\ne 0$, the mean of $X$ and
 its covariance with $Y$ both equal $1/n$. The variance is $1/n^2$.
 At $n=0$ all three queries are undefined. At $n=-1$ the variance of 1
@@ -1479,7 +1561,7 @@ problema family examples/regression.json
 problema family examples/regression.json --symbolic
 ```
 
-[The example](examples/regression.json) fits $(1,2)$ and $(1+n,4)$
+[The example](../examples/regression.json) fits $(1,2)$ and $(1+n,4)$
 and asks for the distinct coefficients. At $n=0$ neither coefficient
 is identifiable. At $n=2$ both equal 1. At $n=1$ the slope is 2 and the
 intercept is zero, so the slope refutes the upper bound of 1.
@@ -1539,7 +1621,7 @@ zero draws yield no results. Undefined query arguments omit that query.
 | `["bias",t]` | $E[T]-t$ |
 | `["mse",t]`, `["mae",t]` | $E[(T-t)^2]$ and $E[\lvert T-t\rvert]$ |
 
-[The example](examples/estimation.json) covers all eight questions for
+[The example](../examples/estimation.json) covers all eight questions for
 a two-draw mean with weights $1,n$. Run it on the grid or prove the family
 for every integer $n$.
 
@@ -1556,7 +1638,7 @@ a limit of 12. Each column or query argument allows 127 term nodes, with
 Each pair in a join costs one operation. Repeated minima and maxima use
 exact cumulative weights and charge one operation per distinct outcome for
 two or more draws. Exact arithmetic and proof verification remain bounded.
-The [typed interface](Problema/Estimation.lean) also accepts arbitrary total
+The [typed interface](../Problema/Estimation.lean) also accepts arbitrary total
 rational transformations and binary functions.
 
 ## Finite hypothesis tests and confidence intervals
@@ -1579,7 +1661,7 @@ in two independent trials? Save this as `test.json` and run
 ```
 
 The two probabilities of at most one success are $3/4$ and $7/16$.
-At level $1/2$ only the label $1/2$ survives. [The example](examples/inference.json)
+At level $1/2$ only the label $1/2$ survives. [The example](../examples/inference.json)
 varies the count from zero to two, yielding an empty set, a singleton
 and then both labels. Run all eight questions on this grid or prove
 them for every integer observation.
@@ -1621,7 +1703,7 @@ Indices and draw counts are fixed integers. Other arguments are rational
 terms of depth at most 12 with 127 nodes per column or argument and
 256 overall. The client budgets 4,096 draw combinations and tail
 comparisons together. Concrete sampling arithmetic and total model
-weights have an 8,192-bit limit. The [typed interface](Problema/Inference.lean)
+weights have an 8,192-bit limit. The [typed interface](../Problema/Inference.lean)
 accepts arbitrary finite estimation designs and total rational scores.
 
 ## Finite sums
@@ -1651,7 +1733,7 @@ A defined empty sum is zero.
 | `["add",s,t]`, `["sub",s,t]` | $s_i+t_i$ and $s_i-t_i$ |
 
 An empty coefficient list represents zero. Starts, steps, ratios and
-coefficients take exact rational expressions. [The example](examples/summation.json)
+coefficients take exact rational expressions. [The example](../examples/summation.json)
 compares the sum of $k/n$ with the sum of $(k/n)^3$ for $1\le k\le8$.
 At $n=0$ neither is defined. At $n=6$ both equal 6. At $n=1$ the sums
 are 36 and 1,296.
@@ -1714,7 +1796,7 @@ use squared radii. A negative value makes `oncircle` false. The radical
 equation accepts any rational offsets. Circle intersections are outside
 this fragment.
 
-[The example](examples/coordinate.json) reads the coordinates where
+[The example](../examples/coordinate.json) reads the coordinates where
 $x=1$ meets $x+ny=3$. The result sets for $n=0,2,1$ are respectively
 empty, $\{1\}$ and $\{1,2\}$.
 
@@ -1729,7 +1811,7 @@ for numerator and denominator. Verification can still exhaust its budget.
 
 ## Rational matrices
 
-The [matrix example](examples/matrices.json) asks for the distinct components
+The [matrix example](../examples/matrices.json) asks for the distinct components
 of the solution of $x+y=2$ and $ny=2$. Run
 `problema family examples/matrices.json --symbolic` to certify all eight
 questions for every integer $n$. At $n=4$ the concrete request is
@@ -1813,7 +1895,7 @@ expression, including under multiplication by zero or a zeroth power.
 
 All eight rational questions apply to the distinct defined results.
 An undefined $P$ yields no results. An undefined query argument omits
-only that query. The [example](examples/polynomial.json) tests
+only that query. The [example](../examples/polynomial.json) tests
 $(X/n+nY)^2$ for $n=0,1,2$ and supports `--symbolic`.
 
 The CLI accepts fixed dimensions 0–8 and fixed nonnegative exponents.
@@ -1837,7 +1919,7 @@ problema history examples/history/complete.json
 problema history examples/history/transfer.json
 ```
 
-The [tower design](examples/history/tower.json) asks for twelve alternating
+The [tower design](../examples/history/tower.json) asks for twelve alternating
 steps after a long rise and three halvings.
 
 ```json
@@ -1857,7 +1939,7 @@ Stages run from left to right, passing a natural value to the next stage.
 
 Every observed bit or parity contributes one to `observations`. The
 answer gives the sole `residue` modulo `period` for all matching inputs.
-The [mixed example](examples/history/mixed.json) composes all five
+The [mixed example](../examples/history/mixed.json) composes all five
 operations. Its certificate also covers every finite repetition count.
 
 ### Complete a trajectory
@@ -1879,9 +1961,9 @@ Each prescribed endpoint has exactly one such start. The starts increase
 strictly. The design makes no claim about the first meeting or the set
 of all possible meeting times.
 
-The [completion](examples/history/complete.json) matches the first
+The [completion](../examples/history/complete.json) matches the first
 23 steps of 27 and its residue modulo 19,683. Every generated start
-reaches 1. The [transfer](examples/history/transfer.json) joins 54 at 41
+reaches 1. The [transfer](../examples/history/transfer.json) joins 54 at 41
 after two steps of 54. Transfer proves equal convergence outcomes.
 It can carry an open obligation. The emitted `sufficient` theorem
 concerns the **whole** observed class, which includes starts outside
@@ -1892,7 +1974,7 @@ and require an observation. An odd Collatz step uses two stages.
 Completion accepts 1–4,096 letters including at least one O, $0\le m\le40$,
 and a canonical residue. Large outputs are decimal strings. The usual
 64 KiB and proof replay limits apply independently of these input bounds.
-The [formal results](SPECIFICATION.md#history-design) quantify over
+The [formal results](specification.md#history-design) quantify over
 unbounded natural parameters.
 
 ## Design two histories together
@@ -1908,7 +1990,7 @@ problema history examples/history/powers.json > report.json
 problema history examples/history/powers.json --check report.json --emit Powers.lean
 ```
 
-The [line example](examples/history/window.json) uses the following input.
+The [line example](../examples/history/window.json) uses the following input.
 
 ```json
 {"map":[3,1],"line":[6099,78732],"window":[2,32]}
@@ -1927,7 +2009,7 @@ rules out **every** smaller start in that window. Rows may overlap.
 For a given parameter, keep the matching pairs for which no other matching
 pair improves one cost without increasing the other.
 
-The [power example](examples/history/powers.json) uses
+The [power example](../examples/history/powers.json) uses
 `{"powers":[4096,8],"window":[31,32]}`. Here $k=4096+2·3^8t$
 and the starting number is $2^k-1$. Each row's `parameter` selects $t$
 directly. The output `line` gives the underlying progression $b+sv$.
@@ -1951,7 +2033,7 @@ The emitted `remainder` proof works on any prior parameter domain.
 `reduction` and `recursive` apply the rules to the underlying line inside
 the positive integers. They preserve any invariant and can follow smaller
 premises all the way to a residual case. See the
-[proof contracts](SPECIFICATION.md#two-sided-history-design).
+[proof contracts](specification.md#two-sided-history-design).
 
 Inputs use unsigned 64-bit integers. Each step limit is at most 64.
 
@@ -1978,7 +2060,7 @@ problema history examples/history/threshold.json > report.json
 problema history examples/history/threshold.json --check report.json --emit Threshold.lean
 ```
 
-The [threshold example](examples/history/threshold.json) uses
+The [threshold example](../examples/history/threshold.json) uses
 `{"powers":[52203412,25],"window":[2,57],"generalize":true}`.
 There is a match exactly when $t≡9615\pmod{19683}$. Nine low ternary
 digits of $t$ suffice. The pair 9,615 and 16,176 agrees on eight digits
@@ -2014,7 +2096,7 @@ digit claim concerns the input **parameter**, separately from this modulus.
 
 Generalization retains the original work and replay limits. A large
 request can be split into subfamilies. The
-[proof contracts](SPECIFICATION.md#generalizing-histories) describe the
+[proof contracts](specification.md#generalizing-histories) describe the
 scope of each minimality and transfer guarantee.
 
 ## Design matched problems
@@ -2029,7 +2111,7 @@ problema relate examples/relate/count.json --check report.json --emit Pairs.lean
 problema relate examples/relate/promises.json
 ```
 
-In the [count design](examples/relate/count.json), vary $n$ in $x^2=n$.
+In the [count design](../examples/relate/count.json), vary $n$ in $x^2=n$.
 For $-1,0,1,2,4,9$ the counts are $0,1,2,0,2,2$. Request every increase.
 The boundary list also shows where the count drops. The last two problems
 share the answer two even though they have different roots.
@@ -2048,7 +2130,7 @@ with the question slot varying fastest. `values` gives the observations.
 on this grid. Independently, `boundaries` contains every adjacent change
 and `transfer` every pair with interchangeable **observed** answers.
 Adjacency only concerns supplied samples. A failed promise has a checked
-refutation. [The promise example](examples/relate/promises.json) compares
+refutation. [The promise example](../examples/relate/promises.json) compares
 uniqueness and an upper bound separately.
 
 Each case retains its own proofs under `Case0`, `Case1`, etc. The report
@@ -2064,7 +2146,7 @@ problema relate examples/relate/transfer.json
 problema relate examples/relate/survivors.json
 ```
 
-In the [small design](examples/relate/transfer.json), every $15+64t$
+In the [small design](../examples/relate/transfer.json), every $15+64t$
 reaches $20+81t$ after six accelerated steps without descending. The
 smaller $13+54t$ reaches the same point in one. Both reach one together
 or both fail. This rules out the entire family as **least** counterexamples.
@@ -2075,7 +2157,7 @@ Use the [delayed descent](#construct-a-family-with-a-late-first-descent)
 prefix fields under `collatz`. Set `shared` for the minimum number of
 additional odd steps in the common parity history and `gap` for a strict
 lower bound on the difference in accelerated first descent times. Both
-accept 0 through 4,096. The [long design](examples/relate/survivors.json)
+accept 0 through 4,096. The [long design](../examples/relate/survivors.json)
 shares 6,482 steps and first descends at 6,483 and 12,977.
 
 Read each line as intercept plus stride times a natural parameter.
@@ -2110,7 +2192,7 @@ problema orbits examples/orbits/small.json --check result.json --emit Family.lea
 ```
 
 An accelerated step sends an even input to $n/2$ and an odd input to
-$(3n+1)/2$. The [small example](examples/orbits/small.json) asks for six
+$(3n+1)/2$. The [small example](../examples/orbits/small.json) asks for six
 consecutive odd updates before a descent. For **every** $t≥0$ the start
 $575+1024t$ first falls below itself after 10 accelerated steps, or 16
 ordinary steps, at $410+729t$. The first six updates are odd and the
@@ -2125,7 +2207,7 @@ the number $h$ of odd updates must satisfy $3^h≥2^i$. Choose any odd
 generator chooses the final halving run. It gives one infinite family.
 Other solutions can exist.
 
-The [long example](examples/orbits/late.json) combines the class of 27
+The [long example](../examples/orbits/late.json) combines the class of 27
 modulo $2^{23}$ with its class modulo 19,683. After 4,073 more odd steps,
 the starts are still above their initial values. They first descend at
 accelerated step **6,483**, ordinary step **10,573**. The first
@@ -2156,18 +2238,18 @@ for the guarded block $(Ax+B)/D$. `repeats_forever` contains **all**
 positive starts that repeat the given word indefinitely. Optional `at`
 is a positive decimal string with at most 4,096 digits and no leading
 zeros. It adds the exact number of complete repetitions or `"infinite"`.
-The example above gives six repetitions. The [cycle](examples/orbits/cycle.json)
-`OE` repeats forever from 1. The [mixed block](examples/orbits/mixed.json)
+The example above gives six repetitions. The [cycle](../examples/orbits/cycle.json)
+`OE` repeats forever from 1. The [mixed block](../examples/orbits/mixed.json)
 `OOEO` has no such start.
 
 Replace `word` and `at` by `seed` (positive unsigned 64-bit integer)
 and `budget` (1 through 128) to discover a repeating block.
-For [5n+1](examples/orbits/five.json) starting from 5, one step reaches 13.
+For [5n+1](../examples/orbits/five.json) starting from 5, one step reaches 13.
 The word `OOOEEEE` returns to 13 and the orbit never visits 1.
 `visit_one` gives a checked visit time or null for a proof of avoidance.
 If no return occurs in the budget, the only claim is `distinct_prefix`,
 the number of distinct visited states including the seed. See the
-[finite window](examples/orbits/window.json).
+[finite window](../examples/orbits/window.json).
 
 ### Discover a ranking function or an infinite run
 
@@ -2187,17 +2269,17 @@ An edge violating strict descent forces a larger offset at its source.
 `discovery` records the former witnesses. `repairs_reverse` keeps the
 final necessary offset updates in reverse order. A successful rank
 `scale*reserve + offsets[control]` bounds the length of every run from
-the start. The [resource example](examples/orbits/resource.json) gives
+the start. The [resource example](../examples/orbits/resource.json) gives
 $4n+9$ steps for initial reserve $n$, even though one action increases
 the reserve and an unreachable control loops forever. The offsets are
 pointwise least on the invariant at the reported scale.
 
-An [infinite run](examples/orbits/pump.json) gives a sufficient initial
+An [infinite run](../examples/orbits/pump.json) gives a sufficient initial
 reserve, a path to the loop, its entry state, a nonempty circuit and
 the reserve gained per lap. The proof constructs a single infinite
 execution from that initial state. Other runs can still terminate.
 
-See [the mathematical specification](SPECIFICATION.md#inductive-orbit-certificates)
+See [the mathematical specification](specification.md#inductive-orbit-certificates)
 for the ranking, repetition and construction proofs.
 
 ## Compressing a search
@@ -2215,7 +2297,7 @@ problema compress "$q" > paths.json
 problema compress "$q" --check paths.json --emit Routes.lean
 ```
 
-The [routing example](examples/compression/routing.json) has exactly
+The [routing example](../examples/compression/routing.json) has exactly
 18,446,744,073,709,551,616 accepting paths of length 64. Their prices
 range from 64 to 571. The path at zero-based rank
 10,000,000,000,000,000,000 costs 435. The solver uses one nonempty
@@ -2256,7 +2338,7 @@ timeouts can require smaller requests.
 problema compress examples/compression/collatz.json --emit Continuations.lean
 ```
 
-The [input](examples/compression/collatz.json) runs binary dependency
+The [input](../examples/compression/collatz.json) runs binary dependency
 discovery from the root to depth 12. It groups the 144 remaining
 progressions by number of odd updates. The group sizes are
 38, 60, 35, 10 and 1 starting at eight odd updates. The additional test
@@ -2270,10 +2352,10 @@ The theorem retains obligations outside the page and handles starts
 below 100,000 separately. The answer gives a necessary filter for a
 least counterexample. A surviving progression may still converge.
 
-The [composition rules](Problema/Prefix.lean) let a larger experiment
+The [composition rules](../Problema/Prefix.lean) let a larger experiment
 join independently certified pages, discharge the small cases and
 combine the result with a coprime filter. The command checks one page.
-The [specification](SPECIFICATION.md#certified-compression) explains the
+The [specification](specification.md#certified-compression) explains the
 arithmetic and the meaning of the counts.
 
 ## Discovering dependencies
@@ -2287,7 +2369,7 @@ Both coefficients must be odd integers from 1 to 9.
 problema dependencies examples/dependencies/fifteen.json --emit Join.lean
 ```
 
-For Collatz, the [request](examples/dependencies/fifteen.json) starts at
+For Collatz, the [request](../examples/dependencies/fifteen.json) starts at
 $64k+15$ for all natural $k$. Six accelerated steps lead to $81k+20$.
 One step from $54k+13$ reaches the same value. Since $54k+13<64k+15$,
 no member of the first progression can be the least counterexample.
@@ -2319,18 +2401,18 @@ Direct first-descent testing alone leaves 27,328 at the same horizon.
 The difference of 11,458 counts classes removed by smaller premises.
 It does not count new proofs of first descent by that horizon.
 
-The [ternary request](examples/dependencies/ternary.json) finds 13 rules
+The [ternary request](../examples/dependencies/ternary.json) finds 13 rules
 and leaves 1,174 classes modulo 2,187. A least counterexample must pass
 both filters. The product bound is at most 18,631,380 candidates per
 2,293,235,712 consecutive numbers. These rules restrict the possible
 location of a least counterexample. They give no probability that the
-conjecture holds. The [composition example](tests/Dependencies.lean)
+conjecture holds. The [composition example](../tests/Dependencies.lean)
 shows how to certify a combined statement and an upper bound in Lean.
 
 The same composition works with a symbolic bound. For every $p>0$ the
 ternary rules and the [weighted mask](#bound-the-exceptions-without-listing-them)
 together leave at most $(1174/2187)\cdot 10^{-p}$ of each block of
-$2187\cdot 2^{82p}$ consecutive integers. The [filter theorems](Problema/Filters.lean)
+$2187\cdot 2^{82p}$ consecutive integers. The [filter theorems](../Problema/Filters.lean)
 also allow every positive precision to be required simultaneously.
 
 ### What the minimum means
@@ -2342,7 +2424,7 @@ outside its scope remain in force. A reduction does not independently
 prove a premise in another progression.
 
 For a stronger test, set `exhaustive` to true. The
-[example](examples/dependencies/exhaustive.json) leaves 16 classes out of
+[example](../examples/dependencies/exhaustive.json) leaves 16 classes out of
 256 and proves that none of the 16 admits **any** strictly smaller
 positive-stride affine premise with a uniform parity path on both sides.
 `excluded` counts those negative proofs. Subdivision can still help.
@@ -2350,7 +2432,7 @@ The separate Collatz `obstruction` is a global example that defeats the
 stated time window when the smaller path is no longer than the original.
 The witness need not belong to a restricted request.
 
-Other maps, such as [5n+1](examples/dependencies/other.json), receive a
+Other maps, such as [5n+1](../examples/dependencies/other.json), receive a
 reduction for every property invariant under one step. The property and
 its invariance proof are explicit parameters. In the Collatz case the
 tool supplies the proof for reaching one under the ordinary map as well.
@@ -2378,7 +2460,7 @@ problema collatz examples/collatz/start.json > start-proof.json
 problema collatz examples/collatz/start.json --check start-proof.json --emit Start.lean
 ```
 
-[The request](examples/collatz/start.json) is `{"base":2,"bits":0,"depth":4}`.
+[The request](../examples/collatz/start.json) is `{"base":2,"bits":0,"depth":4}`.
 It covers all starts $n≥2$. The search uses accelerated steps. `E` means
 one halving. `O` means an odd update followed by the forced halving.
 The `steps` field counts ordinary steps.
@@ -2388,7 +2470,7 @@ The open classes start at 7, 11 and 15. For example, the `OOEE` row has
 base 3, stride 16, height 2 and gain 9. Every $16k+3$ first drops to
 $9k+2$ at ordinary step 6 for $k≥0$. Even starts descend at once and
 occupy eight classes. The totals count classes at the requested horizon.
-The [12-step scan](examples/collatz/twelve.json) resolves 3,870 of
+The [12-step scan](../examples/collatz/twelve.json) resolves 3,870 of
 4,096 classes and generates 226 follow-up problems.
 
 Each open row includes a `next` request while another bit fits. Copy it
@@ -2401,7 +2483,7 @@ problema collatz next.json
 
 The two subclasses start at 11 and 27 modulo 32. The former descends at
 step 8. The latter remains open at this horizon. Increase `depth` to
-follow several levels at once. The [late example](examples/collatz/late.json)
+follow several levels at once. The [late example](../examples/collatz/late.json)
 jumps directly to a surviving prefix. It certifies the first descent of
 **every** $27 + 2^{59} k$ at ordinary step 96, including $27 → 23$.
 
@@ -2431,7 +2513,7 @@ It gives no exact count for a smaller sample. The theorem works for every
 positive precision $p$ with block length $2^{82p}$ and time $164p$.
 The CLI accepts 1–1,000,000 decimal places.
 
-The [proof](SPECIFICATION.md#collatz-descent) also establishes natural
+The [proof](specification.md#collatz-descent) also establishes natural
 density one for eventual descent. A density-zero exception set could
 still contain a counterexample. The fraction that eventually reaches
 1 is a separate question.
@@ -2464,7 +2546,7 @@ row on the state at index $t$.
 Use [exact rational expressions](#exact-rational-values) for all entries.
 An undefined seed or step coefficient leaves the whole set empty, even
 at index zero. An undefined observation omits only that query. All eight
-questions apply to the distinct defined values. [The example](examples/recurrence.json)
+questions apply to the distinct defined values. [The example](../examples/recurrence.json)
 varies the second seed from undefined to zero to one.
 
 ```sh
@@ -2477,7 +2559,7 @@ indices from 0 to $10^{30}$. The sum of $(d+1)^3$ times the bit length
 of each index is at most 4,096, counting zero as zero bits. Terms allow
 depth 12 and 127 nodes each, 256 nodes in total and a separate bound.
 Concrete dot products allow 8,192 bits per reduced numerator or denominator
-at each addition. The [proof](Problema/Recurrence.lean) covers arbitrary
+at each addition. The [proof](../Problema/Recurrence.lean) covers arbitrary
 finite dimensions and natural indices for fixed affine updates.
 
 ## Counting by inclusion-exclusion
@@ -2518,7 +2600,7 @@ The CLI takes fixed lengths from 0 to 64, up to 7 groups, 32 labels in
 total and 32 queries. The expressions share 127 nodes with depth at most
 12. The bound has its own budget. With $g$ groups and $L$ labels, the
 work limit is $3^g\sum_q(1+L+k_q)\le 65{,}536$. Concrete results must
-fit in 8,192 bits. The [typed proof](Problema/CountingSieve.lean) covers
+fit in 8,192 bits. The [typed proof](../Problema/CountingSieve.lean) covers
 arbitrary finite inputs.
 
 ## Ordinary generating functions
@@ -2556,7 +2638,7 @@ count once even when they come from different degrees.
 
 All input coefficients must be defined rational terms, including those
 above the requested degrees and inside zeroth powers. An undefined
-expression or an empty request yields no values. [The example](examples/generating.json)
+expression or an empty request yields no values. [The example](../examples/generating.json)
 uses all eight questions for the first three coefficients of $1/(n-z)$.
 
 ```sh
@@ -2609,7 +2691,7 @@ yield no results. Undefined query arguments omit just that query.
 | `["quantile",p]` | First point where the CDF reaches or exceeds $p$, defined for $0<p\le1$ |
 
 Empty intervals have probability zero. The eight questions concern distinct
-defined query results. [The example](examples/distribution.json) varies the
+defined query results. [The example](../examples/distribution.json) varies the
 uniform weight. Run `problema family examples/distribution.json --symbolic`
 to check all eight questions for every integer weight.
 
@@ -2655,7 +2737,7 @@ or an undefined threshold omit that query. Wrap any selection in `["interior",A]
 
 Tests yield $1$ for true and $0$ for false. The eight
 [rational questions](#exact-rational-values) apply to the distinct
-defined results. [The example](examples/topology.json) gives an empty
+defined results. [The example](../examples/topology.json) gives an empty
 interior, then one point, then two. Check every integer threshold with
 `problema family examples/topology.json --symbolic`.
 
@@ -2669,7 +2751,7 @@ results and 131,072 estimated operations across nested point tests.
 
 ## Rational linear systems
 
-The [example](examples/linsolve.json) solves $x+y=2$ and $x+(1+n)y=3$.
+The [example](../examples/linsolve.json) solves $x+y=2$ and $x+(1+n)y=3$.
 At $n=0$ the equations conflict. At $n=1$ the two coordinates coincide,
 so the answer set is $\{1\}$. At $n=2$ the request below gives $3/2$ and $1/2$.
 
@@ -2744,7 +2826,7 @@ Choose $k$ below the generator count and $i<d$. A missing basis vector
 gives no result. Tests give 1 for true and 0 for false.
 All eight [rational questions](#exact-rational-values) apply to distinct
 defined results. Run `problema family examples/subspaces.json --symbolic`
-to verify [the example](examples/subspaces.json) for every integer parameter.
+to verify [the example](../examples/subspaces.json) for every integer parameter.
 
 Dimensions and indices are fixed literals. The CLI allows $0\le d\le12$,
 16 generators, 32 queries and 256 scalar nodes in total, with at most
@@ -2753,7 +2835,7 @@ numerators, common denominators and reduced result parts to 8,192 bits.
 
 ## Rational eigenvalues and diagonalization
 
-The [spectrum example](examples/spectrum.json) asks for the rational
+The [spectrum example](../examples/spectrum.json) asks for the rational
 eigenvalues of $A=\begin{pmatrix}0&1\\ n&0\end{pmatrix}$.
 The characteristic equation is $t^2=n$. At $n=2$ the set is empty,
 at $n=0$ it contains only zero and at $n=9$ it contains $-3$ and $3$.
@@ -2835,7 +2917,7 @@ result. An undefined query operand excludes only its query.
 
 Division requires $D\ne0$ and gives $R=0$ or $\deg R<\deg D$.
 Absent coefficients are zero. Reconstruction checks supplied factors
-without asserting irreducibility. [The example](examples/factors.json)
+without asserting irreducibility. [The example](../examples/factors.json)
 compares the orders of $n(X-1)^2$ at $1$ and $n$. The result sets at
 $n=0,1,2$ are respectively $\varnothing$, $\{2\}$ and $\{0,2\}$.
 
@@ -2879,7 +2961,7 @@ coefficients. The empty list represents the zero polynomial.
 An undefined coefficient drops its query. The two list queries are
 undefined for the zero polynomial. Use `infinite` to distinguish that
 case from a polynomial with no roots. All eight [rational questions](#exact-rational-values)
-act on the union of distinct defined results. The [example](examples/polyroots.json)
+act on the union of distinct defined results. The [example](../examples/polyroots.json)
 checks the cubic $2x^3-3nx^2+n$ as the root count changes from zero to one to two.
 
 ```sh
@@ -2917,7 +2999,7 @@ coloring, even with no colors. Give $k$ as an [exact rational expression](#exact
 whose value is a nonnegative integer. A negative, fractional or undefined
 palette omits its query. Combine counts with `["add",a,b]` or `["mul",a,b]`.
 Both inputs must be defined. All eight questions apply to the distinct
-results in [the example](examples/symmetry.json).
+results in [the example](../examples/symmetry.json).
 
 ```sh
 problema family examples/symmetry.json
@@ -2927,12 +3009,12 @@ problema family examples/symmetry.json --symbolic
 The CLI accepts 32 queries, fixed lengths 0–128, query depth 8, palette
 term depth 12 and 127 nodes across queries and palette terms. The sum of
 length times palette term size is at most 256. Each concrete count, sum and
-product fits in 8,192 bits. The [proof](Problema/Symmetry.lean) covers
+product fits in 8,192 bits. The [proof](../Problema/Symmetry.lean) covers
 arbitrary natural lengths and palette sizes.
 
 ## Connected components of finite spaces
 
-In the [example](examples/components.json) the subbasic opens are
+In the [example](../examples/components.json) the subbasic opens are
 $\{0,1\}$ and $\{1,2\}$. At threshold $1$ the subspace contains only
 the two endpoints. Each lies in its own component, so the answers are
 $0$ and $2$. At threshold $2$ the middle point joins them and the sole
@@ -2987,7 +3069,7 @@ and $t$ rational nodes in the sublevel.
 
 The unique isolated point 1 must go to 0. Either remaining target can
 receive source point 0, so the answers are 1 and 2. In the
-[parameterized example](examples/homeomorphism.json), changing the
+[parameterized example](../examples/homeomorphism.json), changing the
 source generator gives zero, one or two possible images. Verify it with
 `problema family examples/homeomorphism.json --symbolic`.
 
@@ -3059,7 +3141,7 @@ With no models, `entails` returns 1 and `forced` returns every point.
 Use `["models",["not",P]]` for counterexamples. All eight questions
 operate on distinct results across queries. Run
 `problema family examples/quantified.json --symbolic` for the
-[parameterized example](examples/quantified.json).
+[parameterized example](../examples/quantified.json).
 
 Domain sizes, arities and indices must be fixed. The CLI allows 0–64
 points, arities 0–4, 16 tables, 128 cells including up to 8 holes,
@@ -3093,7 +3175,7 @@ gives 1 inside and 0 outside. An undefined rational coordinate omits its
 whole query. All eight [rational questions](#exact-rational-values) apply
 to the distinct defined results. Run
 `problema family examples/solids.json --symbolic` to check the
-[box example](examples/solids.json) for every integer parameter.
+[box example](../examples/solids.json) for every integer parameter.
 
 The CLI permits 16 queries, eight boxes per query and 127 rational nodes
 in total, with scalar depth at most 12. A box contributes one signed term.
@@ -3135,7 +3217,7 @@ integers. A missing or nonintegral bound removes all results. Invalid
 ranks, infeasible points and extrema on empty regions give no result.
 Axis indices and mask bits must be fixed literals.
 Run `problema family examples/regions.json --symbolic` to check the
-[example family](examples/regions.json) for every integer parameter.
+[example family](../examples/regions.json) for every integer parameter.
 
 The CLI permits 2–8 axes, 32 queries and 127 scalar nodes of depth at most
 12. The 4,096-unit budget charges $2^d$ for population, $2^{d+1}$ for
@@ -3226,7 +3308,7 @@ one position. Integer expressions have depth at most 8, counting a
 rational term as one leaf. Rational terms have depth at most 12.
 The queries share a budget of 127 rational nodes and binary operations.
 Run `problema family examples/divisors.json --symbolic` to check the
-[common divisor example](examples/divisors.json) for all integers.
+[common divisor example](../examples/divisors.json) for all integers.
 
 ## Coupled nonlinear integer equations
 
@@ -3260,7 +3342,7 @@ onto $u+v$ gives one value, while `pairs` returns 2.
 
 The CLI accepts 1–8 rows, up to 16 queries and 127 scalar nodes in
 total at depth up to 12. Reduced projections allow 8,192 bits per
-numerator and denominator. Replay the [family](examples/nonlinear.json)
+numerator and denominator. Replay the [family](../examples/nonlinear.json)
 with `problema family examples/nonlinear.json` or add `--symbolic` to
 check all integer parameter values.
 
@@ -3296,7 +3378,7 @@ factor cancels.
 Infinite solution sets contribute no list. For example, $(x^2-1)/(x-1)=x+1$
 returns 1 under `infinite`. An identically zero denominator leaves no solutions.
 All eight [rational questions](#exact-rational-values) act on the distinct
-defined results across queries. The [example](examples/equations.json)
+defined results across queries. The [example](../examples/equations.json)
 varies the right numerator to give zero, one and two solutions.
 
 The CLI allows eight queries, 17 coefficients per polynomial, 640 coefficient
@@ -3333,7 +3415,7 @@ The extra equations under `zeros` and the image use all coordinates.
 Every extra equation must vanish. With no rows there is one empty tuple.
 
 All eight questions concern distinct image values. An undefined scalar in
-the system gives no results. The [example](examples/polysys.json) solves
+the system gives no results. The [example](../examples/polysys.json) solves
 $x^2=n$ and $y^2=x$ for an integer parameter.
 
 The CLI allows 12 rows, degrees 1–16 with product at most 64, eight extra
@@ -3379,7 +3461,7 @@ vertices. `["scalesquared",T,U]` returns the unique squared scale from $T$
 to $U$. Two singletons are congruent and similar with no unique scale.
 Undefined inputs or constructions omit only affected results.
 
-The [example](examples/plane.json) varies the target segment. The JSON
+The [example](../examples/plane.json) varies the target segment. The JSON
 client accepts 32 queries, 256 scalar expression nodes in total and
 three nested constructions per path. Individual terms allow depth 12
 and 127 nodes. Concrete point coordinates in common denominator form
@@ -3419,7 +3501,7 @@ Undefined coefficients omit the affected query, even under a zeroth
 power. All eight [rational questions](#exact-rational-values) apply to
 the distinct defined results. Run
 `problema family examples/radicals.json --symbolic` for the
-[parameterized example](examples/radicals.json).
+[parameterized example](../examples/radicals.json).
 
 The CLI permits 32 queries, radical depth 10, scalar depth 12 and fixed
 integer exponents from 0 to 64. Count the scalar nodes of $d,a,b$
@@ -3462,7 +3544,7 @@ all predicates, binary `and` and `or`, and unary `not` (set complement).
 An undefined scalar in $P$ omits all results. One in $Q$ omits that query.
 All eight [rational questions](#exact-rational-values) apply to the distinct
 defined results. Run `problema family examples/signs.json --symbolic`
-to check the [endpoint example](examples/signs.json) for all integers.
+to check the [endpoint example](../examples/signs.json) for all integers.
 
 The CLI allows 16 queries and 127 predicate and rational expression nodes
 combined. Predicate depth is at most 8 and scalar depth at most 12.
@@ -3544,7 +3626,7 @@ Two nonzero rays determine an angle, including zero and straight angles.
 A right angle has no tangent. Collinear rays have no cotangent.
 An altitude needs distinct base points. A circumcircle needs noncollinear
 vertices. Each query contributes its exact rational value when defined.
-The [family](examples/triangles.json) exercises all eight questions.
+The [family](../examples/triangles.json) exercises all eight questions.
 The client accepts 64 queries, depth 12 and 127 arithmetic nodes across
 the coordinates. Reduced result integers are limited to 8,192 bits.
 
@@ -3582,7 +3664,7 @@ All eight questions apply to distinct defined results. An undefined scalar
 invalidates its expression, including a zeroth power. Otherwise power zero
 gives one. An undefined source gives no results. A missing offset, an invalid
 point or an undefined query argument omits that query. The [symbolic
-example](examples/trigpoly.json) compares $n+\sin^2 x$ with $1-\cos^2 x$.
+example](../examples/trigpoly.json) compares $n+\sin^2 x$ with $1-\cos^2 x$.
 
 The CLI requires fixed $d$ from 0 to 8, integer frequencies of magnitude
 at most $10^{30}$ and fixed powers from 0 to 32. It allows 64 queries,
@@ -3620,7 +3702,7 @@ An undefined scalar or reversed interval leaves no solutions. The eight
 questions apply to distinct rational solutions.
 
 Run `problema family examples/rotations.json --symbolic` to verify the
-[example](examples/rotations.json) for all integers. The CLI allows 1–16
+[example](../examples/rotations.json) for all integers. The CLI allows 1–16
 equations and 127 scalar nodes in total, with depth at most 12. Concrete
 requests allow 64 integer phases across the two branches of the first
 equation, counted before removing shared roots or open endpoints.
@@ -3659,7 +3741,7 @@ queries, scalar expressions share 127 nodes with depth at most 12.
 For each list of length $m$, let $d=\max(0,m-1)$. The product of $d$
 and the point expression's node count is at most 48. The sum of
 $md/2$ over all lists is at most 512. Each reduced result has at most
-8,192 bits per component. See the [example family](examples/approach.json).
+8,192 bits per component. See the [example family](../examples/approach.json).
 
 ## Polynomial derivatives and strict local extrema
 
@@ -3692,7 +3774,7 @@ An undefined query argument excludes just its query.
 
 The eight questions apply to the distinct defined results.
 Run `problema family examples/derivatives.json` to vary $t^3-3nt$.
-Add `--symbolic` to prove the [family](examples/derivatives.json)
+Add `--symbolic` to prove the [family](../examples/derivatives.json)
 for every integer $n$.
 
 The CLI accepts up to 17 coefficients and 16 queries, fixed orders
@@ -3731,13 +3813,13 @@ An empty coefficient list represents zero.
 Reversing the endpoints negates the integral. Endpoints, constants and
 coefficients take rational expressions. They must all be defined, even
 on a point interval. Run `problema family examples/integrals.json --symbolic`
-to check the [example family](examples/integrals.json) for every integer $n$.
+to check the [example family](../examples/integrals.json) for every integer $n$.
 
 The CLI allows 32 queries, 32 coefficients per polynomial, query depth 8,
 scalar depth 12 and 127 query and scalar nodes in total. For each polynomial
 the coefficient count times the combined node count of its two scalar
 arguments must be at most 192. Reduced sums and differences allow 8,192
-bits each for numerator and denominator. The [Lean proof](Problema/Integral.lean)
+bits each for numerator and denominator. The [Lean proof](../Problema/Integral.lean)
 covers every finite degree and arbitrary rational intervals.
 
 ## Sequence limits and infinite sums
@@ -3768,7 +3850,7 @@ Take $0^0=1$. Equal ratios combine before the convergence test.
 A divergent limit or sum contributes no value. Undefined scalars and
 $b\le 0$ suppress the affected query, including a test. All eight
 [rational questions](#exact-rational-values) apply to the distinct
-defined results. [The example](examples/convergence.json) compares
+defined results. [The example](../examples/convergence.json) compares
 the limit of $1+(n/2)^i$ with the sum of $(n/2)^i$.
 
 The CLI accepts up to 32 queries with up to 16 terms each. The exponent $k$
@@ -3816,7 +3898,7 @@ Tests yield $1$ for true and $0$ for false. All eight
 [rational questions](#exact-rational-values) apply to the distinct
 defined results. The CLI allows 0–8 rows per table, up to 8 queries and
 up to 8 labels per element list. Rational entries share 127 nodes with
-depth at most 12. Verify [the cyclic example](examples/finitegroups.json)
+depth at most 12. Verify [the cyclic example](../examples/finitegroups.json)
 for every integer generator label with
 `problema family examples/finitegroups.json --symbolic`.
 
@@ -3944,7 +4026,7 @@ order and coefficient count must be at most 192. Reduced candidate
 calculations allow 8,192 bits per numerator and denominator.
 
 Run `problema family examples/ode.json --symbolic` to check the
-[endpoint example](examples/ode.json) for all integers.
+[endpoint example](../examples/ode.json) for all integers.
 
 ## Polynomial transport
 
@@ -3976,7 +4058,7 @@ exclude all results. An undefined coordinate excludes only that query.
 
 All eight questions apply to distinct defined observations. Run
 `problema family examples/pde.json --symbolic` to certify the
-[parameterized example](examples/pde.json) for every integer $n$.
+[parameterized example](../examples/pde.json) for every integer $n$.
 The CLI accepts 17 coefficients per polynomial, 16 observations and
 127 rational term nodes at depth up to 12. Concrete arithmetic checks
 reduced numerators and denominators against an 8,192-bit limit.
@@ -4016,7 +4098,7 @@ $f$ with two formulas for separate left and right branches. In the two
 convergence tests, omitting $q$ means zero. Tests return 1 or 0.
 Undefined scalars, reversed intervals and evaluations outside the
 interval contribute no value. All eight questions use distinct defined
-results. See the [example family](examples/continuity.json).
+results. See the [example family](../examples/continuity.json).
 
 The CLI allows 32 queries, 17 coefficients per polynomial and 127
 scalar nodes of depth at most 12 across queries. For a list of length
@@ -4059,7 +4141,7 @@ A `["ball",c,r]` contains $y$ when $|y-c|<r$. Nonpositive radii
 give empty balls. Undefined component data suppress the whole result.
 An undefined ball suppresses only its query. All eight
 [rational questions](#exact-rational-values) apply to the distinct
-defined results. [The example](examples/compactness.json) combines
+defined results. [The example](../examples/compactness.json) combines
 missing limits with first uncovered values.
 
 The CLI allows 12 components, 12 queries, 8 balls per query and
@@ -4109,7 +4191,7 @@ function value omits its query, even at a point of weight zero.
 
 All eight [rational questions](#exact-rational-values) apply to the distinct
 defined results. Run `problema family examples/measure.json --symbolic`
-to verify the [two integrals](examples/measure.json) for every integer weight.
+to verify the [two integrals](../examples/measure.json) for every integer weight.
 
 The CLI accepts 0–32 points, at most 32 generators, 32 indices per set and
 16 queries. Counts and indices are fixed literals. Rational terms share
@@ -4158,7 +4240,7 @@ expression per atom in `V = ["values",v,…]`. Positive selects indices with
 a defined positive value. Tests give 1 or 0. The eight
 [rational questions](#exact-rational-values) apply to the distinct
 defined results. Run `problema family examples/induction.json --symbolic`
-to check the [guarded chain](examples/induction.json) for all integers.
+to check the [guarded chain](../examples/induction.json) for all integers.
 
 The CLI uses fixed counts and indices. It accepts up to 64 atoms, 64
 rules, 64 entries per list, 16 queries and 128 potential results.
@@ -4212,7 +4294,7 @@ charge by $k+1$ for `height` and $(p+1)2^p$ for `explain` with $p$
 pool entries. Up to 128 result slots are available. Charge $k$ for
 `theorems`, $2^p$ for `explain` and one otherwise. Run
 `problema family examples/conjectures.json --symbolic` to verify the
-[parameterized example](examples/conjectures.json).
+[parameterized example](../examples/conjectures.json).
 
 ## Single-variable integer constraints
 
@@ -4243,7 +4325,7 @@ problema family examples/unions.json
 problema family examples/unions.json --symbolic
 ```
 
-[The example](examples/unions.json) asks all eight questions about the
+[The example](../examples/unions.json) asks all eight questions about the
 integers from 0 through $n$ except 1. At $n=3$ the complete answer is
 `["union",["span",0,0],["span",2,3]]`. There are three solutions. The minimum
 is 0 and the maximum is 3. The bound $x≤1$ fails at 3. At $n=1$ the only
@@ -4266,7 +4348,7 @@ problema family examples/quadratics.json
 problema family examples/quadratics.json --symbolic
 ```
 
-[The example](examples/quadratics.json) asks all eight questions about
+[The example](../examples/quadratics.json) asks all eight questions about
 $2x^2-4x+n=0$. At $n=2$ the repeated root 1 counts once. At $n=0$
 the complete answer is $\{0,2\}$. The claim $x≤1$ fails at 2.
 At $n=3$ there is no solution. The bound then holds vacuously, and
@@ -4277,7 +4359,7 @@ If $a=0$, the solver handles linear and constant equations, including the
 identity with infinitely many solutions. For a genuine quadratic it checks
 at most two candidates, even when the roots are far apart. For example,
 `["quadratic",-6,4,2]` has exactly one integer root, 1. Its other root
-is $-1/3$. The [typed example](examples/Compositions.lean) composes a
+is $-1/3$. The [typed example](../examples/Compositions.lean) composes a
 quadratic with a shift and a derived coordinate.
 
 ### Exact integer powers
@@ -4287,7 +4369,7 @@ problema family examples/powers.json
 problema family examples/powers.json --symbolic
 ```
 
-[The fourth-root grid](examples/powers.json) distinguishes no integer
+[The fourth-root grid](../examples/powers.json) distinguishes no integer
 root, one root at zero, and two signed roots. The upper bound 1 is false
 for 16 because 2 is a root. Both the exponent and target can be independent
 integer parameters. The controlled wording uses `pow($x, m)`.
@@ -4314,77 +4396,3 @@ with at most eight parameters. These are interface limits. Lean definitions allo
 other response types, domains and propositions. Add a new question by specifying
 its promises and response condition before writing a generator. Never allow a
 submitted JSON string to supply a Lean command.
-
-## Contributing
-
-Start with a small example of the behavior you want to change. For a bug, include
-the input, command, expected result and actual result. For a new mathematical
-family, follow the [coverage standard](standard/README.md#adding-a-family).
-
-Keep each pull request focused. Describe the affected question or proof,
-include a regression test and report which checks you ran. If the set of
-supported inputs changes, update the examples and [coverage register](standard/README.md#updating-the-register).
-
-## Reproduce the checks
-
-```sh
-lake build
-lake env leanchecker -v Problema
-lake env lean -DwarningAsError=true examples/Compositions.lean
-lake env lean -DwarningAsError=true tests/Composition.lean
-cargo test --locked -- --test-threads=2
-cargo run --locked -- measure --check
-```
-
-The suite independently rechecks the library, exercises 192 integer cases,
-checks every binary Boolean relation and every three-bit truth table with a
-free coordinate, compares seven set predicates on 2,048 assignments, checks
-three-color counts against direct function enumeration on all 512 directed
-graphs on three vertices (loops included), checks reachability, connectivity,
-cycles, trees and simple path counts on the same graphs, counts words of length zero
-through five over three symbols, compares two interpretations at 131,000
-points, checks all 512 triples of events on a three-outcome space against
-six equiprobable tickets, compares 729 pairs of columns against directly centered
-observations, tests the regression normal equations on the same 729 pairs,
-compares five estimators with exhaustive sampling at four sample sizes
-and six targets, and attempts to pass invalid certificates. [Fidelity tests](src/tests.rs)
-deliberately change bounds, operators, coordinates, question roles, objectives,
-claims and the final target. The suite includes a fixture that Lean accepts from an undeclared trust
-assumption and Nanoda rejects. The [limit proofs](Problema/Limits.lean) establish
-why a general engine must be allowed to leave a question unresolved.
-
-CI also runs [Kani](https://model-checking.github.io/kani/install-guide.html)
-on [ten Rust rules](src/limits.rs). It checks the product and batch limits
-over machine-sized integers and objective direction over signed 8-bit
-coefficients and endpoints. It also checks branch selection over optional
-signed 16-bit costs and distinct, in-bounds indices for relation cells on
-axes of up to 128 elements. The coloring harness checks the update for
-zero or one selected color against each possible 8-bit suffix count.
-The diagram harness checks the ordering of both branches before a
-direct split. The graph harness checks the full closure routine against
-walks of lengths one through three on every three-vertex directed graph.
-The capacity harness verifies that each of the 256 possible eight-unit
-rows is accepted exactly when the selected positions form an initial segment.
-The ranking harness checks that one repair is overflow-safe and gives
-the least offset forcing strict descent under the search limits.
-These checks cover those functions only.
-Kani is optional for local use of the engine.
-
-```sh
-cargo install --locked --version 0.68.0 kani-verifier
-cargo kani setup
-kani src/limits.rs --output-format terse
-```
-
-### Migration baseline
-
-The [frozen implementation](https://github.com/Arithmology/Problema/tree/a702ead8d6a2ab3d0606d9b39564316bfc34b402)
-supplied 2,119 calls from its tests and examples. Replaying the inputs without
-test doubles gave matching JSON values, judgments and rejection decisions.
-The comparison included 1,317 proposals, 643 input and wording checks, 96
-verification batches, 47 family operations, 12 comparisons and 4 audits.
-This is regression evidence. Mathematical acceptance still requires both
-proof checkers. The suite retains [all 92 historical rejection fixtures](tests/rejections.jsonl)
-and a [prior certificate](tests/roots-proof.json) for replay. Two former size
-rejections now require positive proof replay, for 4,097 items counted and
-257 rows listed. The remaining 90 must still fail.
