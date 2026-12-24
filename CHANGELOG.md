@@ -34,6 +34,12 @@ What changed, newest first. Dates are those of the merge.
   assignments they name. The guide promised twelve, but Lean's limit on
   nested instances stopped every such proof above nine.
 
+- Tried Problema on [questions that nobody here wrote](standard/outside/README.md),
+  1,420 of them from DeepMind's Mathematics Dataset. It can state 1,208 and
+  certifies an answer to 1,172. No answer differs from the published one, and
+  one question is proved to have no single answer. The largest gaps are primes,
+  questions inside questions, and roots and factors of polynomials.
+
 - Decoded listings now use the certified form. Neighbouring intervals are
   merged, and equations list their points.
 

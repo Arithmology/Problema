@@ -1,15 +1,90 @@
 # Problems that nobody here wrote
 
-[Coverage standard](../README.md) · [Sampler](sample.py) · [Translator](translate.py) · [Certification](../../src/standard/outside.rs) · [Comparison](compare.py)
+[Coverage standard](../README.md) · [Results](results.jsonl) · [Sampler](sample.py) · [Translator](translate.py) · [Certification](../../src/standard/outside.rs) · [Comparison](compare.py)
 
 Every check of the [coverage standard](../README.md) was written for Problema.
 This page tries it on questions that were not: DeepMind's
 [Mathematics Dataset](https://github.com/google-deepmind/mathematics_dataset),
 a generator of school mathematics worded in English, from arithmetic and
-algebra to probability. How many of its questions can Problema state? How many
-can it solve and certify? Where does it disagree with the published answers?
+algebra to probability.
 
-There is no full run yet. This page fixes the method before the first one.
+**Of 1,420 questions, Problema can state 1,208 (85%) and certifies an answer
+to 1,172 (83%).** 1,171 of these answers equal the published one and none
+differs from it. The remaining question has no single answer, which Problema
+proves.
+
+## Result
+
+| | Training | Extrapolation | All | Share |
+| --- | ---: | ---: | ---: | ---: |
+| Asked | 1,120 | 300 | 1,420 | 100% |
+| Stated in Problema's language | 912 | 296 | 1,208 | 85.1% |
+| Certified by Lean and Nanoda | 892 | 280 | 1,172 | 82.5% |
+| Equal to the published answer | 891 | 280 | 1,171 | 82.5% |
+| Different from it | 0 | 0 | 0 | 0% |
+| Proved to have no single answer | 1 | 0 | 1 | 0.1% |
+
+Of the 71 modules, 44 are certified completely and seven not at all. The
+[last section](#every-module) lists them.
+
+- **Second opinion.** Nietslov solves 871 of the 1,172 certified questions on
+  its own, each with the same result. It leaves 278 open, and 23 cannot be
+  exported to it.
+- **Wider sample.** Problema also answered 7,100 other questions while the
+  translator was being developed, without proofs. The picture is the same:
+  6,051 stated (85.2%), 5,905 answered, none different from the published answer
+  and five without a single answer.
+- **What this does not show.** The set is school mathematics, and the sample
+  draws evenly from its modules. A share of these questions is not a share of
+  mathematics. The translated questions use ten forms: exact values,
+  distributions, linear systems, polynomials, their roots and derivatives,
+  integer systems, divisors, finite domains and finite sets. Nothing here
+  tests the others, such as logic, graphs, recurrences or differential
+  equations. The translation is part of the test and
+  [not part of the proof](#what-a-certificate-covers-here).
+
+## What is missing
+
+248 questions have no certificate. 212 of them cannot be stated, 35 exceed a
+limit, and one proof ran out of time.
+
+| Missing | Questions | Detail |
+| --- | ---: | --- |
+| Primes | 80 | Whether a number is prime, and which primes divide it. No form asks either, and the [register](../../docs/coverage.md) does not list it as missing. The numbers have up to 12 digits. |
+| One question inside another | 55 | The question uses the solution of a system (37), a derivative (16) or an exponent that must be computed first (2). No form takes the certified answer of another question as its input, and exponents must be written out. |
+| Roots and factors of polynomials | 48 | 24 ask for a factorization. All of them split into linear factors, so the rational roots with their multiplicities would be enough, and 14 fit the present root search. The other 24 exceed that search: 22 need more than 256 trial divisors and 2 more than 1,024 evaluation terms. These 2 pass once the common factor of the coefficients is cancelled. |
+| Square roots | 20 | 11 divide by a root and 8 need a square factor taken out of one, which the [radicals form](../../docs/guide.md#exact-quadratic-radicals) does not do. The form would do for the last one, but the translator has no rule for it. |
+| Fractional powers of a variable | 20 | No form simplifies them. |
+| Derivatives in several variables | 13 | The register lists them as missing. |
+| Larger expressions | 11 | With every definition put in place of its name, eight questions outgrow the limits on size or depth. Three nearest roots lie beyond the 4,096 candidates of a finite question. |
+| Faster proofs | 1 | Two equations in three unknown integers. The proof is valid and takes 35 seconds of processor time, but the busy laptop did not finish it within the limit of 90 seconds. |
+
+## Badly posed questions
+
+One question has no single answer. It rounds 12.5 to a whole number, and 12 and
+13 are equally near. The set expects 13, because it rounds halves away from
+zero without saying so. All five in the wider sample are of this kind.
+
+Another 79 questions have a single answer only under a reading that their
+wording leaves open. The readings were [fixed beforehand](#unclear-wording).
+
+| Wording | Questions |
+| --- | ---: |
+| The next or general term of a listed sequence, without a rule | 40 |
+| The “common denominator” of two fractions, without “least” | 23 |
+| The unknown of an equation that has several roots | 9 |
+| The minutes “between” a time and an earlier one | 7 |
+
+## What it showed about Problema
+
+- Finite questions with ten to twelve variables never certified, although the
+  guide promises twelve. This came up while the translator was written and is
+  [fixed](../../CHANGELOG.md).
+- The answers to 314 of the 1,172 certified questions are joined from several
+  certificates. [That last step](#what-a-certificate-covers-here) is not proved.
+- The 23 questions that cannot be exported are integer systems whose unknowns
+  have no finite range. Problema certifies them, but a
+  [manifest](../../docs/guide.md#manifest) needs a finite search space.
 
 ## Method
 
@@ -38,8 +113,10 @@ There is no full run yet. This page fixes the method before the first one.
   solves them on its own.
 - **Corrections.** The translator was developed on other seeds: 11 and 12 with
   1,420 questions each, and 13 with 7,100 questions that were solved without
-  proofs. If the full run shows an error in the translator, the run is repeated
-  with a new seed and this page says so.
+  proofs. A first start of the full run was stopped while it was still drawing
+  its questions, to correct the reason given for some questions that cannot be
+  stated. Nothing was changed after the run on this page. An error found later
+  is a reason for a new run with a new seed.
 
 ### Unclear wording
 
@@ -66,7 +143,72 @@ coefficient, a sorted list one for each rank, a long numeral one for each group
 of digits, and the closest number one for each candidate. A probability of
 drawing a given number of each letter is the quotient of two certified counts.
 If the values to compare come from a system of equations, the sign of their
-certified difference decides.
+certified difference decides. The script also reads a digit, a clock time or a
+unit from a certified number.
+
+## Every module
+
+Each module contributes 20 questions. Every certified answer equals the
+published one, except for the refuted question in
+`train/numbers__round_number_composed`.
+
+| Module | Stated | Certified | Not covered |
+| --- | ---: | ---: | --- |
+| `train/algebra__linear_1d_composed` | 16 | 16 | 3 system inside a question, 1 derivative inside a question |
+| `train/algebra__linear_2d_composed` | 13 | 13 | 6 system inside a question, 1 derivative inside a question |
+| `train/algebra__polynomial_roots` | 10 | 2 | 10 factoring a polynomial, 4 root divisor search exceeds 256 trials, 2 root divisor search too large, 2 root evaluation exceeds 1024 terms |
+| `train/algebra__polynomial_roots_composed` | 7 | 7 | 10 factoring a polynomial, 1 derivative inside a question, 1 system inside a question, 1 computed exponent |
+| `train/arithmetic__nearest_integer_root` | 20 | 17 | 3 interval too large |
+| `train/arithmetic__simplify_surd` | 0 | 0 | 20 square roots |
+| `train/calculus__differentiate` | 7 | 7 | 13 partial derivative |
+| `train/calculus__differentiate_composed` | 18 | 18 | 2 system inside a question |
+| `train/comparison__closest_composed` | 18 | 18 | 2 system inside a question |
+| `train/comparison__pair_composed` | 18 | 17 | 1 system inside a question, 1 derivative inside a question, 1 rational expression too large |
+| `train/comparison__sort_composed` | 16 | 16 | 3 system inside a question, 1 derivative inside a question |
+| `train/numbers__div_remainder_composed` | 14 | 14 | 4 system inside a question, 2 derivative inside a question |
+| `train/numbers__gcd_composed` | 14 | 14 | 6 system inside a question |
+| `train/numbers__is_factor_composed` | 19 | 19 | 1 system inside a question |
+| `train/numbers__is_prime` | 0 | 0 | 20 primality |
+| `train/numbers__is_prime_composed` | 0 | 0 | 20 primality |
+| `train/numbers__lcm_composed` | 17 | 16 | 3 system inside a question, 1 lean timed out |
+| `train/numbers__list_prime_factors` | 0 | 0 | 20 prime factors |
+| `train/numbers__list_prime_factors_composed` | 0 | 0 | 20 prime factors |
+| `train/numbers__place_value_composed` | 19 | 17 | 2 finite expression too large, 1 system inside a question |
+| `train/numbers__round_number_composed` | 19 | 18 | 1 finite expression too large, 1 derivative inside a question |
+| `train/polynomials__add` | 16 | 16 | 2 system inside a question, 2 derivative inside a question |
+| `train/polynomials__compose` | 12 | 12 | 6 derivative inside a question, 2 system inside a question |
+| `train/polynomials__evaluate_composed` | 19 | 18 | 1 computed exponent, 1 rational expression too large |
+| `train/polynomials__expand` | 20 | 17 | 3 polynomial expression too large |
+| `train/polynomials__simplify_power` | 0 | 0 | 20 fractional powers |
+| `extrapolate/algebra__polynomial_roots_big` | 16 | 0 | 8 root divisor search exceeds 256 trials, 8 root divisor search too large, 4 factoring a polynomial |
+
+All 20 questions are certified in these modules of the training split:
+`algebra__linear_1d`, `algebra__linear_2d`, `algebra__sequence_next_term`,
+`algebra__sequence_nth_term`, `arithmetic__add_or_sub`,
+`arithmetic__add_or_sub_in_base`, `arithmetic__add_sub_multiple`,
+`arithmetic__div`, `arithmetic__mixed`, `arithmetic__mul`,
+`arithmetic__mul_div_multiple`, `comparison__closest`,
+`comparison__kth_biggest`, `comparison__kth_biggest_composed`,
+`comparison__pair`, `comparison__sort`, `measurement__conversion`,
+`measurement__time`, `numbers__base_conversion`, `numbers__div_remainder`,
+`numbers__gcd`, `numbers__is_factor`, `numbers__lcm`, `numbers__place_value`,
+`numbers__round_number`, `polynomials__coefficient_named`,
+`polynomials__collect`, `polynomials__evaluate`,
+`probability__swr_p_level_set`, `probability__swr_p_sequence`.
+
+And in these of the extrapolation split:
+`arithmetic__add_or_sub_big`, `arithmetic__add_sub_multiple_longer`,
+`arithmetic__div_big`, `arithmetic__mixed_longer`, `arithmetic__mul_big`,
+`arithmetic__mul_div_multiple_longer`, `comparison__closest_more`,
+`comparison__kth_biggest_more`, `comparison__sort_more`,
+`measurement__conversion`, `numbers__place_value_big`,
+`numbers__round_number_big`, `probability__swr_p_level_set_more_samples`,
+`probability__swr_p_sequence_more_samples`.
+
+[results.jsonl](results.jsonl) has one line for each question: its identifier,
+a hash of its wording, the statements that Problema received, the status with
+the answer or the reason, and how Nietslov's answers compare. The wording
+itself stays in the generator.
 
 ## Reproduce
 
@@ -88,7 +230,11 @@ cargo test --locked --lib outside -- --ignored
 python3 compare.py "$OUTSIDE"
 ```
 
-The last command prints the table of this page and writes
-`target/outside/results.jsonl`. The sampler gives the generator's entities a repeatable
-order and seeds SymPy's own random numbers, so the same seed draws the same
-questions.
+The last command prints the counts for every module and writes
+`target/outside/results.jsonl`. Drawing the questions took five minutes and the
+certificates 19, on a busy laptop. The sampler gives the generator's entities a
+repeatable order and seeds SymPy's own random numbers, so the same seed draws
+the same questions.
+
+The statements can be certified again without the generator. Copy
+`results.jsonl` to `$OUTSIDE/stated.jsonl` and run only the `cargo test` line.
