@@ -385,8 +385,15 @@ impl Model {
             } else {
                 predicates.join(" ∧ ")
             };
+            // Equality of a row takes one instance for each axis. Lean stops at
+            // 128 nested goals, which ten axes exceed.
+            let instances = if m.axes.len() > 9 {
+                "set_option synthInstance.maxSize 1024\n"
+            } else {
+                ""
+            };
             m.defs = format!(
-                "set_option maxRecDepth 32768\nset_option maxHeartbeats 1500000\ndef test (_row : {row}) : Bool := {rule}\ndef inDomain (_row : {row}) : Prop := {membership}\ndef feasible (_row : {row}) : Prop := inDomain _row ∧ test _row = true\ndef solutions := {space}.restrict test\n"
+                "set_option maxRecDepth 32768\nset_option maxHeartbeats 1500000\n{instances}def test (_row : {row}) : Bool := {rule}\ndef inDomain (_row : {row}) : Prop := {membership}\ndef feasible (_row : {row}) : Prop := inDomain _row ∧ test _row = true\ndef solutions := {space}.restrict test\n"
             );
             "(some inDomain) (fun r => test r = true)"
         };

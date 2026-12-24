@@ -885,9 +885,13 @@ fn integer_reductions_and_multiple_equations() -> Result<()> {
 
 #[test]
 fn finite_limits_and_empty_products() -> Result<()> {
-    let mut bits = j!({});
+    let (mut bits, mut digits, mut ones) = (j!({}), j!({}), j!({}));
+    let mut sum = vec![j!("add")];
     for i in 0..12 {
         bits[format!("b{i}")] = j!([false, true]);
+        digits[format!("d{i}")] = j!({"range":[0,1]});
+        ones[format!("d{i}")] = j!(1);
+        sum.push(j!(["var", format!("d{i}")]));
     }
     let cases = [
         (
@@ -897,6 +901,10 @@ fn finite_limits_and_empty_products() -> Result<()> {
         (
             j!({"domains":bits,"where":["or",["var","b0"],["var","b1"]],"ask":"count"}),
             j!(3072),
+        ),
+        (
+            j!({"domains":digits,"where":true,"ask":"max","cost":sum}),
+            ones,
         ),
         (
             j!({"domains":{"x":{"range":[1,256]}},"where":true,"ask":"all"}),

@@ -30,6 +30,10 @@ What changed, newest first. Dates are those of the merge.
   only compiled the questions, and was skipped unless a variable named a
   local build.
 
+- Finite questions with ten, eleven or twelve variables now certify the
+  assignments they name. The guide promised twelve, but Lean's limit on
+  nested instances stopped every such proof above nine.
+
 - Decoded listings now use the certified form. Neighbouring intervals are
   merged, and equations list their points.
 
