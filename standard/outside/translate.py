@@ -144,6 +144,16 @@ def exponent(e):
     return e
 
 
+def exponents(e):
+    """Problema takes literal exponents only, so look for others first."""
+    if isinstance(e, list):
+        if e[0] == "pow":
+            exponent(e[2])
+        for x in e[1:]:
+            exponents(x)
+    return e
+
+
 def term(e):
     """A closed rational term of Problema."""
     if isinstance(e, int):
@@ -269,12 +279,14 @@ class Scope:
         return [e[0], *map(self.expand, e[1:])]
 
     def read(self, text):
-        return self.expand(expression(text))
+        return exponents(self.expand(expression(text)))
 
     def derivative(self, order, text, name=None):
         """Orders add up if the argument is itself a derivative."""
         e = self.read(text)
         names = free(e)
+        if any(names & set(unknowns) for unknowns, _ in self.systems):
+            raise Gap("system inside a question")
         if len(names) > 1:
             raise Gap("partial derivative")
         name = name or (names.pop() if names else "x")
@@ -796,13 +808,13 @@ def translate(text):
     if re.search(r"picked without", text):
         definitions, question = [], text
     scope.question = question.rstrip(".?") if not re.search(r"\d\.$", question) else question[:-1]
+    for pattern, reason in GAPS.items():
+        if re.fullmatch(pattern, scope.question):
+            raise Gap(reason)
     for sentence in definitions:
         scope.define(sentence)
     if (m := re.fullmatch(r"(?:What is|Calculate) (\w)", scope.question)) and m[1] in scope.roots:
         return roots(scope, m[1])
-    for pattern, reason in GAPS.items():
-        if re.fullmatch(pattern, scope.question):
-            raise Gap(reason)
     for pattern, function in RULES:
         if m := pattern.fullmatch(scope.question):
             return function(scope, *m.groups())
