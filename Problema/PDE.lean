@@ -291,11 +291,9 @@ theorem solves_iff (d : Data) (u : Field) : Solves d u ↔ u = solution d := by
 theorem unique {d : Data} {u v : Field} (hu : Solves d u) (hv : Solves d v) : u = v :=
   ((solves_iff d u).mp hu).trans ((solves_iff d v).mp hv).symm
 
-noncomputable def model (d : Data) : Field :=
-  Classical.choose (show ∃ u, Solves d u from ⟨_, existence d⟩)
+noncomputable def model (d : Data) : Field := @Classical.epsilon _ ⟨fun _ _ => 0⟩ (Solves d)
 
-theorem model_solves (d : Data) : Solves d (model d) :=
-  Classical.choose_spec (show ∃ u, Solves d u from ⟨_, existence d⟩)
+theorem model_solves (d : Data) : Solves d (model d) := Classical.epsilon_spec ⟨_, existence d⟩
 
 inductive Kind where
   | value
