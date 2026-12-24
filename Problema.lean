@@ -92,3 +92,13 @@ import Problema.Wording
 import Problema.WordingProof
 import Problema.Print
 import Problema.Question
+import Problema.Reading
+import Problema.ReadingAlgebra
+import Problema.ReadingAnalysis
+import Problema.ReadingGeometry
+import Problema.ReadingChance
+import Problema.ReadingLogic
+import Problema.ReadingNamed
+import Problema.ReadingSets
+import Problema.Meaning
+import Problema.Stated
