@@ -13,8 +13,8 @@ What changed, newest first. Dates are those of the merge.
   readers find the same question in the JSON problem and in its English
   statement, and a Lean dictionary of all published question classes says that
   it means the reference specification. A forged number, operator, opening
-  line or JSON object fails in Lean. This covers the families that edition 23
-  adds or widens. The opening lines of linear systems over fields and
+  line or JSON object fails in Lean. This includes the families that edition
+  23 adds or widens. The opening lines of linear systems over fields and
   polynomials over rings have letters beyond ASCII, so the kernel runs both
   readers for them, which costs 1 to 2.5 s more CPU per certificate. Rust only
   prints the two texts. The symbolic family proof and the answer text are not
