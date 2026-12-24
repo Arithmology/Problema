@@ -509,9 +509,9 @@ theorem line_checked {rule : Data} {t : Nat} (h : line rule = some t) :
     (∀ c ∈ Word.bytes t, c ≠ 10) ∧ apartAll (Word.bytes t) = true := by
   unfold line at h
   cases hl : listed rule
-  · rw [hl, cond_false] at h
+  · rw [hl, Bool.cond_false] at h
     exact opening_checked h
-  · rw [hl, cond_true, Option.some.injEq] at h
+  · rw [hl, Bool.cond_true, Option.some.injEq] at h
     subst h
     have := design_checked
     rw [Bool.and_eq_true] at this
