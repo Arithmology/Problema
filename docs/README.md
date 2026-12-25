@@ -17,6 +17,7 @@ Everything about Problema beyond the [README](../README.md), one page per purpos
 
 - [Coverage](coverage.md): how much of each of the 66 families is proved for every input, and what is missing.
 - [Coverage standard](../standard/README.md): how the workload is defined and extended.
+- [Problems that nobody here wrote](../standard/outside/README.md): how Problema does on a public set of 1,420 questions, and what it lacks.
 
 ## Project
 
