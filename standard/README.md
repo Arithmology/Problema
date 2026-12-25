@@ -278,8 +278,8 @@ and [runnable examples](../examples/Compositions.lean).
    Return no branches for an empty image. Use only the family input, never
    a proposed answer. The registry test checks the example, and the
    [manifest test](../tests/manifest.rs) checks every published question.
-   Run it with `NIETSLOV=/path/to/nietslov cargo test --test manifest` to
-   compile the declarations in the receiving engine.
+   CI also has a pinned [Nietslov](../docs/guide.md#manifest)
+   read and solve the declarations, then compares the answers.
 5. Register the actual theorem signatures, test the executable behavior and
    regenerate the table. Preserve the earlier benchmarks and review changes
    to the denominator separately.
@@ -334,11 +334,13 @@ The [public resource limits](../docs/guide.md#finite-domains) apply, including
 4,096 explicit finite assignments per batch and 64 KiB per certificate.
 The repository workload can span many inputs. Its decoder checks the whole
 collection for duplicate keys and enforces 64 KiB per compact suite. Verification
-uses at most 32 concrete rows per batch and the existing 90-second limit per
-replay subprocess. Two workers replay disjoint ranges of suites, preserving
-the order of the workload for form assignment and reporting. The CI job
-has a 60-minute budget for the full workload. Timings depend on the
-machine and are excluded from the reproducible snapshots.
+prepares batches of at most 32 concrete rows. One replay can share the library
+lemmas between three full batches. If it fails, each batch is replayed alone.
+The existing 90-second limit applies to every replay subprocess. Two to four
+workers, depending on the machine, share the queue of suites. The order of the
+workload is kept for form assignment and reporting. The CI job has a 30-minute
+budget for the full workload. Timings depend on the machine and are excluded
+from the reproducible snapshots.
 
 ## Updating the register
 

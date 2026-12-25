@@ -253,6 +253,11 @@ fn ratio(p: &V, q: &str) -> Result<V> {
     })
 }
 
+/// Equations list their integer solutions as points instead of runs.
+pub(crate) fn sparse(e: &V) -> bool {
+    matches!(e[0].as_str(), Some("square" | "quadratic" | "power"))
+}
+
 #[cfg(test)]
 pub(crate) fn propose(p: &V) -> Result<V> {
     candidate(p, &Model::new(p, false)?)
@@ -284,7 +289,7 @@ pub(crate) fn candidate(p: &V, m: &Model) -> Result<V> {
         Kind::Scalar => (),
     }
     let e = &p["where"];
-    let sparse = matches!(e[0].as_str(), Some("square" | "quadratic" | "power"));
+    let sparse = sparse(e);
     // Use the outer endpoints only for shape and extrema. An interior
     // value, including zero, may lie in a hole.
     let segments = unions::active(e).then(|| unions::runs(e)).transpose()?;

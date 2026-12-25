@@ -566,3 +566,110 @@ fn former_search_limits_require_certified_counts() -> Result<()> {
     }
     Ok(())
 }
+
+/// Accept another valid answer to the same question: a different member, a
+/// tied optimum, or the same complete listing in another form.
+fn agrees(role: &str, ours: &V, theirs: &V, count: &V) -> bool {
+    ours == theirs
+        || match role {
+            "one" => !ours.is_null() && !theirs.is_null(),
+            // Numbers have one optimum. Only a choice of assignment can tie.
+            "min" | "max" => ours.is_object() && theirs.is_object(),
+            "all" => match (ours.as_array(), theirs.as_array()) {
+                (Some(x), Some(y)) => x.len() == y.len() && x.iter().all(|v| y.contains(v)),
+                (None, Some(y)) => count == y.len(),
+                _ => count == "infinite",
+            },
+            _ => false,
+        }
+}
+
+#[test]
+fn agreement_accepts_other_witnesses_but_not_other_values() {
+    let (one, two) = (j!({"x":1}), j!({"x":2}));
+    assert!(agrees("one", &one, &two, &j!(2)));
+    assert!(!agrees("one", &one, &V::Null, &j!(2)));
+    assert!(agrees("max", &one, &two, &j!(2)));
+    assert!(!agrees("max", &j!(1), &j!(2), &j!(2)));
+    assert!(agrees("all", &j!([1, 2]), &j!([2, 1]), &j!(2)));
+    assert!(!agrees("all", &j!([1, 2]), &j!([1, 3]), &j!(2)));
+    assert!(!agrees("all", &j!({"root":0}), &j!([1]), &j!(2)));
+    for role in ["count", "classify", "unique", "prove"] {
+        assert!(!agrees(role, &j!(1), &j!(2), &j!(1)), "{role}");
+    }
+}
+
+/// Nietslov is the consumer the manifests are written for. CI runs this test
+/// against a pinned build. The coverage job certifies the same proposals, so
+/// this one needs no Lean.
+#[test]
+#[ignore = "needs NIETSLOV, the path of a Nietslov executable"]
+fn nietslov_reads_every_question_and_agrees_on_answers() -> Result<()> {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command, Stdio};
+    let tool = std::env::var_os("NIETSLOV").context("set NIETSLOV to its executable")?;
+    let data = workload()?;
+    let pending = std::sync::Mutex::new(array(&data)?.iter());
+    let compare = || -> Result<(usize, usize)> {
+        let mut agent = Command::new(&tool)
+            .args(["agent", "--jsonl"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let mut input = agent.stdin.take().unwrap();
+        let mut lines = BufReader::new(agent.stdout.take().unwrap()).lines();
+        let mut request = |message: V| -> Result<V> {
+            writeln!(input, "{message}")?;
+            let line = lines.next().context("Nietslov closed its stream")??;
+            let reply: V = serde_json::from_str(&line)?;
+            ensure!(reply["ok"] == true, "Nietslov rejected a request: {reply}");
+            Ok(reply["result"].clone())
+        };
+        let mut check = |p: &V, role: &str, e: &V| -> Result<bool> {
+            let doc = manifest(p)?;
+            request(j!({"operation":"compile_manifest","manifest":doc}))?;
+            let found = request(j!({"operation":"manifest","manifest":doc}))?;
+            if found["status"] == "unknown" {
+                return Ok(false);
+            }
+            let replay = request(j!({"operation":"verify","verifier":"native","manifest":doc,
+                "certificate":found["certificate"]}))?;
+            ensure!(
+                found["status"] == "found"
+                    && replay["valid"] == true
+                    && replay["binding"] == "against_input"
+                    && replay["answer"] == found["answer"],
+                "unverified answer: {replay}"
+            );
+            let theirs = manifest_answer(p, &replay["answer"])?;
+            let ours = &generate::propose(p)?["answer"];
+            ensure!(
+                theirs.is_null() == array(&e["refute"])?.contains(&j!(role))
+                    && agrees(role, ours, &theirs, &e["count"]),
+                "Nietslov answers {theirs}, Problema {ours}"
+            );
+            Ok(true)
+        };
+        let (mut read, mut solved) = (0, 0);
+        loop {
+            let Some(s) = pending.lock().unwrap().next() else {
+                return Ok((read, solved));
+            };
+            for (n, e) in indices(s)?.iter().zip(array(&s["expect"])?) {
+                for (p, role) in public_questions(s, n)?.iter().zip(roles(s)?) {
+                    read += 1;
+                    solved += usize::from(
+                        check(p, role, e).with_context(|| format!("{} n={n} {role}", s["id"]))?,
+                    );
+                }
+            }
+        }
+    };
+    let totals = pool(compare)?;
+    let read: usize = totals.iter().map(|t| t.0).sum();
+    let solved: usize = totals.iter().map(|t| t.1).sum();
+    println!("Nietslov reads {read} published questions and solves {solved}");
+    // Raise this floor when a newer pinned Nietslov solves more.
+    ensure!(solved >= 2836, "Nietslov solves only {solved} questions");
+    Ok(())
+}

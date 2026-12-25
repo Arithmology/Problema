@@ -181,7 +181,7 @@ is a separate document for the compiler. An invalid question rejects the
 whole grid before output. Formula export declares the constructed problem
 and omits the counting plan.
 
-**Compiler compatibility.** Export targets the [Nietslov v1 grammar](https://github.com/Porismo/Nietslov/blob/7f2262a/docs/api.md).
+**Compiler compatibility.** Export targets the [Nietslov v1 grammar](https://github.com/Porismo/Nietslov/blob/e32467b/docs/api.md).
 A question can ask for more information than the source needs. Keep the
 original problem to interpret the result. For instance, all eight questions
 over a finite collection of fractions can use the same complete image.
@@ -295,9 +295,16 @@ such as operation tables or partition the domain into cells. The image
 projects away the auxiliary coordinates. Keep the original question for
 decoding and for checking the translation.
 
-Nietslov `7f2262a` compiles all 4,069 questions in edition 21. To repeat the
-compiler check on the current register, run
-`NIETSLOV=/path/to/nietslov cargo test --test manifest`.
+CI builds Nietslov `e32467b` and gives it all 4,069 questions in edition 21.
+It reads every question and solves 2,836. Each solution is verified against
+the declaration, decoded and compared with the answer that the coverage run
+certifies. The others return `unknown`. To repeat the check on the current
+register with your own build, run
+
+```sh
+NIETSLOV=/path/to/nietslov cargo test --locked --lib -- --ignored --nocapture nietslov
+```
+
 A valid declaration can return `unknown`. Export rejects masks above
 4,096 positions and documents above 2 MiB. The compiler also limits
 expression expansion. No guessed search bound is imposed.

@@ -1,7 +1,17 @@
 name: Verification
-on: [push, pull_request]
+# A pull request is checked once, on its merge result. The run on main confirms
+# the merge and fills the caches that later pull requests read.
+on:
+  pull_request:
+  push:
+    branches: [main]
 permissions:
   contents: read
+# A new push replaces the unfinished run of the same pull request.
+# Every commit on main keeps its own run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
   proofs:
     name: ${{ matrix.suite }}
@@ -10,9 +20,8 @@ jobs:
       matrix:
         suite: [proofs, coverage]
     runs-on: ubuntu-24.04
-    # Allow for the expanded library and register. Each proof process
-    # retains its own 90-second limit in src/replay.rs.
-    timeout-minutes: 60
+    # Each proof process retains its own 90-second limit in src/replay.rs.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -25,10 +34,11 @@ jobs:
           mkdir "$RUNNER_TEMP/lean"
           tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" --strip-components=1 -C "$RUNNER_TEMP/lean"
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
-      - name: Build and replay the library
-        run: |
-          lake build
-          lake env leanchecker -v Problema
+      - name: Build the library
+        run: lake build
+      - name: Replay the library
+        if: matrix.suite == 'proofs'
+        run: lake env leanchecker -v Problema
       - name: Check typed designs and compare integer systems with enumeration
         if: matrix.suite == 'proofs'
         run: |
@@ -41,10 +51,34 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
       - name: Recheck proofs and run falsification suite
         if: matrix.suite == 'proofs'
-        run: cargo test --locked -- --test-threads=2
+        run: cargo test --locked -- --test-threads=4
       - name: Replay mathematical coverage and check the published register
         if: matrix.suite == 'coverage'
         run: cargo run --locked -- measure --check --summary "$GITHUB_STEP_SUMMARY"
+  nietslov:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      REVISION: e32467b058a0b0f907c8ba42e69bfc337a4df713
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Restore pinned Nietslov
+        id: nietslov
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/nietslov
+          key: nietslov-${{ env.REVISION }}
+      - name: Build pinned Nietslov
+        if: steps.nietslov.outputs.cache-hit != 'true'
+        run: cargo install --locked --root ~/nietslov --git https://github.com/Porismo/Nietslov --rev "$REVISION" nietslov
+      - name: Read, solve and compare every published question
+        shell: bash # Report a failed test through the pipe.
+        run: |
+          NIETSLOV=~/nietslov/bin/nietslov cargo test --locked --lib -- --ignored --nocapture nietslov | tee "$RUNNER_TEMP/nietslov.log"
+          # A missing total means that the comparison did not run.
+          grep -o "Nietslov reads .*" "$RUNNER_TEMP/nietslov.log" >> "$GITHUB_STEP_SUMMARY"
   kani:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -52,9 +86,21 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      # The verdict depends only on the rules and on the verifier pinned here.
+      # Check each version of them once.
+      - name: Look for an earlier verdict on the same rules
+        id: verdict
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: kani.verified
+          key: kani-${{ hashFiles('src/limits.rs', '.github/workflows/check.yml') }}
       - name: Install pinned Kani verifier
+        if: steps.verdict.outputs.cache-hit != 'true'
         run: |
           cargo install --locked --version 0.68.0 kani-verifier
           cargo kani setup
       - name: Check limits, optimization, membership, coloring, diagram ordering, paths and flow units
-        run: kani src/limits.rs --output-format terse
+        if: steps.verdict.outputs.cache-hit != 'true'
+        run: |
+          kani src/limits.rs --output-format terse
+          touch kani.verified

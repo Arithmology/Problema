@@ -304,15 +304,20 @@ struct Worker {
     next: usize,
 }
 
+// Every replay exports and rechecks the library lemmas its proofs rely on, so
+// one replay shares them between this many full batches. A failed replay is
+// split back into those batches by flush.
+const MERGED: usize = 3;
+
 impl Worker {
     fn enqueue(&mut self, mut block: Batch) {
         if block.cases.is_empty() {
             return;
         }
         let b = &self.batch;
-        if b.cases.len() + block.cases.len() > limits::BATCH
-            || limits::flush(b.cases.len(), b.volume, block.volume)
-            || b.bytes + block.bytes > 128 * 1024
+        if b.cases.len() + block.cases.len() > MERGED * limits::BATCH
+            || b.volume + block.volume > MERGED * limits::STATES
+            || b.bytes + block.bytes > MERGED * 128 * 1024
         {
             self.flush();
         }
@@ -439,6 +444,18 @@ impl Worker {
     }
 }
 
+/// Run the same job on a few threads that share one queue.
+fn pool<T: Send>(job: impl Fn() -> Result<T> + Sync) -> Result<Vec<T>> {
+    let count = std::thread::available_parallelism().map_or(2, |n| n.get().clamp(2, 4));
+    std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..count).map(|_| scope.spawn(&job)).collect();
+        threads
+            .into_iter()
+            .map(|t| t.join().expect("coverage worker panicked"))
+            .collect()
+    })
+}
+
 fn build(catalog: &V, suites: &[V]) -> Result<V> {
     validate(catalog, suites)?;
     let mut forms = Map::new();
@@ -458,7 +475,7 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
             .or_insert(id);
         jobs.push((s, *form));
     }
-    // Suites vary widely in cost. Share the queue between the two replay
+    // Suites vary widely in cost. Share the queue between the replay
     // workers, then restore catalog order before grading or writing.
     let pending = std::sync::Mutex::new(jobs.into_iter().enumerate());
     let replay = || -> Result<Worker> {
@@ -469,17 +486,13 @@ fn build(catalog: &V, suites: &[V]) -> Result<V> {
         worker.flush();
         Ok(worker)
     };
-    let (a, b) = std::thread::scope(|scope| {
-        let first = scope.spawn(replay);
-        let second = replay();
-        (first.join().expect("coverage worker panicked"), second)
-    });
-    let (a, b) = (a?, b?);
-    let mut usage = a.usage;
-    usage.verified += b.usage.verified;
-    usage.cross_family += b.usage.cross_family;
-    let mut results = a.results;
-    results.extend(b.results);
+    let mut usage = Usage::default();
+    let mut results = vec![];
+    for worker in pool(replay)? {
+        usage.verified += worker.usage.verified;
+        usage.cross_family += worker.usage.cross_family;
+        results.extend(worker.results);
+    }
     results.sort_unstable_by_key(|(i, _)| *i);
     ensure!(results.len() == suites.len(), "incomplete coverage replay");
     let mut records = j!({});

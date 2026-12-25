@@ -88,6 +88,23 @@ fn original_coordinates_survive_encoding() {
 }
 
 #[test]
+fn decoded_listings_use_the_certified_form() {
+    // Neighbouring cells are one run, as in the published overlap-count suite.
+    let union = json!({"where":["or",["and",["le",-1,0],["le",1,4]],
+        ["move",4,["and",["le",-1,0],["le",1,3]]]],"ask":"all"});
+    assert_eq!(mask(&union, 14), json!(["span", 0, 7]));
+    assert_eq!(mask(&union, 6), json!(["span", 0, 4]));
+    // Equations list points, as in the published separated-roots suite.
+    let parse = |s: &str| serde_json::from_str::<Value>(s).unwrap();
+    let roots =
+        parse(r#"{"where":["quadratic",1,-1000000000000000000000000000000,0],"ask":"all"}"#);
+    assert_eq!(
+        mask(&roots, 6),
+        parse(r#"["set",0,1000000000000000000000000000000]"#)
+    );
+}
+
+#[test]
 fn partial_terms_repetitions_and_failed_promises() {
     let mut p = json!({"where":["values",["div",0,0],["div",1,2],["div",2,4]],"ask":"unique"});
     let d = manifest(&p).unwrap();
@@ -141,23 +158,6 @@ fn all_published_questions_use_native_vocabulary() {
             ));
             assert_eq!(d.as_object().unwrap().len(), 4);
             count += 1;
-            // Optional direct contract check against an installed compiler.
-            if let Some(bin) = std::env::var_os("NIETSLOV") {
-                use std::io::Write;
-                use std::process::{Command, Stdio};
-                let mut child = Command::new(bin)
-                    .args(["compile_manifest", "-"])
-                    .stdin(Stdio::piped())
-                    .stdout(Stdio::null())
-                    .spawn()
-                    .unwrap();
-                writeln!(child.stdin.take().unwrap(), "{d}").unwrap();
-                assert!(
-                    child.wait().unwrap().success(),
-                    "question {count} in {}",
-                    suite["id"]
-                );
-            }
         }
     }
     assert!(count > 0);

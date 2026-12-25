@@ -13,7 +13,7 @@ pub(crate) fn active(e: &V) -> bool {
     }
 }
 
-fn join(mut a: Vec<Interval>, b: Vec<Interval>) -> Vec<Interval> {
+pub(crate) fn join(mut a: Vec<Interval>, b: Vec<Interval>) -> Vec<Interval> {
     a.extend(b);
     a.sort_by(|x, y| x.lo.cmp(&y.lo));
     let mut result: Vec<Interval> = Vec::new();
