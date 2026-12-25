@@ -34,7 +34,16 @@ fn score<'a>(values: impl Iterator<Item = &'a str>) -> String {
     let (hits, total) = values.fold((0, 0), |(a, b), v| (a + usize::from(matched(v)), b + 1));
     ratio(hits, total)
 }
-pub(super) fn render(catalog: &V, suites: &[V], r: &V) -> Result<String> {
+/// How much of a family's target its completeness theorem covers.
+fn reach(family: &str, scopes: &V, levels: &V) -> Result<&'static str> {
+    let gaps = array(&scopes[family]["missing"])?;
+    Ok(match (levels[family].as_u64(), gaps) {
+        (Some(4..), []) => "whole",
+        (Some(4..), _) => "part",
+        _ => "—",
+    })
+}
+pub(super) fn render(catalog: &V, scopes: &V, suites: &[V], r: &V) -> Result<String> {
     let levels = obj(&r["levels"])?;
     let records = obj(&r["benchmarks"])?;
     let domains = obj(&catalog["domains"])?;
@@ -45,38 +54,87 @@ pub(super) fn render(catalog: &V, suites: &[V], r: &V) -> Result<String> {
     let reformulated = &r["reformulation"]["verified"];
     let cross_family = &r["reformulation"]["cross_family"];
     let edition = &catalog["edition"];
-    let areas = domains.len();
     let size = levels.len();
-    let at_least = |n| {
-        levels
-            .values()
-            .filter(|v| v.as_u64().is_some_and(|x| x >= n))
-            .count()
-    };
-    let (assessed, supported, complete, composable) =
-        (at_least(0), at_least(3), at_least(4), at_least(5));
-    let untested = size - assessed;
+    let (mut whole, mut part) = (0, 0);
+    for family in levels.keys() {
+        match reach(family, scopes, &r["levels"])? {
+            "whole" => whole += 1,
+            "part" => part += 1,
+            _ => (),
+        }
+    }
+    let unproved = size - whole - part;
+    let composable = levels.values().filter(|v| **v == 5).count();
     let mut out = format!(
         r#"# Mathematical coverage · Edition {edition}
 
-**{supported} of {size} target families meet the measured standard.** {assessed} have been assessed across the roadmap of {areas} areas. {untested} remain unassessed.
+**Of {size} target families, {whole} are proved for the whole target, {part} for a part of it and {unproved} not at all.** [Targets and proofs](#targets-and-proofs) names each part and what is missing.
 
-**{complete} complete · {composable} composable.** Lean and Nanoda check all eight question types for every input of the [declared family scopes](../standard/README.md#typed-proofs) and every finite sequence of [reversible designs](../Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
+Lean and Nanoda check all eight question types for every input inside those parts. For {composable} families the proofs also cover every finite sequence of [reversible designs](../Problema/Composition.lean). These theorems concern the mathematical inputs. The JSON tools retain their resource limits.
 
 **Operational results** · {hits}/{attempts} checks matched expectations, including {refuted} certified refutations. Each check is one question at one parameter value.
 
 **Certified reformulations** · {reformulated}/{attempts} checks used a verified counting plan, including {cross_family} that translated between families. [Compare routes and replay solutions](../examples/reformulation/README.md).
 
-These counts describe the [project roadmap](../standard/catalog.json) and the [fixed workload](../standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](../standard/README.md) and [machine-readable results](../standard/results.json).
+These two counts describe the [fixed workload](../standard/benchmarks.json). A large input earns the same credit as a small one. See the [grading rules](../standard/README.md) and [machine-readable results](../standard/results.json).
 
-## Assessed families
+## Targets and proofs
 
-Each stage shows successes over all planned checks, including probes beyond the qualification suite. A proposal can be an answer or a refutation. Only results replayed by Lean and Nanoda count as certified.
+**Proved** is the input to the completeness theorem in the linked file. **Missing** lists the pieces of the target outside that theorem. A target counts as whole only when nothing is missing. *Italics* mark questions no procedure can settle, or for which none is known. They never count as proved.
 
-| Family | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Area | Target | Proved | Missing |
+|---|---|---|---|
 "#
     );
+    let mut claims = Map::<&str, Vec<&str>>::new();
+    for (area, group) in domains {
+        let mut heading = area.as_str();
+        for (family, title) in obj(group)? {
+            let scope = &scopes[family];
+            let mut gaps = vec![];
+            for gap in array(&scope["missing"])? {
+                gaps.push(string(gap)?.to_owned());
+            }
+            if gaps.is_empty() {
+                gaps.push("—".into());
+            }
+            if let Some(limit) = scope["limit"].as_str() {
+                gaps.push(format!("*{limit}*"));
+            }
+            writeln!(
+                out,
+                "| {heading} | {} (`{family}`) | [{}](../{}) | {} |",
+                string(title)?,
+                string(&scope["proved"])?,
+                string(&scope["proof"])?,
+                gaps.join("<br>")
+            )?;
+            claims
+                .entry(string(&scope["claim"])?)
+                .or_default()
+                .push(family);
+            heading = "";
+        }
+    }
+    out += r#"
+### Objectives and claims
+
+Every proof also fixes what `min` and `max` optimize and which universal claims `prove` can settle.
+
+| Objective and universal claim | Families |
+|---|---|
+"#;
+    for (claim, families) in claims {
+        writeln!(out, "| {claim} | {} |", families.join(", "))?;
+    }
+    out += r#"
+## Evidence
+
+[Levels](../standard/README.md#cumulative-levels) grade the evidence for the proved part. They don't say how much of the target it covers. Each stage shows successes over all planned checks, including probes beyond the qualification suite. A proposal can be an answer or a refutation. Only results replayed by Lean and Nanoda count as certified.
+
+| Family | Reach | Level | Forms¹ | Generated | Proposed | Certified | Matched | Universal² | Composition probes |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+"#;
     let mut tested = vec![];
     for (family, n) in levels {
         let Some(n) = n.as_u64() else { continue };
@@ -113,7 +171,12 @@ Each stage shows successes over all planned checks, including probes beyond the 
                 .filter(|r| r["tier"] == "composition")
                 .flat_map(|r| cells(r)),
         ));
-        writeln!(out, "| {family} | {n} · {label} | {} |", ratios.join(" | "))?;
+        writeln!(
+            out,
+            "| {family} | {} | {n} · {label} | {} |",
+            reach(family, scopes, &r["levels"])?,
+            ratios.join(" | ")
+        )?;
         tested.push((family, rs));
     }
     out += r#"
@@ -142,35 +205,6 @@ Levels 4 and 5 require separate [proof replays](../src/standard/grade.rs). The l
             write!(out, " {} |", score(observed.into_iter()))?;
         }
         out.push('\n');
-    }
-    out += r#"
-## Canonical targets
-
-The number beside each family is its cumulative level. **—** means unassessed. **0** means an attempted family has no demonstrated positive result here. Only levels **3–5** count toward the measured column.
-
-| Area | Measured | Target families and levels |
-|---|---:|---|
-"#;
-    for (area, group) in domains {
-        let mut labels = vec![];
-        let mut measured = 0;
-        for (f, title) in obj(group)? {
-            let n = levels[f].as_u64();
-            if n.is_some_and(|n| n >= 3) {
-                measured += 1;
-            }
-            labels.push(format!(
-                "**{}** {} (`{f}`)",
-                n.map_or_else(|| "—".into(), |x| x.to_string()),
-                string(title)?
-            ));
-        }
-        writeln!(
-            out,
-            "| {area} | {measured}/{} | {} |",
-            labels.len(),
-            labels.join("<br>")
-        )?;
     }
     out += r#"
 ## Workload

@@ -1,6 +1,6 @@
 # Mathematical coverage standard · Edition 21
 
-[Current register](../docs/coverage.md) · [Catalog](catalog.json) · [Workload](benchmarks.json) · [Results](results.json)
+[Current register](../docs/coverage.md) · [Catalog](catalog.json) · [Scopes](scopes.json) · [Workload](benchmarks.json) · [Results](results.json)
 
 **Can the engine generate, solve and certify a class of problems?** This is a
 different question from [instance coverage](../docs/specification.md), which asks
@@ -122,8 +122,8 @@ boundaries, composition and scale.
 
 ## Units and denominators
 
-- **Breadth.** For the catalog $F$, count each family at most once.
-  Report $|\{f\in F : L(f)\ge 3\}|/|F|$ across the catalog and per area.
+- **Reach.** Count each family of the catalog once, as proved for its whole
+  target, for a part of it or not at all. Report all three numbers together.
   Unassessed families stay in the denominator.
 - **Expressiveness and generation.** A form is the public domain declaration
   and constraint tree with integer literals erased. Names, labels and
@@ -157,6 +157,27 @@ A level 3 result is benchmark evidence. Even passing every concrete test
 and proving every tested template leaves a gap between those templates
 and the entire input language.
 
+## Reach
+
+A level says how strong the evidence is. It doesn't say how much of a target
+the evidence covers. A family can hold level 5 for one type of equation while
+its catalog name promises a whole subject. [scopes.json](scopes.json) keeps
+the two apart. The register prints it, and no other file repeats it.
+
+| Field | Content |
+|---|---|
+| `proof` | The file with the registered completeness theorem |
+| `proved` | The input to that theorem |
+| `claim` | The objectives and universal claims it includes |
+| `missing` | Pieces of the target outside the theorem. An empty list claims the whole target |
+| `limit` | Optional. Questions in the target that no procedure can settle, or for which none is known |
+
+Read the gaps from the Lean input type, never from the benchmarks or the name.
+When in doubt, list the piece as missing. A limit never counts as proved.
+The [scope test](../src/standard/tests.rs) requires an entry for every family,
+finds the theorem in the linked file and pins the families that claim their
+whole target.
+
 ## Typed proofs
 
 For a declared input set $I$, question set $Q(i)$ and reference meaning $R(i,q)$, level 4
@@ -176,74 +197,8 @@ before replaying the proofs with Lean and Nanoda. The [results](results.json)
 record the toolchain, theorem names and exact axiom sets. Failed replay stops
 publication. A successful replay can only promote an existing level 3 result.
 
-| Family | Input to the completeness theorem | Objective and universal claim |
-|---|---|---|
-| `integer-bands` | Every tree of affine bounds, intersection, translation, reflection and the unrestricted line | Identity and an integer upper bound |
-| `integer-unions` | Every finite Boolean combination of affine bounds on one integer, with translations and reflections | Identity and an integer upper bound |
-| `integer-squares` | Every integer radicand in $x^2=n$ | Identity and an integer upper bound |
-| `integer-powers` | Every integer exponent and target in $x^m=n$, with $x^0=1$ and exact reciprocals | Identity and an integer upper bound |
-| `integer-quadratics` | Every integer triple $a,b,c$ in $ax^2+bx+c=0$, including zero coefficients | Identity and an integer upper bound |
-| `rational-values` | Every finite list of exact rational expressions with arithmetic, order tests, guards, extrema and partial division | Order of the rational values and an upper bound given by another expression |
-| `rational-ratios` | Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates | Rational order and an exact or undefined upper bound |
-| `probability-events` | Every finite list of optional rational weights and queries for probabilities and pairwise independence of events, optionally conditioned on another event | Rational order on defined probabilities and indicators, with an exact or undefined upper bound |
-| `probability-moments` | All finite lists of optional rational weights and queries for expectation, population variance and covariance on aligned columns | Rational order on defined moments and an exact or undefined upper bound |
-| `statistics-estimation` | Finite weighted rational samples, arbitrary total maps, independent combinations and repeated draws, with support, probabilities, moments, bias and losses | Rational order on distinct defined results, with an exact or undefined upper bound |
-| `statistics-regression` | All finite weighted rational data for one affine predictor, including singular fits, predictions, residuals, losses and $R^2$ | Rational order on distinct results identified by all minimizers, with an exact or undefined upper bound |
-| [`statistics-inference`](../Problema/Inference.lean) | Finite weighted models with rational labels and a fixed score and level, including exact tests, power, inverted confidence sets and interval bounds | Rational order on distinct defined results and an optional upper bound |
-| [`sequence-sums`](../Problema/Summation.lean) | Finite sums of geometrically weighted polynomials along affine grids, sums and differences of series, and forward differences of total rational sequences | Rational order on distinct defined results and an optional upper bound |
-| [`geometry-coordinate`](../Problema/Coordinate.lean) | Rational plane points and affine loci, unique intersections, perpendicular projections, incidence and squared distances | Rational order on distinct defined results and an optional upper bound |
-| [`linear-matrices`](../Problema/Matrix.lean) | Rectangular rational matrices with compatible shapes, natural powers and transposes, with determinants and two-sided inverses for orders through three | Rational order on distinct defined results and an optional upper bound |
-| [`polynomial-identities`](../Problema/Polynomial.lean) | Rational multivariate polynomial expressions in any finite dimension, exact identities, coefficients and values | Rational order on distinct defined results and an optional upper bound |
-| [`sequence-recurrences`](../Problema/Recurrence.lean) | Any finite system of simultaneous rational affine updates, observed through affine forms at natural indices | Rational order on distinct defined results and an optional upper bound |
-| [`combinatorics-counting`](../Problema/CountingSieve.lean) | Words and injections on a finite alphabet hitting exactly a requested number of possibly overlapping groups | Rational order on distinct defined results and an optional upper bound |
-| [`combinatorics-generating`](../Problema/Generating.lean) | Ordinary rational generating series built from finite lists, pointwise combinations, products, natural powers and formal division with a nonzero constant divisor term | Rational order on distinct defined results and an optional upper bound |
-| [`probability-distributions`](../Problema/Distribution.lean) | Finite mixtures of atoms and bounded uniform laws, cumulative cuts, interval probabilities and lower quantiles at rational levels | Rational order on distinct defined results and an optional upper bound |
-| [`topology-spaces`](../Problema/Topology.lean) | Arbitrary finite topologies generated by subbases, point neighborhoods, interiors, closures, bases and continuous maps | Rational order on distinct defined results and an optional upper bound |
-| [`linear-systems`](../Problema/LinearSystem.lean) | Arbitrary rectangular rational systems, consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries | Rational order on distinct defined results and an optional upper bound |
-| [`linear-spaces`](../Problema/Subspace.lean) | Spans of finite lists of rational vectors, independence, dimension, orthogonal bases, projections and squared distances | Rational order on distinct defined results and an optional upper bound |
-| [`linear-spectra`](../Problema/Spectrum.lean) | Rational eigenvalues, eigenvectors, diagonalizations and spectral projections of rational 2 × 2 matrices | Rational order on distinct defined results and an optional upper bound |
-| [`polynomial-factors`](../Problema/Factors.lean) | Univariate rational polynomials, Euclidean division, divisibility, linear factor multiplicities and verification of supplied factorizations | Rational order on distinct defined results and an optional upper bound |
-| [`polynomial-roots`](../Problema/PolynomialRoot.lean) | All rational or integer roots of nonzero univariate rational polynomials and detection of the identically zero case | Rational order on distinct defined results and an optional upper bound |
-| [`combinatorics-symmetry`](../Problema/Symmetry.lean) | Rotation and dihedral orbits of words on finite alphabets, with sums and products of orbit counts | Rational order on distinct defined results and an optional upper bound |
-| [`topology-connectedness`](../Problema/Connected.lean) | Connected components of subspaces of arbitrary finite topologies, clopen counts and connectedness | Rational order on distinct defined results and an optional upper bound |
-| [`topology-equivalence`](../Problema/Homeomorphism.lean) | Homeomorphisms of finite spaces via comparison of specialization orders, possible images and separation and neighborhood invariants | Rational order on distinct defined results and an optional upper bound |
-| [`logic-quantifiers`](../Problema/Quantified.lean) | Finite relational structures with partially specified tables, equality, nested quantifiers, model counting, witnesses and consequence | Rational order on distinct defined results and an optional upper bound |
-| [`geometry-solid`](../Problema/Solid.lean) | Unions, intersections and differences of half-open rational boxes in three dimensions, with exact volume and surface area | Rational order on distinct defined results and an optional upper bound |
-| [`integer-regions`](../Problema/IntegerRegion.lean) | Integer boxes with lower and upper bounds on the sum, exact population, lexicographic ranks and inverse ranks, and extrema of subset sums | Rational order on distinct defined results and an optional upper bound |
-| [`integer-quantifiers`](../Problema/IntProjection.lean) | Nested quantification over integer difference constraints with affine dependence on a projected integer coordinate | Rational order on distinct defined results and an optional upper bound |
-| [`integer-divisibility`](../Problema/Divisors.lean) | Signed divisibility expressions, gcd, lcm, exact division and simultaneous divisor and multiple sets in finite windows | Rational order on distinct defined results and an optional upper bound |
-| [`integer-nonlinear-systems`](../Problema/Nonlinear.lean) | Conics in two integer coordinates restricted by a linear or monic quadratic equation on one integral linear form, with membership, infinitude and finite projections | Rational order on distinct defined results and an optional upper bound |
-| [`rational-equations`](../Problema/Equation.lean) | Rational or integer solutions of equalities between two polynomial quotients, retaining every pole exclusion and detecting infinite solution sets | Rational order on distinct defined results and an optional upper bound |
-| [`polynomial-systems`](../Problema/PolySystem.lean) | Rational solutions of monic triangular systems with coefficients polynomial in earlier coordinates, extra polynomial equalities and polynomial projections | Rational order on distinct defined results and an optional upper bound |
-| [`geometry-plane`](../Problema/Plane.lean) | Ordered triples in the rational plane, congruence and similarity, reflection, oriented copies and unique circumcenters | Rational order on distinct defined results and an optional upper bound |
-| [`real-algebraic`](../Problema/Radical.lean) | Arithmetic and exact comparisons in one quadratic extension with a nonnegative rational radicand, including square radicands in the formal algebra | Rational order on distinct defined results and an optional upper bound |
-| [`real-inequalities`](../Problema/SignChart.lean) | Boolean combinations of signs of factored univariate rational functions over ordered fields, with open and closed endpoints, poles and extrema | Rational order on distinct defined results and an optional upper bound |
-| [`real-absolute`](../Problema/Piecewise.lean) | Continuous piecewise affine functions with rational knots and coefficients, absolute values, isolated roots and flat intervals | Rational order on distinct defined results and an optional upper bound |
-| [`trigonometry-triangles`](../Problema/Triangle.lean) | Ordered rational plane triangles with exact rational lengths, ratios, angles represented by sine and cosine, areas and radii where defined | Rational order on distinct defined results and an optional upper bound |
-| [`trigonometry-identities`](../Problema/TrigIdentity.lean) | Polynomial expressions in sines and cosines of signed integer combinations of independent rational unit-circle points, identities and constant offsets | Rational order on distinct defined results and an optional upper bound |
-| [`trigonometry-equations`](../Problema/Rotation.lean) | Simultaneous sine and cosine equations on bounded intervals of rational turns, with affine phases and unequal absolute rates in the first equation | Rational order on distinct defined results and an optional upper bound |
-| [`calculus-limits`](../Problema/FunctionLimit.lean) | Finite left, right and two-sided limits of rational polynomial quotients at rational points, with separate left and right branches | Rational order on distinct defined results and an optional upper bound |
-| [`calculus-derivatives`](../Problema/Derivative.lean) | Iterated derivatives of univariate rational polynomials at rational points, rational stationary points and strict local extrema | Rational order on distinct defined results and an optional upper bound |
-| [`calculus-integrals`](../Problema/Integral.lean) | Oriented tagged Riemann integrals and anchored antiderivatives of polynomials over rational intervals with rational partitions | Rational order on distinct defined results and an optional upper bound |
-| [`sequence-convergence`](../Problema/Convergence.lean) | Rational limits and sums of signed geometric modes with a certified vanishing tail or a telescoping difference | Rational order on distinct defined results and an optional upper bound |
-| [`groups`](../Problema/Group.lean) | Finite multiplication tables, generated subgroups and homomorphisms with their kernels and images | Rational order on distinct defined results and an optional upper bound |
-| [`rings`](../Problema/Ring.lean) | Finite associative unital rings with two-sided ideals, quotient classes, order, units and univariate equations | Rational order on distinct defined results and an optional upper bound |
-| [`fields`](../Problema/Field.lean) | Finite field tables, nested arithmetic, subfields, embeddings and evaluation across field extensions | Rational order on distinct defined results and an optional upper bound |
-| [`ode`](../Problema/ODE.lean) | Polynomial solutions of $y^{(n)}=P(t)$ over the rationals with derivative values or paired endpoint conditions, including definite integrals | Rational order on distinct defined results and an optional upper bound |
-| [`pde`](../Problema/PDE.lean) | Polynomial solutions of $u_t+v(t)u_x=q(t)$ with a polynomial trace at a rational time, including both first partials | Rational order on distinct defined results and an optional upper bound |
-| [`analysis-continuity`](../Problema/Continuous.lean) | Polynomial quotient branches at rational junctions and pointwise or uniform convergence of $Q(x)+P(x)x^k$ on closed rational intervals | Rational order on distinct defined results and an optional upper bound |
-| [`analysis-compactness`](../Problema/Compact.lean) | Finite unions of rational tails $a+b/k$ for positive integers $k$, including isolated points, open ball covers and first uncovered terms | Rational order on distinct defined results and an optional upper bound |
-| [`analysis-measure`](../Problema/Measure.lean) | Finite generated sigma algebras with nonnegative rational point weights, inner and outer measures and signed integrals of measurable functions | Rational order on distinct defined results and an optional upper bound |
-| [`logic-induction`](../Problema/Induction.lean) | Finite guarded rules, least inductive closures, invariants, fixed points and derivation traces | Rational order on distinct defined results and an optional upper bound |
-| [`logic-conjectures`](../Problema/Conjecture.lean) | Finite guarded Horn theories with minimal sufficient premise sets, least proof depths and countermodels | Rational order on distinct defined results and an optional upper bound |
-| `finite-products` | Every typed tree of distinct lists, inclusive intervals, products and filters with a final Boolean constraint | Any integer cost and Boolean test |
-| `integer-lines` | Every finite affine system with at most one free integer after equalities, including canonical remainder equalities | Any affine cost and conjunction of affine comparisons |
-| `finite-sets` | Every finite list of sets and binary relations with arbitrary finite dimensions | Any integer cost and Boolean test on the assignment |
-| `finite-permutations` | Any finite position and symbol universes, integer multiplicities and a Boolean condition on the arrangement | Any integer cost and Boolean claim on the position-to-symbol function |
-| `graph-colorings` | Every finite adjacency relation and finite palette, with any Boolean condition on the coloring function | Any integer cost and Boolean claim on that function |
-| `graph-paths` | Any finite grid schema with graph tests on fixed or variable relations, Boolean combinations and side conditions | Any integer cost on assignments and any graph test as a claim |
-| `graph-flows` | Finite grid schemas with directed integer flows, cuts, bipartite matchings, Boolean combinations and side conditions | Any integer objective and any network test on the assignment |
-| `logic-entailment` | Every finite number of bits and Boolean predicate on them | Additive integer weights and any Boolean claim |
+The register lists [every proved input](../docs/coverage.md#targets-and-proofs)
+with its objective and universal claim.
 
 [Level 5](../Problema/Composition.lean) covers each input followed by any finite
 sequence of changes admitting a left inverse. Examples include reflection,
@@ -280,8 +235,8 @@ and [runnable examples](../examples/Compositions.lean).
    [manifest test](../tests/manifest.rs) checks every published question.
    CI also has a pinned [Nietslov](../docs/guide.md#manifest)
    read and solve the declarations, then compares the answers.
-5. Register the actual theorem signatures, test the executable behavior and
-   regenerate the table. Preserve the earlier benchmarks and review changes
+5. Register the actual theorem signatures, test the executable behavior,
+   record the [reach](#reach) and regenerate the table. Preserve the earlier benchmarks and review changes
    to the denominator separately.
 
 ## Evidence and failure rules
@@ -361,3 +316,4 @@ Change the catalog, question requirements, probes or expected results by
 reviewing a new edition. Preserve family identifiers, explain changes in
 scope and update the [edition tests](../src/standard/tests.rs) explicitly.
 A changed denominator starts a new baseline. Never edit earned levels by hand.
+Remove an entry from `missing` only together with the theorem that covers it.

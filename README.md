@@ -8,7 +8,7 @@ A solver can find a root of $x^2 = 9$. If you ask for **every** root, you also n
 
 A computer algebra system returns an answer and asks you to trust it. Problema proves three things separately: that the formal question says what the wording says, that the givens can hold, and that the answer is right. It repeats those proofs over a grid of inputs, or once for every integer value of a parameter.
 
-**What it leaves out.** Problema does not read free-form prose or solve arbitrary Lean goals. It covers [66 families of problems](docs/coverage.md) within [stated scopes](standard/README.md#typed-proofs). A failed search leaves the question open.
+**What it leaves out.** Problema does not read free-form prose or solve arbitrary Lean goals. It targets [66 families of problems](docs/coverage.md). The register states which part of a family is proved for every input and [which pieces are missing](docs/coverage.md#targets-and-proofs). A failed search leaves the question open.
 
 ## Demonstration
 

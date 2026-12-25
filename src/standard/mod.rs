@@ -532,10 +532,11 @@ pub enum Mode {
 pub fn run(mode: Mode, summary: Option<&Path>) -> Result<()> {
     let root = replay::root();
     let catalog = read(root.join("standard/catalog.json"))?;
+    let scopes = read(root.join("standard/scopes.json"))?;
     let data = workload()?;
     let suites = array(&data)?;
     let result = build(&catalog, suites)?;
-    let table = report::render(&catalog, suites, &result)?;
+    let table = report::render(&catalog, &scopes, suites, &result)?;
     let json = report::machine(&result)?;
     if let Some(path) = summary {
         fs::OpenOptions::new()

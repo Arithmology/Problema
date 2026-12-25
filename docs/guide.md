@@ -17,6 +17,7 @@ checked by Lean and Nanoda.
 
 [**Mathematical coverage**](coverage.md) tracks which problem families the
 engine can generate, solve and certify against a fixed [standard](../standard/README.md).
+It names the proved part of each family and [what is missing](coverage.md#targets-and-proofs).
 The coverage judgment above concerns feasibility of one problem.
 
 For the same public predicate $x^2=9$ over the integers, changing one field changes
