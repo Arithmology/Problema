@@ -157,7 +157,16 @@ fn all_published_questions_use_native_vocabulary() {
                 "count" | "minimizer" | "maximizer" | "sum" | "image"
             ));
             let defined = d.get("definitions").is_some();
-            assert_eq!(d.as_object().unwrap().len(), 4 + usize::from(defined));
+            // Given tables hold integer entries.
+            let given = d.get("given").map(|g| g.as_object().unwrap());
+            assert!(given.into_iter().flatten().all(|(_, t)| {
+                t["entries"].as_array().unwrap().iter().all(|r| {
+                    r.as_array()
+                        .is_some_and(|xs| !xs.is_empty() && xs.iter().all(Value::is_i64))
+                })
+            }));
+            let fields = 4 + usize::from(defined) + usize::from(given.is_some());
+            assert_eq!(d.as_object().unwrap().len(), fields);
             count += 1;
         }
     }
@@ -240,6 +249,26 @@ fn registered_images_retain_equations_and_decode_all_roles() {
     let doc = manifest(&p).unwrap();
     let equation = doc["constraints"][0].as_str().unwrap();
     assert!(equation.contains("(2)*x^2") && equation.contains("(x^2-1^2)"));
+}
+
+#[test]
+fn linear_systems_declare_the_minors_of_their_own_equations() {
+    // x+y=2 and x+3y=3 have x=3/2 and y=1/2. Nietslov receives the rows
+    // and the minors that decide uniqueness, never a reduced row or value.
+    let p = json!({"where":["linsolve",2,["equations",["equation",2,1,1],["equation",3,1,3]],
+        ["solution",0],["solution",1],["rank"]],"ask":"all"});
+    let d = manifest(&p).unwrap();
+    assert!(!d.to_string().contains('/'), "{d}");
+    assert_eq!(
+        d["constraints"],
+        json!([
+            "(un*(x-a)+1-un)*(un*(x-b)+1-un)*(x-(r2))=0",
+            "a+b-2*un=0",
+            "a+3*b-3*un=0"
+        ])
+    );
+    assert_eq!(d["definitions"]["g1s2"], json!({"value":"(0-1+3)^2"}));
+    assert_eq!(d["definitions"]["un"], json!({"value":"min(1,abs(g1s2))"}));
 }
 
 #[test]

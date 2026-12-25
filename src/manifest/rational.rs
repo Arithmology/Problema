@@ -7,6 +7,7 @@ mod statistics;
 pub(super) fn image(e: &V) -> Result<V> {
     let mut vars = j!({"x":"rational"});
     let mut definitions = Default::default();
+    let mut given = serde_json::Map::new();
     let constraints: Vec<_> = if ratios::several(e) {
         proportion(e, &mut vars)?
             .into_iter()
@@ -33,6 +34,7 @@ pub(super) fn image(e: &V) -> Result<V> {
     } else {
         let fs = factors(e, &mut vars)?;
         definitions = fs.definitions;
+        given = fs.given;
         // The conditional factors form a system with their condition. A union
         // with the other factors multiplies both residuals of that system.
         let residuals = |all: bool| {
@@ -49,11 +51,16 @@ pub(super) fn image(e: &V) -> Result<V> {
             let fs = residuals(false).chain([c.as_str()]);
             format!("{}=0", fs.collect::<Vec<_>>().join("*"))
         });
-        [first].into_iter().chain(rest).collect()
+        // Equations of auxiliary coordinates hold beside the union.
+        let equations = fs.equations.iter().cloned();
+        [first].into_iter().chain(rest).chain(equations).collect()
     };
     let mut doc = j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}});
     if !definitions.is_empty() {
         doc["definitions"] = definitions.into();
+    }
+    if !given.is_empty() {
+        doc["given"] = given.into();
     }
     Ok(doc)
 }
