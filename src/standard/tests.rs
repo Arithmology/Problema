@@ -77,8 +77,8 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         .iter()
         .map(|s| indices(s).unwrap().len() * roles(s).unwrap().len())
         .sum();
-    assert_eq!(count, 4069);
-    assert_eq!(suites.len(), 408);
+    assert_eq!(count, 4167);
+    assert_eq!(suites.len(), 422);
     let report = published_results()?;
     let baseline: Vec<_> = suites[..72]
         .iter()
@@ -336,11 +336,27 @@ fn frozen_editions_and_current_denominator() -> Result<()> {
         tally(&previous),
         j!({"attempts":3648,"generated":3648,"proposed":3648,"certified":3648,"matched":3648,"refutations":764})
     );
+    original["edition"] = j!(21);
     assert_eq!(
-        (digest(&catalog), digest(&data)),
+        (digest(&original), digest(&j!(&suites[..408]))),
         (
             "3ae68e5366357538b89a4f3237c4516841caa1f71e675d194738b88762ad15a6".into(),
             "63e28e22c880f53fb86118933e3fa5700b56822e672e8be82ccccff5fc50eb79".into()
+        )
+    );
+    let previous: Vec<_> = suites[..408]
+        .iter()
+        .map(|s| &report["benchmarks"][s["id"].as_str().unwrap()])
+        .collect();
+    assert_eq!(
+        tally(&previous),
+        j!({"attempts":4069,"generated":4069,"proposed":4069,"certified":4069,"matched":4069,"refutations":858})
+    );
+    assert_eq!(
+        (digest(&catalog), digest(&data)),
+        (
+            "5be636ec1c519ab8830076b948bef322424380d16b8d4265222d7aa92ca5ed90".into(),
+            "7cd1ce17f1c1426ddcd8292bed7cceae91fa52ab1b6071b26bd46a4385bab2aa".into()
         )
     );
     let s = &suites[0];
@@ -384,20 +400,26 @@ fn published_table_matches_workload_and_results() -> Result<()> {
     // Each catalog entry must retain both checked contracts. A matching
     // operational tally alone cannot detect a lost family-level proof.
     let proofs = &snapshot["proofs"];
-    let mut names = Set::new();
+    let (mut names, mut pairs) = (Set::new(), Set::new());
     for group in obj(&catalog["domains"])?.values() {
         for family in obj(group)?.keys() {
             assert_eq!(snapshot["levels"][family], 5, "{family}");
-            let pair = array(&proofs["targets"][family])?;
-            assert_eq!(pair.len(), 2, "{family}");
-            for (name, role) in pair.iter().zip([".complete", ".composable"]) {
-                let name = string(name)?;
-                assert!(name.ends_with(role) && names.insert(name), "{name}");
-                array(&proofs["axioms"][name])?;
+            let listed = array(&proofs["targets"][family])?;
+            assert!(!listed.is_empty(), "{family}");
+            for pair in listed.chunks(2) {
+                assert_eq!(pair.len(), 2, "{family}");
+                for (name, role) in pair.iter().zip([".complete", ".composable"]) {
+                    let name = string(name)?;
+                    assert!(name.ends_with(role), "{name}");
+                    array(&proofs["axioms"][name])?;
+                    names.insert(name);
+                }
+                assert!(pairs.insert((family, string(&pair[0])?)), "{family}");
             }
         }
     }
-    assert_eq!(names.len(), 132);
+    // One proof serves both families of differential equations.
+    assert_eq!((names.len(), pairs.len()), (134, 68));
     assert_eq!(obj(&proofs["axioms"])?.len(), names.len());
     let scopes = read("standard/scopes.json")?;
     let table = report::render(&catalog, &scopes, array(&data)?, &snapshot)?;
@@ -423,7 +445,7 @@ fn every_family_states_its_proof_and_its_gaps() -> Result<()> {
     let mut whole = vec![];
     for family in families {
         let scope = &scopes[family];
-        let mut expected = vec!["proof", "proved", "claim", "missing"];
+        let mut expected = vec!["proved", "claim", "missing"];
         if has(scope, "limit") {
             expected.push("limit");
         }
@@ -431,26 +453,32 @@ fn every_family_states_its_proof_and_its_gaps() -> Result<()> {
         for key in &expected {
             let values = match *key {
                 "missing" => array(&scope[key])?.to_vec(),
+                "proved" => obj(&scope[key])?.values().cloned().collect(),
                 _ => vec![scope[key].clone()],
             };
             for v in &values {
                 assert!(!string(v)?.trim().is_empty(), "{family}: empty {key}");
             }
         }
-        // The linked file must contain the theorem that the register replays.
-        let theorem = string(&snapshot["proofs"]["targets"][family][0])?;
-        let module = theorem
-            .split('.')
-            .nth(1)
-            .context("theorem without a module")?;
-        let source = fs::read_to_string(replay::root().join(string(&scope["proof"])?))?;
-        assert!(
-            source
-                .lines()
-                .any(|line| line == format!("namespace {module}")
-                    || line == format!("namespace Problema.Standard.{module}")),
-            "{family}: {module} is not proved in the linked file"
-        );
+        // The linked files must contain exactly the theorems that the register
+        // replays, one module in each.
+        let mut modules = Set::new();
+        for theorem in array(&snapshot["proofs"]["targets"][family])? {
+            let module = string(theorem)?.split('.').nth(1);
+            modules.insert(module.context("theorem without a module")?);
+        }
+        for file in obj(&scope["proved"])?.keys() {
+            let source = fs::read_to_string(replay::root().join(file))?;
+            let found = modules.iter().copied().find(|module| {
+                source.lines().any(|line| {
+                    line == format!("namespace {module}")
+                        || line == format!("namespace Problema.Standard.{module}")
+                })
+            });
+            let module = found.with_context(|| format!("{family}: no theorem in {file}"))?;
+            modules.remove(module);
+        }
+        assert!(modules.is_empty(), "{family}: no file for {modules:?}");
         if array(&scope["missing"])?.is_empty() {
             whole.push(family);
         }
@@ -596,7 +624,12 @@ fn only_measured_families_advance() -> Result<()> {
     for name in added {
         assert_eq!(levels[name], 5, "{name}");
     }
-    assert_eq!(obj(&evidence["axioms"])?.len(), 132);
+    assert_eq!(obj(&evidence["axioms"])?.len(), 134);
+    let count = |family: &str| evidence["targets"][family].as_array().map(Vec::len);
+    assert_eq!(
+        [count("ode"), count("pde"), count("rings")],
+        [Some(4), Some(4), Some(2)]
+    );
     assert_eq!(levels["integer-powers"], 5);
     assert_eq!(levels["integer-quadratics"], 5);
     assert_eq!(levels["finite-sets"], 5);
@@ -742,6 +775,6 @@ fn nietslov_reads_every_question_and_agrees_on_answers() -> Result<()> {
     let solved: usize = totals.iter().map(|t| t.1).sum();
     println!("Nietslov reads {read} published questions and solves {solved}");
     // Raise this floor when a newer pinned Nietslov solves more.
-    ensure!(solved >= 2836, "Nietslov solves only {solved} questions");
+    ensure!(solved >= 2929, "Nietslov solves only {solved} questions");
     Ok(())
 }

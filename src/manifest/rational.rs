@@ -6,24 +6,38 @@ mod statistics;
 
 pub(super) fn image(e: &V) -> Result<V> {
     let mut vars = j!({"x":"rational"});
-    let constraints = if e[0] == "ratios" {
+    let mut definitions = Default::default();
+    let constraints: Vec<_> = if e[0] == "ratios" {
         ratio(&e[1], &mut vars)?
             .into_iter()
             .map(|x| format!("{x}=0"))
             .collect()
     } else {
-        let factors = factors(e, &mut vars)?
-            .0
-            .into_iter()
-            .map(|f| f.residual)
-            .collect::<Vec<_>>();
-        vec![if factors.is_empty() {
+        let fs = factors(e, &mut vars)?;
+        definitions = fs.definitions;
+        // The conditional factors form a system with their condition. A union
+        // with the other factors multiplies both residuals of that system.
+        let residuals = |all: bool| {
+            let fs = fs.factors.iter().filter(move |f| all || !f.conditional);
+            fs.map(|f| f.residual.as_str())
+        };
+        let every = residuals(true).collect::<Vec<_>>();
+        let first = if every.is_empty() {
             "0*x+1=0".into()
         } else {
-            format!("{}=0", factors.join("*"))
-        }]
+            format!("{}=0", every.join("*"))
+        };
+        let rest = fs.condition.iter().map(|c| {
+            let fs = residuals(false).chain([c.as_str()]);
+            format!("{}=0", fs.collect::<Vec<_>>().join("*"))
+        });
+        [first].into_iter().chain(rest).collect()
     };
-    Ok(j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}}))
+    let mut doc = j!({"version":1,"unknowns":vars,"constraints":constraints,"goal":{"image":"x"}});
+    if !definitions.is_empty() {
+        doc["definitions"] = definitions.into();
+    }
+    Ok(doc)
 }
 
 pub(super) fn factors(e: &V, vars: &mut V) -> Result<registered::Factors> {

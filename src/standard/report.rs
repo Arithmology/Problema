@@ -80,7 +80,7 @@ These two counts describe the [fixed workload](../standard/benchmarks.json). A l
 
 ## Targets and proofs
 
-**Proved** is the input to the completeness theorem in the linked file. **Missing** lists the pieces of the target outside that theorem. A target counts as whole only when nothing is missing. *Italics* mark questions no procedure can settle, or for which none is known. They never count as proved.
+**Proved** is the input to the completeness theorem in the linked file. Some targets have more than one. **Missing** lists the pieces of the target outside that theorem. A target counts as whole only when nothing is missing. *Italics* mark questions no procedure can settle, or for which none is known. They never count as proved.
 
 | Area | Target | Proved | Missing |
 |---|---|---|---|
@@ -101,12 +101,15 @@ These two counts describe the [fixed workload](../standard/benchmarks.json). A l
             if let Some(limit) = scope["limit"].as_str() {
                 gaps.push(format!("*{limit}*"));
             }
+            let mut parts = vec![];
+            for (file, part) in obj(&scope["proved"])? {
+                parts.push(format!("[{}](../{file})", string(part)?));
+            }
             writeln!(
                 out,
-                "| {heading} | {} (`{family}`) | [{}](../{}) | {} |",
+                "| {heading} | {} (`{family}`) | {} | {} |",
                 string(title)?,
-                string(&scope["proved"])?,
-                string(&scope["proof"])?,
+                parts.join("<br>"),
                 gaps.join("<br>")
             )?;
             claims

@@ -92,6 +92,7 @@ Each row runs from the repository root. Follow the link for the method, its limi
 | [Check finite fields and embeddings](#finite-fields-and-extensions) | `problema family examples/extensions.json` |
 | [Solve polynomial ODEs with mixed boundary data](#ordinary-differential-equations) | `problema family examples/ode.json` |
 | [Recover a transport solution and its partial derivatives](#polynomial-transport) | `problema family examples/pde.json` |
+| [Differentiate the solution of a nonlinear system exactly](#systems-of-differential-equations) | `problema family examples/evolution.json` |
 | [Check continuity and uniform convergence](#continuity-and-uniform-convergence) | `problema family examples/continuity.json` |
 | [Find a missing limit point or the first uncovered term](#compactness-on-the-rational-line) | `problema family examples/compactness.json` |
 | [Compute measurable envelopes and exact integrals](#finite-measures-and-simple-integrals) | `problema family examples/measure.json` |
@@ -296,8 +297,17 @@ such as operation tables or partition the domain into cells. The image
 projects away the auxiliary coordinates. Keep the original question for
 decoding and for checking the translation.
 
-CI builds Nietslov `e32467b` and gives it all 4,069 questions in edition 21.
-It reads every question and solves 2,836. Each solution is verified against
+A [system of differential equations](#systems-of-differential-equations) has
+no finite list of equations for its solution. Its declaration adds a
+`definitions` object that names the coefficients of the power series. Each
+definition is the recurrence that the equations give over earlier
+coefficients. Nothing is solved in advance. Away from the initial time, one
+more constraint requires the remaining coefficients to vanish. Nietslov
+expands definitions as text and declines when they grow too large. High
+derivatives of nonlinear systems reach that limit first.
+
+CI builds Nietslov `e32467b` and gives it all 4,167 questions in edition 22.
+It reads every question and solves 2,929. Each solution is verified against
 the declaration, decoded and compared with the answer that the coverage run
 certifies. The others return `unknown`. To repeat the check on the current
 register with your own build, run
@@ -4036,6 +4046,9 @@ calculations allow 8,192 bits per numerator and denominator.
 Run `problema family examples/ode.json --symbolic` to check the
 [endpoint example](../examples/ode.json) for all integers.
 
+If $y$ also appears on the right-hand side, use a
+[system of differential equations](#systems-of-differential-equations).
+
 ## Polynomial transport
 
 What are the value and both partial derivatives of the polynomial solution
@@ -4070,6 +4083,86 @@ All eight questions apply to distinct defined observations. Run
 The CLI accepts 17 coefficients per polynomial, 16 observations and
 127 rational term nodes at depth up to 12. Concrete arithmetic checks
 reduced numerators and denominators against an 8,192-bit limit.
+
+Other equations in time and space, such as the heat equation, are
+[systems of differential equations](#systems-of-differential-equations).
+
+## Systems of differential equations
+
+The Lorenz equations are nonlinear, and no formula is known for their
+solutions. The derivatives at the start are still exact fractions. This
+problem asks for the third ones at $(1,1,1)$.
+
+```json
+{
+  "where": ["evolution",
+    ["system", ["start",0],
+      ["equation", ["d","x","t"], ["mul",10,["sub","y","x"]], ["initial",1]],
+      ["equation", ["d","y","t"], ["sub",["mul","x",["sub",28,"z"]],"y"], ["initial",1]],
+      ["equation", ["d","z","t"], ["sub",["mul","x","y"],["mul",["div",8,3],"z"]], ["initial",1]]],
+    ["at", ["d","x",["t",3]], ["d","y",["t",3]], ["d","z",["t",3]]]
+  ],
+  "ask": "all"
+}
+```
+
+The answer is `[[-8530,3],[63125,9],[4171,27]]`.
+
+For a partial differential equation, name the space variables and choose a
+point. The heat equation in the plane turns $x^2y^2$ into
+$x^2y^2+2t(x^2+y^2)+4t^2$, so $u=10$ and $u_t=14$ at $(1,2)$ and $t=1/2$.
+
+```json
+{
+  "where": ["evolution",
+    ["system", ["start",0], ["space","x","y"],
+      ["equation", ["d","u","t"], ["add",["d","u","x","x"],["d","u","y","y"]],
+        ["initial", ["mul",["pow","x",2],["pow","y",2]]]]],
+    ["at", ["t",["div",1,2]], ["point",1,2], "u", ["d","u","t"]]
+  ],
+  "ask": "all"
+}
+```
+
+| Part | Meaning |
+|---|---|
+| `["start",a]` | The initial time |
+| `["space","x",...]` | The space variables, at most three. Leave it out for ordinary differential equations |
+| `["equation",["d","u",["t",k]],P,["initial",p,...]]` | $\partial_t^k u=P$. The $k$ initial expressions are $u,u_t,\ldots$ at time $a$, as polynomials in space |
+| `["at",["t",b],["point",c,...],e,...]` | Observe each expression $e$ at time $b$ and point $c$. Without `["t",b]` the time is $a$ |
+
+`["d","u","t","x","x"]` is $u_{txx}$, and `["t",3]` stands for three
+derivatives in time. Expressions combine these derivatives, the unknowns,
+`"t"`, the space variables and rational constants with `add`, `sub`, `mul`,
+`neg` and `pow`. A right side can use space derivatives of any order. Its time
+derivatives must be lower than the one that the equation for that unknown gives.
+Names have up to 16 letters and digits. The name `t` is taken.
+
+**What an answer means.** The equations fix every coefficient of the power
+series around the chosen point. Exactly one series solves the system, and every
+smooth solution has the same derivatives there at time $a$. An answer doesn't
+claim that a smooth solution exists or how long it lasts.
+
+At any other time the values are reported only when every unknown is a
+polynomial in $t$ of degree less than its order plus 16. The solution of
+$y'=y$ has no result at time 1, since $e$ is not rational. The engine never
+reports a truncated series.
+
+Sines, exponentials and quotients enter as further unknowns. For the pendulum
+$\theta''=-\sin\theta$ add $s=\sin\theta$ and $c=\cos\theta$ with $s'=c\theta'$ and
+$c'=-s\theta'$.
+
+An undefined start or constant in the system removes every result. An
+undefined time or coordinate removes its `at` group, and an undefined
+observation only itself. All eight [rational questions](#exact-rational-values)
+apply. Run `problema family examples/evolution.json --symbolic` to certify a
+[steepening wave](../examples/evolution.json) $u_t+uu_x=0$ for every integer slope.
+
+The CLI accepts eight unknowns, orders up to 8, powers up to 16, eight `at`
+groups and 16 observations with up to 32 derivatives in time and 16 in space.
+A problem can have 256 expression nodes and numbers of 8,192 bits. A work
+estimate declines systems that would take too long to check. Nonlinear systems in several space
+variables reach it first.
 
 ## Continuity and uniform convergence
 

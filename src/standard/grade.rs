@@ -325,7 +325,9 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
         ("rings", "Rings", "", "Rings.reference"),
         ("fields", "Fields", "", "Fields.reference"),
         ("ode", "ODEs", "", "ODEs.reference"),
+        ("ode", "Evolutions", "", "Evolutions.reference"),
         ("pde", "PDEs", "", "PDEs.reference"),
+        ("pde", "Evolutions", "", "Evolutions.reference"),
         (
             "analysis-continuity",
             "Continuity",
@@ -372,17 +374,20 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "(Lines.reference (n := n) (m := m))",
         ),
     ] {
-        let mut pair = vec![];
+        // A target can have several proofs, and a proof several targets.
+        let mut proofs = targets[family].as_array().cloned().unwrap_or_default();
         for obligation in ["Complete", "Composable"] {
             let field = obligation.to_lowercase();
             let name = format!("Register.{module}.{field}");
-            source += &format!(
-                "theorem {name} : {binders}{obligation} {reference} {module}.run := Problema.Standard.{module}.{field}\n"
-            );
-            pair.push(name.clone());
-            names.push(name);
+            proofs.push(j!(name));
+            if !names.contains(&name) {
+                source += &format!(
+                    "theorem {name} : {binders}{obligation} {reference} {module}.run := Problema.Standard.{module}.{field}\n"
+                );
+                names.push(name);
+            }
         }
-        targets[family] = j!(pair);
+        targets[family] = j!(proofs);
     }
     let receipt = replay::check(&source, &names)?;
     fields(

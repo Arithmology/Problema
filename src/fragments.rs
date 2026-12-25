@@ -61,6 +61,7 @@ pub(crate) const FAMILIES: &[Family] = &[
     family!(topology, Topology, None),
     family!(ode, ODE, Some(ode::check_size)),
     family!(pde, PDE, Some(pde::check_size)),
+    family!(evolution, Evolution, Some(evolution::check_size)),
     family!(continuity, Continuous, None),
     family!(compactness, Compact, None),
     family!(measure, Measure, None),

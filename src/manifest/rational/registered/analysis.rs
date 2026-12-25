@@ -1,4 +1,5 @@
 use super::*;
+use crate::evolution::Number;
 use algebra::derivative;
 
 fn power(x: &str, n: usize) -> String {
@@ -133,6 +134,184 @@ pub(super) fn pde(args: &[V]) -> Result<Vec<String>> {
             ),
         };
         out.push(format!("(x-({expr}))"))
+    }
+    Ok(out)
+}
+
+/// A polynomial in the constants of the question and in named coefficients.
+/// Its own coefficients come from differentiation, never from the question,
+/// so a manifest does not hold a solved value.
+#[derive(Clone)]
+struct Formula(Map<Vec<Factor>, Fraction>);
+
+// Coefficients are numbered in the order of their definitions.
+#[derive(Clone, Eq, Ord, PartialEq, PartialOrd)]
+enum Factor {
+    Constant(String),
+    Coefficient(usize),
+}
+
+impl Formula {
+    fn text(&self) -> String {
+        let show = |f: &Factor| match f {
+            Factor::Constant(s) => s.clone(),
+            Factor::Coefficient(i) => format!("c{i}"),
+        };
+        // Later coefficients come first. Nietslov evaluates nested groups
+        // from left to right and keeps what it has seen.
+        let mut terms: Vec<_> = self.0.iter().collect();
+        terms.sort_by(|a, b| b.0.iter().rev().cmp(a.0.iter().rev()));
+        let terms: Vec<_> = terms
+            .into_iter()
+            .map(|(factors, q)| {
+                let mut parts = vec![];
+                let groups = factors.chunk_by(|a, b| a == b).rev();
+                for group in groups.flat_map(|g| g.chunks(32)) {
+                    parts.push(match group.len() {
+                        1 => show(&group[0]),
+                        n => format!("{}^{n}", show(&group[0])),
+                    });
+                }
+                if parts.is_empty() || !q.0.abs().is_one() {
+                    parts.push(coefficient(&q.0.abs()));
+                }
+                let sign = if q.0.is_negative() { "-" } else { "+" };
+                let divisor = match q.1.is_one() {
+                    true => String::new(),
+                    false => format!("/{}", coefficient(&q.1)),
+                };
+                format!("{sign}{}{divisor}", parts.join("*"))
+            })
+            .collect();
+        // Small groups keep each expression within the reader's limit.
+        fn group(terms: &[String]) -> String {
+            let text = if terms.len() <= 4 {
+                terms.concat()
+            } else {
+                let parts = terms.chunks(terms.len().div_ceil(4));
+                parts.map(|p| format!("+({})", group(p))).collect()
+            };
+            text.strip_prefix('+').map(str::to_owned).unwrap_or(text)
+        }
+        if terms.is_empty() {
+            return "0".into();
+        }
+        group(&terms)
+    }
+}
+
+#[derive(Default)]
+struct Table {
+    texts: Vec<String>,
+    places: Map<String, usize>,
+}
+
+impl Number for Formula {
+    type Names = Table;
+    fn constant(q: &Fraction) -> Result<Self> {
+        Self::power(q, 1)
+    }
+    fn power(q: &Fraction, n: usize) -> Result<Self> {
+        if q.0.is_zero() && n > 0 {
+            return Ok(Self(Map::new()));
+        }
+        let text = match (q.1.is_one(), q.0.is_negative()) {
+            (true, false) => coefficient(&q.0),
+            (true, true) => format!("({})", coefficient(&q.0)),
+            _ => format!("({}/{})", coefficient(&q.0), coefficient(&q.1)),
+        };
+        let factors = vec![Factor::Constant(text); if q.0 == q.1 { n.min(1) } else { n }];
+        Ok(Self(Map::from([(factors, Fraction(Z::one(), Z::one()))])))
+    }
+    fn is_zero(&self) -> bool {
+        self.0.is_empty()
+    }
+    fn add(&self, b: &Self) -> Result<Self> {
+        let mut out = self.clone();
+        for (k, q) in &b.0 {
+            let q = match out.0.remove(k) {
+                Some(p) => p.add(q)?,
+                None => q.clone(),
+            };
+            if !q.0.is_zero() {
+                out.0.insert(k.clone(), q);
+            }
+        }
+        Ok(out)
+    }
+    fn mul(&self, b: &Self) -> Result<Self> {
+        let mut out = Self(Map::new());
+        let one = Factor::Constant("1".into());
+        for (j, p) in &self.0 {
+            for (k, q) in &b.0 {
+                let mut factors = [j.as_slice(), k].concat();
+                factors.sort();
+                // One is the only constant without an effect.
+                if factors.iter().any(|f| *f != one) {
+                    factors.retain(|f| *f != one);
+                }
+                factors.dedup_by(|a, b| *a == one && *b == one);
+                let term = Map::from([(factors, p.mul(q)?)]);
+                out = out.add(&Self(term))?;
+            }
+        }
+        Ok(out)
+    }
+    fn times(&self, q: &Fraction) -> Result<Self> {
+        let terms = self.0.iter().map(|(k, p)| Ok((k.clone(), p.mul(q)?)));
+        Ok(Self(terms.collect::<Result<_>>()?))
+    }
+    fn name(self, always: bool, names: &mut Table) -> Self {
+        let single = self.0.len() < 2;
+        let plain = |(k, q): (&Vec<Factor>, &Fraction)| k.len() == 1 && q.0 == q.1;
+        if single && (!always || self.0.iter().all(plain)) {
+            return self;
+        }
+        let text = self.text();
+        let next = names.texts.len() + 1;
+        let i = *names.places.entry(text.clone()).or_insert(next);
+        if i == next {
+            names.texts.push(text);
+        }
+        let one = Fraction(Z::one(), Z::one());
+        Self(Map::from([(vec![Factor::Coefficient(i)], one)]))
+    }
+}
+
+// Every coefficient of the solution is a formula in earlier coefficients.
+pub(super) fn evolution(e: &V) -> Result<Factors> {
+    let found = crate::evolution::observe::<Formula>(e)?;
+    let mut out = Factors::default();
+    for (value, conditional) in found.values {
+        if let Some(v) = value {
+            out.push(format!("(x-({}))", v.text()));
+            if let Some(f) = out.factors.last_mut() {
+                f.conditional = conditional;
+            }
+        }
+    }
+    // All conditions hold exactly when their squares add up to zero.
+    let squares = found
+        .conditions
+        .iter()
+        .map(|c| format!("+({})^2", c.text()));
+    out.condition = squares
+        .reduce(|a, b| a + &b)
+        .map(|s| format!("({})", &s[1..]));
+    // Keep the definitions that these equations reach.
+    let words = |s: &str| {
+        let parts = s.split(|c: char| !c.is_ascii_alphanumeric());
+        parts.map(str::to_owned).collect::<Vec<_>>()
+    };
+    let equations = out.factors.iter().map(|f| &f.residual);
+    let equations = equations.chain(&out.condition);
+    let mut used: Set<_> = equations.flat_map(|s| words(s)).collect();
+    for (i, text) in found.names.texts.into_iter().enumerate().rev() {
+        let id = format!("c{}", i + 1);
+        if used.contains(&id) {
+            used.extend(words(&text));
+            out.definitions.insert(id, j!({"value":text}));
+        }
     }
     Ok(out)
 }

@@ -1,0 +1,14 @@
+{
+  "parameters": {"n": [-1,0,2]},
+  "where": ["evolution",
+    ["system", ["start",0], ["space","x"],
+      ["equation", ["d","u","t"], ["neg",["mul","u",["d","u","x"]]],
+        ["initial", ["mul",["when",["ge","$n",0],"$n"],"x"]]]],
+    ["at", ["point",3], "u", ["d","u","t"], ["d","u",["t",2]]]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":0}
+  ]
+}
