@@ -222,7 +222,7 @@ example (n : Int) :
 -- An amount of 180 delivered over x hours has rate n/2. Keep the
 -- denominator of the recovered duration as a derived coordinate.
 def duration (n : Int) : Ratios.Input :=
-  ⟨.ratio (some 0) (some 180) (some 1) (some 0) (some (Rat.ofInt n / 2)), some (5/2)⟩
+  .formula (.ratio (some 0) (some 180) (some 1) (some 0) (some (Rat.ofInt n / 2))) (some (5/2))
 def durationAt (n : Int) := withDenominator.solve (Ratios.run (duration n))
 example (n : Int) :
     Verified (withDenominator.design (Ratios.reference (duration n))) (durationAt n) :=
@@ -268,8 +268,8 @@ example (n : Int) :
 -- The minimum mean squared error stays fixed when all weights double.
 -- The weighted sum of squared residuals doubles. Keep both denominators.
 def noisyLine (w : Rat) : Regressions.Input :=
-  ⟨[some w,some (2*w),some w], [some 0,some 1,some 2], [some 0,some 0,some 3],
-    [.mse,.rss], some 3⟩
+  .line [some w,some (2*w),some w] [some 0,some 1,some 2] [some 0,some 0,some 3]
+    [.mse,.rss] (some 3)
 def errorsAt (w : Rat) := withDenominator.solve (Regressions.run (noisyLine w))
 example (w : Rat) :
     Verified (withDenominator.design (Regressions.reference (noisyLine w))) (errorsAt w) :=
@@ -363,7 +363,7 @@ open Problema Problema.Standard
 def system (n : Rat) : Matrices.Input :=
   let a := Matrix.Expr.literal 2 2 [[some 1,some 1],[some 0,some n]]
   let b := Matrix.Expr.literal 2 1 [[some 2],[some 2]]
-  ⟨[.entries (.mul (.inverse a (by decide)) b)], some 1⟩
+  ⟨[.entries (.mul (.inverse a) b)], some 1⟩
 
 def decorate : Steps Rat (Nat × Rat) :=
   .thenDo (.thenDo .start (.define Rat.den)) .swap

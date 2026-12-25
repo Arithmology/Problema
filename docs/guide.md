@@ -306,8 +306,8 @@ more constraint requires the remaining coefficients to vanish. Nietslov
 expands definitions as text and declines when they grow too large. High
 derivatives of nonlinear systems reach that limit first.
 
-CI builds Nietslov `e32467b` and gives it all 4,167 questions in edition 22.
-It reads every question and solves 2,929. Each solution is verified against
+CI builds Nietslov `e32467b` and gives it all 4,596 questions in edition 23.
+It reads every question and solves 3,176. Each solution is verified against
 the declaration, decoded and compared with the answer that the coverage run
 certifies. The others return `unknown`. To repeat the check on the current
 register with your own build, run
@@ -1405,11 +1405,29 @@ returns `["rationals-except",[0,1]]`. This means every rational except
 zero. An empty exclusion list means the entire rational line. Such answers
 have infinite count and neither extremum exists.
 
-The CLI supports one unknown and a limit of 127 nodes with depth 12
-after expanding the quantities into coefficients. The bound has a separate
-budget. Comparisons between two ratios that both contain the unknown,
-nonlinear terms in the unknown and systems with multiple unknowns are
-outside this family.
+### Several unknowns
+
+Use `["ratios",formula,["observe",q]]` to ask about an affine quantity $q$
+over every solution in several unknowns. Every variable other than `x` is a
+rational unknown, and `x` names the observed value. Numerators, denominators
+and $q$ may be any affine expression: sums and differences of unknowns and
+known values, and products or quotients with a known side. The eight
+questions concern the distinct values of $q$ over all solutions, and `all`
+returns a finite list or `rationals-except`. The request
+
+```json
+{"where":["ratios",["eq",["div",["var","a"],["sub",["var","a"],["var","b"]]],3],
+  ["observe",["add",["var","b"],1]]],"ask":"all"}
+```
+
+answers `["rationals-except",[1,1]]`, because $a=3b/2$ and the denominator
+$a-b=b/2$ must not vanish.
+
+The CLI accepts up to six unknowns, named by short lowercase words other
+than `x`, 64 alternatives after distributing conjunctions, 127 formula nodes
+with depth 12 and 1,024 expression nodes in all. The bound has a separate
+budget. Comparisons between two ratios that both contain an unknown, such
+as $x/3=12/x$, products of unknowns and inequalities are outside this family.
 
 ## Finite probability events
 
@@ -1587,8 +1605,21 @@ intercept is zero, so the slope refutes the upper bound of 1.
 The typed proof accepts arbitrary finite columns. The CLI supports up
 to 64 observations and 64 queries, with 127 expression nodes per column
 or argument, 256 in total and depth 12 per term. The bound has its own
-budget. The model has one predictor and an intercept. Multiple regression,
-nonlinear models and statistical inference remain outside this scope.
+budget.
+
+### Several predictors
+
+Use `["predictors",column,…]` in place of the predictor column to fit an
+intercept and one coefficient per listed predictor. The queries are
+`["intercept"]`, `["coefficient",j]` for the $j$-th listed predictor,
+`["predict",t₁,…,t_k]`, `["residual",t₁,…,t_k,y]`, `["mse"]`, `["rss"]` and
+`["rsquared"]`. A result counts only when every minimizing fit agrees on it.
+If the second predictor doubles the first, the intercept, the fitted values
+and $b_1+2b_2$ are fixed, so the prediction at $(1,2)$ exists but neither
+coefficient does. The CLI accepts up to 8 predictors, 64 observations, 64
+queries and 1,024 expression nodes. Fits without an intercept, other criteria
+such as least absolute deviations, nonlinear models and statistical inference
+remain outside this scope.
 
 ## Estimators and sampling distributions
 
@@ -1867,18 +1898,25 @@ determinant. The last two require a square matrix.
 
 An undefined scalar or singular inverse invalidates the expression that
 uses it, even at exponent zero. Independent queries still contribute.
-Use fixed integer indices, dimensions from 1 to 8, orders up to 3 for
-determinants and inverses, and exponents from 0 to 64.
+Use fixed integer indices, dimensions from 1 to 8 and exponents from 0 to 64.
 
 The CLI allows 64 scalar results before deduplication and 256 matrix and
 rational nodes combined. Matrix depth is at most 10. Each rational term
 allows depth 12 and 127 nodes. Products cost $mnk$ for shapes $m×n$ and
-$n×k$, inverses cost $n^3$ and powers cost $en^3$, with 4,096 units per
-request. A separate growth limit of 64 starts at one for literals and
+$n×k$, inverses cost $n^4$, determinants $n^2 2^n/8$ and powers $en^3$, with
+4,096 units per request, so one inverse or two determinants of order 8 fill
+a request. A separate growth limit of 64 starts at one for literals and
 zero for identities. Binary operations add the two sizes, scaling adds
 one, transpose preserves size, powers multiply by the exponent and
 inverses multiply by the order. Concrete rational arithmetic allows
 8,192 bits per reduced numerator or denominator.
+
+The Nietslov declaration writes each matrix in the entries of the question,
+as integer numerators over one denominator. It names minors, products and
+powers as definitions and divides an inverse by a defined determinant, so
+Nietslov decides singularity itself. The pinned Nietslov finds determinants
+through order 8, single inverse entries through order 7 and inverse traces
+through order 6. Larger declarations return unknown.
 
 ## Multivariate polynomial identities
 
@@ -1922,6 +1960,56 @@ results each have a limit of 64. Validation allows 4,096 monomial products,
 polynomial depth 10 and 256 expression and scalar nodes. Rational terms
 allow depth 12 and 127 nodes each. The 8,192-bit estimate counts repeated
 factors before cancellation. Verification can still exhaust its budget.
+
+## Polynomial identities over rings
+
+`ringpoly` expands and compares polynomials over exact commutative rings:
+the integers, the integers modulo $n$, the fields of
+[`fieldsolve`](#linear-systems-over-finite-and-number-fields), and towers
+of these extended by roots of any monic polynomial. The
+[example](../examples/ringpoly.json) checks $(x+a)^3$ against $x^3+a^3$
+over $\mathbb{Z}/6$. The two differ as polynomials when $a=1$, yet agree at
+every point:
+
+```json
+{
+  "where": ["ringpoly",["residues",6],["part",0],1,
+    ["pow",["add",["monomial",1],1],3],
+    ["identity",["add",["pow",["monomial",1],3],1]],
+    ["functional",["add",["pow",["monomial",1],3],1]]],
+  "ask": "all"
+}
+```
+
+The answer is $\{0,1\}$. Use `["ringpoly",R,["part",j],d,P,query,…]`. The
+ring $R$ is `["integers"]`, `["residues",n]` for $2 ≤ n ≤ 10^{18}$, a field of
+`fieldsolve`, or `["extend",B,c₀,…,c_{k−1}]`. The last adjoins a root of
+$r^k+c_{k−1}r^{k−1}+⋯+c_0$ to any ring $B$, with no irreducibility required,
+so $\mathbb{Z}[i]$, the dual numbers and $\mathbb{Z}\times\mathbb{Z}$ are
+available. `["root"]` names the last adjoined root and `["root",k]` the root
+adjoined $k$ steps before it. Polynomials combine monomials and scalars as in
+[polynomial identities](#multivariate-polynomial-identities). Division is
+defined only in fields.
+
+Each element is written by its coordinates in $1,r,…$, each coordinate in
+those of the ring it extends, and `["part",j]` reports coordinate $j$ of the
+flattened list.
+
+| Query | Result |
+| --- | --- |
+| `["identity",Q]` | 1 if every coefficient of $P$ and $Q$ agrees, 0 otherwise |
+| `["functional",Q]` | 1 if $P$ and $Q$ agree at every point of a finite ring, 0 otherwise |
+| `["coefficient",e₁,…,e_d]` | The reported coordinate of that coefficient |
+| `["coefficients"]` | The reported coordinate of every nonzero coefficient |
+| `["evaluate",x₁,…,x_d]` | The reported coordinate of the value at that point |
+
+The CLI accepts dimensions 0–8, three nested extensions of degree up to 8
+with coefficients up to $10^6$ and 16 coordinates in all, 64 monomials, total degree 64, 64 queries and
+coefficients of 4,096 bits. Products are limited to 65,536 units of
+ring multiplications and key comparisons, and a functional identity to
+4,096 points and 32,768 units, so the slowest certificate takes about
+12 s of CPU. Rational functions, power series and localizations such
+as $\mathbb{Z}[1/2]$ are not available.
 
 ## Design a history
 
@@ -2809,6 +2897,52 @@ to certify the example for every integer $n$. The CLI accepts 0–12 unknowns,
 Use fixed integer dimensions and indices. Each term allows 127 nodes and depth 12.
 Reduced numerators and denominators in concrete elimination and substitution
 are limited to 8,192 bits each.
+
+## Linear systems over finite and number fields
+
+`fieldsolve` solves the same systems over any field the CLI can certify:
+the rationals, the integers modulo a prime $p$, or either of them with a
+root $r$ of a monic irreducible polynomial adjoined. These include every
+number field and every finite field. The [example](../examples/fieldsolve.json)
+works over $\mathbb{Q}(\sqrt2)$ and reports the coordinate of $\sqrt2$:
+
+```json
+{
+  "where": ["fieldsolve",["adjoin",["rationals"],-2,0],["part",1],2,
+    ["equations",["equation",1,1,["root"]],["equation",0,["root"],1]],
+    ["solution",0],["solution",1]],
+  "ask": "all"
+}
+```
+
+The solution is $x=-1$, $y=\sqrt2$, so the answer is $\{0,1\}$.
+Use `["fieldsolve",F,["part",j],d,["equations",row,…],query,…]` with the
+rows and queries of [rational linear systems](#rational-linear-systems).
+The field $F$ is `["rationals"]`, `["modulo",p]` or `["adjoin",B,c₀,…,c_{k−1}]`.
+The last adjoins a root $r$ of $r^k+c_{k−1}r^{k−1}+⋯+c_0$ to the rationals or
+to a prime field $B$. Entries are integers, `["root"]` and their `add`, `sub`,
+`mul`, `div`, `neg` and `["pow",t,k]`. Division by zero leaves the row
+undefined.
+
+Each element is written by its coordinates in $1,r,…,r^{k−1}$, and
+`["part",j]` reports coordinate $j$, counted from zero. Residues are
+reported from 0 to $p−1$. Ranks, nullities and indicators are reported as
+they are. Lean checks that $p$ is prime and that the polynomial is
+irreducible from evidence the CLI supplies: a trial factorization over the
+rationals by Kronecker's method, or the absence of factors modulo $p$.
+
+The CLI accepts primes below $2^{31}$, monic polynomials of degree 1 to 8
+with coefficients up to $10^6$ in absolute value, 0–12 unknowns, 16
+equations, 64 queries and 48 coordinates over the base field in all.
+Fields with transcendental elements, such as rational functions in a
+parameter, are not available.
+
+The Nietslov declaration needs smaller fields. Nietslov's images take at
+most 24 single-letter rational unknowns, so a residue is written as a root
+of one polynomial with a factor for each value. A declaration therefore
+exists only for primes below 100,000 and up to 24 base coordinates, and
+it must stay under 1.9 MB. For six unknowns that means primes in the
+hundreds; larger primes give no declaration.
 
 ## Rational subspaces
 

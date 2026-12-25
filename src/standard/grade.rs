@@ -185,6 +185,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "Polynomials.reference",
         ),
         (
+            "polynomial-identities",
+            "RingPolynomials",
+            "",
+            "RingPolynomials.reference",
+        ),
+        (
             "sequence-recurrences",
             "Recurrences",
             "",
@@ -209,6 +215,12 @@ pub(super) fn discharge(levels: &mut V) -> Result<V> {
             "FieldSystems",
             "",
             "FieldSystems.reference",
+        ),
+        (
+            "linear-systems",
+            "ExactSystems",
+            "",
+            "ExactSystems.reference",
         ),
         ("linear-spaces", "Subspaces", "", "Subspaces.reference"),
         ("linear-spectra", "Spectra", "", "Spectra.reference"),

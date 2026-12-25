@@ -88,7 +88,8 @@
     },
     "claim": "Rational order on distinct defined results and an optional upper bound",
     "missing": [
-      "Common multiples without a finite window"
+      "Common multiples without a finite window",
+      "Primality tests and prime factorizations, such as whether a twelve-digit number is prime"
     ]
   },
   "integer-nonlinear-systems": {
@@ -111,11 +112,11 @@
   },
   "rational-ratios": {
     "proved": {
-      "Problema/Standard.lean": "Every finite conjunction and disjunction of $(ax+b)/(cx+d)=r$ over one rational unknown, with exact or undefined coefficients and rates"
+      "Problema/Proportions.lean": "Every finite conjunction and disjunction of ratios of affine quantities equal to a rate, over one rational unknown or over several with an affine observed quantity, with exact or undefined coefficients and rates"
     },
     "claim": "Rational order and an exact or undefined upper bound",
     "missing": [
-      "Several unknowns in one proportion"
+      "Proportions with unknowns on both sides, such as $x/3 = 12/x$, which clear to polynomial equations"
     ]
   },
   "rational-equations": {
@@ -159,11 +160,12 @@
   },
   "polynomial-identities": {
     "proved": {
-      "Problema/Polynomial.lean": "Rational multivariate polynomial expressions in any finite dimension, exact identities, coefficients and values"
+      "Problema/Polynomial.lean": "Rational multivariate polynomial expressions in any finite dimension, exact identities, coefficients and values",
+      "Problema/RingPolynomial.lean": "Multivariate polynomial expressions over the integers, the integers modulo $n$, the rationals, number fields, finite fields and towers of extensions of these by roots of monic polynomials, with exact identities, identities as functions on finite rings, coefficients and values"
     },
     "claim": "Rational order on distinct defined results and an optional upper bound",
     "missing": [
-      "Coefficients outside the rationals, such as finite fields and integers modulo $n$"
+      "Coefficient rings outside finite towers of monic extensions, such as rational functions, power series and $\\mathbb{Z}[1/2]$"
     ]
   },
   "polynomial-factors": {
@@ -210,20 +212,21 @@
   },
   "linear-systems": {
     "proved": {
-      "Problema/LinearSystem.lean": "Arbitrary rectangular rational systems, consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries"
+      "Problema/LinearSystem.lean": "Arbitrary rectangular rational systems, consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries",
+      "Problema/FieldSystem.lean": "Rectangular systems over the integers modulo a prime, the rationals and their simple algebraic extensions, which include every number field and every finite field, with consistency, uniqueness, rank, nullity and coordinates of solutions and null vectors with prescribed free entries"
     },
     "claim": "Rational order on distinct defined results and an optional upper bound",
     "missing": [
-      "Fields other than the rationals"
+      "Fields with transcendental elements, such as rational functions in a parameter"
     ]
   },
   "linear-matrices": {
     "proved": {
-      "Problema/Matrix.lean": "Rectangular rational matrices with compatible shapes, natural powers and transposes, with determinants and two-sided inverses for orders through three"
+      "Problema/Matrix.lean": "Rectangular rational matrices with compatible shapes, natural powers and transposes, with determinants and two-sided inverses of every order"
     },
     "claim": "Rational order on distinct defined results and an optional upper bound",
     "missing": [
-      "Determinants and inverses of order four and above"
+      "Entries outside the rationals, such as finite fields and number fields"
     ]
   },
   "linear-spectra": {
@@ -410,11 +413,11 @@
   },
   "statistics-regression": {
     "proved": {
-      "Problema/Standard.lean": "All finite weighted rational data for one affine predictor, including singular fits, predictions, residuals, losses and $R^2$"
+      "Problema/LeastSquares.lean": "All finite weighted rational data for any number of affine predictors with an intercept, including rank-deficient designs, the coefficients, predictions and residuals shared by every minimizer, losses and $R^2$"
     },
     "claim": "Rational order on distinct results identified by all minimizers, with an exact or undefined upper bound",
     "missing": [
-      "More than one predictor"
+      "Fits without an intercept, other criteria such as least absolute deviations, and nonlinear models"
     ]
   },
   "combinatorics-counting": {

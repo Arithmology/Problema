@@ -1,5 +1,5 @@
 {
-  "edition": 22,
+  "edition": 23,
   "levels": {
     "integer-bands": 5,
     "integer-unions": 5,
@@ -69,12 +69,12 @@
     "logic-conjectures": 5
   },
   "operational": {
-    "attempts": 4167,
-    "generated": 4167,
-    "proposed": 4167,
-    "certified": 4167,
-    "matched": 4167,
-    "refutations": 870
+    "attempts": 4596,
+    "generated": 4596,
+    "proposed": 4596,
+    "certified": 4596,
+    "matched": 4596,
+    "refutations": 939
   },
   "reformulation": {
     "verified": 17,
@@ -156,7 +156,9 @@
       ],
       "polynomial-identities": [
         "Register.Polynomials.complete",
-        "Register.Polynomials.composable"
+        "Register.Polynomials.composable",
+        "Register.RingPolynomials.complete",
+        "Register.RingPolynomials.composable"
       ],
       "sequence-recurrences": [
         "Register.Recurrences.complete",
@@ -180,7 +182,9 @@
       ],
       "linear-systems": [
         "Register.FieldSystems.complete",
-        "Register.FieldSystems.composable"
+        "Register.FieldSystems.composable",
+        "Register.ExactSystems.complete",
+        "Register.ExactSystems.composable"
       ],
       "linear-spaces": [
         "Register.Subspaces.complete",
@@ -528,6 +532,16 @@
         "propext"
       ],
       "Register.Evolutions.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.ExactSystems.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.ExactSystems.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -888,6 +902,16 @@
         "propext"
       ],
       "Register.Regressions.composable": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.RingPolynomials.complete": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "Register.RingPolynomials.composable": [
         "Classical.choice",
         "Quot.sound",
         "propext"
@@ -1450,6 +1474,32 @@
     "pde-ending": {"form": "pde-ending", "family": "pde", "tier": "boundary", "roles": ["all", "one", "count"], "n": [0, 1], "expect": [{"count": 2, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "refuted", "answer"]]},
     "pde-reaction": {"form": "pde-reaction", "family": "pde", "tier": "composition", "roles": ["all", "count", "min"], "n": [0, 1, 9], "expect": [{"count": 2, "refute": []}, {"count": 3, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer"], ["answer", "answer", "answer"], ["answer", "answer", "answer"]]},
     "pde-korteweg": {"form": "pde-korteweg", "family": "pde", "tier": "scale", "roles": ["unique"], "n": [1], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
-    "pde-space": {"form": "pde-space", "family": "pde", "tier": "scale", "roles": ["unique"], "n": [1], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]}
+    "pde-space": {"form": "pde-space", "family": "pde", "tier": "scale", "roles": ["unique"], "n": [1], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "galois-consistency": {"form": "galois-consistency", "family": "linear-systems", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 2], "expect": [{"count": 2, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"]]},
+    "cyclotomic-solution": {"form": "cyclotomic-solution", "family": "linear-systems", "tier": "composition", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, -1, 1], "expect": [{"count": 2, "refute": ["unique"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "galois-interpolation": {"form": "galois-interpolation", "family": "linear-systems", "tier": "scale", "roles": ["all", "max"], "n": [0, 1], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": []}], "proof": null, "rows": [["answer", "answer"], ["answer", "answer"]]},
+    "residue-frobenius": {"form": "residue-frobenius", "family": "polynomial-identities", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, 3], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}, {"count": 2, "refute": ["unique"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"]]},
+    "undefined-quotient": {"form": "undefined-quotient", "family": "polynomial-identities", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [2, 1, 0], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique"]}], "proof": null, "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"]]},
+    "gaussian-tower": {"form": "gaussian-tower", "family": "polynomial-identities", "tier": "composition", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [2, 3, 4], "expect": [{"count": 1, "refute": ["prove"]}, {"count": 1, "refute": []}, {"count": 1, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"]]},
+    "dual-derivative": {"form": "dual-derivative", "family": "polynomial-identities", "tier": "composition", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [2, 3, 5], "expect": [{"count": 2, "refute": ["unique"]}, {"count": 2, "refute": ["unique"]}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "galois-frobenius": {"form": "galois-frobenius", "family": "polynomial-identities", "tier": "scale", "roles": ["unique"], "n": [16], "expect": [{"count": 1, "refute": []}], "proof": null, "rows": [["answer"]]},
+    "matrix-order-four": {"form": "matrix-order-four", "family": "linear-matrices", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [3, 4, 5], "expect": [{"count": 1, "refute": []}, {"count": 3, "refute": ["unique", "prove"]}, {"count": 3, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "matrix-hilbert": {"form": "matrix-hilbert", "family": "linear-matrices", "tier": "boundary", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "refuted"], ["refuted", "answer", "answer", "answer", "answer", "refuted"]]},
+    "matrix-product-inverse": {"form": "matrix-product-inverse", "family": "linear-matrices", "tier": "composition", "roles": ["one", "all", "count", "max", "prove"], "n": [0, 1], "expect": [{"count": 2, "refute": ["prove"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer"]]},
+    "matrix-undefined-seven": {"form": "matrix-undefined-seven", "family": "linear-matrices", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "prove"], "n": [0, 3], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "refuted"]]},
+    "matrix-tridiagonal-eight": {"form": "matrix-tridiagonal-eight", "family": "linear-matrices", "tier": "scale", "roles": ["unique", "all", "count", "prove"], "n": [0, 1, 2], "expect": [{"count": 1, "refute": []}, {"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "refuted"]]},
+    "matrix-inverse-eight": {"form": "matrix-inverse-eight", "family": "linear-matrices", "tier": "scale", "roles": ["one", "unique", "count", "prove"], "n": [1, 2], "expect": [{"count": 0, "refute": ["one", "unique"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "plane-coefficients": {"form": "plane-coefficients", "family": "statistics-regression", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 1, -6], "expect": [{"count": 2, "refute": ["unique"]}, {"count": 4, "refute": ["unique"]}, {"count": 4, "refute": ["unique"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "answer"]]},
+    "shared-plane-prediction": {"form": "shared-plane-prediction", "family": "statistics-regression", "tier": "composition", "roles": ["all", "count", "min", "max", "prove"], "n": [0, 1], "expect": [{"count": 5, "refute": ["prove"]}, {"count": 5, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer"]]},
+    "weighted-design": {"form": "weighted-design", "family": "statistics-regression", "tier": "boundary", "roles": ["one", "all", "count", "classify"], "n": [-1, 0, 2], "expect": [{"count": 0, "refute": ["one"]}, {"count": 2, "refute": []}, {"count": 0, "refute": ["one"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer"]]},
+    "design-response": {"form": "design-response", "family": "statistics-regression", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 3], "expect": [{"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "design-scale": {"form": "design-scale", "family": "statistics-regression", "tier": "scale", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [-1000000000000000000000000000000, 1000000000000000000000000000000], "expect": [{"count": 6, "refute": ["unique"]}, {"count": 6, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "refuted"]]},
+    "one-predictor-design": {"form": "one-predictor-design", "family": "statistics-regression", "tier": "composition", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [1, 3], "expect": [{"count": 6, "refute": ["unique"]}, {"count": 6, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "answer", "answer", "answer", "answer", "answer"], ["refuted", "answer", "answer", "answer", "answer", "refuted"]]},
+    "two-unknown-rate": {"form": "two-unknown-rate", "family": "rational-ratios", "tier": "boundary", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [2, -1, 0], "expect": [{"count": "infinite", "refute": ["unique", "min", "max", "prove"]}, {"count": 1, "refute": []}, {"count": "infinite", "refute": ["unique", "min", "max", "prove"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "refuted", "refuted", "answer", "refuted"]]},
+    "observed-pole": {"form": "observed-pole", "family": "rational-ratios", "tier": "boundary", "roles": ["one", "unique", "all", "count", "classify", "max"], "n": [0, -3, 1], "expect": [{"count": "infinite", "refute": ["unique", "max"]}, {"count": 1, "refute": []}, {"count": "infinite", "refute": ["unique", "max"]}], "proof": null, "rows": [["answer", "refuted", "answer", "answer", "answer", "refuted"], ["answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "refuted"]]},
+    "determined-pair": {"form": "determined-pair", "family": "rational-ratios", "tier": "composition", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [4, 0, 1], "expect": [{"count": 1, "refute": ["prove"]}, {"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer", "answer", "refuted"], ["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"]]},
+    "alternative-unknowns": {"form": "alternative-unknowns", "family": "rational-ratios", "tier": "composition", "roles": ["one", "all", "count", "classify"], "n": [0, 5], "expect": [{"count": "infinite", "refute": []}, {"count": "infinite", "refute": []}], "proof": null, "rows": [["answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer"]]},
+    "large-pair": {"form": "large-pair", "family": "rational-ratios", "tier": "scale", "roles": ["unique", "all", "count", "min", "max", "prove"], "n": [-1000000000000000000000000000000, 1000000000000000000000000000000], "expect": [{"count": 1, "refute": []}, {"count": 1, "refute": ["prove"]}], "proof": null, "rows": [["answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "refuted"]]},
+    "one-unknown-problem": {"form": "one-unknown-problem", "family": "rational-ratios", "tier": "composition", "roles": ["one", "unique", "all", "count", "min", "max", "classify", "prove"], "n": [0, 2, 3], "expect": [{"count": 0, "refute": ["one", "unique", "min", "max"]}, {"count": 1, "refute": []}, {"count": 2, "refute": ["unique", "prove"]}], "proof": null, "rows": [["refuted", "refuted", "answer", "answer", "refuted", "refuted", "answer", "answer"], ["answer", "answer", "answer", "answer", "answer", "answer", "answer", "answer"], ["answer", "refuted", "answer", "answer", "answer", "answer", "answer", "refuted"]]}
   }
 }

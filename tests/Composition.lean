@@ -195,7 +195,8 @@ namespace Proportions
 
 def without (k : Rat) : Ratio.Formula :=
   .ratio (some 1) (some (-k)) (some 1) (some (-k)) (some 1)
-def punctured : Ratios.Input := ⟨.both (without 0) (without (1/3)), some 100000⟩
+def puncturedFormula : Ratio.Formula := .both (without 0) (without (1/3))
+def punctured : Ratios.Input := .formula puncturedFormula (some 100000)
 def shifted : Steps Rat (Int × Rat) :=
   .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 10))
 def solved := shifted.solve (Ratios.run punctured)
@@ -209,18 +210,18 @@ example : Verified (shifted.design (Ratios.reference punctured)) solved :=
 #guard solved.answers.max.value.isNone
 #guard solved.answers.prove.value.isNone
 #guard (match solved.answers.classify.value with | some .unbounded => true | _ => false)
-#guard punctured.formula.space.exceptions.values.length == 2
+#guard puncturedFormula.space.exceptions.values.length == 2
 
 def point (x : Rat) : Ratio.Formula :=
   .ratio (some 1) (some 0) (some 0) (some 1) (some x)
-def many := (Ratios.run ⟨.either (point (3/7)) (.either (point (2/5)) (point (6/14))),
-  some (2/5)⟩).answers
+def many := (Ratios.run (.formula (.either (point (3/7)) (.either (point (2/5)) (point (6/14))))
+  (some (2/5)))).answers
 #guard many.count.value == some (some 2)
 #guard many.min.value == some (Rat.mk' 2 5)
 #guard many.max.value == some (Rat.mk' 3 7)
 #guard many.prove.value.isNone
-#guard (Ratios.run ⟨.both (point 0) (without 0),none⟩).answers.one.value.isNone
-#guard (Ratios.run ⟨.either (point 0) (without 0),none⟩).answers.prove.value.isNone
+#guard (Ratios.run (.formula (.both (point 0) (without 0)) none)).answers.one.value.isNone
+#guard (Ratios.run (.formula (.either (point 0) (without 0)) none)).answers.prove.value.isNone
 
 -- Compare the normalized solution set with integer cross products while
 -- independently retaining the denominator condition.
@@ -306,14 +307,17 @@ end Population
 
 namespace LeastSquares
 
-def tied : Regressions.Input :=
-  ⟨[some 1,some 3], [some 2,some 2], [some 1,some 5],
-    [.slope,.intercept,.predict (some 0),.predict (some 2),.residual (some 2) (some 1),
-      .mse,.rss,.rsquared], some 11⟩
+def weights : Moment.Column := [some 1,some 3]
+def xs : Moment.Column := [some 2,some 2]
+def ys : Moment.Column := [some 1,some 5]
+def queries : List Regression.Query :=
+  [.slope,.intercept,.predict (some 0),.predict (some 2),.residual (some 2) (some 1),
+    .mse,.rss,.rsquared]
+def tied : Regressions.Input := .line weights xs ys queries (some 11)
 
 -- All minimizing lines pass through (2,4). The slope, intercept and
 -- prediction at zero differ between minimizers and cannot be released.
-#guard Regression.reading tied.weights tied.x tied.y tied.queries ==
+#guard Regression.reading weights xs ys queries ==
   [none,none,none,some 4,some (-3),some 3,some 12,some 0]
 def decorate : Steps Rat (Int × Rat) :=
   .thenDo (.thenDo (.thenDo .start (.define Rat.num)) .swap) (.first (.reflect 20))
@@ -328,14 +332,14 @@ example : Verified (decorate.design (Regressions.reference tied)) result :=
 #guard result.answers.max.value == some (8,12)
 #guard result.answers.prove.value.isNone
 #guard (match result.answers.classify.value with | some .boundedMany => true | _ => false)
-#guard (Regressions.run {tied with weights := [some 0,some 0]}).answers.one.value.isNone
-#guard (Regressions.run {tied with weights := [some 1]}).answers.one.value.isNone
-#guard (Regressions.run {tied with x := [none,some 2]}).answers.one.value.isNone
-#guard (Regressions.run {tied with bound := none}).answers.prove.value.isNone
-#guard (Regressions.run {tied with x := [some 0,some 0], queries := [.intercept]}).answers.unique.value == some 4
-#guard (Regressions.run {tied with y := [some 1,some 1], queries := [.rsquared]}).answers.one.value.isNone
-#guard (Regressions.run ⟨List.replicate 129 (some 1), List.replicate 129 (some 7),
-    List.replicate 129 (some 4), [.predict (some 7)], some 4⟩).answers.unique.value == some 4
+#guard (Regressions.run (.line [some 0,some 0] xs ys queries (some 11))).answers.one.value.isNone
+#guard (Regressions.run (.line [some 1] xs ys queries (some 11))).answers.one.value.isNone
+#guard (Regressions.run (.line weights [none,some 2] ys queries (some 11))).answers.one.value.isNone
+#guard (Regressions.run (.line weights xs ys queries none)).answers.prove.value.isNone
+#guard (Regressions.run (.line weights [some 0,some 0] ys [.intercept] (some 11))).answers.unique.value == some 4
+#guard (Regressions.run (.line weights xs [some 1,some 1] [.rsquared] (some 11))).answers.one.value.isNone
+#guard (Regressions.run (.line (List.replicate 129 (some 1)) (List.replicate 129 (some 7))
+    (List.replicate 129 (some 4)) [.predict (some 7)] (some 4))).answers.unique.value == some 4
 
 end LeastSquares
 
@@ -487,7 +491,7 @@ open Problema Problema.Standard
 def a := Matrix.Expr.literal 2 2 [[some 1,some 1],[some 0,some 4]]
 def b := Matrix.Expr.literal 2 1 [[some 2],[some 2]]
 def system : Matrices.Input :=
-  ⟨[.entries (.mul (.inverse a (by decide)) b)], some 1⟩
+  ⟨[.entries (.mul (.inverse a) b)], some 1⟩
 def decorate : Steps Rat (Nat × Rat) :=
   .thenDo (.thenDo .start (.define Rat.den)) .swap
 def result := decorate.solve (Matrices.run system)
@@ -505,14 +509,26 @@ example : Verified (decorate.design (Matrices.reference system)) result :=
 def c := Matrix.Expr.literal 3 3 [[some 0,some 1,some 0],[some 2,some 0,some 1],
                                  [some 0,some 3,some 4]]
 def singular := Matrix.Expr.literal 2 2 [[some 1,some 2],[some 2,some 4]]
-#guard Matrix.solve [.determinant c (by decide), .entries (.mul c (.inverse c (by decide)))] ==
+#guard Matrix.solve [.determinant c, .entries (.mul c (.inverse c))] ==
   [some (-8), some 1,some 0,some 0, some 0,some 1,some 0, some 0,some 0,some 1]
-#guard Matrix.solve [.trace (.inverse singular (by decide)), .determinant singular (by decide),
+#guard Matrix.solve [.trace (.inverse singular), .determinant singular,
   .trace (.power singular 0)] == [none, some 0, some 2]
 #guard Matrix.solve [.trace (.literal 2 2 [[some 0],[some 1]]),
   .trace (.power (.literal 1 1 [[none]]) 0)] == [none, none]
-#guard Matrix.solve [.trace (.power (.unit 9) 1000), .determinant (.unit 0) (by decide)] ==
+#guard Matrix.solve [.trace (.power (.unit 9) 1000), .determinant (.unit 0)] ==
   [some 9,some 1]
+-- Orders above three: an independent expansion gives -89. The last row of
+-- the singular table is the sum of the first three.
+def d := Matrix.Expr.literal 5 5 [[some 2,some 0,some 1,some 3,some 0],
+  [some 1,some 1,some 0,some 2,some 1],[some 0,some 3,some 1,some 1,some 2],
+  [some 4,some 1,some 2,some 0,some 1],[some 1,some 0,some 0,some 1,some 3]]
+def flat := Matrix.Expr.literal 4 4 [[some 1,some 2,some 0,some 1],[some 0,some 1,some 1,some 2],
+  [some 3,some 1,some 2,some 0],[some 4,some 4,some 3,some 3]]
+#guard Matrix.solve [.determinant d, .trace (.mul (.inverse d) d), .trace (.mul d (.inverse d))] ==
+  [some (-89), some 5, some 5]
+#guard Matrix.solve [.trace (.inverse flat), .determinant flat] == [none, some 0]
+#guard Matrix.solve [.determinant (.scale (some 2) (.unit 8)),
+  .trace (.inverse (.scale (some 2) (.unit 8)))] == [some 256, some 4]
 
 end MatrixChecks
 

@@ -1,0 +1,12 @@
+{
+  "parameters": {"n": [0,1,2]},
+  "where": ["fieldsolve",["adjoin",["rationals"],-2,0],["part",1],2,
+    ["equations",["equation",1,1,["root"]],["equation",0,["root"],["sub","$n",1]]],
+    ["solution",0],["solution",1]
+  ],
+  "questions": [
+    {"ask":"one"}, {"ask":"unique"}, {"ask":"all"}, {"ask":"count"},
+    {"ask":"min"}, {"ask":"max"}, {"ask":"classify"},
+    {"ask":"prove-le","bound":1}
+  ]
+}
