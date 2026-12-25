@@ -28,10 +28,13 @@ fn plan(p: &V) -> Result<(Vec<V>, Join)> {
             factors: fs,
             definitions,
             condition,
+            given,
+            equations,
         } = rational::factors(e, &mut vars)?;
         let implicit = |f: &registered::Factor| f.branches.is_empty();
         if (fs.len() < 2 && fs.iter().all(implicit))
             || (obj(&vars)?.len() != 1 && fs.iter().any(implicit))
+            || !equations.is_empty()
         {
             return single();
         }
@@ -50,6 +53,9 @@ fn plan(p: &V) -> Result<(Vec<V>, Join)> {
                 let mut doc = j!({"version":1,"unknowns":{(b.coordinate):"rational"},"constraints":b.constraints,"goal":{"image":b.image}});
                 if !definitions.is_empty() {
                     doc["definitions"] = definitions.clone().into();
+                }
+                if !given.is_empty() {
+                    doc["given"] = given.clone().into();
                 }
                 bytes += serde_json::to_vec(&doc)?.len();
                 ensure!(bytes <= 2_097_152, "manifest parts exceed 2 MiB");

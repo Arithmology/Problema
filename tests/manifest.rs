@@ -157,7 +157,16 @@ fn all_published_questions_use_native_vocabulary() {
                 "count" | "minimizer" | "maximizer" | "sum" | "image"
             ));
             let defined = d.get("definitions").is_some();
-            assert_eq!(d.as_object().unwrap().len(), 4 + usize::from(defined));
+            // Given tables hold integer entries.
+            let given = d.get("given").map(|g| g.as_object().unwrap());
+            assert!(given.into_iter().flatten().all(|(_, t)| {
+                t["entries"].as_array().unwrap().iter().all(|r| {
+                    r.as_array()
+                        .is_some_and(|xs| !xs.is_empty() && xs.iter().all(Value::is_i64))
+                })
+            }));
+            let fields = 4 + usize::from(defined) + usize::from(given.is_some());
+            assert_eq!(d.as_object().unwrap().len(), fields);
             count += 1;
         }
     }
@@ -240,6 +249,54 @@ fn registered_images_retain_equations_and_decode_all_roles() {
     let doc = manifest(&p).unwrap();
     let equation = doc["constraints"][0].as_str().unwrap();
     assert!(equation.contains("(2)*x^2") && equation.contains("(x^2-1^2)"));
+}
+
+#[test]
+fn linear_systems_declare_the_minors_of_their_own_equations() {
+    // x+y=2 and x+3y=3 have x=3/2 and y=1/2. Nietslov receives the rows
+    // and the minors that decide uniqueness, never a reduced row or value.
+    let p = json!({"where":["linsolve",2,["equations",["equation",2,1,1],["equation",3,1,3]],
+        ["solution",0],["solution",1],["rank"]],"ask":"all"});
+    let d = manifest(&p).unwrap();
+    assert!(!d.to_string().contains('/'), "{d}");
+    assert_eq!(
+        d["constraints"],
+        json!([
+            "(un*(x-a)+1-un)*(un*(x-b)+1-un)*(x-(r2))=0",
+            "a+b-2*un=0",
+            "a+3*b-3*un=0"
+        ])
+    );
+    assert_eq!(d["definitions"]["g1s2"], json!({"value":"(0-1+3)^2"}));
+    assert_eq!(d["definitions"]["un"], json!({"value":"min(1,abs(g1s2))"}));
+}
+
+#[test]
+fn subspaces_declare_the_minors_of_their_own_generators() {
+    // (1,1) and (2,2) span a line with no second basis vector. (1,0)
+    // projects to (1/2,1/2) and leaves (1/2,-1/2) at squared distance 1/2.
+    // Nietslov receives the generators and their minors, never a basis
+    // vector, dot product or rank.
+    let v = json!(["vector", 1, 0]);
+    let p = json!({"where":["subspaces",["span",2,["vector",1,1],["vector",2,2]],
+        ["project",v,0],["residual",v,1],["distancesq",v],["basis",1,0],["dimension"]],"ask":"all"});
+    let d = manifest(&p).unwrap();
+    assert!(!d.to_string().contains('/'), "{d}");
+    assert_eq!(
+        d["constraints"],
+        json!([
+            "(x*gm-(gm-t2i0))*(x*gm-t2i1)*(x*gm-d2)*(x*b1-(min(1,abs(b1))*b1i0+max(0,1-abs(b1))))*(x-(r2))=0"
+        ])
+    );
+    // Every set of generators counts, so no basis is chosen.
+    let gram = json!({"value":"h0*(1)+h1*(g0s1+g1s1)+h2*(g1s2)"});
+    assert_eq!(d["definitions"]["gm"], gram);
+    assert_eq!(d["definitions"]["g1s2"], json!({"value":"(0-2+2)^2"}));
+    let image = json!({"kind":"image","values":["-1/2","1/2","1"]});
+    assert_eq!(
+        manifest_answer(&p, &image).unwrap(),
+        json!([[-1, 2], [1, 2], [1, 1]])
+    );
 }
 
 #[test]

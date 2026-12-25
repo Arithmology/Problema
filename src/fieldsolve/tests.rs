@@ -410,13 +410,12 @@ fn manifests_expand_over_the_base_field_without_answers() -> Result<()> {
     // Over GF(4) each coordinate is confined to the residues 0 and 1.
     let p = j!({"where":["fieldsolve",["adjoin",["modulo",2],1,1],["part",0],1,
         ["equations",["equation",1,["root"]]],["solution",0]],"ask":"all"});
-    let text = crate::manifest(&p)?["constraints"][0]
-        .as_str()
-        .unwrap()
-        .to_owned();
+    let constraints = crate::manifest(&p)?["constraints"].clone();
     assert!(
-        text.contains("((a-0)*(a-1))^2") && text.contains("((b-0)*(b-1))^2"),
-        "{text}"
+        ["((a-0)*(a-1))=0", "((b-0)*(b-1))=0"]
+            .iter()
+            .all(|c| constraints.as_array().unwrap().contains(&j!(c))),
+        "{constraints}"
     );
     // A manifest names at most 24 base coordinates.
     let wide = j!({"where":["fieldsolve",["adjoin",["rationals"],1,0,0,0],["part",0],7,
