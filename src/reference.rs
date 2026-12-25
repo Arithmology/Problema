@@ -885,3 +885,112 @@ fn propositional(p: &V) -> Result<String> {
         predicate("where")?
     ))
 }
+
+/// The topics of the Lean dictionary, `Problema.dictionary` in
+/// `Problema/Meaning.lean`, in the same order. Lean reads both texts of a
+/// question with a listed topic itself, and its certificate carries `stated`.
+/// A family that is missing here is certified as before, and its status says
+/// that only Rust read its texts.
+/// To add one, write its decoder in a `Problema/Reading*.lean` file, give it a
+/// `Topic` in `Problema/Meaning.lean`, list it in `dictionary` and
+/// `Topic.words`, and list its rule word here.
+pub(crate) const TOPICS: &[&str] = &[
+    "integer",
+    "ratio",
+    "domains",
+    "integers",
+    "booleans",
+    "sets",
+    "values",
+    "linsolve",
+    "fieldsolve",
+    "subspaces",
+    "spectrum",
+    "factors",
+    "polyroots",
+    "matrices",
+    "polynomial",
+    "ringpoly",
+    "equations",
+    "polysys",
+    "radicals",
+    "finitegroups",
+    "rings",
+    "extensions",
+    "symmetry",
+    "trigpoly",
+    "divisors",
+    "nonlinear",
+    "summation",
+    "recurrence",
+    "generating",
+    "counting",
+    "approach",
+    "continuity",
+    "derivatives",
+    "integrals",
+    "convergence",
+    "ode",
+    "pde",
+    "evolution",
+    "signs",
+    "piecewise",
+    "regions",
+    "projections",
+    "compactness",
+    "topology",
+    "components",
+    "homeomorphism",
+    "measure",
+    "coordinate",
+    "plane",
+    "triangles",
+    "rotations",
+    "solids",
+    "probabilities",
+    "moments",
+    "regression",
+    "estimation",
+    "inference",
+    "distribution",
+    "quantified",
+    "induction",
+    "conjectures",
+];
+
+/// The topic of the Lean dictionary that reads a question, found as
+/// `Statement.topic` finds it, or `None` if Lean has no reading for it.
+pub(crate) fn topic(p: &V) -> Option<&'static str> {
+    let named = ["domains", "integers", "booleans", "sets"]
+        .into_iter()
+        .find(|k| has(p, k));
+    let word = match named {
+        Some(k) => k,
+        None => match p["where"][0].as_str() {
+            Some("ratios") => "ratio",
+            Some(w) if fractions::finite(&p["where"]) => w,
+            _ => "integer",
+        },
+    };
+    TOPICS.iter().copied().find(|t| *t == word)
+}
+
+/// A Lean string literal with exactly the characters of `s`.
+pub(crate) fn literal(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            '\n' => out.push_str("\\n"),
+            c if c.is_ascii_control() => out.push_str(&format!("\\x{:02x}", c as u32)),
+            c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}

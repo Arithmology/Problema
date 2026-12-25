@@ -391,6 +391,14 @@ goal, including the rule **before** counting or optimization. Without an
 external statement, this checks agreement internal to the specification.
 Only a reader can confirm that the wording captures the intended task.
 
+Lean reads both texts too. Every certificate has a theorem `stated` that quotes
+the problem as compact JSON and the statement, letter by letter. It proves that
+Lean's own readers find the same question in both, and that the
+[Lean dictionary](../Problema/Meaning.lean) gives it the meaning that the proofs
+are about. With `--intent`, the quoted statement is the supplied one. A family
+that the dictionary does not list yet is reported as `UNPROVED wording`; see
+[adding a family](../standard/README.md#adding-a-family).
+
 For example, $x+y=10$ and $x=y$ each give **11** pairs in this square.
 The following command proves that $(0,0)$ satisfies only the second rule.
 
@@ -441,6 +449,7 @@ For the question asking for **all** integer roots of $x^2=9$, the latter is
 ```json
 {
   "faithful": [],
+  "stated": ["Classical.choice", "Quot.sound", "propext"],
   "coverage": [],
   "coherent": [],
   "correct": ["Classical.choice", "Quot.sound", "propext"],
@@ -449,8 +458,10 @@ For the question asking for **all** integer roots of $x^2=9$, the latter is
 ```
 
 Asking for all roots makes sense even when there are none. The fidelity,
-coverage and coherence proofs here need no axioms. The other two entries describe this proof of the answer and
-the joint certificate. Another proof could use fewer axioms. A disproved
+coverage and coherence proofs here need no axioms. The reading of the texts in
+`stated` uses all three through the general reading theorems, so every
+`released` entry lists them. The entries `correct` and `released` describe
+this proof of the answer and the joint certificate. Another proof could use fewer axioms. A disproved
 promise has a `refuted` entry. A disproved answer has an `incorrect` entry.
 
 The verifier recomputes these lists and rejects any mismatch. The emitted Lean
@@ -713,7 +724,9 @@ The second command reconstructs the theorems and compares the report.
 The third verifies the family first, then generates and independently checks
 the requested concrete rows. The sample values affect only the grid. In
 template wording, a string beginning with `$` denotes an integer parameter.
-The printed parameter list gives the Lean argument order.
+The printed parameter list gives the Lean argument order. Lean reads the
+JSON and English texts of each concrete question, but not of the template, so
+the symbolic proof reports `UNPROVED wording`.
 
 To try an unseen value, append the following to `Splits.lean` and run
 `lake env lean Splits.lean`. Question indices start at zero.

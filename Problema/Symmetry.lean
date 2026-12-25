@@ -287,6 +287,36 @@ theorem reflection_count (a : Fin n) (k : Nat) :
       split <;> split <;> omega
     exact (h (a-i)).symm.trans (by rw [same,h])
 
+-- The laws of both actions are part of their definition, so each certificate
+-- checks them again. These few steps keep that short.
+section
+open Lean.Grind.Fin
+variable [NeZero n]
+
+theorem sub_add (a b : Fin n) : a - b + b = a := by
+  rw [Lean.Grind.Fin.sub_eq_add_neg, Lean.Grind.Fin.add_assoc, neg_add_cancel, Fin.add_zero]
+
+theorem add_sub (a b : Fin n) : a + b - b = a := by
+  rw [Lean.Grind.Fin.sub_eq_add_neg, Lean.Grind.Fin.add_assoc, Lean.Grind.Fin.add_comm b,
+    neg_add_cancel, Fin.add_zero]
+
+theorem eq_sub {a b c : Fin n} (h : c + b = a) : c = a - b := by rw [← h, add_sub]
+
+theorem add_sub_left (a g : Fin n) : a + (g - a) = g := by
+  rw [Lean.Grind.Fin.add_comm, sub_add]
+
+theorem sub_sub_self (a g : Fin n) : a - (a - g) = g := (eq_sub (add_sub_left g a)).symm
+
+theorem rotate_reflect (a g i : Fin n) : a + g - i = a + (g - i) :=
+  (eq_sub (by rw [Lean.Grind.Fin.add_assoc, sub_add])).symm
+
+theorem reflect_rotate (a g i : Fin n) : a - g - i = a - (g + i) :=
+  eq_sub (by rw [Lean.Grind.Fin.add_comm g, ← Lean.Grind.Fin.add_assoc, sub_add, sub_add])
+
+theorem reflect_reflect (a g i : Fin n) : a - g + i = a - (g - i) :=
+  eq_sub (by rw [Lean.Grind.Fin.add_assoc, add_sub_left, sub_add])
+end
+
 def cyclic (n k : Nat) [NeZero n] : Action (Fin n) (Word n k) where
   moves := List.finRange n
   distinct := List.nodup_finRange n
@@ -296,9 +326,9 @@ def cyclic (n k : Nat) [NeZero n] : Action (Fin n) (Word n k) where
   identity w := by funext i; simp [rotation]
   post a g := a+g
   undo a g := g-a
-  compose a g w := by funext i; unfold rotation; congr 1; grind
-  left a g := by grind
-  right a g := by grind
+  compose a g w := funext fun i => congrArg w (Lean.Grind.Fin.add_assoc a g i)
+  left a g := by rw [Lean.Grind.Fin.add_comm, add_sub]
+  right := add_sub_left
 
 def dihedral (n k : Nat) [NeZero n] : Action (Bool × Fin n) (Word n k) where
   moves := ((List.finRange n).map (Prod.mk false)) ++ ((List.finRange n).map (Prod.mk true))
@@ -313,16 +343,18 @@ def dihedral (n k : Nat) [NeZero n] : Action (Bool × Fin n) (Word n k) where
   identity w := by funext i; simp [rotation]
   post a g := (a.1 ^^ g.1, if a.1 then a.2-g.2 else a.2+g.2)
   undo a g := (a.1 ^^ g.1, if a.1 then a.2-g.2 else g.2-a.2)
-  compose := by
-    rintro ⟨b,a⟩ ⟨c,g⟩ w
-    funext i
-    cases b <;> cases c <;> simp [rotation,reflection] <;> congr 1 <;> grind
-  left := by
-    rintro ⟨b,a⟩ ⟨c,g⟩
-    cases b <;> cases c <;> simp <;> grind
-  right := by
-    rintro ⟨b,a⟩ ⟨c,g⟩
-    cases b <;> cases c <;> simp <;> grind
+  compose
+    | (false,a), (false,g), w => funext fun i => congrArg w (Lean.Grind.Fin.add_assoc a g i)
+    | (false,a), (true,g), w => funext fun i => congrArg w (rotate_reflect a g i)
+    | (true,a), (false,g), w => funext fun i => congrArg w (reflect_rotate a g i)
+    | (true,a), (true,g), w => funext fun i => congrArg w (reflect_reflect a g i)
+  left
+    | (false,a), (c,g) => Prod.ext (by cases c <;> rfl)
+        (show a+g-a = g by rw [Lean.Grind.Fin.add_comm, add_sub])
+    | (true,a), (c,g) => Prod.ext (by cases c <;> rfl) (sub_sub_self a g)
+  right
+    | (false,a), (c,g) => Prod.ext (by cases c <;> rfl) (add_sub_left a g)
+    | (true,a), (c,g) => Prod.ext (by cases c <;> rfl) (sub_sub_self a g)
 
 inductive Mode where
   | necklaces

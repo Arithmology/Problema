@@ -6,7 +6,36 @@ What changed, newest first. Dates are those of the merge.
 
 ## Unreleased
 
-### 2026-12-24
+### 2026-12-25
+
+- Lean now reads the wording itself. Every certificate that checks fidelity
+  proves [`Stated`](docs/specification.md#reading-of-the-texts): Lean's
+  readers find the same question in the JSON problem and in its English
+  statement, and a Lean dictionary of all published question classes says that
+  it means the reference specification. A forged number, operator, opening
+  line or JSON object fails in Lean. This includes the families that edition
+  23 adds or widens. Every opening line is ASCII, so the kernel compares
+  letters with a fast writer; only a text with letters beyond ASCII, such as a
+  name in another script, makes it run both readers, which is slower. Rust only
+  prints the two texts. The symbolic family proof and the answer text are not
+  read yet; `family --symbolic` says `UNPROVED wording`. Inputs with `-0` are
+  refused, since Lean writes zero as `0`.
+
+- Coverage weighs each check by its cost. A check over a ring with an adjoined
+  root of degree $d$ counts as $d(d-1)$ ordinary checks, and one Lean run holds
+  checks worth at most 96. The 24 cyclotomic checks now run as three runs of 8,
+  each well inside the time limit of one process.
+
+- Finite questions with ten, eleven or twelve variables now certify the
+  assignments they name. The guide promised twelve, but Lean's limit on
+  nested instances stopped every such proof above nine.
+
+- Tried Problema on [questions that nobody here wrote](standard/outside/README.md),
+  1,420 of them from DeepMind's Mathematics Dataset. It can state 1,208 and
+  certifies an answer to 1,172, joining several certificates for 314 of them in
+  a last step that is not proved. No answer differs from the published one, and
+  one question is proved to have no single answer. The largest gaps are primes,
+  questions inside questions, and roots and factors of polynomials.
 
 - Edition 23 widens five families and adds 429 checks while preserving all
   4,167 earlier results. [Linear systems](docs/guide.md#linear-systems-over-finite-and-number-fields)
@@ -21,9 +50,6 @@ What changed, newest first. Dates are those of the merge.
   fields, proportions with unknowns on both sides, fits without an intercept
   or by other criteria, and primality tests and prime factorizations. 14 of
   the 66 families remain proved for their whole target.
-
-- The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
-- The README, the documentation and this changelog follow the structure shared by every Porismo project.
 
 - Added [systems of differential equations](docs/guide.md#systems-of-differential-equations):
   polynomial right sides of any order, with any number of unknowns and space
@@ -49,6 +75,11 @@ What changed, newest first. Dates are those of the merge.
 
 - CI checks each pull request once, on its merge result. Coverage batches
   share proof replays, and each version of the Kani rules is verified once.
+
+### 2026-12-24
+
+- The project now lives at [github.com/Porismo/Problema](https://github.com/Porismo/Problema). GitHub redirects the old address.
+- The README, the documentation and this changelog follow the structure shared by every Porismo project.
 
 ### 2026-12-22
 

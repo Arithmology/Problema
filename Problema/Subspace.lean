@@ -323,20 +323,17 @@ theorem independent_iff (s : Rows n) : Independent s ↔ (basis s).length = s.le
 
 /-- All independent generating lists have the same size, minimal among
     generating lists. The reference chooses one without using elimination. -/
-noncomputable def dimension (s : Rows n) :=
-  (Classical.choose (show ∃ b, IsBasis s b from ⟨_, basis_correct s⟩)).length
+noncomputable def dimension (s : Rows n) := (@Classical.epsilon _ ⟨[]⟩ (IsBasis s)).length
 
 theorem dimension_eq (s : Rows n) : dimension s = (basis s).length := by
-  have h := Classical.choose_spec (show ∃ b, IsBasis s b from ⟨_, basis_correct s⟩)
+  have h : IsBasis s (@Classical.epsilon _ ⟨[]⟩ (IsBasis s)) :=
+    Classical.epsilon_spec ⟨_, basis_correct s⟩
   exact Nat.le_antisymm (h.minimal _ (basis_correct s).1) ((basis_correct s).minimal _ h.1)
 
-noncomputable def remainder (s : Rows n) (v : Vec n) :=
-  Classical.choose (show ∃ r, IsResidual s v r from ⟨_, residual_spec s v⟩)
+noncomputable def remainder (s : Rows n) (v : Vec n) := @Classical.epsilon _ ⟨v⟩ (IsResidual s v)
 
 theorem remainder_eq (s : Rows n) (v : Vec n) : remainder s v = residual v (basis s) :=
-  IsResidual.unique
-    (Classical.choose_spec (show ∃ r, IsResidual s v r from ⟨_, residual_spec s v⟩))
-    (residual_spec s v)
+  IsResidual.unique (Classical.epsilon_spec ⟨_, residual_spec s v⟩) (residual_spec s v)
 
 open Classical in
 /-- Discard dependent generators and take orthogonal remainders against

@@ -52,15 +52,25 @@ theorem Linear.right (m : Linear α) (c : Rat) (f : α → Rat) :
 
 def line (planes : Bool) (xs : List Rat) : Linear Rat where
   sum := tally planes xs
-  add := by
-    intro f g
-    induction xs <;> simp only [tally, *] <;> grind
-  sub := by
-    intro f g
-    induction xs <;> simp only [tally, *] <;> grind
-  mul := by
-    intro c f
-    induction xs <;> simp only [tally, *] <;> grind
+  add f g := by
+    induction xs with
+    | nil => exact (Rat.add_zero 0).symm
+    | cons x xs ih =>
+      rw [tally, tally, tally, ih, Rat.mul_add, Rat.add_assoc, Rat.add_assoc,
+        Rat.add_left_comm (weight planes x xs * g x)]
+  sub f g := by
+    induction xs with
+    | nil => exact Rat.sub_self.symm
+    | cons x xs ih =>
+      rw [tally, tally, tally, ih, Rat.sub_eq_add_neg, Rat.sub_eq_add_neg, Rat.sub_eq_add_neg,
+        Rat.mul_add, Rat.mul_neg, Rat.neg_add, Rat.add_assoc, Rat.add_assoc,
+        Rat.add_left_comm (-(weight planes x xs * g x))]
+  mul c f := by
+    induction xs with
+    | nil => exact (Rat.mul_zero c).symm
+    | cons x xs ih =>
+      rw [tally, tally, ih, Rat.mul_add, ← Rat.mul_assoc, ← Rat.mul_assoc,
+        Rat.mul_comm c (weight planes x xs)]
 
 private theorem eq_on (xs : List Rat) (f g : Rat → Rat) (h : ∀ x ∈ xs, f x = g x) :
     tally false xs f = tally false xs g := by

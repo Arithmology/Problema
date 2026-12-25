@@ -17,14 +17,19 @@ pub(crate) fn certify(problems: Vec<V>) -> Result<Vec<V>> {
             let b = out.certificate;
             let evidence = &b["provenance"]["axioms"];
             if has(&b, "refutation") {
-                fields(evidence, &["coverage", "faithful", "refuted"])?;
+                fields(
+                    evidence,
+                    &["coverage", "faithful", "stated", "refuted", "refused"],
+                )?;
             } else {
                 fields(
                     evidence,
-                    &["coverage", "faithful", "coherent", "correct", "released"],
+                    &[
+                        "coverage", "faithful", "stated", "coherent", "correct", "released",
+                    ],
                 )?;
                 let mut deps = Set::new();
-                for k in ["coverage", "faithful", "coherent", "correct"] {
+                for k in ["coverage", "faithful", "stated", "coherent", "correct"] {
                     deps.extend(
                         array(&evidence[k])?
                             .iter()
@@ -65,7 +70,7 @@ fn replay_public_library_and_foundations() -> Result<()> {
         assert!(scope.is_empty());
     }
     names.sort();
-    assert_eq!(names.len(), 1669);
+    assert_eq!(names.len(), 1837);
     let r = replay::independent("Problema", &names, None)?;
     let deps = obj(&r["axioms"])?;
     let mut foundation = j!({});
@@ -885,9 +890,13 @@ fn integer_reductions_and_multiple_equations() -> Result<()> {
 
 #[test]
 fn finite_limits_and_empty_products() -> Result<()> {
-    let mut bits = j!({});
+    let (mut bits, mut digits, mut ones) = (j!({}), j!({}), j!({}));
+    let mut sum = vec![j!("add")];
     for i in 0..12 {
         bits[format!("b{i}")] = j!([false, true]);
+        digits[format!("d{i}")] = j!({"range":[0,1]});
+        ones[format!("d{i}")] = j!(1);
+        sum.push(j!(["var", format!("d{i}")]));
     }
     let cases = [
         (
@@ -897,6 +906,10 @@ fn finite_limits_and_empty_products() -> Result<()> {
         (
             j!({"domains":bits,"where":["or",["var","b0"],["var","b1"]],"ask":"count"}),
             j!(3072),
+        ),
+        (
+            j!({"domains":digits,"where":true,"ask":"max","cost":sum}),
+            ones,
         ),
         (
             j!({"domains":{"x":{"range":[1,256]}},"where":true,"ask":"all"}),
@@ -1093,8 +1106,26 @@ fn operators_and_quoted_labels_are_data() -> Result<()> {
     .certificate;
     assert_eq!(b["answer"], j!({"x":-3,"y":2,"α":label}));
     assert_eq!(language::parse(string(&b["fidelity"])?)?, p);
-    assert!(!fs::read_to_string(path)?.contains("axiom bad"));
+    // The label is data: it appears only inside string literals, such as the
+    // texts quoted by `stated`.
+    assert!(!outside_strings(&fs::read_to_string(path)?).contains("axiom bad"));
     Ok(())
+}
+
+// A Lean source without the contents of its string literals.
+fn outside_strings(text: &str) -> String {
+    let (mut out, mut inside, mut chars) = (String::new(), false, text.chars());
+    while let Some(c) = chars.next() {
+        match (inside, c) {
+            (true, '\\') => {
+                chars.next();
+            }
+            (true, '"') | (false, '"') => inside = !inside,
+            (true, _) => (),
+            (false, c) => out.push(c),
+        }
+    }
+    out
 }
 
 #[test]
@@ -3428,6 +3459,92 @@ fn estimation_input_limits() -> Result<()> {
         j!(["unknown"]),
     ] {
         assert!(propose(&j!({"where":["estimation",fair,q],"ask":"one"})).is_err());
+    }
+    Ok(())
+}
+
+// Lean reads both texts of a question itself. Each forgery reaches Lean as it
+// is, and Lean refuses it: no Rust check takes part.
+#[test]
+fn lean_refuses_forged_wording() -> Result<()> {
+    let p = j!({"ask":"count","domains":{"x":{"range":[1,5]}},"where":["le",["var","x"],3]});
+    let other = j!({"ask":"count","domains":{"x":{"range":[1,5]}},"where":["lt",["var","x"],3]});
+    let (json, text) = (p.to_string(), language::wording(&p)?);
+    let reference = reference::meaning(&p)?;
+    let stated = |json: &str, text: &str| {
+        let source = format!(
+            "{}namespace Case0\n{reference}theorem stated : Stated Topic.domains {} {} reference := \
+             by stated\nend Case0\n",
+            replay::HEADER,
+            reference::literal(json),
+            reference::literal(text)
+        );
+        replay::check(&source, &["Case0.stated".into()])
+    };
+    stated(&json, &text)?;
+    let forgeries = [
+        // A changed number in one text, and in both.
+        (json.replace(",3]", ",4]"), text.clone()),
+        (json.replace(",3]", ",4]"), text.replace("<= 3", "<= 4")),
+        // A swapped operator.
+        (json.clone(), text.replace("<=", ">=")),
+        // A wrong opening line.
+        (
+            json.clone(),
+            text.replace(
+                "Choose a named assignment.",
+                "Choose an integer assignment.",
+            ),
+        ),
+        // A different JSON object, and the same object spaced differently.
+        (other.to_string(), text.clone()),
+        (json.replacen('{', "{ ", 1), text.clone()),
+    ];
+    for (forged_json, forged_text) in forgeries {
+        assert!(forged_json != json || forged_text != text);
+        // Lean itself refuses: the kernel rejects an equation, or the tactic
+        // finds no reading. Rust compares nothing here.
+        let err = format!("{:#}", stated(&forged_json, &forged_text).unwrap_err());
+        assert!(
+            err.contains("Submission.lean") && err.contains("error"),
+            "{err}"
+        );
+        assert!(
+            ["(kernel)", "has no reading", "canonical form"]
+                .iter()
+                .any(|m| err.contains(m)),
+            "{err}"
+        );
+    }
+    Ok(())
+}
+
+// Rust names a topic only if the Lean dictionary has it, in the same order.
+#[test]
+fn rust_names_the_topics_of_the_lean_dictionary() -> Result<()> {
+    let text = fs::read_to_string("Problema/Meaning.lean")?;
+    let list = text
+        .split("def dictionary : List Topic := [")
+        .nth(1)
+        .and_then(|s| s.split(']').next())
+        .context("missing dictionary")?;
+    let lean: Vec<&str> = list
+        .split(',')
+        .map(|s| s.trim().trim_start_matches('.'))
+        .collect();
+    assert_eq!(lean, reference::TOPICS);
+    for (p, topic) in [
+        (example("roots"), "integer"),
+        (
+            j!({"ask":"one","booleans":["a"],"where":["var","a"]}),
+            "booleans",
+        ),
+        (
+            j!({"ask":"one","where":["ratios",["eq",["div",["var","x"],2],1]]}),
+            "ratio",
+        ),
+    ] {
+        assert_eq!(reference::topic(&p), Some(topic));
     }
     Ok(())
 }

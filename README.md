@@ -6,7 +6,7 @@ Problema turns one specification into a family of mathematical questions whose a
 
 A solver can find a root of $x^2 = 9$. If you ask for **every** root, you also need evidence that none is missing. If you ask for **the unique** root, the question itself makes a false promise. Problema is for people who publish, grade or generate mathematical questions and have to stand behind both the question and the answer.
 
-A computer algebra system returns an answer and asks you to trust it. Problema proves three things separately: that the formal question says what the wording says, that the givens can hold, and that the answer is right. It repeats those proofs over a grid of inputs, or once for every integer value of a parameter.
+A computer algebra system returns an answer and asks you to trust it. Problema proves three things separately: that the formal question says what the wording says (Lean reads the JSON and the English text itself), that the givens can hold, and that the answer is right. It repeats those proofs over a grid of inputs, or once for every integer value of a parameter.
 
 **What it leaves out.** Problema does not read free-form prose or solve arbitrary Lean goals. It targets [66 families of problems](docs/coverage.md). The register states which part of a family is proved for every input and [which pieces are missing](docs/coverage.md#targets-and-proofs). A failed search leaves the question open.
 
@@ -30,6 +30,7 @@ The question is sound and the answer is incomplete. Exit code `2` means the refu
 
 - **Version.** 0.1.0, pre-release.
 - **Maturity.** Actively developed. The [coverage register](docs/coverage.md) states what is proved and where the limits are.
+- **Outside test.** Of 1,420 questions from DeepMind's Mathematics Dataset, Problema [can state 85% and certifies 83%](standard/outside/README.md), a quarter of those by joining several certificates in a last step that is not proved. No certified answer differs from the published one.
 - **Platforms.** Linux and macOS, with Rust 1.100.0 and Lean 4.37.1. [CI](https://github.com/Porismo/Problema/actions/workflows/check.yml) runs on Ubuntu 24.04.
 - **Maintainer.** [Mikko Kotila](https://github.com/mikkokotila), as part of [Porismo](https://github.com/Porismo).
 - **Changes.** See the [changelog](CHANGELOG.md).

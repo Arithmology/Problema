@@ -228,9 +228,14 @@ solutions, lossy projections and combinations of unrelated problems are
 outside this preservation claim. Product and filter trees themselves are
 covered by the finite input theorem.
 
-The proof boundary is the typed mathematical input. The Rust JSON parser,
-text interpretation, search heuristics, available memory and runtime remain
-separate concerns. The finite theorem allows any finite size. The CLI
+The proof boundary is the text of each concrete question. Lean reads the JSON
+object and its English statement itself and proves that both mean the
+specification that the other proofs are about
+([reading of the texts](../docs/specification.md#reading-of-the-texts)). For
+a template proved for all parameters, the boundary is still the typed input.
+Outside it remain that the words mean what the [Lean dictionary](../Problema/Meaning.lean)
+says, that a program shows the reader the same characters as the theorem,
+search heuristics, available memory and runtime. The finite theorem allows any finite size. The CLI
 checks the 257-row listing in blocks and certifies the 4,097-element range
 by its length. Explicit search remains bounded. The [Boolean](../docs/guide.md#propositional-logic) and [set](../docs/guide.md#finite-sets-and-relations) interfaces have separate diagram budgets. See the [proof argument](../docs/specification.md#typed-completeness-and-composition)
 and [runnable examples](../examples/Compositions.lean).
@@ -253,7 +258,15 @@ and [runnable examples](../examples/Compositions.lean).
    [manifest test](../tests/manifest.rs) checks every published question.
    CI also has a pinned [Nietslov](../docs/guide.md#manifest)
    read and solve the declarations, then compares the answers.
-5. Register the actual theorem signatures, test the executable behavior,
+5. Let Lean read the wording. Add the family's opening line to
+   [Openings.lean](../Problema/Openings.lean), write its decoder in a
+   `Problema/Reading*.lean` file, give it a `Topic` in
+   [Meaning.lean](../Problema/Meaning.lean), list it in `dictionary` and
+   `Topic.words`, and add its word to `TOPICS` in
+   [reference.rs](../src/reference.rs). Until then its certificates have no
+   `stated` and say `UNPROVED wording`, and the register counts them as
+   unverified.
+6. Register the actual theorem signatures, test the executable behavior,
    record the [reach](#reach) and regenerate the table. Preserve the earlier benchmarks and review changes
    to the denominator separately.
 
